@@ -13,6 +13,7 @@
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QScrollBar>
+#include <QThread>
 #include <QTimer>
 #include <functional>
 
@@ -33,18 +34,17 @@ bool waitUntil(const std::function<bool()> &ready, int timeout = 10000)
     QElapsedTimer timer;
     timer.start();
     while (!ready() && timer.elapsed() < timeout) {
-        QEventLoop loop;
-        QTimer::singleShot(20, &loop, &QEventLoop::quit);
-        loop.exec();
+        // A nested event loop started from a timer callback can stall on Cocoa.
+        QCoreApplication::processEvents(QEventLoop::AllEvents);
+        QThread::msleep(10);
     }
     return ready();
 }
 
 void settle()
 {
-    QEventLoop loop;
-    QTimer::singleShot(250, &loop, &QEventLoop::quit);
-    loop.exec();
+    // Keep processing events for the full settling interval.
+    waitUntil([] { return false; }, 250);
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
