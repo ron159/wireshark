@@ -27,6 +27,8 @@
 #include <QStatusBar>
 
 class CaptureFile;
+class QHBoxLayout;
+class QStyle;
 class QToolButton;
 
 /**
@@ -141,6 +143,9 @@ private:
     /** Button to trigger capture comments. */
     QToolButton *comment_button_;
 
+    /** Layout of the info area; its left margin follows the zoom level. */
+    QHBoxLayout *info_progress_hb_ = nullptr;
+
     /** Stack of info status labels. */
     LabelStack info_status_;
 
@@ -152,6 +157,9 @@ private:
 
     /** Label for the current profile status. */
     ClickableLabel profile_status_;
+
+    /** Style of the profile menus, marking the path to the current profile. */
+    QStyle *profile_menu_style_;
 
     /** Selected-field text for STATUS_CTX_FIELD. */
     QString field_status_base_;
@@ -171,6 +179,12 @@ private:
      * @brief Sets the ready message depending on the current locale.
      */
     void setReadyMsg();
+
+    /**
+     * @brief Sizes the expert and comment buttons like the display filter
+     *        toolbar icons and sets the left margin of the info area.
+     */
+    void applyIconSizes();
 
     /**
      * @brief Configures the status bar for a capture file.

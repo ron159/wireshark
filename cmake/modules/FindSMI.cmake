@@ -36,22 +36,26 @@ IF(SMI_FOUND)
   SET( SMI_LIBRARIES ${SMI_LIBRARY} )
   SET( SMI_INCLUDE_DIRS ${SMI_INCLUDE_DIR} )
   if (WIN32)
-    set ( SMI_DLL_DIR "${SMI_HINTS}/bin"
-      CACHE PATH "Path to the SMI DLL"
-    )
-    set ( SMI_SHARE_DIR "${SMI_HINTS}/share"
+    if (SMI_HINTS)
+      set ( _smi_share_dir "${SMI_HINTS}/share" )
+    else()
+      # MSYS2 and MinGW have no SMI_HINTS, but libsmi installs the
+      # modules in share next to include.
+      get_filename_component( _smi_prefix "${SMI_INCLUDE_DIR}" DIRECTORY )
+      set ( _smi_share_dir "${_smi_prefix}/share" )
+    endif()
+    # Without SMI_HINTS, earlier versions cached "/share".
+    if (DEFINED CACHE{SMI_SHARE_DIR} AND NOT IS_DIRECTORY "${SMI_SHARE_DIR}")
+      unset ( SMI_SHARE_DIR CACHE )
+    endif()
+    set ( SMI_SHARE_DIR "${_smi_share_dir}"
       CACHE PATH "Path to the SMI MIBs"
     )
-    file( GLOB _smi_dll RELATIVE "${SMI_DLL_DIR}"
-      "${SMI_DLL_DIR}/libsmi-*.dll"
-    )
-    set ( SMI_DLL ${_smi_dll}
-      # We're storing filenames only. Should we use STRING instead?
-      CACHE FILEPATH "SMI DLL file name"
-    )
-    mark_as_advanced( SMI_DLL_DIR SMI_DLL )
+    mark_as_advanced( SMI_SHARE_DIR )
   endif()
+  AddWSWinDLL(SMI SMI_HINTS "libsmi-*")
 
+  ws_reset_checks_on_change(SMI "${SMI_INCLUDE_DIRS};${SMI_LIBRARIES}" HAVE_SMI_VERSION_STRING)
   include(CheckSymbolExists)
   cmake_push_check_state()
   set(CMAKE_REQUIRED_INCLUDES ${SMI_INCLUDE_DIRS})

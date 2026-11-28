@@ -445,6 +445,7 @@ static const value_string fmip6_lla_optcode_value[] = {
 };
 
 /* Mobile Node Identifier Option code */
+#define MIP6_MNID_SUBTYPE_IMSI 3
 static const value_string mip6_mnid_subtype_value[] = {
     {   1, "Network Access Identifier (NAI)" },
     {   2, "IPv6 Address" },
@@ -925,11 +926,10 @@ static const true_false_string mip6_dmnp_v_flag_value = {
 
 #define MIP6_DMNP_MIN_LEN     6
 
-static dissector_table_t ip_dissector_table;
+//static dissector_table_t ip_dissector_table;
 
 /* Initialize the protocol and registered header fields */
 static int proto_mip6;
-static int proto_nemo;
 static int proto_mip6_option_pad1;
 static int proto_mip6_option_padn;
 static int proto_mip6_option_bra;
@@ -1432,9 +1432,6 @@ dissect_mip6_bu(tvbuff_t *tvb, proto_tree *mip6_tree, packet_info *pinfo _U_)
         proto_tree_add_item(data_tree, hf_pmip6_bu_b_flag, tvb,
                 MIP6_BU_FLAGS_OFF, MIP6_BU_FLAGS_LEN, ENC_BIG_ENDIAN);
 
-        if ((tvb_get_uint8(tvb, MIP6_BU_FLAGS_OFF) & 0x0004 ) == 0x0004)
-            proto_nemo = 1;
-
         lifetime = tvb_get_ntohs(tvb, MIP6_BU_LIFETIME_OFF);
         proto_tree_add_uint_format_value(data_tree, hf_mip6_bu_lifetime, tvb,
                 MIP6_BU_LIFETIME_OFF,
@@ -1468,9 +1465,6 @@ dissect_mip6_ba(tvbuff_t *tvb, proto_tree *mip6_tree, packet_info *pinfo _U_)
                 MIP6_BA_FLAGS_OFF, MIP6_BA_FLAGS_LEN, ENC_BIG_ENDIAN);
         proto_tree_add_item(data_tree, hf_pmip6_ba_b_flag, tvb,
                 MIP6_BA_FLAGS_OFF, MIP6_BA_FLAGS_LEN, ENC_BIG_ENDIAN);
-        if ((tvb_get_uint8(tvb, MIP6_BA_FLAGS_OFF) & 0x0040 ) == 0x0040)
-            proto_nemo = 1;
-
         proto_tree_add_item(data_tree, hf_mip6_ba_seqnr, tvb,
                 MIP6_BA_SEQNR_OFF, MIP6_BA_SEQNR_LEN, ENC_BIG_ENDIAN);
 
@@ -1555,7 +1549,7 @@ dissect_mip6_has(tvbuff_t *tvb, proto_tree *mip6_tree, packet_info *pinfo _U_)
         }
     }
 
-    return len;
+    return MIP6_DATA_OFF + len;
 }
 
 static int
@@ -2034,6 +2028,7 @@ dissect_mip6_opt_vsm_3gpp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, v
     case 16:
         proto_tree_add_item_ret_display_string(tree, hf_mip6_opt_3gpp_imsi, tvb, offset, len, ENC_BCD_DIGITS_0_9|ENC_LITTLE_ENDIAN, pinfo->pool, &imsi_str);
         proto_item_append_text(hdr_item," %s", imsi_str);
+        add_assoc_imsi_item(tvb, pinfo, tree, imsi_str);
         break;
     /* 17, PDN Connection ID */
     case 17:
@@ -2268,18 +2263,25 @@ dissect_mip6_opt_mnid(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void*
     proto_item* ti;
     unsigned option_len = tvb_reported_length(tvb)-2;
     unsigned offset = 2;
+    uint32_t subtype;
     char *str;
 
     opt_tree = mip6_var_option_header(tree, pinfo, tvb, proto_mip6_option_mnid, ett_mip6_opt_mnid, &ti, option_len, MIP6_MNID_MINLEN);
 
-    proto_tree_add_item(opt_tree, hf_mip6_mnid_subtype, tvb,
-            offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint(opt_tree, hf_mip6_mnid_subtype, tvb,
+            offset, 1, ENC_BIG_ENDIAN, &subtype);
     offset++;
 
     if (option_len > 1) {
         /* XXX - Handle each known subtype appropriately. */
         proto_tree_add_item_ret_display_string(opt_tree, hf_mip6_mnid_identifier, tvb, offset, option_len - 1, ENC_NA, pinfo->pool, &str);
         proto_item_append_text(ti, ": %s", str);
+        if (subtype == MIP6_MNID_SUBTYPE_IMSI) {
+            /* RFC 8371: one digit per nibble, high nibble first, padded with 0xf */
+            add_assoc_imsi_item(tvb, pinfo, opt_tree,
+                                (const char *)tvb_get_string_enc(pinfo->pool, tvb, offset, option_len - 1,
+                                                                 ENC_BCD_DIGITS_0_9|ENC_BIG_ENDIAN));
+        }
     }
 
     return tvb_captured_length(tvb);
@@ -2313,7 +2315,7 @@ dissect_mip6_opt_auth(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void*
     offset++;
     proto_tree_add_item(opt_tree, hf_mip6_opt_auth_mobility_spi, tvb, offset, 4, ENC_BIG_ENDIAN);
     offset += 4;
-    proto_tree_add_item(opt_tree, hf_mip6_opt_auth_auth_data, tvb, offset, option_len-offset, ENC_NA);
+    proto_tree_add_item(opt_tree, hf_mip6_opt_auth_auth_data, tvb, offset, tvb_reported_length_remaining(tvb, offset), ENC_NA);
 
     return tvb_captured_length(tvb);
 }
@@ -2360,7 +2362,7 @@ dissect_mip6_opt_cgar(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void*
 
     opt_tree = mip6_var_option_header(tree, pinfo, tvb, proto_mip6_option_cgar, ett_mip6_opt_cgar, &ti, option_len, MIP6_CGAR_MINLEN);
 
-    proto_tree_add_item(opt_tree, hf_mip6_opt_cgar_cga_par, tvb, offset, option_len-2, ENC_NA);
+    proto_tree_add_item(opt_tree, hf_mip6_opt_cgar_cga_par, tvb, offset, tvb_reported_length_remaining(tvb, offset), ENC_NA);
 
     return tvb_captured_length(tvb);
 }
@@ -2376,7 +2378,7 @@ dissect_mip6_opt_sign(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void*
 
     opt_tree = mip6_var_option_header(tree, pinfo, tvb, proto_mip6_option_sign, ett_mip6_opt_sign, &ti, option_len, MIP6_SIGN_MINLEN);
 
-    proto_tree_add_item(opt_tree, hf_mip6_opt_sign_sign, tvb, offset, option_len-2, ENC_NA);
+    proto_tree_add_item(opt_tree, hf_mip6_opt_sign_sign, tvb, offset, tvb_reported_length_remaining(tvb, offset), ENC_NA);
 
     return tvb_captured_length(tvb);
 }
@@ -2392,7 +2394,7 @@ dissect_mip6_opt_phkt(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void*
 
     opt_tree = mip6_var_option_header(tree, pinfo, tvb, proto_mip6_option_phkt, ett_mip6_opt_phkt, &ti, option_len, MIP6_PHKT_MINLEN);
 
-    proto_tree_add_item(opt_tree, hf_mip6_opt_phkt_phkt, tvb, offset, option_len-2, ENC_NA);
+    proto_tree_add_item(opt_tree, hf_mip6_opt_phkt_phkt, tvb, offset, tvb_reported_length_remaining(tvb, offset), ENC_NA);
 
     return tvb_captured_length(tvb);
 }
@@ -2422,7 +2424,7 @@ dissect_mip6_opt_mocot(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
 
     opt_tree = mip6_fixed_option_header(tree, pinfo, tvb, proto_mip6_option_cot, ett_mip6_opt_mocot, &ti, option_len, MIP6_MOCOT_MINLEN);
 
-    proto_tree_add_item(opt_tree, hf_mip6_opt_mocot_co_keygen_tok, tvb, offset, option_len-2, ENC_NA);
+    proto_tree_add_item(opt_tree, hf_mip6_opt_mocot_co_keygen_tok, tvb, offset, tvb_reported_length_remaining(tvb, offset), ENC_NA);
 
     return tvb_captured_length(tvb);
 }
@@ -2458,7 +2460,7 @@ dissect_mip6_opt_dnsu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void*
     proto_tree_add_item(opt_tree, hf_mip6_opt_dnsu_flag_r, tvb, offset, 1, ENC_BIG_ENDIAN);
     offset++;
 
-    proto_tree_add_item(opt_tree, hf_mip6_opt_dnsu_mn_id, tvb, offset, option_len-2-2, ENC_NA);
+    proto_tree_add_item(opt_tree, hf_mip6_opt_dnsu_mn_id, tvb, offset, tvb_reported_length_remaining(tvb, offset), ENC_NA);
 
     return tvb_captured_length(tvb);
 }
@@ -2474,7 +2476,7 @@ dissect_mip6_opt_em(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* d
 
     opt_tree = mip6_var_option_header(tree, pinfo, tvb, proto_mip6_option_em, ett_mip6_opt_em, &ti, option_len, MIP6_EM_MINLEN);
 
-    proto_tree_add_item(opt_tree, hf_mip6_opt_em_data, tvb, offset, option_len-2, ENC_NA);
+    proto_tree_add_item(opt_tree, hf_mip6_opt_em_data, tvb, offset, tvb_reported_length_remaining(tvb, offset), ENC_NA);
 
     return tvb_captured_length(tvb);
 }
@@ -2516,8 +2518,8 @@ dissect_mip6_opt_vsm(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
                 offset, MIP6_VSM_SUBTYPE_LEN, ENC_BIG_ENDIAN);
         offset++;
 
-        if (option_len-offset > 0){
-            proto_tree_add_item(opt_tree, hf_mip6_vsm_data, tvb, offset, option_len-offset, ENC_NA);
+        if (tvb_reported_length_remaining(tvb, offset) > 0){
+            proto_tree_add_item(opt_tree, hf_mip6_vsm_data, tvb, offset, tvb_reported_length_remaining(tvb, offset), ENC_NA);
         }
     }
 
@@ -2597,7 +2599,7 @@ dissect_mip6_opt_badff(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
 
     proto_tree_add_item(opt_tree, hf_mip6_opt_badff_spi, tvb, offset, 4, ENC_BIG_ENDIAN);
     offset += 4;
-    proto_tree_add_item(opt_tree, hf_mip6_opt_badff_auth, tvb, offset, option_len-offset, ENC_NA);
+    proto_tree_add_item(opt_tree, hf_mip6_opt_badff_auth, tvb, offset, tvb_reported_length_remaining(tvb, offset), ENC_NA);
 
     return tvb_captured_length(tvb);
 }
@@ -3755,7 +3757,7 @@ dissect_mipv6_options(tvbuff_t *tvb, unsigned offset, unsigned length,
             if (option_dissector == NULL) {
                 unknown_tree = proto_tree_add_subtree(opt_tree, tvb, offset, len+2, ett_mip6_opt_unknown, &ti, name);
                 proto_tree_add_item(unknown_tree, hf_mip6_mobility_opt, tvb, offset, 1, ENC_BIG_ENDIAN);
-                proto_tree_add_item(unknown_tree, hf_mip6_opt_len, tvb, 1, 1, ENC_NA);
+                proto_tree_add_item(unknown_tree, hf_mip6_opt_len, tvb, offset + 1, 1, ENC_NA);
 
                 expert_add_info(pinfo, ti, &ei_mip6_ie_not_dissected);
             } else {
@@ -3792,7 +3794,7 @@ dissect_mip6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
 {
     proto_tree *mip6_tree, *root_tree;
     uint8_t     type, pproto;
-    unsigned    len, offset = 0, start_offset = offset;
+    unsigned    len, hdr_len, offset = 0, start_offset = offset;
     proto_item *ti, *header_item;
     tvbuff_t   *next_tvb;
 
@@ -3801,6 +3803,7 @@ dissect_mip6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
     col_clear(pinfo->cinfo, COL_INFO);
 
     len = (tvb_get_uint8(tvb, MIP6_HLEN_OFF) + 1) * 8;
+    hdr_len = len;
     pproto = tvb_get_uint8(tvb, MIP6_PROTO_OFF);
 
     root_tree = p_ipv6_pinfo_select_root(pinfo, tree);
@@ -3857,7 +3860,8 @@ dissect_mip6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
         /* 5 Binding Update */
         pinfo->link_dir = P2P_DIR_UL;
         offset = dissect_mip6_bu(tvb, mip6_tree, pinfo);
-        if (proto_nemo == 1) {
+        if (tvb_bytes_exist(tvb, MIP6_BU_FLAGS_OFF, 1) &&
+            (tvb_get_uint8(tvb, MIP6_BU_FLAGS_OFF) & 0x04) == 0x04) {
             col_set_str(pinfo->cinfo, COL_PROTOCOL, "NEMO");
         }
         break;
@@ -3865,7 +3869,8 @@ dissect_mip6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
         /* 6 Binding Acknowledgement */
         pinfo->link_dir = P2P_DIR_DL;
         offset = dissect_mip6_ba(tvb, mip6_tree, pinfo);
-        if (proto_nemo == 1) {
+        if (tvb_bytes_exist(tvb, MIP6_BA_FLAGS_OFF, 1) &&
+            (tvb_get_uint8(tvb, MIP6_BA_FLAGS_OFF) & 0x40) == 0x40) {
             col_set_str(pinfo->cinfo, COL_PROTOCOL, "NEMO");
         }
         break;
@@ -3914,11 +3919,11 @@ dissect_mip6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
         break;
     case MIP6_LRI:
         /* 17 Localized Routing Initiation */
-        offset = dissect_pmip6_lri(tvb, mip6_tree, pinfo, offset);
+        offset = dissect_pmip6_lri(tvb, mip6_tree, pinfo, MIP6_DATA_OFF);
         break;
     case MIP6_LRA:
         /* 18 Localized Routing Acknowledgment */
-        offset = dissect_pmip6_lra(tvb, mip6_tree, pinfo, offset);
+        offset = dissect_pmip6_lra(tvb, mip6_tree, pinfo, MIP6_DATA_OFF);
         break;
     default:
         offset = dissect_mip6_unknown(tvb, mip6_tree, pinfo);
@@ -3937,13 +3942,13 @@ dissect_mip6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
 
     if ((type == MIP6_FNA) && (pproto == IP_PROTO_IPV6)) {
         col_set_str(pinfo->cinfo, COL_INFO, "Fast Neighbor Advertisement[Fast Binding Update]");
-        next_tvb = tvb_new_subset_remaining(tvb, len + 8);
+        next_tvb = tvb_new_subset_remaining(tvb, hdr_len);
         ipv6_dissect_next(pproto, next_tvb, pinfo, tree, (ws_ip6 *)data);
     }
 
     if ((type == MIP6_FBACK) && (pproto == IP_PROTO_AH)) {
         col_set_str(pinfo->cinfo, COL_INFO, "Fast Binding Acknowledgment");
-        next_tvb = tvb_new_subset_remaining(tvb, len + offset);
+        next_tvb = tvb_new_subset_remaining(tvb, hdr_len);
         ipv6_dissect_next(pproto, next_tvb, pinfo, tree, (ws_ip6 *)data);
     }
 
@@ -5217,7 +5222,7 @@ proto_reg_handoff_mip6(void)
 
     /* Add support for PMIPv6 control messages over IPV4 */
     dissector_add_uint_with_preference("udp.port", UDP_PORT_PMIP6_CNTL, mip6_handle);
-    ip_dissector_table = find_dissector_table("ip.proto");
+    // ip_dissector_table = find_dissector_table("ip.proto");
 
     dissector_add_uint("mip6.vsm", VENDOR_THE3GPP, create_dissector_handle(dissect_mip6_opt_vsm_3gpp, proto_mip6));
 

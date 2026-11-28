@@ -13,6 +13,8 @@
 
 #include <errno.h>
 
+#include <wsutil/filesystem.h>
+
 #include "ui/ws_ui_util.h" //for color_filter_add_cb
 #include <app/application_flavor.h>
 
@@ -21,6 +23,7 @@
 #include <ui/qt/utils/variant_pointer.h>
 #include <ui/qt/utils/wireshark_mime_data.h>
 
+#include <QApplication>
 #include <QMimeData>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -47,7 +50,8 @@ ColoringRuleItem::ColoringRuleItem(color_filter_t *colorf, ColoringRuleItem* par
     name_(colorf->filter_name),
     filter_(colorf->filter_text),
     foreground_(ColorUtils::fromColorT(colorf->fg_color)),
-    background_(ColorUtils::fromColorT(colorf->bg_color))
+    background_(ColorUtils::fromColorT(colorf->bg_color)),
+    source_profile_(colorf->source_profile ? QString::fromUtf8(colorf->source_profile) : QString())
 {
 }
 
@@ -57,7 +61,8 @@ ColoringRuleItem::ColoringRuleItem(const ColoringRuleItem& item)
     name_(item.name_),
     filter_(item.filter_),
     foreground_(item.foreground_),
-    background_(item.background_)
+    background_(item.background_),
+    source_profile_(item.source_profile_)
 {
 }
 
@@ -68,6 +73,7 @@ ColoringRuleItem& ColoringRuleItem::operator=(ColoringRuleItem& rhs)
     filter_ = rhs.filter_;
     foreground_ = rhs.foreground_;
     background_ = rhs.background_;
+    source_profile_ = rhs.source_profile_;
     return *this;
 }
 
@@ -83,21 +89,106 @@ color_filter_add_cb(color_filter_t *colorf, void *user_data)
     model->addColor(colorf);
 }
 
+// Appends a rule to a QList<ColoringRuleItem*>, e.g. when reading the
+// inherited or the default rules.
+static void
+color_filter_append_item_cb(color_filter_t *colorf, void *user_data)
+{
+    QList<ColoringRuleItem*> *rules = static_cast<QList<ColoringRuleItem*> *>(user_data);
+
+    rules->append(new ColoringRuleItem(colorf, NULL));
+    color_filter_delete(colorf);
+}
+
 ColoringRulesModel::ColoringRulesModel(QColor defaultForeground, QColor defaultBackground, QObject *parent) :
-    QAbstractItemModel(parent),
-    root_(new ColoringRuleItem(true, "", "", QColor(), QColor(), NULL)),
+    InheritedRulesModel<ColoringRuleItem>(COLORING_RULES_FILE_NAME, parent),
     conversation_colors_(NULL),
     defaultForeground_(defaultForeground),
-    defaultBackground_(defaultBackground)
-
+    defaultBackground_(defaultBackground),
+    own_from_globals_(false),
+    own_file_exists_(false)
 {
+    root_ = new ColoringRuleItem(true, "", "", QColor(), QColor(), NULL);
     color_filters_clone(this, color_filter_add_cb);
+
+    own_file_exists_ = file_exists(ownFilePath().toUtf8().constData());
+
+    // Without a file, a profile that does not inherit uses the default rules
+    own_from_globals_ = !include_parent_ && !own_file_exists_;
+
+    initInherited();
+    own_edited_ = false;
 }
 
 ColoringRulesModel::~ColoringRulesModel()
 {
-    delete root_;
+    qDeleteAll(default_rules_);
     color_filter_list_delete(&conversation_colors_);
+}
+
+QString ColoringRulesModel::ownFilePath() const
+{
+    // coloring_rules.jsonc, or else the legacy colorfilters
+    const char *prefix = application_configuration_environment_prefix();
+    char *path = get_persconffile_path(COLORING_RULES_FILE_NAME, true, prefix);
+    if (!file_exists(path)) {
+        g_free(path);
+        path = get_persconffile_path(COLORFILTERS_FILE_NAME, true, prefix);
+    }
+    return gchar_free_to_qstring(path);
+}
+
+bool ColoringRulesModel::ownFileHasRules() const
+{
+    QString path = ownFilePath();
+    if (!file_exists(path.toUtf8().constData()))
+        return false;
+
+    // A file that can't be read has no rules to keep
+    QList<ColoringRuleItem*> rules;
+    char *err_msg = NULL;
+    if (!color_filters_import(path.toUtf8().constData(), &rules, &err_msg, color_filter_append_item_cb))
+        g_free(err_msg);
+    bool has_rules = !rules.isEmpty();
+    qDeleteAll(rules);
+    return has_rules;
+}
+
+QList<ColoringRuleItem*> ColoringRulesModel::readInherited()
+{
+    QList<ColoringRuleItem*> rules;
+    char *err_msg = NULL;
+    if (!color_filters_read_inherited(&rules, &err_msg, color_filter_append_item_cb,
+                                      application_configuration_environment_prefix())) {
+        g_free(err_msg);
+    }
+    return rules;
+}
+
+void ColoringRulesModel::includeParentAboutToChange()
+{
+    if (!include_parent_ && own_from_globals_ && !own_edited_) {
+        // Unchanged default rules are not the profile's own; inherit instead
+        default_rules_ << takeOwnRows();
+    }
+}
+
+void ColoringRulesModel::includeParentChanged()
+{
+    if (!include_parent_ && ownRowCount() == 0 && !own_file_exists_) {
+        // Without own rules or a file, the profile uses the default rules,
+        // as when loading them
+        if (default_rules_.isEmpty()) {
+            char *err_msg = NULL;
+            if (!color_filters_read_globals(&default_rules_, &err_msg, color_filter_append_item_cb,
+                                            application_configuration_environment_prefix())) {
+                g_free(err_msg);
+            }
+        }
+        insertOwnRows(default_rules_);
+        own_from_globals_ = true;
+        own_edited_ = false;
+    }
 }
 
 GSList *ColoringRulesModel::createColorFilterList()
@@ -105,7 +196,7 @@ GSList *ColoringRulesModel::createColorFilterList()
     GSList *cfl = NULL;
     for (int row = 0; row < root_->childCount(); row++)
     {
-        ColoringRuleItem* rule = root_->child(row);
+        ColoringRuleItem *rule = root_->child(row);
         if (rule == NULL)
             continue;
 
@@ -114,6 +205,8 @@ GSList *ColoringRulesModel::createColorFilterList()
         color_filter_t *colorf = color_filter_new(rule->name_.toUtf8().constData(),
                                                   rule->filter_.toUtf8().constData(),
                                                   &bg, &fg, rule->enabled_);
+        if (rule->isInherited())
+            colorf->source_profile = g_strdup(rule->source_profile_.toUtf8().constData());
         cfl = g_slist_append(cfl, colorf);
     }
 
@@ -124,15 +217,23 @@ void ColoringRulesModel::addColor(color_filter_t* colorf)
 {
     if (!colorf) return;
 
+    if (colorf->source_profile) {
+        // Inherited rules are read by loadInherited(), including the ones an own rule hides
+        color_filter_delete(colorf);
+        return;
+    }
+
     if (strstr(colorf->filter_name, CONVERSATION_COLOR_PREFIX) != NULL) {
         conversation_colors_ = g_slist_append(conversation_colors_, colorf);
     } else {
-        int count = root_->childCount();
+        // Added rules are own rules, which come before the inherited rules
+        int count = ownRowCount();
 
         beginInsertRows(QModelIndex(), count, count);
         ColoringRuleItem* item = new ColoringRuleItem(colorf, root_);
         color_filter_delete(colorf);
-        root_->appendChild(item);
+        root_->insertChild(count, item);
+        own_edited_ = true;
         endInsertRows();
     }
 }
@@ -140,6 +241,7 @@ void ColoringRulesModel::addColor(color_filter_t* colorf)
 void ColoringRulesModel::addColor(bool enabled, QString filter, QColor foreground, QColor background)
 {
     //add rule to top of the list
+    own_edited_ = true;
     beginInsertRows(QModelIndex(), 0, 0);
     ColoringRuleItem* item = new ColoringRuleItem(enabled, tr("New coloring rule"), filter, foreground, background, root_);
     root_->prependChild(item);
@@ -182,7 +284,21 @@ bool ColoringRulesModel::writeColors(QString& err)
         err = gchar_free_to_qstring(err_msg);
         success = false;
     }
-    if (!color_filters_write(cfl, application_flavor_name_proper(), application_configuration_environment_prefix(), &err_msg)) {
+    // An own file without rules is written only if the rules it replaces
+    // had rules: the file, or the default rules used without a file. A
+    // profile without a file keeps using the default or inherited rules.
+    bool has_own_rules = false;
+    for (GSList *item = cfl; item; item = g_slist_next(item)) {
+        if (((color_filter_t *)item->data)->source_profile == NULL) {
+            has_own_rules = true;
+            break;
+        }
+    }
+    bool written = true;
+    if (has_own_rules || (own_from_globals_ && !include_parent_) || ownFileHasRules()) {
+        written = color_filters_write(cfl, application_flavor_name_proper(), application_configuration_environment_prefix(), &err_msg);
+    }
+    if (!written) {
         err = tr("Unable to save coloring rules: %1").arg(g_strerror(errno));
         success = false;
         g_free(err_msg);
@@ -194,12 +310,16 @@ bool ColoringRulesModel::writeColors(QString& err)
 
 bool ColoringRulesModel::insertRows(int row, int count, const QModelIndex& parent)
 {
-    // sanity check insertion
+    // sanity check insertion; new rules go into the own rules, before the inherited rules
     if (row < 0)
         return false;
+    row = qMin(row, ownRowCount());
 
     beginInsertRows(parent, row, row+(count-1));
 
+    // Don't touch the inherited rows while inserting
+    refreshing_inherited_ = true;
+    own_edited_ = true;
     for (int i = row; i < row + count; i++)
     {
         ColoringRuleItem* item = new ColoringRuleItem(true, tr("New coloring rule"), "", defaultForeground_, defaultBackground_, root_);
@@ -207,6 +327,7 @@ bool ColoringRulesModel::insertRows(int row, int count, const QModelIndex& paren
         /* Automatically enable the new coloring rule */
         setData(index(i, colName, parent), Qt::Checked, Qt::CheckStateRole);
     }
+    refreshing_inherited_ = false;
 
     endInsertRows();
     return true;
@@ -214,8 +335,15 @@ bool ColoringRulesModel::insertRows(int row, int count, const QModelIndex& paren
 
 bool ColoringRulesModel::removeRows(int row, int count, const QModelIndex& parent)
 {
-    if (row < 0)
+    // Only own rules can be removed
+    int own_count = ownRowCount();
+    if (row < 0 || row >= own_count)
         return false;
+    count = qMin(count, own_count - row);
+    if (count <= 0)
+        return false;
+
+    own_edited_ = true;
 
     beginRemoveRows(parent, row, row+(count-1));
     for (int i = row; i < row + count; i++)
@@ -241,6 +369,11 @@ bool ColoringRulesModel::copyRow(int dst_row, int src_row)
     if (dst_item == NULL)
         return false;
 
+    // A copy of an inherited rule is an own rule, which then hides the inherited one
+    own_edited_ = true;
+    dst_item->source_profile_.clear();
+    dst_row = qMin(dst_row, ownRowCount());
+
     beginInsertRows(QModelIndex(), dst_row, dst_row);
     root_->insertChild(dst_row, dst_item);
     endInsertRows();
@@ -251,6 +384,11 @@ bool ColoringRulesModel::copyRow(int dst_row, int src_row)
 Qt::ItemFlags ColoringRulesModel::flags(const QModelIndex &index) const
 {
     Qt::ItemFlags flags = QAbstractItemModel::flags(index);
+
+    // Inherited rules are read-only
+    if (index.isValid() && isInherited(index.row()))
+        return inheritedFlags(index, flags);
+
     switch (index.column())
     {
     case colName:
@@ -278,6 +416,12 @@ QVariant ColoringRulesModel::data(const QModelIndex &index, int role) const
     ColoringRuleItem* rule = root_->child(index.row());
     if (rule == NULL)
         return QVariant();
+
+    // The lock, italics and tool tip of an inherited rule
+    bool handled;
+    QVariant inherited_data = inheritedData(rule, index, role, &handled);
+    if (handled)
+        return inherited_data;
 
     switch (role)
     {
@@ -317,8 +461,9 @@ bool ColoringRulesModel::setData(const QModelIndex &dataIndex, const QVariant &v
     }
 
     ColoringRuleItem* rule = root_->child(dataIndex.row());
-    if (rule == NULL)
+    if (rule == NULL || rule->isInherited())
         return false;
+    own_edited_ = true;
 
     QModelIndex topLeft = dataIndex,
                 bottomRight = dataIndex;
@@ -462,6 +607,9 @@ bool ColoringRulesModel::dropMimeData(const QMimeData *data, Qt::DropAction acti
     else
         beginRow = rowCount();
 
+    // Dropped rules become own rules, which come before the inherited rules
+    beginRow = qMin(beginRow, ownRowCount());
+
     QList<QVariant> rules;
 
     QJsonDocument encodedData = QJsonDocument::fromJson(data->data(WiresharkMimeData::ColoringRulesMimeType));
@@ -490,7 +638,12 @@ bool ColoringRulesModel::dropMimeData(const QMimeData *data, Qt::DropAction acti
         rules.append(VariantPointer<ColoringRuleItem>::asQVariant(item));
     }
 
-    insertRows(beginRow, static_cast<int>(rules.count()), QModelIndex());
+    if (!insertRows(beginRow, static_cast<int>(rules.count()), QModelIndex())) {
+        // The rules were not inserted, so they are not owned by the model
+        for (const QVariant &rule : rules)
+            delete VariantPointer<ColoringRuleItem>::asPtr(rule);
+        return false;
+    }
     for (int i = 0; i < rules.count(); i++) {
         QModelIndex idx = index(beginRow, 0, QModelIndex());
         setData(idx, rules[i], Qt::UserRole);
@@ -498,64 +651,6 @@ bool ColoringRulesModel::dropMimeData(const QMimeData *data, Qt::DropAction acti
     }
 
     return true;
-}
-
-QModelIndex ColoringRulesModel::index(int row, int column, const QModelIndex &parent) const
-{
-    if (!hasIndex(row, column, parent))
-        return QModelIndex();
-
-    ColoringRuleItem *parent_item, *child_item;
-
-    if (!parent.isValid())
-        parent_item = root_;
-    else
-        parent_item = static_cast<ColoringRuleItem*>(parent.internalPointer());
-
-    Q_ASSERT(parent_item);
-
-    child_item = parent_item->child(row);
-    if (child_item) {
-        return createIndex(row, column, child_item);
-    }
-
-    return QModelIndex();
-}
-
-QModelIndex ColoringRulesModel::parent(const QModelIndex& indexItem) const
-{
-    if (!indexItem.isValid())
-        return QModelIndex();
-
-    ColoringRuleItem* item = static_cast<ColoringRuleItem*>(indexItem.internalPointer());
-    if (item != NULL) {
-        ColoringRuleItem* parent_item = item->parentItem();
-        if (parent_item != NULL) {
-            if (parent_item == root_)
-                return QModelIndex();
-
-            return createIndex(parent_item->row(), 0, parent_item);
-        }
-    }
-
-    return QModelIndex();
-}
-
-int ColoringRulesModel::rowCount(const QModelIndex& parent) const
-{
-    ColoringRuleItem *parent_item;
-    if (parent.column() > 0)
-        return 0;
-
-    if (!parent.isValid())
-        parent_item = root_;
-    else
-        parent_item = static_cast<ColoringRuleItem*>(parent.internalPointer());
-
-    if (parent_item == NULL)
-        return 0;
-
-    return parent_item->childCount();
 }
 
 int ColoringRulesModel::columnCount(const QModelIndex&) const

@@ -84,6 +84,8 @@ typedef struct sinsp_span_t {
     // Interned data. Copied from maxmind_db.c.
     wmem_map_t *str_chunk;
     wmem_map_t *proc_info_chunk;
+    // libsinsp couldn't open the capture, so we can't extract syscall fields.
+    bool capture_open_failed;
 #if SINSP_CHECK_VERSION(0, 26, 0)
     // Block buffer for the raw_block engine. Before the inspector is opened it
     // accumulates the synthesized section header plus metadata blocks; once open
@@ -906,6 +908,7 @@ void open_sinsp_capture(sinsp_span_t *sinsp_span, struct wtap *wth,
     sinsp_span->sfe_ptrs.clear();
     sinsp_span->sfe_lengths.clear();
     sinsp_span->sfe_infos.clear();
+    sinsp_span->capture_open_failed = false;
 
 #if SINSP_CHECK_VERSION(0, 26, 0)
     (void) first_event_rec;
@@ -927,6 +930,7 @@ void open_sinsp_capture(sinsp_span_t *sinsp_span, struct wtap *wth,
                                              &sinsp_span->block_buffer_size);
     } catch (sinsp_exception &e) {
         ws_warning("%s", e.what());
+        sinsp_span->capture_open_failed = true;
     }
 #else
     (void) wth;
@@ -936,6 +940,7 @@ void open_sinsp_capture(sinsp_span_t *sinsp_span, struct wtap *wth,
         sinsp_span->inspector.open_savefile(first_event_rec->rec_header.syscall_header.pathname);
     } catch (sinsp_exception &e) {
         ws_warning("%s", e.what());
+        sinsp_span->capture_open_failed = true;
     }
 #endif
 
@@ -952,6 +957,11 @@ void open_sinsp_capture(sinsp_span_t *sinsp_span, struct wtap *wth,
     alloc_chunked_string_bytes = 0;
     total_bytes = 0;
 #endif
+}
+
+bool sinsp_capture_open_failed(sinsp_span_t *sinsp_span)
+{
+    return sinsp_span->capture_open_failed;
 }
 
 void feed_sinsp_event_block(sinsp_span_t *sinsp_span, const wtap_rec *rec,
@@ -998,7 +1008,7 @@ static void add_syscall_event_to_cache(sinsp_span_t *sinsp_span, sinsp_source_in
 #ifdef SS_MEMORY_STATISTICS
         alloc_sfe += sfe_slab_prealloc;
 #endif
-        sinsp_span->sfe_slab = (sinsp_field_extract_t *) wmem_alloc(wmem_file_scope(), sizeof(sinsp_field_extract_t) * sfe_slab_prealloc);
+        sinsp_span->sfe_slab = wmem_alloc_array(wmem_file_scope(), sinsp_field_extract_t, sfe_slab_prealloc);
     }
 
     sinsp_field_extract_t *sfe_block = &sinsp_span->sfe_slab[sinsp_span->sfe_slab_offset];
@@ -1006,19 +1016,41 @@ static void add_syscall_event_to_cache(sinsp_span_t *sinsp_span, sinsp_source_in
     uint16_t sfe_idx = 0;
     int16_t cpu_id = 0;
     int64_t proc_id = 0;
+    int event_category = evt->get_info()->category;
 
-    // First check for internal events.
+    // First check for internal or otherwise unwanted events.
     // XXX We should skip this if "Show internal events" is enabled.
+
+    // XXX EC_METAEVENT appears to be a superset of EC_INTERNAL, but it
+    // doesn't hurt to check both. Both are bitmasks.
+    if (event_category & (EC_INTERNAL|EC_METAEVENT)) {
+        append_empty_cache_entry(sinsp_span);
+        return;
+    }
+
+    // https://github.com/falcosecurity/libs/blob/master/driver/event_table.c
+    #define SUBCATEGORY_MASK 0x3f
+    // Tracepoint events. EC_TRACEPOINT is a bitmask, EC_SCHEDULER, EC_PROCESS, etc are enums.
+    // We want procexit and signaldeliver.
+    // switch: EC_SCHEDULER | EC_TRACEPOINT
+    // procexit: EC_PROCESS | EC_TRACEPOINT
+    // signaldeliver: EC_SIGNAL | EC_TRACEPOINT
+    // page_fault: EC_OTHER | EC_TRACEPOINT
+    if (event_category & EC_SCHEDULER) {
+        int subcategory = event_category & SUBCATEGORY_MASK;
+        if (subcategory != EC_PROCESS && subcategory != EC_SIGNAL) {
+            append_empty_cache_entry(sinsp_span);
+            return;
+        }
+    }
+
+    // Finally, skip over value-less events.
     auto sfc = ssi->syscall_event_filter_checks[ssi->evt_category_idx].get();
 #if SINSP_CHECK_VERSION(0, 26, 0)
     if (!sfc->extract(evt, values) || values.size() < 1) {
 #else
     if (!sfc->extract(evt, values, false) || values.size() < 1) {
 #endif
-        append_empty_cache_entry(sinsp_span);
-        return;
-    }
-    if (strcmp((const char *) values[0].ptr, "internal") == 0) {
         append_empty_cache_entry(sinsp_span);
         return;
     }

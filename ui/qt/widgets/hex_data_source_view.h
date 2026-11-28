@@ -354,6 +354,8 @@ private:
         QColor marker_end_bg;       /**< Offset end marker background. */
         int hover_start = -1;       /**< First byte of the hovered text cell, or -1. */
         int hover_length = 0;       /**< Number of bytes in the hovered text cell. */
+        QColor field_hover_bg;      /**< Background of the hovered field. */
+        QColor field_hover_fg;      /**< Text color of the hovered field. */
         QColor invalid_fg;          /**< Text color of bytes that are invalid in the encoding. */
     };
 
@@ -551,6 +553,10 @@ private:
     /**
      * @brief Update the byte selection and optionally notify the packet tree.
      *
+     * If @p byte_offset is outside the data, the selection is cleared
+     * (and @c byteSelected() is emitted with -1, selecting no field),
+     * unless @p extend is true, in which case nothing changes.
+     *
      * @param byte_offset The target byte offset.
      * @param extend      true to extend from the existing anchor.
      * @param emit_signal true to emit @c byteSelected().
@@ -600,6 +606,16 @@ private:
      * @return The zero-based byte offset, or -1 if the position is invalid.
      */
     int byteOffsetAtPixel(QPoint pos, bool allow_fuzzy = false);
+
+    /**
+     * @brief Check whether a viewport position is beside the bytes.
+     *
+     * @param pos Position in viewport (widget-local) coordinates.
+     * @return true if @p pos is in the offset column, in the gutter
+     *         between the hex and text panels, or to the right of the
+     *         last byte column of the rightmost shown panel.
+     */
+    bool pixelOutsideBytePanels(QPoint pos);
 
     /**
      * @brief Build the context menu with all byte-view actions.

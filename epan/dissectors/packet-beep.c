@@ -127,6 +127,10 @@ struct beep_proto_data {
   int mime_hdr;  /* Whether we expect a mime header. 1 on first, 0 on rest
                   * in a message
                   */
+  wmem_array_t *mime_flags; /* mime_hdr of each message header in the frame,
+                             * recorded on the first pass (uint8_t each)
+                             */
+  unsigned msg_idx;         /* Message header being dissected in this pass */
 };
 
 /*
@@ -377,7 +381,16 @@ set_mime_hdr_flags(int more, struct beep_request_val *request_val,
                    struct beep_proto_data *beep_frame_data, packet_info *pinfo)
 {
 
-  if (!request_val) return; /* Nothing to do ??? */
+  if (!request_val) {
+    /* Later pass: use what the first pass found for this message */
+    if (beep_frame_data->mime_flags &&
+        beep_frame_data->msg_idx < wmem_array_get_count(beep_frame_data->mime_flags)) {
+      beep_frame_data->mime_hdr =
+        *(uint8_t *)wmem_array_index(beep_frame_data->mime_flags, beep_frame_data->msg_idx);
+    }
+    beep_frame_data->msg_idx++;
+    return;
+  }
 
   if (value_is_in_range(global_beep_tcp_ports, pinfo->destport)) { /* Going to the server ... client */
 
@@ -415,6 +428,12 @@ set_mime_hdr_flags(int more, struct beep_request_val *request_val,
     }
 
   }
+
+  if (!beep_frame_data->mime_flags)
+    beep_frame_data->mime_flags = wmem_array_new(wmem_file_scope(), sizeof(uint8_t));
+  uint8_t flag = (uint8_t)beep_frame_data->mime_hdr;
+  wmem_array_append_one(beep_frame_data->mime_flags, flag);
+  beep_frame_data->msg_idx++;
 
 }
 
@@ -565,13 +584,8 @@ dissect_beep_tree(tvbuff_t *tvb, int offset, packet_info *pinfo,
       }
     }
 
-    /* If anything else left, dissect it ... */
-
-    if (tvb_reported_length_remaining(tvb, offset) > 0) {
-      increment_dissection_depth(pinfo);
-      offset += dissect_beep_tree(tvb, offset, pinfo, tree, request_val, beep_frame_data);
-      decrement_dissection_depth(pinfo);
-    }
+    /* Anything else left is dissected by the loop in dissect_beep() */
+    return offset - st_offset;
   } else if (tvb_strneql(tvb, offset, "SEQ ", 4) == 0) {
 
     if (tree) {
@@ -694,12 +708,6 @@ dissect_beep_tree(tvbuff_t *tvb, int offset, packet_info *pinfo,
         if (beep_frame_data->pl_size < 0) beep_frame_data->pl_size = 0;
       }
     }
-
-    if (tvb_reported_length_remaining(tvb, offset) > 0) {
-      increment_dissection_depth(pinfo);
-      offset += dissect_beep_tree(tvb, offset, pinfo, tree, request_val, beep_frame_data);
-      decrement_dissection_depth(pinfo);
-    }
   }
 
   return offset - st_offset;
@@ -804,19 +812,7 @@ dissect_beep(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
    * We also depend on the first frame in a group having a pl_size of 0.
    */
 
-  if (beep_frame_data != NULL && beep_frame_data->pl_left > 0) {
-
-    int pl_left = beep_frame_data->pl_left;
-
-    pl_left = MIN(pl_left, MAX(0, (int)tvb_reported_length_remaining(tvb, offset)));
-
-    /* Add the payload bit, only if we have a tree */
-    if (tree) {
-      proto_tree_add_item(tree, hf_beep_payload, tvb, offset, pl_left, ENC_ASCII);
-    }
-    offset += pl_left;
-  }
-  else if (request_val && request_val->size > 0) {
+  if (beep_frame_data == NULL && request_val && request_val->size > 0) {
 
     int pl_left = request_val->size;
 
@@ -826,7 +822,7 @@ dissect_beep(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
      * elsewhere for other frames
      */
 
-    beep_frame_data = wmem_new(wmem_file_scope(), struct beep_proto_data);
+    beep_frame_data = wmem_new0(wmem_file_scope(), struct beep_proto_data);
 
     beep_frame_data->pl_left = pl_left;
     beep_frame_data->pl_size = 0;
@@ -836,13 +832,26 @@ dissect_beep(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
 
   }
 
+  if (beep_frame_data != NULL && beep_frame_data->pl_left > 0) {
+
+    int pl_left = beep_frame_data->pl_left;
+
+    pl_left = MIN(pl_left, MAX(0, (int)tvb_reported_length_remaining(tvb, offset)));
+
+    /* Add the payload bit, only if we have a tree */
+    if (tree) {
+      proto_tree_add_item(beep_tree, hf_beep_payload, tvb, offset, pl_left, ENC_ASCII);
+    }
+    offset += pl_left;
+  }
+
   /* Set up the per-frame data here if not already done so
    * This _must_ come after the checks above ...
    */
 
   if (beep_frame_data == NULL) {
 
-    beep_frame_data = wmem_new(wmem_file_scope(), struct beep_proto_data);
+    beep_frame_data = wmem_new0(wmem_file_scope(), struct beep_proto_data);
 
     beep_frame_data->pl_left = 0;
     beep_frame_data->pl_size = 0;
@@ -852,10 +861,18 @@ dissect_beep(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
 
   }
 
-  if (tvb_reported_length_remaining(tvb, offset) > 0) {
+  /* Each pass starts from the same state as the first one */
+  beep_frame_data->pl_size = 0;
+  beep_frame_data->msg_idx = 0;
 
-    /*offset += */dissect_beep_tree(tvb, offset, pinfo, beep_tree, request_val, beep_frame_data);
+  /* Dissect the messages one after the other rather than recursing, a
+   * frame can hold any number of them */
+  while (tvb_reported_length_remaining(tvb, offset) > 0) {
+    int len = dissect_beep_tree(tvb, offset, pinfo, beep_tree, request_val, beep_frame_data);
 
+    if (len <= 0)
+      break;
+    offset += len;
   }
 
   return tvb_captured_length(tvb);

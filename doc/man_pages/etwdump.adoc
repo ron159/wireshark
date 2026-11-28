@@ -21,13 +21,13 @@ etwdump - Provide an interface to read Event Tracing for Windows (ETW)
 [ *--extcap-config* ]
 [ *--capture* ]
 [ *--fifo*=<path to file or pipe> ]
-[ *--iue*=<Should undecidable events be included> ]
 [ *--etlfile*=<etl file> ]
+[ *--iue*=<Should undecidable events be included> ]
 [ *--params*=<filter parameters> ]
 
 == DESCRIPTION
 
-*etwdump* is a extcap tool that provides access to a event trace log file or an event trace live session.
+*etwdump* is an extcap tool that provides access to an event trace log file or an event trace live session.
 It is only used to display event trace on Windows that includes readable text message and different protocols (like MBIM and IP packets).
 
 == OPTIONS
@@ -56,11 +56,11 @@ Start capturing from specified interface save saved it in place specified by --f
 --fifo=<path to file or pipe>::
 Save captured packet to file or send it through pipe.
 
---iue=<Should undecidable events be included>::
-Choose if the undecidable event is included.
-
 --etlfile=<Etl file>::
 Select etl file to display in Wireshark.
+
+--iue=<Should undecidable events be included>::
+Choose if the undecidable event is included.
 
 --params=<filter parameters>::
 Input providers, keyword and level filters for the etl file and live session.

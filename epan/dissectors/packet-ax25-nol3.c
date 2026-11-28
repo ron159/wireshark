@@ -47,6 +47,9 @@ void proto_reg_handoff_ax25_nol3(void);
 /* Dissector handles - all the possibles are listed */
 static dissector_handle_t aprs_handle;
 
+/* Heuristic sub-dissectors for the payload */
+static heur_dissector_list_t heur_subdissector_list;
+
 /* Initialize the protocol and registered fields */
 static int proto_ax25_nol3;
 static int proto_dx;
@@ -58,6 +61,7 @@ static int hf_dx_report;
 /* Global preferences */
 static bool gPREF_APRS;
 static bool gPREF_DX;
+static bool gPREF_TRY_HEURISTIC_FIRST;
 
 /* Initialize the subtree pointers */
 static int ett_ax25_nol3;
@@ -74,19 +78,22 @@ dissect_dx(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* dat
 
 	int data_len;
 	int offset;
+	int text_len;
 
 	offset   = 0;
 	data_len = tvb_reported_length_remaining( tvb, offset );
+	/* At most the first 15 octets, fewer in a short payload */
+	text_len = MIN( 15, tvb_captured_length( tvb ) );
 
 	col_set_str( pinfo->cinfo, COL_PROTOCOL, "DX" );
 
-	col_add_str( pinfo->cinfo, COL_INFO, tvb_format_text( pinfo->pool, tvb, offset, 15 ) );
+	col_add_str( pinfo->cinfo, COL_INFO, tvb_format_text( pinfo->pool, tvb, offset, text_len ) );
 
 	if ( parent_tree )
 		{
 		/* create display subtree for the protocol */
 		ti = proto_tree_add_protocol_format( parent_tree, proto_dx, tvb, 0, -1,
-		    "DX (%s)", tvb_format_text( pinfo->pool, tvb, offset, 15 ) );
+		    "DX (%s)", tvb_format_text( pinfo->pool, tvb, offset, text_len ) );
 		dx_tree = proto_item_add_subtree( ti, ett_dx );
 		offset = 0;
 
@@ -143,11 +150,14 @@ dissect_ax25_nol3(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, vo
 	char       *info_buffer;
 	int         offset;
 	tvbuff_t   *next_tvb = NULL;
+	/* The AX.25 control field: one octet, or two (low octet first) for a
+	 * modulo 128 I frame. Only the low octet tells U frames apart. */
 	int         control  = GPOINTER_TO_INT(data);
 	bool        ax25_ui_frame = (((control & XDLC_S_U_MASK) == XDLC_U) &&
 	                             ((control & XDLC_U_MODIFIER_MASK) == XDLC_UI));
 	uint8_t     dti      = 0;
 	bool        dissected;
+	heur_dtbl_entry_t *hdtbl_entry;
 
 	info_buffer = (char *)wmem_alloc( pinfo->pool, STRLEN );
 	info_buffer[0] = '\0';
@@ -167,7 +177,7 @@ dissect_ax25_nol3(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, vo
 		}
 	if ( gPREF_DX )
 		{
-		if ( tvb_get_uint8( tvb, offset ) == 'D' && tvb_get_uint8( tvb, offset + 1 ) == 'X' )
+		if ( tvb_captured_length( tvb ) >= 2 && tvb_get_uint8( tvb, offset ) == 'D' && tvb_get_uint8( tvb, offset + 1 ) == 'X' )
 		snprintf( info_buffer, STRLEN, "DX cluster" );
 		}
 
@@ -186,7 +196,14 @@ dissect_ax25_nol3(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, vo
 
 	next_tvb = tvb_new_subset_remaining(tvb, offset);
 	dissected = false;
-	if ( gPREF_APRS && ax25_ui_frame )
+
+	/* Heuristic sub-dissectors get the AX.25 control field in data,
+	 * as this dissector does. */
+	if ( gPREF_TRY_HEURISTIC_FIRST )
+		dissected = dissector_try_heuristic( heur_subdissector_list, next_tvb, pinfo,
+						     parent_tree, &hdtbl_entry, data );
+
+	if ( ! dissected && gPREF_APRS && ax25_ui_frame )
 		{
 		if ( isaprs( dti ) )
 			{
@@ -194,14 +211,17 @@ dissect_ax25_nol3(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, vo
 			call_dissector( aprs_handle , next_tvb, pinfo, ax25_nol3_tree );
 			}
 		}
-	if ( gPREF_DX )
+	if ( ! dissected && gPREF_DX )
 		{
-		if ( tvb_get_uint8( tvb, offset ) == 'D' && tvb_get_uint8( tvb, offset + 1 ) == 'X' )
+		if ( tvb_captured_length( tvb ) >= 2 && tvb_get_uint8( tvb, offset ) == 'D' && tvb_get_uint8( tvb, offset + 1 ) == 'X' )
 			{
 			dissected = true;
 			dissect_dx( next_tvb, pinfo, ax25_nol3_tree, NULL );
 			}
 		}
+	if ( ! dissected && ! gPREF_TRY_HEURISTIC_FIRST )
+		dissected = dissector_try_heuristic( heur_subdissector_list, next_tvb, pinfo,
+						     parent_tree, &hdtbl_entry, data );
 	if ( ! dissected )
 		call_data_dissector(next_tvb, pinfo, ax25_nol3_tree );
 
@@ -258,6 +278,17 @@ proto_register_ax25_nol3(void)
 	     "Decode DX cluster info field",
 	     "Enable decoding of the payload as DX cluster info.",
 	     &gPREF_DX );
+
+	prefs_register_bool_preference(ax25_nol3_module, "try_heuristic_first",
+	     "Try heuristic sub-dissectors first",
+	     "Try to decode the payload using a heuristic sub-dissector"
+	     " before using the built-in APRS and DX cluster decoders.",
+	     &gPREF_TRY_HEURISTIC_FIRST );
+
+	/* Heuristic sub-dissectors can register in this list, from C or from
+	 * Lua with Proto:register_heuristic("ax25_nol3", func). */
+	heur_subdissector_list = register_heur_dissector_list_with_description( "ax25_nol3",
+	     "AX.25 no Layer 3 payload", proto_ax25_nol3 );
 
 	/* Register the sub-protocol name and description */
 	proto_dx = proto_register_protocol("DX cluster", "DX", "dx");

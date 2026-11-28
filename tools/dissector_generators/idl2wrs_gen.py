@@ -485,7 +485,7 @@ class wireshark_gen_C:
         self.st.out(self.template_comment_attributes_start)
 
         for n in atlist:
-            for i in n.declarators():   #
+            for i in n.declarators():
                 sname = self.namespace(i, "_")
                 atname = i.identifier()
                 self.st.out(self.template_attributes_declare_Java_get, sname=sname, atname=atname)
@@ -862,7 +862,7 @@ class wireshark_gen_C:
 
     def dumpvars(self):
         """Print the variable declaration from the hash of list"""
-        for fn in self.fn_hash.keys():
+        for fn in self.fn_hash:
             print("FN = " + fn)
             for v in self.fn_hash[fn]:
                 print("-> " + v)
@@ -933,35 +933,7 @@ class wireshark_gen_C:
         if self.DEBUG:
             print("//XXX isSeqNativeType: kind = ", pt)
 
-        if pt == idltype.tk_ulong:
-            return 1
-        elif pt == idltype.tk_longlong:
-            return 1
-        elif pt == idltype.tk_ulonglong:
-            return 1
-        elif pt == idltype.tk_short:
-            return 1
-        elif pt == idltype.tk_long:
-            return 1
-        elif pt == idltype.tk_ushort:
-            return 1
-        elif pt == idltype.tk_float:
-            return 1
-        elif pt == idltype.tk_double:
-            return 1
-        elif pt == idltype.tk_boolean:
-            return 1
-        elif pt == idltype.tk_octet:
-            return 1
-        elif pt == idltype.tk_enum:
-            return 1
-        elif pt == idltype.tk_string:
-            return 1
-        elif pt == idltype.tk_wstring:
-            return 1
-        elif pt == idltype.tk_wchar:
-            return 1
-        elif pt == idltype.tk_char:
+        if pt == idltype.tk_ulong or pt == idltype.tk_longlong or pt == idltype.tk_ulonglong or pt == idltype.tk_short or pt == idltype.tk_long or pt == idltype.tk_ushort or pt == idltype.tk_float or pt == idltype.tk_double or pt == idltype.tk_boolean or pt == idltype.tk_octet or pt == idltype.tk_enum or pt == idltype.tk_string or pt == idltype.tk_wstring or pt == idltype.tk_wchar or pt == idltype.tk_char:
             return 1
         else:
             return 0
@@ -1615,6 +1587,14 @@ class wireshark_gen_C:
         if self.DEBUG:
             print("//XXX get_CDR_sequence")
         self.st.out(self.template_get_CDR_sequence_length, seqname=pn)
+        elem_kind = type.unalias().seqType().unalias().kind()
+        if elem_kind in (idltype.ot_structforward, idltype.ot_unionforward):
+            # The element type cannot be decoded (forward declaration), so
+            # do not emit a loop with an empty body that would spin for
+            # up to 2^32 iterations.
+            self.addvar(self.c_i_lim + pn + ";")
+            self.genWARNING("Unknown typecode = " + '%i ' % elem_kind)
+            return
         self.st.out(self.template_get_CDR_sequence_loop_start, seqname=pn)
         self.addvar(self.c_i_lim + pn + ";")
         self.addvar(self.c_i + pn + ";")
@@ -2196,7 +2176,7 @@ item = proto_tree_add_uint(tree, hf_@seqname@_loop, tvb,*offset-4, 4, u_octet4_l
 """
 
     template_get_CDR_sequence_octet = """\
-if (u_octet4_loop_@seqname@ > 0 && tree) {
+if (u_octet4_loop_@seqname@ > 0) {
     get_CDR_octet_seq(pinfo->pool, tvb, &binary_seq_@seqname@, offset,
         u_octet4_loop_@seqname@);
     text_seq_@seqname@ = make_printable_string(pinfo->pool, binary_seq_@seqname@,

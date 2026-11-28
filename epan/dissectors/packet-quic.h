@@ -29,10 +29,11 @@ extern "C" {
 typedef struct _quic_stream_info {
     uint64_t    stream_id;      /**< 62-bit Stream ID. */
     uint64_t    stream_offset;  /**< 62-bit stream offset. */
-    uint32_t    offset;         /**< Offset within the stream (different for reassembled data). */
+    uint32_t    offset;         /**< Stream offset of the first byte passed to the application, including reassembly. */
     struct quic_info_data *quic_info;    /**< Opaque data structure to find the QUIC session. */
     bool        from_server;
     bool        fin;            /**< True if the frame marks the end of the stream. */
+    bool        fin_only;       /**< True for a FIN-only STREAM frame with no application data. */
 } quic_stream_info;
 
 /**
@@ -84,10 +85,10 @@ void   *quic_stream_get_proto_data(struct _packet_info *pinfo, quic_stream_info 
 WS_DLL_PUBLIC uint32_t get_quic_connections_count(void);
 
 typedef struct gquic_info_data {
+    unsigned encoding;
+    uint16_t server_port;
     uint8_t version;
     bool version_valid;
-    bool encoding;
-    uint16_t server_port;
 } gquic_info_data_t;
 
 int

@@ -4,6 +4,7 @@
 
 #include "ui/qt/utils/theme_styler.h"
 #include "ui/qt/utils/theme_manager.h"
+#include "ui/qt/utils/zoom_scaling.h"
 
 #include <QApplication>
 #include <QCommonStyle>
@@ -49,8 +50,7 @@ class DragDropTreeView : public QTreeView {
     Q_OBJECT
 };
 
-// ColorMath's translucent-button helper links these methods, but item-view
-// rendering must not consult the global theme manager.
+// The standalone test renders item views at normal size without a theme manager.
 ThemeManager *ThemeManager::instance()
 {
     qFatal("Unexpected ThemeManager access");
@@ -60,6 +60,25 @@ bool ThemeManager::isDarkMode() const
 {
     qFatal("Unexpected ThemeManager access");
     std::abort();
+}
+
+QColor ThemeManager::color(ThemeToken) const
+{
+    qFatal("Unexpected theme color lookup");
+    std::abort();
+}
+bool ThemeManager::colorIsAvailable(ThemeToken) const
+{
+    qFatal("Unexpected theme color lookup");
+    std::abort();
+}
+bool ThemeManager::isDark()
+{
+    return false;
+}
+int ZoomScaling::scaledPixels(int px)
+{
+    return px;
 }
 
 static const QColor untouched(255, 0, 255);

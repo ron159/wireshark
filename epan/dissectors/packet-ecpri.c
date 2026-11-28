@@ -447,6 +447,10 @@ typedef struct {
 /* Cached for calling ORAN FH CUS dissector for message types that it handles */
 static dissector_handle_t oran_fh_handle;
 
+/* Dissector table so vendor-specific dissectors can register by eCPRI message
+ * type for "Reserved or Vendor Specific" message types. */
+static dissector_table_t ecpri_vendorspecific_table;
+
 /**************************************************************************************************/
 /* Main dissection function                                                                       */
 /**************************************************************************************************/
@@ -572,7 +576,7 @@ static int dissect_ecpri(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
 
         /* eCPRI payload-subtree */
         /* Length Check */
-        if (reported_length >= ECPRI_HEADER_LENGTH + payload_size)
+        if (offset + payload_size <= reported_length)
         {
             /* OK, add undecoded payload */
             payload_item = proto_tree_add_item(ecpri_tree, hf_payload, tvb, offset, payload_size, ENC_NA);
@@ -582,7 +586,7 @@ static int dissect_ecpri(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
             expert_add_info_format(
                 pinfo, ti_payload_size, &ei_payload_size,
                 "Payload Size %u is too big, maximal %u is possible",
-                payload_size, reported_length - ECPRI_HEADER_LENGTH);
+                payload_size, reported_length - offset);
             payload_item = proto_tree_add_item(ecpri_tree, hf_payload, tvb, offset, -1, ENC_NA);
         }
 
@@ -611,6 +615,8 @@ static int dissect_ecpri(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                             pinfo, ti_payload_size, &ei_payload_size,
                             "Payload Size %u is too small for encoding Message Type %u. Should be min. %d",
                             payload_size, msg_type, ECPRI_MSG_TYPE_0_PAYLOAD_MIN_LENGTH);
+                        /* skip the payload, it is not the next message header */
+                        offset += payload_size;
                         break;
                     }
 
@@ -666,6 +672,8 @@ static int dissect_ecpri(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                             pinfo, ti_payload_size, &ei_payload_size,
                             "Payload Size %u is too small for encoding Message Type %u. Should be min. %d",
                             payload_size, msg_type, ECPRI_MSG_TYPE_2_PAYLOAD_MIN_LENGTH);
+                        /* skip the payload, it is not the next message header */
+                        offset += payload_size;
                         break;
                     }
 
@@ -1148,12 +1156,14 @@ static int dissect_ecpri(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                     //offset += 2;
                     /* TODO: */
                     proto_tree_add_expert(payload_tree, pinfo, &ei_ecpri_not_dis_yet, tvb, offset, payload_size);
+                    offset += payload_size;
                     break;
                 case ECPRI_MESSAGE_TYPE_IWF_MAPPING: /* Message Type 10: 3.2.4.11. IWF Mapping */
                     //proto_tree_add_item(ecpri_tree, hf_pc_id, tvb, offset, 2, ENC_BIG_ENDIAN);
                     //offset += 2;
                     /* TODO: */
                     proto_tree_add_expert(payload_tree, pinfo, &ei_ecpri_not_dis_yet, tvb, offset, payload_size);
+                    offset += payload_size;
                     break;
                 case ECPRI_MESSAGE_TYPE_IWF_DELAY_CONTROL: /* Message Type 11: 3.2.4.12. IWF Delay Control */
                     if (payload_size != ECPRI_MSG_TYPE_11_PAYLOAD_LENGTH)
@@ -1214,8 +1224,32 @@ static int dissect_ecpri(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                     }
                     break;
                 default:
-                    /* Reserved or Vendor Specific */
-                    offset += payload_size;
+                    /* Reserved or Vendor Specific.
+                     * Offer the payload to a vendor-specific dissector registered
+                     * in the "ecpri.vendorspecific" dissector table, keyed by the
+                     * eCPRI message type.  The message type is also passed via the
+                     * data argument (pointer to msg_type) for dissectors that want
+                     * it.  If a vendor dissector claims it, account for the bytes
+                     * it consumed; otherwise skip the whole payload as before.
+                     */
+                    {
+                        int dissected = dissector_try_uint_with_data(ecpri_vendorspecific_table,
+                                                                     msg_type, fh_tvb, pinfo,
+                                                                     tree, true, &msg_type);
+                        if (dissected > 0)
+                        {
+                            offset += dissected;
+                            /* Skip any remaining (undissected) payload bytes */
+                            if (payload_size > (unsigned)dissected)
+                            {
+                                offset += payload_size - (unsigned)dissected;
+                            }
+                        }
+                        else
+                        {
+                            offset += payload_size;
+                        }
+                    }
                     break;
                 }
         }
@@ -1227,8 +1261,13 @@ static int dissect_ecpri(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
             {
                 offset += payload_size;
             }
+            else
+            {
+                /* the payload runs past the frame: nothing follows it */
+                offset = reported_length;
+            }
         }
-    } while (concatenation_bit != 0 && ((reported_length - offset) >= ECPRI_HEADER_LENGTH));
+    } while (concatenation_bit != 0 && offset < reported_length && ((reported_length - offset) >= ECPRI_HEADER_LENGTH));
 
     /* Expecting last concatenation bit to be false */
     if (concatenation_bit != false)
@@ -1355,6 +1394,11 @@ void proto_register_ecpri(void)
     proto_ecpri = proto_register_protocol("evolved Common Public Radio Interface", "eCPRI", "ecpri"); /* name, short name, abbreviation */
     ecpri_handle = register_dissector("ecpri", dissect_ecpri, proto_ecpri);
 
+    /* Dissector table so vendor-specific dissectors can register for the
+     * "Reserved or Vendor Specific" eCPRI message types, keyed by message type. */
+    ecpri_vendorspecific_table = register_dissector_table("ecpri.vendorspecific",
+            "eCPRI Vendor Specific (by message type)",
+            proto_ecpri, FT_UINT8, BASE_DEC);
 
     /* Required function calls to register the header fields and subtrees used */
     proto_register_field_array(proto_ecpri, hf, array_length(hf));

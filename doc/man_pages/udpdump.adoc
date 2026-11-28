@@ -21,12 +21,12 @@ udpdump - Provide a UDP receiver that gets packets from network devices (like Ar
 [ *--extcap-config* ]
 [ *--capture* ]
 [ *--fifo*=<path to file or pipe> ]
-[ *--port*=<port> ]
 [ *--payload*=<type> ]
+[ *--port*=<port> ]
 
 == DESCRIPTION
 
-*udpdump* is a extcap tool that provides a UDP receiver that listens for exported datagrams coming from
+*udpdump* is an extcap tool that provides a UDP receiver that listens for exported datagrams coming from
 any source (like Aruba routers) and exports them in PCAP format. This provides the user two basic
 functionalities: the first one is to have a listener that prevents the localhost to send back an ICMP
 port-unreachable packet. The second one is to strip out the lower layers (layer 2, IP, UDP) that are useless
@@ -59,11 +59,11 @@ Start capturing from specified interface save saved it in place specified by --f
 --fifo=<path to file or pipe>::
 Save captured packet to file or send it through pipe.
 
---port=<port>::
-Set the listener port. Port 5555 is the default.
-
 --payload=<type>::
 Set the payload of the exported PDU. Default: data.
+
+--port=<port>::
+Set the listener port. Port 5555 is the default.
 
 == EXAMPLES
 

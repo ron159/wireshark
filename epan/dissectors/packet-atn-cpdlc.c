@@ -35,6 +35,7 @@
 #include "config.h"
 
 #include <epan/packet.h>
+#include <epan/expert.h>
 #include <epan/exceptions.h>
 #include <epan/conversation.h>
 #include <wsutil/array.h>
@@ -46,21 +47,6 @@
 
 void proto_register_atn_cpdlc(void);
 void proto_reg_handoff_atn_cpdlc(void);
-
-static const char *object_identifier_id;
-
-/* IA5 charset (7-bit) for PER IA5 decoding */
-static const char ia5alpha[] = {
-    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, \
-    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, \
-    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, \
-    0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, \
-    0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, \
-    0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e, 0x4f, \
-    0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, \
-    0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x6b, 0x6c, 0x6d, 0x6e, 0x6f, \
-    0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f, '\0'
-};
 
 /* forward declarations */
 static int dissect_GroundPDUs_PDU(
@@ -83,6 +69,8 @@ static int dissect_ProtectedAircraftPDUs_PDU(
     packet_info *pinfo _U_,
     proto_tree *tree _U_,
     void *data _U_);
+
+static expert_field ei_atn_cpdlc_unknown_direction;
 
 static int hf_atn_cpdlc_GroundPDUs_PDU;           /* GroundPDUs */
 static int hf_atn_cpdlc_AircraftPDUs_PDU;         /* AircraftPDUs */
@@ -1162,7 +1150,9 @@ dissect_atn_cpdlc_Level(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx
 
 static unsigned
 dissect_atn_cpdlc_Fix(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-    offset = dissect_per_restricted_character_string(tvb, offset, actx, tree, hf_index,1, 5, false, ia5alpha , 127, NULL);
+  offset = dissect_per_IA5String(tvb, offset, actx, tree, hf_index,
+                                          1, 5, false,
+                                          NULL);
 
   return offset;
 }
@@ -1443,7 +1433,9 @@ dissect_atn_cpdlc_FixName(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *ac
 
 static unsigned
 dissect_atn_cpdlc_NavaidName(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-    offset = dissect_per_restricted_character_string(tvb, offset, actx, tree, hf_index,1, 4, false, ia5alpha , 127, NULL);
+  offset = dissect_per_IA5String(tvb, offset, actx, tree, hf_index,
+                                          1, 4, false,
+                                          NULL);
 
   return offset;
 }
@@ -1467,7 +1459,9 @@ dissect_atn_cpdlc_Navaid(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *act
 
 static unsigned
 dissect_atn_cpdlc_Airport(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-    offset = dissect_per_restricted_character_string(tvb, offset, actx, tree, hf_index,4, 4, false, ia5alpha , 127, NULL);
+  offset = dissect_per_IA5String(tvb, offset, actx, tree, hf_index,
+                                          4, 4, false,
+                                          NULL);
 
   return offset;
 }
@@ -2092,7 +2086,9 @@ dissect_atn_cpdlc_TimeDistanceSpecifiedDirection(tvbuff_t *tvb _U_, uint32_t off
 
 static unsigned
 dissect_atn_cpdlc_AircraftFlightIdentification(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-    offset = dissect_per_restricted_character_string(tvb, offset, actx, tree, hf_index,2, 8, false, ia5alpha , 127, NULL);
+  offset = dissect_per_IA5String(tvb, offset, actx, tree, hf_index,
+                                          2, 8, false,
+                                          NULL);
 
   return offset;
 }
@@ -2130,7 +2126,9 @@ dissect_atn_cpdlc_PlaceBearingPlaceBearing(tvbuff_t *tvb _U_, uint32_t offset _U
 
 static unsigned
 dissect_atn_cpdlc_ATSRouteDesignator(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-    offset = dissect_per_restricted_character_string(tvb, offset, actx, tree, hf_index,2, 7, false, ia5alpha , 127, NULL);
+  offset = dissect_per_IA5String(tvb, offset, actx, tree, hf_index,
+                                          2, 7, false,
+                                          NULL);
 
   return offset;
 }
@@ -2184,7 +2182,9 @@ dissect_atn_cpdlc_ProcedureType(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx
 
 static unsigned
 dissect_atn_cpdlc_Procedure(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-    offset = dissect_per_restricted_character_string(tvb, offset, actx, tree, hf_index,1, 20, false, ia5alpha , 127, NULL);
+  offset = dissect_per_IA5String(tvb, offset, actx, tree, hf_index,
+                                          1, 20, false,
+                                          NULL);
 
   return offset;
 }
@@ -2193,7 +2193,9 @@ dissect_atn_cpdlc_Procedure(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *
 
 static unsigned
 dissect_atn_cpdlc_ProcedureTransition(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-    offset = dissect_per_restricted_character_string(tvb, offset, actx, tree, hf_index,1, 5, false, ia5alpha , 127, NULL);
+  offset = dissect_per_IA5String(tvb, offset, actx, tree, hf_index,
+                                          1, 5, false,
+                                          NULL);
 
   return offset;
 }
@@ -2320,7 +2322,9 @@ dissect_atn_cpdlc_Code(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx 
 
 static unsigned
 dissect_atn_cpdlc_FacilityDesignation(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-    offset = dissect_per_restricted_character_string(tvb, offset, actx, tree, hf_index,4, 8, false, ia5alpha , 127, NULL);
+  offset = dissect_per_IA5String(tvb, offset, actx, tree, hf_index,
+                                          4, 8, false,
+                                          NULL);
 
   return offset;
 }
@@ -2329,7 +2333,9 @@ dissect_atn_cpdlc_FacilityDesignation(tvbuff_t *tvb _U_, uint32_t offset _U_, as
 
 static unsigned
 dissect_atn_cpdlc_FacilityName(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-    offset = dissect_per_restricted_character_string(tvb, offset, actx, tree, hf_index,3, 18, false, ia5alpha , 127, NULL);
+  offset = dissect_per_IA5String(tvb, offset, actx, tree, hf_index,
+                                          3, 18, false,
+                                          NULL);
 
   return offset;
 }
@@ -2571,7 +2577,9 @@ dissect_atn_cpdlc_RevisionNumber(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ct
 
 static unsigned
 dissect_atn_cpdlc_ATISCode(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-    offset = dissect_per_restricted_character_string(tvb, offset, actx, tree, hf_index,1, 1, false, ia5alpha , 127, NULL);
+  offset = dissect_per_IA5String(tvb, offset, actx, tree, hf_index,
+                                          1, 1, false,
+                                          NULL);
 
   return offset;
 }
@@ -3027,7 +3035,9 @@ dissect_atn_cpdlc_TrafficType(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t
 
 static unsigned
 dissect_atn_cpdlc_FreeText(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-    offset = dissect_per_restricted_character_string(tvb, offset, actx, tree, hf_index,1, 256, false, ia5alpha , 127, NULL);
+  offset = dissect_per_IA5String(tvb, offset, actx, tree, hf_index,
+                                          1, 256, false,
+                                          NULL);
 
   return offset;
 }
@@ -5091,10 +5101,7 @@ dissect_atn_cpdlc_PMCPDLCProviderAbortReason(tvbuff_t *tvb _U_, uint32_t offset 
 
 static unsigned
 dissect_atn_cpdlc_AlgorithmIdentifier(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-    proto_tree *top_tree=NULL;
-
-    offset=call_ber_oid_callback(object_identifier_id, tvb, offset, actx->pinfo, top_tree, NULL);
-
+  offset = dissect_per_relative_oid(tvb, offset, actx, tree, hf_index, NULL);
 
   return offset;
 }
@@ -5116,6 +5123,7 @@ dissect_atn_cpdlc_CPDLCMessage(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_
               dissect_atn_cpdlc_ATCUplinkMessage(tvb_new_subset_remaining(tvb_usr, 0), 0, actx , tree, hf_index);
               break;
           default:
+              proto_tree_add_expert_remaining(tree, actx->pinfo, &ei_atn_cpdlc_unknown_direction, tvb_usr, 0);
               break;
       }
     }
@@ -5314,6 +5322,7 @@ dissect_atn_cpdlc(
     /* The use of CPDLC is *optional* as the pilot  */
     /* may always use a voice radio channel to talk to the controller.*/
 
+    proto_item *ti;
     proto_tree *atn_cpdlc_tree = NULL;
     atn_conversation_t *atn_cv = NULL;
 
@@ -5347,9 +5356,8 @@ dissect_atn_cpdlc(
     if(!atn_cv){ /* atn conversation not found */
       return 0; }
 
-    atn_cpdlc_tree = proto_tree_add_subtree(
-        tree, tvb, 0, -1, ett_atn_cpdlc, NULL,
-        ATN_CPDLC_PROTO );
+    ti = proto_tree_add_item(tree, proto_atn_cpdlc, tvb, 0, -1, ENC_NA);
+    atn_cpdlc_tree = proto_item_add_subtree(ti, ett_atn_cpdlc);
 
     switch(atn_cv->ae_qualifier){
         case  pmcpdlc:
@@ -5473,13 +5481,14 @@ dissect_atn_cpdlc_heur(
                           &pinfo->dst );
     }
 
-    if(atn_cv){ /* atn conversation found */
-      if(is_pm == true) {
-          atn_cv->ae_qualifier =  pmcpdlc; }
-      else {
-          atn_cv->ae_qualifier =  cpdlc; }
-      dissect_atn_cpdlc(tvb, pinfo, tree, NULL);
-    }
+    if(!atn_cv){ /* dissect_atn_cpdlc() needs the conversation */
+      return false; }
+
+    if(is_pm == true) {
+        atn_cv->ae_qualifier =  pmcpdlc; }
+    else {
+        atn_cv->ae_qualifier =  cpdlc; }
+    dissect_atn_cpdlc(tvb, pinfo, tree, NULL);
   }else { /* there should *always* be an atn conversation */
       is_atn_cpdlc = false;
   }
@@ -8044,6 +8053,13 @@ void proto_register_atn_cpdlc (void)
         &ett_atn_cpdlc
     };
 
+    static ei_register_info ei[] = {
+        { &ei_atn_cpdlc_unknown_direction,
+          { "atn-cpdlc.unknown_direction", PI_PROTOCOL, PI_WARN,
+            "Cannot determine whether the CPDLC message is uplink or downlink", EXPFILL }}
+    };
+    expert_module_t *expert_atn_cpdlc;
+
     /* register CPDLC */
     proto_atn_cpdlc = proto_register_protocol(ATN_CPDLC_PROTO, "ATN-CPDLC", "atn-cpdlc");
 
@@ -8055,6 +8071,9 @@ void proto_register_atn_cpdlc (void)
     proto_register_subtree_array(
         ett,
         array_length(ett));
+
+    expert_atn_cpdlc = expert_register_protocol(proto_atn_cpdlc);
+    expert_register_field_array(expert_atn_cpdlc, ei, array_length(ei));
 
     register_dissector(
         "atn-cpdlc",

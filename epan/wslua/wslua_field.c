@@ -21,8 +21,8 @@
 
 #include "wslua.h"
 
-/* any call to checkFieldInfo() will now error on null or expired, so no need to check again */
-WSLUA_CLASS_DEFINE(FieldInfo,FAIL_ON_NULL_OR_EXPIRED("FieldInfo"));
+/* any call to checkFieldInfo() will now error on expired, so no need to check again */
+WSLUA_CLASS_DEFINE_INLINE(FieldInfo,FAIL_ON_EXPIRED("FieldInfo"));
 /*
    An extracted Field from dissected packet data. A `FieldInfo` object can only be used within
    the callback functions of dissectors, post-dissectors, heuristic-dissectors, and taps.
@@ -31,17 +31,13 @@ WSLUA_CLASS_DEFINE(FieldInfo,FAIL_ON_NULL_OR_EXPIRED("FieldInfo"));
    or `Field()` before-hand, or it can be called on new fields created by Lua from a `ProtoField`.
  */
 
-static GPtrArray* outstanding_FieldInfo;
-
-FieldInfo* push_FieldInfo(lua_State* L, field_info* f) {
-    FieldInfo fi = (FieldInfo) g_malloc(sizeof(struct _wslua_field_info));
-    fi->ws_fi = f;
-    fi->expired = false;
-    g_ptr_array_add(outstanding_FieldInfo,fi);
-    return pushFieldInfo(L,fi);
+FieldInfo push_FieldInfo(lua_State* L, field_info* f) {
+    struct _wslua_field_info fi = {
+        .ws_fi = f,
+        .generation = wslua_packet_generation,
+    };
+    return pushFieldInfo(L,&fi);
 }
-
-CLEAR_OUTSTANDING(FieldInfo,expired,true)
 
 /* WSLUA_ATTRIBUTE FieldInfo_len RO The length of this field. */
 WSLUA_METAMETHOD FieldInfo__len(lua_State* L) {
@@ -112,40 +108,39 @@ WSLUA_METAMETHOD FieldInfo__call(lua_State* L) {
                 return 1;
             }
         case FT_ETHER: {
-                Address eth = (Address)g_malloc(sizeof(address));
-                alloc_address_tvb(NULL,eth,AT_ETHER,fi->ws_fi->length,fi->ws_fi->ds_tvb,fi->ws_fi->start);
-                pushAddress(L,eth);
+                address eth;
+                set_address_tvb(&eth,AT_ETHER,fi->ws_fi->length,fi->ws_fi->ds_tvb,fi->ws_fi->start);
+                pushAddress(L,&eth);
                 return 1;
             }
         case FT_IPv4:{
-                Address ipv4 = (Address)g_malloc(sizeof(address));
-                alloc_address_tvb(NULL,ipv4,AT_IPv4,fi->ws_fi->length,fi->ws_fi->ds_tvb,fi->ws_fi->start);
-                pushAddress(L,ipv4);
+                address ipv4;
+                set_address_tvb(&ipv4,AT_IPv4,fi->ws_fi->length,fi->ws_fi->ds_tvb,fi->ws_fi->start);
+                pushAddress(L,&ipv4);
                 return 1;
             }
         case FT_IPv6: {
-                Address ipv6 = (Address)g_malloc(sizeof(address));
-                alloc_address_tvb(NULL,ipv6,AT_IPv6,fi->ws_fi->length,fi->ws_fi->ds_tvb,fi->ws_fi->start);
-                pushAddress(L,ipv6);
+                address ipv6;
+                set_address_tvb(&ipv6,AT_IPv6,fi->ws_fi->length,fi->ws_fi->ds_tvb,fi->ws_fi->start);
+                pushAddress(L,&ipv6);
                 return 1;
             }
         case FT_FCWWN: {
-                Address fcwwn = (Address)g_malloc(sizeof(address));
-                alloc_address_tvb(NULL,fcwwn,AT_FCWWN,fi->ws_fi->length,fi->ws_fi->ds_tvb,fi->ws_fi->start);
-                pushAddress(L,fcwwn);
+                address fcwwn;
+                set_address_tvb(&fcwwn,AT_FCWWN,fi->ws_fi->length,fi->ws_fi->ds_tvb,fi->ws_fi->start);
+                pushAddress(L,&fcwwn);
                 return 1;
             }
         case FT_IPXNET:{
-                Address ipx = (Address)g_malloc(sizeof(address));
-                alloc_address_tvb(NULL,ipx,AT_IPX,fi->ws_fi->length,fi->ws_fi->ds_tvb,fi->ws_fi->start);
-                pushAddress(L,ipx);
+                address ipx;
+                set_address_tvb(&ipx,AT_IPX,fi->ws_fi->length,fi->ws_fi->ds_tvb,fi->ws_fi->start);
+                pushAddress(L,&ipx);
                 return 1;
             }
         case FT_ABSOLUTE_TIME:
         case FT_RELATIVE_TIME: {
-                NSTime nstime = (NSTime)g_malloc(sizeof(nstime_t));
-                *nstime = *fvalue_get_time(fi->ws_fi->value);
-                pushNSTime(L,nstime);
+                nstime_t nstime = *fvalue_get_time(fi->ws_fi->value);
+                pushNSTime(L,&nstime);
                 return 1;
             }
         case FT_STRING:
@@ -407,21 +402,6 @@ WSLUA_METAMETHOD FieldInfo__lt(lua_State* L) {
     return 1;
 }
 
-/* Gets registered as metamethod automatically by WSLUA_REGISTER_META */
-static int FieldInfo__gc(lua_State* L) {
-    FieldInfo fi = toFieldInfo(L,1);
-
-    if (!fi) return 0;
-
-    if (!fi->expired)
-        fi->expired = true;
-    else
-        /* do NOT free fi->ws_fi */
-        g_free(fi);
-
-    return 0;
-}
-
 /* This table is ultimately registered as a sub-table of the class' metatable,
  * and if __index/__newindex is invoked then it calls the appropriate function
  * from this table for getting/setting the members.
@@ -457,7 +437,7 @@ WSLUA_META FieldInfo_meta[] = {
 };
 
 int FieldInfo_register(lua_State* L) {
-    WSLUA_REGISTER_META_WITH_ATTRS(FieldInfo);
+    WSLUA_REGISTER_META_WITH_ATTRS_NOGC(FieldInfo);
     return 0;
 }
 
@@ -536,6 +516,7 @@ bool wslua_has_field_extractors(void) {
 static bool fake_tap;
 void lua_prime_all_fields(proto_tree* tree _U_) {
     GString* fake_tap_filter = g_string_new("frame");
+    GArray* hfids = g_array_new(false, false, sizeof(int));
     unsigned i;
     df_error_t *df_err;
 
@@ -549,11 +530,19 @@ void lua_prime_all_fields(proto_tree* tree _U_) {
         }
 
         g_string_append_printf(fake_tap_filter, " || %s", f->hfi->abbrev);
+        g_array_append_val(hfids, f->hfi->id);
         fake_tap = true;
     }
 
     g_ptr_array_free(wanted_fields,true);
     wanted_fields = NULL;
+
+    /*
+     * The fake tap doesn't make tshark build a protocol tree on the
+     * first of two passes, but wanted hfids of postdissectors do.
+     */
+    wslua_set_postdissector_wanted_hfids(hfids);
+    g_array_free(hfids, true);
 
     if (fake_tap && fake_tap_filter->len > strlen("frame")) {
         /* a boring tap :-) */
@@ -999,11 +988,6 @@ int Field_register(lua_State* L) {
 
     WSLUA_REGISTER_FUNCTION(request_fields);
     WSLUA_REGISTER_FUNCTION(request_protocol_fields);
-
-    if (outstanding_FieldInfo != NULL) {
-        g_ptr_array_unref(outstanding_FieldInfo);
-    }
-    outstanding_FieldInfo = g_ptr_array_new();
 
     return 0;
 }

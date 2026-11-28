@@ -45,6 +45,9 @@ void proto_register_tns(void);
 #define TNS_TYPE_DD             15
 #define TNS_TYPE_MAX            19
 
+/* the flags byte of the packet header */
+#define TNS_PACKET_FLAG_TLS_RENEG 0x08
+
 /*
  * Oracle datatype codes as they appear on the wire and in tns_data_types[].
  * python-oracledb lists most of these as its ORA_TYPE_NUM_* constants.
@@ -91,6 +94,7 @@ void proto_register_tns(void);
  * TNS_CCAP_FIELD_VERSION_* name them. The wire shape of several messages
  * depends on the one a connection negotiates. */
 #define TNS_CCAP_FIELD_VERSION  7
+#define TNS_FV_10_2             4   /* older than any python-oracledb names */
 #define TNS_FV_11_2             6
 #define TNS_FV_12_1             7
 #define TNS_FV_12_2             8
@@ -149,11 +153,15 @@ void proto_register_tns(void);
 /* An OCI client's execute preamble: offsets from the TTI_FUN byte, and
  * the 8-byte pointer indicator its fixed slots sit between. */
 #define TNS_OCI_INDICATOR        UINT64_C(0xfeffffffffffffff)
+#define TNS_OCI_ALL8_OPTIONS     3
 #define TNS_OCI_ALL8_CURSOR      7
 #define TNS_OCI_ALL8_IND         11
 #define TNS_OCI_ALL8_SQLLEN3     19
 #define TNS_OCI_ALL8_IND2_NARROW 23
 #define TNS_OCI_ALL8_IND2_WIDE   27
+/* the al8i4 array's length, after the second indicator */
+#define TNS_OCI_ALL8_AL8I4_NARROW 31
+#define TNS_OCI_ALL8_AL8I4_WIDE   35
 
 /* The encoding flag of an OCI client's TTI_DTY, which sends no type
  * table. */
@@ -205,7 +213,8 @@ static int hf_tns_length;
 static int hf_tns_packet_checksum;
 static int hf_tns_header_checksum;
 static int hf_tns_packet_type;
-static int hf_tns_reserved_byte;
+static int hf_tns_packet_flags;
+static int hf_tns_packet_flags_tls_reneg;
 static int hf_tns_version;
 static int hf_tns_compat_version;
 
@@ -419,7 +428,6 @@ static int hf_tns_data_wrn_message;
 
 static int hf_tns_data_oci_oer_status;
 static int hf_tns_data_oci_oer_seq;
-static int hf_tns_data_oci_oer_category;
 static int hf_tns_data_oci_oer_error_pos;
 static int hf_tns_data_oci_oer_command;
 static int hf_tns_data_oci_oer_call_seq;
@@ -443,6 +451,10 @@ static int hf_tns_data_col_csform;
 static int hf_tns_data_col_max_size;
 static int hf_tns_data_col_max_elements;
 static int hf_tns_data_bind_num_elements;
+static int hf_tns_data_bind_cursor_count;
+static int hf_tns_data_bind_oci_flags;
+static int hf_tns_data_bind_oci_repeat;
+static int hf_tns_data_bind_oci_return_code;
 static int hf_tns_data_col_nulls_ok;
 static int hf_tns_data_col_name;
 static int hf_tns_data_col_uds_flags;
@@ -474,6 +486,7 @@ static int hf_tns_data_all8_opt_batch_errors;
 static int hf_tns_data_all8_iterations;
 static int hf_tns_data_all8_prefetch;
 static int hf_tns_data_all8_is_query;
+static int hf_tns_data_all8_oci_stmt_type;
 static int hf_tns_data_all8_exec_flags;
 static int hf_tns_data_all8_xflag_scrollable;
 static int hf_tns_data_all8_xflag_no_cancel_on_eof;
@@ -583,6 +596,7 @@ static int hf_tns_data_descriptor_row_count;
 static int hf_tns_data_descriptor_row_size;
 
 static int ett_tns;
+static int ett_tns_packet_flags;
 static int ett_tns_connect;
 static int ett_tns_accept;
 static int ett_tns_refuse;
@@ -624,6 +638,7 @@ static int ett_tns_bind;
 static int ett_tns_defines;
 static int ett_tns_reexec_options2;
 static int ett_tns_bind_row;
+static int ett_tns_bind_oci_flags;
 static int ett_tns_rxd_row;
 static int ett_tns_value;
 static int ett_tns_irs;
@@ -637,6 +652,10 @@ static expert_field ei_tns_connect_data_next_packet;
 static expert_field ei_tns_data_descriptor_size_mismatch;
 static expert_field ei_tns_data_piggyback_cursors;
 static expert_field ei_tns_data_count_too_large;
+
+/* Bound on the columns that consume no bytes (NULL, same as previous
+ * row) in one TTI_RXD message; the rows cost one byte each. */
+#define TNS_MAX_EMPTY_COLUMNS 100000
 static expert_field ei_tns_data_encrypted;
 static expert_field ei_tns_data_compilation_error;
 static expert_field ei_tns_data_value_truncated;
@@ -672,6 +691,12 @@ static int * const tns_service_options[] = {
 	&hf_tns_sopt_flag_ap,
 	&hf_tns_sopt_flag_ra,
 	&hf_tns_sopt_flag_sa,
+	NULL
+};
+
+/* The flag byte of an OCI client's bind descriptor. */
+static int * const tns_bind_oci_flags[] = {
+	&hf_tns_data_bind_oci_repeat,
 	NULL
 };
 
@@ -808,6 +833,23 @@ static const value_string tns_spb_opcodes[] = {
 	{0, NULL}
 };
 
+/* The statement type an OCI client's execute names in al8i4[7]: OCI's
+ * statement types, and sqlplus's own for COMMIT and ROLLBACK. */
+static const value_string tns_oci_stmt_types[] = {
+	{1,  "SELECT"},
+	{2,  "UPDATE"},
+	{3,  "DELETE"},
+	{4,  "INSERT"},
+	{5,  "CREATE"},
+	{6,  "DROP"},
+	{7,  "ALTER"},
+	{8,  "BEGIN"},
+	{9,  "DECLARE"},
+	{17, "ROLLBACK"},
+	{21, "COMMIT"},
+	{0, NULL}
+};
+
 /* Status byte of an OCI client's status block. */
 static const value_string tns_oci_oer_status_vals[] = {
 	{1, "Success"},
@@ -835,6 +877,7 @@ static const value_string tns_command_types[] = {
 };
 
 static const value_string tns_field_versions[] = {
+	{TNS_FV_10_2,       "10.2"},
 	{TNS_FV_11_2,       "11.2"},
 	{TNS_FV_12_1,       "12.1"},
 	{TNS_FV_12_2,       "12.2"},
@@ -1144,9 +1187,17 @@ static const value_string tns_csform_vals[] = {
 #define TNS_AQ_TOID_LEN    16
 #define TNS_AQ_ARRAY_ENQ   1
 
-/* An OAC flag marking a PL/SQL associative-array bind: in the flag byte
- * from 12.2, in the continuation flags before. */
+/* An OAC flag byte bit marking a PL/SQL associative-array bind. */
 #define TNS_BIND_ARRAY     0x40
+/* An OCI bind descriptor's flag marking a placeholder whose name came
+ * earlier in the statement: the row carries no value for it. */
+#define TNS_OCI_BIND_REPEAT 0x80
+/* The smallest OCI bind descriptor, a scalar's before 12c. */
+#define TNS_OCI_OAC_MIN_LEN 41
+/* The header of the reply to an OCI client's PL/SQL block with OUT binds,
+ * from the message id; the bind count is its fifth byte */
+#define TNS_OCI_IOV_HEADER_LEN 50
+#define TNS_OCI_IOV_BIND_COUNT 4
 static const value_string tns_iov_bind_dirs[] = {
 	{16, "OUT"},
 	{32, "IN"},
@@ -1698,6 +1749,11 @@ static int tns_chunks_len(tvbuff_t *tvb, packet_info *pinfo, int offset, wmem_st
 		}
 		if ( chunk_len <= 0 )
 			break;
+		if ( (unsigned)chunk_len > tvb_reported_length_remaining(tvb, o) )
+		{
+			o = tvb_reported_length(tvb);
+			break;
+		}
 		if ( strbuf )
 			wmem_strbuf_append(strbuf, (const char *)tvb_get_string_enc(pinfo->pool, tvb, o, chunk_len, ENC_UTF_8|ENC_NA));
 		o += chunk_len;
@@ -1764,8 +1820,8 @@ static const uint8_t *tns_dalc_bytes(tvbuff_t *tvb, packet_info *pinfo, int offs
  * every field after it, so they have to be spelled out rather than left
  * to the default.
  *
- * The chunk lengths in the 0xFE form are single bytes up to field version
- * 12.1, and variable-length ub4s from 12.2 on.
+ * The chunk lengths in the 0xFE form are plain counts, a single byte (up
+ * to 255) below field version 12.1 and a variable-length ub4 from 12.1 on.
  *
  * Returns the number of bytes consumed from the tvb and, when content
  * is non-empty, a UTF-8 string allocated from pinfo->pool. */
@@ -1963,7 +2019,9 @@ static void tns_civil_from_days(int64_t z, int64_t *y, unsigned *m, unsigned *d)
  * bytes. With the top bit of the first clear they are an offset, hour
  * + 20 and minute + 60, and the value is shown in local time with that
  * offset; with it set they hold a named zone's region id,
- * ((b0 & 0x7f) << 6) + (b1 >> 2), and the value is shown in UTC.
+ * ((b0 & 0x7f) << 6) + (b1 >> 2), and the value is shown in UTC. A
+ * server sends an OCI client the wall clock at the offset instead, and
+ * says so with bit 0x40 of the hour byte.
  * Returns a pinfo->pool string, or NULL. */
 static const char *tns_format_timestamp_tz(packet_info *pinfo, const uint8_t *data, int len)
 {
@@ -1983,11 +2041,14 @@ static const char *tns_format_timestamp_tz(packet_info *pinfo, const uint8_t *da
 		return wmem_strdup_printf(pinfo->pool, "%s UTC (time zone region %u)", utc,
 			((unsigned)(data[11] & 0x7f) << 6) + (data[12] >> 2));
 
-	/* Shift the UTC wall clock by the offset, in whole minutes. */
-	tz_hour = data[11] - 20;
+	/* Shift the UTC wall clock by the offset, in whole minutes, unless
+	 * it is the local one already. */
+	tz_hour = (data[11] & 0x3f) - 20;
 	tz_min = data[12] - 60;
 	days = tns_days_from_civil((data[0] - 100) * 100 + (data[1] - 100), data[2], data[3]);
-	minutes = days * 1440 + (data[4] - 1) * 60 + (data[5] - 1) + tz_hour * 60 + tz_min;
+	minutes = days * 1440 + (data[4] - 1) * 60 + (data[5] - 1);
+	if ( !(data[11] & 0x40) )
+		minutes += tz_hour * 60 + tz_min;
 	days = minutes >= 0 ? minutes / 1440 : -((-minutes + 1439) / 1440);
 	minute_of_day = (int)(minutes - days * 1440);
 	tns_civil_from_days(days, &year, &month, &day);
@@ -2164,6 +2225,8 @@ static const char *tns_format_vector(packet_info *pinfo, const uint8_t *data, in
 		return NULL;
 	if ( flags & 0x0012 )
 		pos += 8;
+	if ( pos > len )
+		return NULL;
 	if ( flags & 0x0020 )
 	{
 		if ( pos + 2 > len )
@@ -2252,14 +2315,32 @@ static uint32_t tns_oson_uint(tns_oson_t *o, uint32_t pos, int width)
 static uint32_t tns_oson_names(tns_oson_t *o, uint32_t pos, uint32_t first, uint32_t num,
 	int hash_size, int off_size, uint32_t seg_size, int len_size)
 {
-	uint32_t offsets = pos + num * hash_size;
-	uint32_t seg = offsets + num * off_size;
+	uint32_t offsets, seg, prod, end;
 
+	/* The names live in [seg, seg + seg_size); require that whole range to
+	 * lie within the buffer. Check for overflow; these inputs are 32-bit
+	 * from packet data and so are their sums and products, but pointer
+	 * widths might be 64-bit. */
+	if ( ckd_mul(&prod, num, hash_size) || ckd_add(&offsets, pos, prod)
+	  || ckd_mul(&prod, num, off_size) || ckd_add(&seg, offsets, prod)
+	  || ckd_add(&end, seg, seg_size) || end > o->len )
+	{
+		o->bad = true;
+		return o->len;
+	}
 	for ( uint32_t i = 0; i < num && !o->bad; i++ )
 	{
+		/* offsets + i*off_size <= seg and seg + at + len_size + n <= end
+		 * <= o->len, so none of these overflow or leave the buffer. */
 		uint32_t at = tns_oson_uint(o, offsets + i * off_size, off_size);
-		uint32_t n = tns_oson_uint(o, seg + at, len_size);
-		if ( at + len_size + n > seg_size || seg + at + len_size + n > o->len )
+		uint32_t n;
+		if ( at > seg_size || (uint32_t)len_size > seg_size - at )
+		{
+			o->bad = true;
+			break;
+		}
+		n = tns_oson_uint(o, seg + at, len_size);
+		if ( n > seg_size - at - len_size )
 			o->bad = true;
 		else
 		{
@@ -2267,7 +2348,7 @@ static uint32_t tns_oson_names(tns_oson_t *o, uint32_t pos, uint32_t first, uint
 			o->name_lens[first + i] = n;
 		}
 	}
-	return seg + seg_size;
+	return end;
 }
 
 static void tns_oson_append_string(wmem_strbuf_t *buf, const uint8_t *s, uint32_t len)
@@ -2592,7 +2673,20 @@ static void vsnum_to_vstext_basecustom(char *result, uint32_t vsnum)
 	/*
 	 * Translate hex value to human readable version value, described at
 	 * http://docs.oracle.com/cd/B28359_01/server.111/b28310/dba004.htm
+	 * From 18c the word holds a release update's fields instead: major,
+	 * update, revision, increment and extension, as python-oracledb
+	 * reads them.
 	 */
+	if ( (vsnum >> 24) >= 18 )
+	{
+		snprintf(result, ITEM_LABEL_LENGTH, "%u.%u.%u.%u.%u",
+			 vsnum >> 24,
+			(vsnum >> 16) & 0xff,
+			(vsnum >> 12) & 0xf,
+			(vsnum >>  4) & 0xff,
+			 vsnum & 0xf);
+		return;
+	}
 	snprintf(result, ITEM_LABEL_LENGTH, "%d.%d.%d.%d.%d",
 		 vsnum >> 24,
 		(vsnum >> 20) & 0xf,
@@ -2638,8 +2732,9 @@ static void tns_add_call_status_flags(proto_item *ti, tvbuff_t *tvb, int start, 
  * shared by describe columns and bind descriptors. Fields
  * use the Oracle variable-length form (get_sb4_custom). From field version
  * 12.1 the scale is a single signed byte, where 11g sends a variable-length
- * sb4 (NUMBER's default -127 as 0x81 0x7f), and the flag byte marks an
- * array bind; from 12.2 a ub4 oaccolid also follows the max size.
+ * sb4 (NUMBER's default -127 as 0x81 0x7f); from 12.2 a ub4 oaccolid
+ * also follows the max size. The flag byte marks an array bind, whose
+ * capacity is the max number of array elements.
  * When col is not NULL it receives the type and data length.
  * Returns the new offset. */
 static int dissect_tns_oac(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset, tns_column_t *col)
@@ -2654,8 +2749,8 @@ static int dissect_tns_oac(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
 	/* type (ub1) */
 	proto_tree_add_item(tree, hf_tns_data_col_type, tvb, offset, 1, ENC_BIG_ENDIAN);
 	offset += 1;
-	/* flag (ub1); from 12.1 it marks an array bind */
-	if ( col && fv_12_1 )
+	/* flag (ub1), which marks an array bind */
+	if ( col )
 		col->is_array = (tvb_get_uint8(tvb, offset) & TNS_BIND_ARRAY) != 0;
 	offset += 1;
 	/* precision (sb1) */
@@ -2682,10 +2777,8 @@ static int dissect_tns_oac(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
 	offset += get_sb4_custom(tvb, offset, &v);
 	if ( v > 0 )
 		proto_tree_add_uint(tree, hf_tns_data_col_max_elements, tvb, start, offset - start, v);
-	/* cont flags (ub8); below 12.1 they mark an array bind */
+	/* cont flags (ub8, skip) */
 	offset += get_ub8_custom(tvb, offset, &u);
-	if ( col && !fv_12_1 )
-		col->is_array = (u & TNS_BIND_ARRAY) != 0;
 	/* type OID (bytes_with_length, skip) */
 	offset += get_field_with_length(tvb, pinfo, offset, NULL);
 	/* version (ub4, skip) */
@@ -2946,6 +3039,39 @@ static int dissect_tns_value(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 			int end, cursor = 0, start;
 			const tns_call_t *call = tns_answered_call(pinfo);
 
+			if ( kind == TNS_VALUE_BIND )
+			{
+				/* A client's REF CURSOR bind carries no DALC but a ub4
+				 * count, then that many ub4 cursor ids: none for an
+				 * OUT bind, which asks the server to open one, and the
+				 * id of the cursor an IN bind passes. */
+				wmem_strbuf_t *ids = wmem_strbuf_new(pinfo->pool, "");
+				int count = 0;
+
+				end = offset + get_sb4_custom(tvb, offset, &count);
+				for ( int i = 0; i < count; i++ )
+				{
+					end += get_sb4_custom(tvb, end, &cursor);
+					wmem_strbuf_append_printf(ids, "%s%d", i ? ", " : "", cursor);
+				}
+				ci = proto_tree_add_bytes_format(tree, hf, tvb, offset, end - offset, NULL,
+					"%s %d (%s): %s%s", prefix, idx,
+					val_to_str_const(dtype, tns_data_types, "unknown"),
+					count == 0 ? "a new cursor" : count == 1 ? "cursor " : "cursors ",
+					wmem_strbuf_get_str(ids));
+				ct = proto_item_add_subtree(ci, ett_tns_value);
+				start = offset;
+				offset += get_sb4_custom(tvb, offset, &count);
+				proto_tree_add_uint(ct, hf_tns_data_bind_cursor_count, tvb, start, offset - start, count);
+				for ( int i = 0; i < count; i++ )
+				{
+					start = offset;
+					offset += get_sb4_custom(tvb, offset, &cursor);
+					proto_tree_add_uint(ct, hf_tns_cursor, tvb, start, offset - start, cursor);
+				}
+				return offset;
+			}
+
 			/* Rows a TTI_FETCH returns carry a cursor cut short before
 			 * 23ai: the length byte and the id, with no describe. An
 			 * execute's reply, and a fetch-only execute's, carry it
@@ -3076,6 +3202,8 @@ static int dissect_tns_value(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 				if ( img )
 					rendered = dtype == TNS_DATATYPE_VECTOR ? tns_format_vector(pinfo, img, img_len)
 						: tns_format_oson(pinfo, img, img_len);
+				if ( rendered )
+					rendered = (const char *)get_utf_8_string(pinfo->pool, (const uint8_t *)rendered, strlen(rendered));
 			}
 			if ( !rendered )
 				rendered = wmem_strdup_printf(pinfo->pool, "%s image, %d bytes",
@@ -3223,6 +3351,21 @@ static int dissect_tns_value(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 						rendered = (const char *)tvb_get_string_enc(pinfo->pool,
 							tvb, disp_start, vlen,
 							csform == TNS_CSFORM_NCHAR ? ENC_UTF_16|ENC_BIG_ENDIAN : ENC_UTF_8|ENC_NA);
+				}
+				else if ( first == 254 && (frame == TNS_DATATYPE_VARCHAR || dtype == TNS_DATATYPE_STRING
+					|| dtype == TNS_DATATYPE_CHAR) )
+				{
+					/* Chunked character data: the chunks joined. A chunk
+					 * can end inside a UTF-16 character. */
+					int clen;
+					const uint8_t *cb = tns_dalc_bytes(tvb, pinfo, v_start, &clen);
+					if ( cb && clen > 0 )
+					{
+						tvbuff_t *ctvb = tvb_new_real_data(cb, clen, clen);
+						rendered = (const char *)tvb_get_string_enc(pinfo->pool, ctvb, 0, clen,
+							csform == TNS_CSFORM_NCHAR ? ENC_UTF_16|ENC_BIG_ENDIAN : ENC_UTF_8|ENC_NA);
+						tvb_free(ctvb);
+					}
 				}
 			}
 			break;
@@ -3480,6 +3623,259 @@ static int dissect_tns_bind_rows(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
 	return offset;
 }
 
+/* Whether an OCI client sends a bind's value behind the others in the
+ * value row: a char or RAW bind whose buffer is wider than 4000 bytes, as
+ * a thin client sends a LONG-class one. */
+static bool tns_oci_bind_rides_last(const tns_column_t *col)
+{
+	return (col->type == TNS_DATATYPE_VARCHAR || col->type == TNS_DATATYPE_CHAR
+		|| col->type == TNS_DATATYPE_RAW) && col->data_len > 4000;
+}
+
+/* Whether an OCI client sends a bind's value as the value decoder reads
+ * it. A LOB's, an object's and a REF CURSOR's come in forms of their
+ * own. */
+static bool tns_oci_bind_is_plain(uint8_t type)
+{
+	switch ( type )
+	{
+		case TNS_DATATYPE_VARCHAR:
+		case TNS_DATATYPE_NUMBER:
+		case TNS_DATATYPE_DATE:
+		case TNS_DATATYPE_RAW:
+		case TNS_DATATYPE_CHAR:
+		case TNS_DATATYPE_BINARY_FLOAT:
+		case TNS_DATATYPE_BINARY_DOUBLE:
+		case TNS_DATATYPE_TIMESTAMP:
+		case TNS_DATATYPE_TIMESTAMP_TZ:
+			return true;
+		default:
+			return false;
+	}
+}
+
+/* Decode an OCI client's bind descriptor: the thin OAC's fields at fixed
+ * width, little-endian, with OCI's own parts - a lead byte (01 for a
+ * scalar, 00 for an object), from 12c four zero bytes before the
+ * continuation flags and four before the charset, and for a scalar six
+ * zero bytes after the version, one after the form and a ub4 column id
+ * after the max characters. A scalar's descriptor is 41 bytes before 12c
+ * and 49 from it. The lengths are the client's buffer: three bytes a
+ * character for the database charset, two for NCHAR. *repeat is set when
+ * the flags mark a name that occurs again. A describe column carries the
+ * same fields, whose flags mean other things; it passes a NULL repeat.
+ * Returns the new offset. */
+static int dissect_tns_oci_oac(tvbuff_t *tvb, proto_tree *tree, int offset, bool band_12c, tns_column_t *col, bool *repeat)
+{
+	uint32_t v;
+	bool plain;
+
+	/* lead byte */
+	offset += 1;
+	col->type = tvb_get_uint8(tvb, offset);
+	plain = col->type != TNS_DATATYPE_ADT;
+	proto_tree_add_item(tree, hf_tns_data_col_type, tvb, offset, 1, ENC_NA);
+	offset += 1;
+	if ( repeat )
+	{
+		*repeat = (tvb_get_uint8(tvb, offset) & TNS_OCI_BIND_REPEAT) != 0;
+		proto_tree_add_bitmask(tree, tvb, offset, hf_tns_data_bind_oci_flags,
+			ett_tns_bind_oci_flags, tns_bind_oci_flags, ENC_NA);
+	}
+	offset += 1;
+	proto_tree_add_item(tree, hf_tns_data_col_precision, tvb, offset, 1, ENC_NA);
+	offset += 1;
+	proto_tree_add_int(tree, hf_tns_data_col_scale, tvb, offset, 1, (int8_t)tvb_get_uint8(tvb, offset));
+	offset += 1;
+	proto_tree_add_item_ret_uint(tree, hf_tns_data_col_max_length, tvb, offset, 4, ENC_LITTLE_ENDIAN, &col->data_len);
+	offset += 4;
+	v = tvb_get_letohl(tvb, offset);
+	if ( v > 0 )
+		proto_tree_add_uint(tree, hf_tns_data_col_max_elements, tvb, offset, 4, v);
+	offset += 4;
+	if ( band_12c )
+		offset += 4;
+	/* continuation flags */
+	offset += 4;
+	/* the type OID: a ub4 length, then, when not empty, a ub1 length
+	 * and the id */
+	v = tvb_get_letohl(tvb, offset);
+	offset += 4;
+	if ( v > 0 )
+		offset += 1 + tvb_get_uint8(tvb, offset);
+	/* version */
+	offset += 2;
+	if ( plain )
+		offset += 6;
+	if ( band_12c )
+		offset += 4;
+	proto_tree_add_item(tree, hf_tns_data_col_charset, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+	offset += 2;
+	col->csform = tvb_get_uint8(tvb, offset);
+	proto_tree_add_item(tree, hf_tns_data_col_csform, tvb, offset, 1, ENC_NA);
+	offset += 1;
+	if ( plain )
+		offset += 1;
+	/* max characters */
+	proto_tree_add_item(tree, hf_tns_data_col_max_size, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+	offset += 4;
+	/* column id */
+	if ( plain )
+		offset += 4;
+	return offset;
+}
+
+/* Decode a describe body as a server sends it to an OCI client, as a
+ * REF CURSOR OUT value and an implicit result carry it: thin's fields at
+ * fixed width, little-endian. A ub4 max row size and column count, then
+ * per column a marker byte (nonzero on the first, as thin's reserved
+ * byte), a bind descriptor's fields - at the 12c band when band_12c - the
+ * nullability, the name's lengths and the name, the type's schema and
+ * name - each a ub4 length and, when not empty, a ub1 length and the
+ * text - from 11.2 the uds flags, and a reserved byte. The trailer: a
+ * byte, the describe time as a ub4 length and a ub1-length value, four
+ * flag words and, from 11.2, the query key's length. Returns the new
+ * offset. */
+static int dissect_tns_oci_describe_body(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset,
+		bool band_12c, bool fv_11_2)
+{
+	uint32_t num_cols, v;
+
+	/* max row size */
+	offset += 4;
+	proto_tree_add_item_ret_uint(tree, hf_tns_data_dcb_num_columns, tvb, offset, 4, ENC_LITTLE_ENDIAN, &num_cols);
+	offset += 4;
+	for ( uint32_t i = 0; i < num_cols && tvb_reported_length_remaining(tvb, offset) > 0; i++ )
+	{
+		proto_tree *col_tree;
+		proto_item *col_item;
+		tns_column_t col = { 0 };
+		int col_start = offset;
+		const char *name;
+		uint8_t len;
+
+		col_tree = proto_tree_add_subtree_format(tree, tvb, offset, -1,
+			ett_tns_dcb_col, &col_item, "Column %u", i + 1);
+		/* marker */
+		offset += 1;
+		offset = dissect_tns_oci_oac(tvb, col_tree, offset, band_12c, &col, NULL);
+		proto_tree_add_item(col_tree, hf_tns_data_col_nulls_ok, tvb, offset, 1, ENC_NA);
+		offset += 1;
+		/* the name's v7 length and its length in characters */
+		offset += 1 + 4;
+		len = tvb_get_uint8(tvb, offset);
+		name = (const char *)tvb_get_string_enc(pinfo->pool, tvb, offset + 1, len, ENC_UTF_8|ENC_NA);
+		proto_tree_add_string(col_tree, hf_tns_data_col_name, tvb, offset, 1 + len, name);
+		offset += 1 + len;
+		for ( int k = 0; k < 2; k++ )
+		{
+			v = tvb_get_letohl(tvb, offset);
+			offset += 4;
+			if ( v > 0 )
+				offset += 1 + tvb_get_uint8(tvb, offset);
+		}
+		if ( fv_11_2 )
+		{
+			proto_tree_add_item(col_tree, hf_tns_data_col_uds_flags, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+			offset += 4;
+		}
+		/* reserved */
+		offset += 1;
+		proto_item_append_text(col_item, ": %s (%s)", name,
+			val_to_str_const(col.type, tns_data_types, "unknown"));
+		proto_item_set_len(col_item, offset - col_start);
+	}
+	/* The trailer: a byte that closes the column array, so a cursor
+	 * left unopened or closed, with no columns, has none; then the
+	 * describe time as a ub4 length and the value. */
+	if ( num_cols > 0 )
+		offset += 1;
+	offset += 4;
+	offset += 1 + tvb_get_uint8(tvb, offset);
+	offset += 4 * 4;
+	if ( fv_11_2 )
+		offset += 4;
+	return offset;
+}
+
+/* Show the al8i4 array of an OCI client's execute: count ub4 LE words.
+ * Slot 1 is the execution count, or for a query the rows to fetch with
+ * the execute; slot 7 the statement type; slots 9 to 11 the execute
+ * flags and, for a scrollable cursor, the fetch orientation and the row
+ * it asks for. */
+static void dissect_tns_oci_al8i4(tvbuff_t *tvb, proto_tree *tree, int offset, uint32_t count)
+{
+	proto_tree *i4_tree;
+	uint32_t stmt_type;
+
+	if ( count < 12 || !tvb_bytes_exist(tvb, offset, 4 * count) )
+		return;
+	i4_tree = proto_tree_add_subtree(tree, tvb, offset, 4 * count, ett_tns_all8_i4, NULL,
+		"Execute Arguments (al8i4)");
+	stmt_type = tvb_get_letohl(tvb, offset + 4 * 7);
+	proto_tree_add_item(i4_tree, stmt_type == 1 ? hf_tns_data_all8_prefetch : hf_tns_data_all8_iterations,
+		tvb, offset + 4 * 1, 4, ENC_LITTLE_ENDIAN);
+	proto_tree_add_item(i4_tree, hf_tns_data_all8_oci_stmt_type, tvb, offset + 4 * 7, 4, ENC_LITTLE_ENDIAN);
+	proto_tree_add_bitmask(i4_tree, tvb, offset + 4 * 9, hf_tns_data_all8_exec_flags,
+		ett_tns_all8_exec_flags, tns_all8_exec_flags, ENC_LITTLE_ENDIAN);
+	proto_tree_add_item(i4_tree, hf_tns_data_all8_fetch_orientation, tvb, offset + 4 * 10, 4, ENC_LITTLE_ENDIAN);
+	proto_tree_add_item(i4_tree, hf_tns_data_all8_fetch_pos, tvb, offset + 4 * 11, 4, ENC_LITTLE_ENDIAN);
+}
+
+/* Decode the TTI_RXD value row of an OCI client's execute. The values
+ * ride in descriptor order, except that a repeated name sends none and a
+ * wide char or RAW bind rides last. A chunked value's chunk lengths are
+ * one byte to a server before 12.1; past that their width follows a
+ * capability, not the field version, so the row stops being read there.
+ * Returns the new offset. */
+static int dissect_tns_oci_bind_row(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset,
+		const tns_column_t *cols, const bool *repeat, uint32_t count)
+{
+	proto_tree *row_tree;
+	proto_item *row_item;
+	int r_start = offset;
+	bool stop = false;
+
+	offset += 1; /* TTI_RXD token */
+	row_tree = proto_tree_add_subtree(tree, tvb, r_start, -1, ett_tns_bind_row, &row_item, "Row 1");
+	for ( int pass = 0; pass < 2 && !stop; pass++ )
+		for ( uint32_t i = 0; i < count && !stop; i++ )
+		{
+			if ( repeat[i] || tns_oci_bind_rides_last(&cols[i]) != (pass == 1) )
+				continue;
+			if ( tvb_reported_length_remaining(tvb, offset) <= 0
+				|| (tvb_get_uint8(tvb, offset) == 0xfe && tns_field_version(pinfo) >= TNS_FV_12_1) )
+				stop = true;
+			else if ( cols[i].type == TNS_DATATYPE_REFCURSOR )
+			{
+				/* a REF CURSOR: a ub1 length and the ub4 id of the
+				 * cursor; 0 asks the server to open one */
+				proto_item *ci;
+				uint32_t cursor;
+
+				if ( tvb_get_uint8(tvb, offset) != 4 || !tvb_bytes_exist(tvb, offset, 5) )
+				{
+					stop = true;
+					continue;
+				}
+				cursor = tvb_get_letohl(tvb, offset + 1);
+				if ( cursor )
+					ci = proto_tree_add_bytes_format(row_tree, hf_tns_data_bind_value, tvb, offset, 5, NULL,
+						"Bind %u (REFCURSOR): cursor %u", i + 1, cursor);
+				else
+					ci = proto_tree_add_bytes_format(row_tree, hf_tns_data_bind_value, tvb, offset, 5, NULL,
+						"Bind %u (REFCURSOR): a new cursor", i + 1);
+				proto_tree_add_item(proto_item_add_subtree(ci, ett_tns_value), hf_tns_cursor, tvb,
+					offset + 1, 4, ENC_LITTLE_ENDIAN);
+				offset += 5;
+			}
+			else
+				offset = dissect_tns_bind_value(tvb, pinfo, row_tree, offset, &cols[i], i + 1, false);
+		}
+	proto_item_set_len(row_item, offset - r_start);
+	return offset;
+}
+
 /* Remember the call a request makes, so the response can be read in its
  * light. Returns the record to fill in, or NULL on a later pass. */
 static tns_call_t *tns_remember_call(packet_info *pinfo, uint8_t func)
@@ -3604,6 +4000,81 @@ static int dissect_tns_return_params(tvbuff_t *tvb, packet_info *pinfo, proto_tr
 	return offset;
 }
 
+/* Decode the return parameters a server sends an OCI client ahead of an
+ * execute's status: thin's block at fixed widths. A ub2 count of ub4
+ * words, the third the statement's cursor; a ub2 length and the
+ * transaction id; a ub2 count of the session settings the statement
+ * changed, each a ub4 length and the key, a ub4 length and the value,
+ * and a ub2 keyword number; then a ub4 registration. Returns the new
+ * offset, or -1 when the block does not fit. */
+static int dissect_tns_oci_return_params(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset)
+{
+	proto_tree *rpa_tree;
+	proto_item *rpa_item;
+	int rpa_start = offset;
+	uint32_t num, len;
+
+	if ( !tvb_bytes_exist(tvb, offset, 2) )
+		return -1;
+	num = tvb_get_letohs(tvb, offset);
+	if ( !tvb_bytes_exist(tvb, offset + 2, num * 4 + 2) )
+		return -1;
+	rpa_tree = proto_tree_add_subtree(tree, tvb, offset, -1, ett_tns_rpa, &rpa_item, "Return Parameters");
+	proto_tree_add_uint(rpa_tree, hf_tns_data_rpa_num_al8o4, tvb, offset, 2, num);
+	offset += 2;
+	for ( uint32_t i = 0; i < num; i++ )
+	{
+		proto_tree_add_item(rpa_tree, i == 2 ? hf_tns_cursor : hf_tns_data_rpa_al8o4, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+		offset += 4;
+	}
+	len = tvb_get_letohs(tvb, offset);
+	offset += 2;
+	if ( len > 0 )
+	{
+		proto_tree_add_item(rpa_tree, hf_tns_data_rpa_al8txl, tvb, offset, len, ENC_NA);
+		offset += len;
+	}
+	proto_tree_add_item_ret_uint(rpa_tree, hf_tns_data_rpa_num_kv, tvb, offset, 2, ENC_LITTLE_ENDIAN, &num);
+	offset += 2;
+	for ( uint32_t i = 0; i < num && tvb_reported_length_remaining(tvb, offset) > 0; i++ )
+	{
+		proto_tree *kv_tree;
+		proto_item *kv_item;
+		const char *text = NULL;
+		int kv_start = offset, start;
+		uint32_t keyword;
+
+		kv_tree = proto_tree_add_subtree_format(rpa_tree, tvb, offset, -1, ett_tns_kv,
+			&kv_item, "Key/Value Pair %u", i + 1);
+		len = tvb_get_letohl(tvb, offset);
+		offset += 4;
+		if ( len > 0 )
+		{
+			start = offset;
+			offset += get_dalc_custom(tvb, pinfo, offset, NULL);
+			proto_tree_add_item(kv_tree, hf_tns_data_kv_binary, tvb, start + 1, offset - start - 1, ENC_NA);
+		}
+		len = tvb_get_letohl(tvb, offset);
+		offset += 4;
+		if ( len > 0 )
+		{
+			start = offset;
+			offset += get_dalc_custom(tvb, pinfo, offset, &text);
+			proto_tree_add_string(kv_tree, hf_tns_data_kv_text, tvb, start, offset - start, text);
+		}
+		proto_tree_add_item_ret_uint(kv_tree, hf_tns_data_kv_keyword, tvb, offset, 2, ENC_LITTLE_ENDIAN, &keyword);
+		offset += 2;
+		proto_item_append_text(kv_item, ": %s", val_to_str(pinfo->pool, keyword, tns_kv_keywords, "keyword %u"));
+		if ( text )
+			proto_item_append_text(kv_item, " = %s", text);
+		proto_item_set_len(kv_item, offset - kv_start);
+	}
+	/* the registration */
+	offset += 4;
+	proto_item_set_len(rpa_item, offset - rpa_start);
+	return offset;
+}
+
 /* From field version 23.1 ext 1 a call or piggyback header carries a ub8
  * token after its sequence number, which the reply echoes in a TOKEN
  * message. Returns the new offset. */
@@ -3688,6 +4159,27 @@ static int dissect_tns_aq_msg_props(tvbuff_t *tvb, packet_info *pinfo, proto_tre
 	if ( tns_field_version(pinfo) >= TNS_FV_21_1 )
 		offset += get_sb4_custom(tvb, offset, &v);               /* shard */
 	proto_item_set_len(props_item, offset - props_start);
+	return offset;
+}
+
+/* Add a string of an Advanced Queuing call's data section, whose length
+ * the header gave. From 12.1 the string has a length byte of its own in
+ * front; before 12.1 it stands alone. Returns the new offset. */
+static int dissect_tns_aq_text(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset,
+		int len, int hf, const char **text)
+{
+	int start = offset;
+
+	*text = NULL;
+	if ( tns_field_version(pinfo) != 0 && tns_field_version(pinfo) < TNS_FV_12_1 )
+	{
+		*text = (const char *)tvb_get_string_enc(pinfo->pool, tvb, offset, len, ENC_UTF_8|ENC_NA);
+		offset += len;
+	}
+	else
+		offset += get_dalc_custom(tvb, pinfo, offset, text);
+	if ( *text )
+		proto_tree_add_string(tree, hf, tvb, start, offset - start, *text);
 	return offset;
 }
 
@@ -3795,47 +4287,28 @@ static int dissect_tns_aq_call(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
 	/* the values the header's lengths describe */
 	if ( qname_len > 0 )
 	{
-		start = offset;
-		offset += get_dalc_custom(tvb, pinfo, offset, &text);
+		offset = dissect_tns_aq_text(tvb, pinfo, tree, offset, qname_len, hf_tns_data_aq_queue, &text);
 		if ( text )
-		{
-			proto_tree_add_string(tree, hf_tns_data_aq_queue, tvb, start, offset - start, text);
 			col_append_fstr(pinfo->cinfo, COL_INFO, " [%s]", text);
-		}
 	}
 	if ( func == TTI_AQ_ENQUEUE && num_recipients > 0 )
 		offset = dissect_tns_kv_pairs(tvb, pinfo, tree, offset, num_recipients);
 	if ( consumer_len > 0 )
-	{
-		start = offset;
-		offset += get_dalc_custom(tvb, pinfo, offset, &text);
-		if ( text )
-			proto_tree_add_string(tree, hf_tns_data_aq_consumer, tvb, start, offset - start, text);
-	}
+		offset = dissect_tns_aq_text(tvb, pinfo, tree, offset, consumer_len, hf_tns_data_aq_consumer, &text);
 	if ( msgid_ptr )
 	{
 		proto_tree_add_item(tree, hf_tns_data_aq_msgid, tvb, offset, TNS_AQ_MSGID_LEN, ENC_NA);
 		offset += TNS_AQ_MSGID_LEN;
 	}
 	if ( correlation_len > 0 )
-	{
-		start = offset;
-		offset += get_dalc_custom(tvb, pinfo, offset, &text);
-		if ( text )
-			proto_tree_add_string(tree, hf_tns_data_aq_correlation, tvb, start, offset - start, text);
-	}
+		offset = dissect_tns_aq_text(tvb, pinfo, tree, offset, correlation_len, hf_tns_data_aq_correlation, &text);
 	if ( toid_ptr && toid_len > 0 )
 	{
 		proto_tree_add_item(tree, hf_tns_data_aq_toid, tvb, offset, toid_len, ENC_NA);
 		offset += toid_len;
 	}
 	if ( condition_len > 0 )
-	{
-		start = offset;
-		offset += get_dalc_custom(tvb, pinfo, offset, &text);
-		if ( text )
-			proto_tree_add_string(tree, hf_tns_data_aq_condition, tvb, start, offset - start, text);
-	}
+		offset = dissect_tns_aq_text(tvb, pinfo, tree, offset, condition_len, hf_tns_data_aq_condition, &text);
 	if ( func == TTI_AQ_ENQUEUE )
 	{
 		/* the payload: raw bytes of the length the header gave, else an
@@ -4004,12 +4477,17 @@ static int dissect_tns_tpc_call(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
 		offset += get_sb4_custom(tvb, offset, &v);
 		proto_tree_add_uint(tree, hf_tns_data_tpc_timeout, tvb, start, offset - start, v);
 		offset += 3; /* application value, return context and its length pointers */
-		int_ptr = tvb_get_uint8(tvb, offset);
-		offset += 1;
-		offset += get_sb4_custom(tvb, offset, &int_len);
-		ext_ptr = tvb_get_uint8(tvb, offset);
-		offset += 1;
-		offset += get_sb4_custom(tvb, offset, &ext_len);
+		/* the names came with 11g: a 10g switch has neither them nor
+		 * their pointers and lengths */
+		if ( tns_field_version(pinfo) == 0 || tns_field_version(pinfo) >= TNS_FV_11_2 )
+		{
+			int_ptr = tvb_get_uint8(tvb, offset);
+			offset += 1;
+			offset += get_sb4_custom(tvb, offset, &int_len);
+			ext_ptr = tvb_get_uint8(tvb, offset);
+			offset += 1;
+			offset += get_sb4_custom(tvb, offset, &ext_len);
+		}
 	}
 	else
 	{
@@ -4319,8 +4797,13 @@ static void dissect_tns_data_descriptor(tvbuff_t *tvb, int offset, packet_info *
 	uint32_t data_len, row_count, row_size, total_row_size = 0;
 	int orig_offset = offset;
 
-	/* We only get here after tcp_dissect_pdus(), length is guaranteed. */
-	DISSECTOR_ASSERT_CMPINT(length, >=, TNS_HDR_LEN);
+	/* For a Data Descriptor the header length is not validated by
+	 * tcp_dissect_pdus(). */
+	if (length < TNS_HDR_LEN) {
+		proto_tree_add_expert_format(tns_tree, pinfo, &ei_tns_data_count_too_large, tvb, offset, 0,
+			"Header length %u is below the minimum of %u", length, (unsigned)TNS_HDR_LEN);
+		return;
+	}
 
 	dd_tree = proto_tree_add_subtree(tns_tree, tvb, offset, -1, ett_tns_data, NULL, "Data Descriptor");
 
@@ -4741,6 +5224,39 @@ static int tns_oci_error_text(tvbuff_t *tvb, packet_info *pinfo, int offset, con
 	return o - offset;
 }
 
+/* Decode a REF CURSOR OUT value as a server sends it to an OCI client: a
+ * lead byte (0x4c, from a 10g server 0x3c), the describe of the cursor's
+ * result set and its trailer, the ub4 cursor id the client then executes
+ * to fetch the rows, and the ub2 return code. The describe is read once to
+ * size the item and again to show it. Returns the new offset. */
+static int dissect_tns_oci_refcursor_out(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset, uint32_t idx)
+{
+	unsigned fv = tns_field_version(pinfo);
+	bool band_12c = fv ? fv >= TNS_FV_12_1 : tns_is_oci_12c(pinfo);
+	bool fv_11_2 = !fv || fv >= TNS_FV_11_2;
+	proto_item *ci;
+	proto_tree *ct;
+	uint32_t cursor;
+	int end;
+
+	end = dissect_tns_oci_describe_body(tvb, pinfo, NULL, offset + 1, band_12c, fv_11_2);
+	cursor = tvb_get_letohl(tvb, end);
+	end += 4 + 2;
+	/* a cursor the block left unopened, or closed, has no columns */
+	if ( tvb_get_letohl(tvb, offset + 1 + 4) == 0 )
+		ci = proto_tree_add_bytes_format(tree, hf_tns_data_bind_value, tvb, offset, end - offset, NULL,
+			"Bind %u (REFCURSOR): not open", idx);
+	else
+		ci = proto_tree_add_bytes_format(tree, hf_tns_data_bind_value, tvb, offset, end - offset, NULL,
+			"Bind %u (REFCURSOR): cursor %u", idx, cursor);
+	ct = proto_item_add_subtree(ci, ett_tns_value);
+	offset = dissect_tns_oci_describe_body(tvb, pinfo, ct, offset + 1, band_12c, fv_11_2);
+	proto_tree_add_item(ct, hf_tns_cursor, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+	offset += 4;
+	proto_tree_add_item(ct, hf_tns_data_bind_oci_return_code, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+	return offset + 2;
+}
+
 /* Decode a server message to an OCI client. Its integers are fixed-width
  * little-endian, so only the status messages, whose layout is known, are
  * decoded; the rest is left to the data dissector. Returns the new
@@ -4820,6 +5336,129 @@ static int dissect_tns_oci_message(tvbuff_t *tvb, int offset, packet_info *pinfo
 			return offset;
 		}
 
+		case SQLNET_IOVEC_4FAST_UPI:
+		{
+			/* TTI_IOV, answering a PL/SQL block with OUT binds: a
+			 * 50-byte header, counting the message id, with the bind
+			 * count in its fifth byte and the rest constants and the
+			 * instance's state; one direction byte per bind, as thin
+			 * has them; then a TTI_RXD row of the OUT and IN OUT values
+			 * in bind order, typed by the execute this answers: an IN
+			 * bind has none. A scalar is a value as
+			 * the client binds it, then a ub2 return code; a REF CURSOR
+			 * comes in its own form. A LOB's and an object's are not
+			 * decoded, and the row stops there. */
+			const tns_call_t *call = tns_answered_call(pinfo);
+			proto_tree *dir_tree, *ob_tree;
+			proto_item *ob_item;
+			int dirs = offset - 1 + TNS_OCI_IOV_HEADER_LEN, start;
+			uint32_t num_binds;
+			bool stop = false;
+
+			if ( !tvb_bytes_exist(tvb, offset - 1 + TNS_OCI_IOV_BIND_COUNT, 1) )
+				return offset;
+			proto_tree_add_item_ret_uint(data_tree, hf_tns_data_iov_num_binds, tvb,
+				offset - 1 + TNS_OCI_IOV_BIND_COUNT, 1, ENC_NA, &num_binds);
+			if ( !tvb_bytes_exist(tvb, dirs, num_binds + 1)
+				|| tvb_get_uint8(tvb, dirs + num_binds) != SQLNET_ROW_TRANSF_DATA )
+				return offset;
+			offset = dirs;
+			dir_tree = proto_tree_add_subtree(data_tree, tvb, offset, num_binds, ett_tns_iov, NULL, "Bind Directions");
+			for ( uint32_t i = 0; i < num_binds; i++ )
+				proto_tree_add_item(dir_tree, hf_tns_data_iov_bind_dir, tvb, offset + i, 1, ENC_NA);
+			offset += num_binds;
+			if ( !call || !call->binds || call->num_binds != num_binds )
+				return offset;
+
+			start = offset;
+			offset += 1; /* TTI_RXD token */
+			ob_tree = proto_tree_add_subtree(data_tree, tvb, start, -1, ett_tns_out_binds, &ob_item, "Out Binds");
+			for ( uint32_t i = 0; i < num_binds && !stop; i++ )
+			{
+				const tns_column_t *col = &call->binds[i];
+				int v_start = offset;
+
+				if ( tvb_get_uint8(tvb, dirs + i) == TNS_BIND_DIR_INPUT )
+					continue;
+				if ( tvb_reported_length_remaining(tvb, offset) <= 0 )
+					stop = true;
+				else if ( col->type == TNS_DATATYPE_REFCURSOR )
+					offset = dissect_tns_oci_refcursor_out(tvb, pinfo, ob_tree, offset, i + 1);
+				else if ( tns_oci_bind_is_plain(col->type) && !col->is_array
+					&& !(tvb_get_uint8(tvb, offset) == 0xfe && tns_field_version(pinfo) >= TNS_FV_12_1) )
+				{
+					offset = dissect_tns_value(tvb, pinfo, ob_tree, offset, col->type, col->csform,
+						TNS_VALUE_OUT, i + 1, hf_tns_data_bind_value, "Bind");
+					proto_tree_add_item(ob_tree, hf_tns_data_bind_oci_return_code, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+					offset += 2;
+				}
+				else
+					stop = true;
+				if ( offset <= v_start )
+					stop = true;
+			}
+			proto_item_set_len(ob_item, offset - start);
+			ctx->walk = !stop;
+			return offset;
+		}
+
+		case SQLNET_IMPLICIT_RESULTS:
+		{
+			/* The result sets a PL/SQL block returned with
+			 * DBMS_SQL.RETURN_RESULT, as an OCI client gets them: thin's
+			 * block at fixed widths. A ub4 count, then per result a
+			 * length-prefixed preamble, a zero byte where a REF CURSOR
+			 * OUT value has its lead byte, the describe and the ub4
+			 * cursor id, which sqlplus then executes by id to fetch the
+			 * rows. Implicit results came with 12.1, so the describe is
+			 * at the 12c band. */
+			uint32_t num;
+
+			proto_tree_add_item_ret_uint(data_tree, hf_tns_data_irs_num_results, tvb, offset, 4,
+				ENC_LITTLE_ENDIAN, &num);
+			offset += 4;
+			for ( uint32_t i = 0; i < num && tvb_reported_length_remaining(tvb, offset) > 0; i++ )
+			{
+				proto_tree *rs_tree;
+				proto_item *rs_item;
+				int rs_start = offset;
+				uint32_t cursor;
+
+				rs_tree = proto_tree_add_subtree_format(data_tree, tvb, offset, -1,
+					ett_tns_irs, &rs_item, "Result Set %u", i + 1);
+				offset += 1 + tvb_get_uint8(tvb, offset);
+				offset += 1;
+				offset = dissect_tns_oci_describe_body(tvb, pinfo, rs_tree, offset, true, true);
+				proto_tree_add_item_ret_uint(rs_tree, hf_tns_cursor, tvb, offset, 4, ENC_LITTLE_ENDIAN, &cursor);
+				offset += 4;
+				proto_item_append_text(rs_item, ": cursor %u", cursor);
+				proto_item_set_len(rs_item, offset - rs_start);
+			}
+			ctx->walk = true;
+			return offset;
+		}
+
+		case SQLNET_DESCRIBE_INFO:
+		{
+			/* The describe of a query's columns, as an OCI client gets
+			 * it: a cursor uuid and a time behind a ub4 LE length, a ub1
+			 * from a 10g server, then the describe a REF CURSOR's value
+			 * carries. The rows that follow are not decoded. */
+			unsigned fv = tns_field_version(pinfo);
+			bool band_12c = fv ? fv >= TNS_FV_12_1 : tns_is_oci_12c(pinfo);
+			bool fv_11_2 = !fv || fv >= TNS_FV_11_2;
+
+			if ( fv_11_2 )
+			{
+				if ( !tvb_bytes_exist(tvb, offset, 4) )
+					return offset;
+				offset += 4 + tvb_get_letohl(tvb, offset);
+			}
+			else
+				offset += 1 + tvb_get_uint8(tvb, offset);
+			return dissect_tns_oci_describe_body(tvb, pinfo, data_tree, offset, band_12c, fv_11_2);
+		}
+
 		case SQLNET_RETURN_STATUS:
 		{
 			/* The OCI status block: 136 bytes, or a compact 24 for a
@@ -4845,15 +5484,33 @@ static int dissect_tns_oci_message(tvbuff_t *tvb, int offset, packet_info *pinfo
 			oer_tree = proto_tree_add_subtree(data_tree, tvb, base, wide ? 144 : full ? 136 : 24, ett_tns_oer, &oer_item,
 				wide ? "Oracle Error Return (OCI, 12c band)" : full ? "Oracle Error Return (OCI)"
 				: "Oracle Error Return (OCI, compact)");
-			proto_tree_add_item(oer_tree, hf_tns_data_oci_oer_status, tvb, base + 1, 1, ENC_NA);
+			/* the call status, with the transaction bit set after a
+			 * DML */
+			tns_add_call_status_flags(
+				proto_tree_add_item(oer_tree, hf_tns_data_oci_oer_status, tvb, base + 1, 1, ENC_NA),
+				tvb, base + 1, 1, tvb_get_uint8(tvb, base + 1));
 			proto_tree_add_item(oer_tree, hf_tns_data_oci_oer_seq, tvb, base + 5, 2, ENC_LITTLE_ENDIAN);
 			proto_tree_add_int(oer_tree, hf_tns_data_oer_rowcount, tvb, base + 8, 4, (int32_t)tvb_get_letohl(tvb, base + 8));
 			proto_tree_add_int(oer_tree, hf_tns_data_oer_err_code, tvb, base + 12, 4, (int32_t)err_code);
-			proto_tree_add_item(oer_tree, hf_tns_data_oci_oer_category, tvb, base + 18, 1, ENC_NA);
+			/* the statement's cursor, which the return parameters
+			 * ahead of the status carry too */
+			proto_tree_add_item(oer_tree, hf_tns_cursor, tvb, base + 18, 2, ENC_LITTLE_ENDIAN);
 			proto_tree_add_item(oer_tree, hf_tns_data_oci_oer_error_pos, tvb, base + 20, 1, ENC_NA);
 			proto_tree_add_item(oer_tree, hf_tns_data_oci_oer_command, tvb, base + 22, 1, ENC_NA);
 			if ( !full )
 				return base + 24;
+			/* The warning flags of the thin error block, at 27 where a
+			 * DML's status has the rowid of the row it touched instead:
+			 * the DML command types are INSERT, UPDATE, DELETE and
+			 * UPSERT. */
+			switch ( tvb_get_uint8(tvb, base + 22) )
+			{
+				case 2: case 6: case 7: case 189:
+					break;
+				default:
+					tns_add_warn_flags(tvb, pinfo, oer_tree, base + 27);
+					break;
+			}
 			/* the sequence number of the call this answers - the client's
 			 * own, not the counter at offset 5 */
 			proto_tree_add_item(oer_tree, hf_tns_data_oci_oer_call_seq, tvb, base + 49, 2, ENC_LITTLE_ENDIAN);
@@ -5091,15 +5748,19 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 			}
 			/* The header opens with the length of the client's compile
 			 * capabilities, and capability 7 is the TTC field version.
-			 * The client has already lowered it to the server's, so it
-			 * is the one the connection uses. */
+			 * A thin client has already lowered it to the server's, but
+			 * an OCI 11.2 client sends its own, 11.2, to a 10g server as
+			 * well, and the connection then runs at the lower of the
+			 * two. */
 			if ( caps_len > TNS_CCAP_FIELD_VERSION )
 			{
+				tns_conv_info_t *tns_info = tns_get_conv_info(pinfo);
 				uint8_t fv = tvb_get_uint8(tvb, offset + 1 + TNS_CCAP_FIELD_VERSION);
 				proto_tree_add_item(caphdr_tree, hf_tns_data_setdt_field_version, tvb,
 					offset + 1 + TNS_CCAP_FIELD_VERSION, 1, ENC_NA);
 				if ( !PINFO_FD_VISITED(pinfo) )
-					tns_get_conv_info(pinfo)->field_version = fv;
+					tns_info->field_version = tns_info->server_field_version != 0
+						? MIN(fv, tns_info->server_field_version) : fv;
 			}
 			offset += 1 + caps_len;
 
@@ -5108,15 +5769,17 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 			proto_tree_add_item(data_tree, hf_tns_data_setdt_tblhdr, tvb, offset, 1 + caps_len, ENC_NA);
 			offset += 1 + caps_len;
 
-			if ( dty_flag == TNS_DTY_ENCODING_OCI )
+			if ( dty_flag & TNS_DTY_ENCODING_OCI )
 			{
 				/* An OCI client - sqlplus, thick python-oracledb - sends
 				 * no type table: the server keeps its own representations,
 				 * the fixed-width integers of the OCI dialect, which this
-				 * flag is the first sign of. In the table's place come the
-				 * session's time zone block, from 11.2 on a ub4 BE
-				 * timezone file version, and the national charset as a
-				 * little-endian ub2. */
+				 * flag is the first sign of. sqlplus sends it as 2, and an
+				 * OCI 11.2 program as 0x83, whose other bits are not
+				 * understood. In the table's place come the session's
+				 * time zone block, from 11.2 on a ub4 BE timezone file
+				 * version, and the national charset as a little-endian
+				 * ub2. */
 				if ( !PINFO_FD_VISITED(pinfo) )
 					tns_get_conv_info(pinfo)->oci_dialect = true;
 				offset = dissect_tns_dty_tz(tvb, pinfo, data_tree, offset);
@@ -5257,14 +5920,23 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 			}
 			/* error position (skipped) */
 			offset += get_sb4_custom(tvb, offset, &v);
-			/* 6 single-byte fields: sql_type, fatal, flags,
-			 * user_cursor_opts, upi_param, warn_flags. Five are
+			/* 6 fields: sql_type, fatal, flags, user_cursor_opts,
+			 * upi_param, warn_flags. All are single bytes except flags
+			 * below 12.1, a variable-length ub2: 00 when zero, but two
+			 * bytes once a warning (an aggregate that skipped NULLs)
+			 * sets it. With no field version known, a byte that cannot
+			 * be a ub2's width is the single-byte form. Five are
 			 * diagnostic; the last is not. Its bit 0x20 says the
 			 * statement created a PL/SQL object that compiled with
 			 * errors - the call succeeded, the error code is 0 and the
 			 * reply is otherwise indistinguishable from a clean one, so
 			 * this bit is the only sign the object is invalid. */
-			offset += 5;
+			offset += 2;
+			if ( tns_field_version(pinfo) < TNS_FV_12_1 && tvb_get_uint8(tvb, offset) <= 2 )
+				offset += get_sb4_custom(tvb, offset, &v);
+			else
+				offset += 1;
+			offset += 2;
 			tns_add_warn_flags(tvb, pinfo, oer_tree, offset);
 			offset += 1;
 			/* The rowid of the last row the statement touched: ub4
@@ -5675,7 +6347,7 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 				offset += 1;
 				offset += get_sb4_custom(tvb, offset, &num_requests);
 				offset += get_sb4_custom(tvb, offset, &num_iters);
-				int num_binds = num_iters * 256 + num_requests;
+				int num_binds = (int)((uint32_t)num_iters * 256U + (uint32_t)num_requests);
 				proto_tree_add_uint(data_tree, hf_tns_data_iov_num_binds, tvb, offset, 0, num_binds);
 				/* num iters this time (skip) */
 				offset += get_sb4_custom(tvb, offset, &v);
@@ -5908,7 +6580,9 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 			if ( desc && desc->num_cols > 0 )
 			{
 				int rownum = 0, first_row = 1;
-				while ( tvb_reported_length_remaining(tvb, offset) > 0 )
+				unsigned empty_items = 0;
+				bool budget_hit = false;
+				while (!budget_hit &&  tvb_reported_length_remaining(tvb, offset) > 0 )
 				{
 					proto_tree *row_tree;
 					proto_item *row_item;
@@ -5932,6 +6606,11 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 						if ( ctx->bit_vector && c / 8 < ctx->bit_vector_len
 							&& !(ctx->bit_vector[c / 8] & (1 << (c % 8))) )
 						{
+							if ( ++empty_items > TNS_MAX_EMPTY_COLUMNS )
+							{
+								budget_hit = true;
+								break;
+							}
 							proto_tree_add_bytes_format(row_tree, hf_tns_data_col_value,
 								tvb, offset, 0, NULL, "Column %u (%s): same as previous row",
 								c + 1, val_to_str_const(col->type, tns_data_types, "unknown"));
@@ -5946,6 +6625,11 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 							&& col->type != TNS_DATATYPE_LONG_RAW
 							&& col->type != TNS_DATATYPE_UROWID )
 						{
+							if ( ++empty_items > TNS_MAX_EMPTY_COLUMNS )
+							{
+								budget_hit = true;
+								break;
+							}
 							proto_tree_add_bytes_format(row_tree, hf_tns_data_col_value,
 								tvb, offset, 0, NULL, "Column %u (%s): NULL (no data length)",
 								c + 1, val_to_str_const(col->type, tns_data_types, "unknown"));
@@ -5955,6 +6639,9 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 							col->type, col->csform, TNS_VALUE_FETCH, c + 1, hf_tns_data_col_value, "Column");
 					}
 					proto_item_set_len(row_item, offset - r_start);
+					if ( budget_hit )
+						expert_add_info_format(pinfo, row_item, &ei_tns_data_count_too_large,
+							"More than %u columns without data in one message, stopping", TNS_MAX_EMPTY_COLUMNS);
 					/* A bit vector covers one row only. */
 					ctx->bit_vector = NULL;
 				}
@@ -6041,22 +6728,36 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 			{
 				/* An object-type describe, sent only by an OCI client: a
 				 * ub4 LE opcode and a frame of zeros, then by name a ub4
-				 * 2, the schema's length, a ub4 0, the name buffer's
-				 * length (three times the name's characters) and the
-				 * name behind a length byte; by REF the REF of the type
-				 * wanted. The bytes after them are not understood. */
+				 * 2, the schema's buffer length (three times its
+				 * characters, 0 for none) and, when there is one, the
+				 * schema behind a length byte, a ub4 0, the name's buffer
+				 * length and the name behind a length byte; by REF the
+				 * REF of the type wanted. The bytes after them are not
+				 * understood. */
 				uint32_t opcode;
 				int o = fun_start + TNS_KOD_FRAME, sys_type;
 
 				if ( !PINFO_FD_VISITED(pinfo) )
 					tns_get_conv_info(pinfo)->oci_dialect = true;
 				proto_tree_add_item_ret_uint(data_tree, hf_tns_data_kod_opcode, tvb, fun_start + 3, 4, ENC_LITTLE_ENDIAN, &opcode);
-				if ( opcode == TNS_KOD_BY_NAME && tvb_bytes_exist(tvb, o, 17) && tvb_get_letohl(tvb, o + 4) == 0 )
+				if ( opcode == TNS_KOD_BY_NAME && tvb_bytes_exist(tvb, o, 8) )
 				{
-					const char *name;
-					uint8_t len = tvb_get_uint8(tvb, o + 16);
-					proto_tree_add_item_ret_string(data_tree, hf_tns_data_kod_name, tvb, o + 17, len, ENC_UTF_8, pinfo->pool, (const uint8_t **)&name);
-					col_append_fstr(pinfo->cinfo, COL_INFO, " [%s]", name);
+					const char *schema = NULL, *name;
+					int p = o + 8;
+					uint8_t len;
+
+					if ( tvb_get_letohl(tvb, o + 4) != 0 )
+					{
+						len = tvb_get_uint8(tvb, p);
+						proto_tree_add_item_ret_string(data_tree, hf_tns_data_kod_schema, tvb, p + 1, len, ENC_UTF_8, pinfo->pool, (const uint8_t **)&schema);
+						p += 1 + len;
+					}
+					len = tvb_get_uint8(tvb, p + 8);
+					proto_tree_add_item_ret_string(data_tree, hf_tns_data_kod_name, tvb, p + 9, len, ENC_UTF_8, pinfo->pool, (const uint8_t **)&name);
+					if ( schema )
+						col_append_fstr(pinfo->cinfo, COL_INFO, " [%s.%s]", schema, name);
+					else
+						col_append_fstr(pinfo->cinfo, COL_INFO, " [%s]", name);
 				}
 				else if ( opcode == TNS_KOD_BY_REF )
 					dissect_tns_kod_ref(tvb, data_tree, o, hf_tns_data_kod_oid, &sys_type);
@@ -6117,6 +6818,43 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 				offset = dissect_tns_aq_call(tvb, pinfo, data_tree, offset, oci_id);
 			else if ( oci_id == TTI_TPC_TXN_SWITCH || oci_id == TTI_TPC_TXN_CHANGE_STATE )
 				offset = dissect_tns_tpc_call(tvb, pinfo, data_tree, offset, oci_id);
+			else if ( oci_id == TTI_REEXECUTE && tns_is_oci(pinfo) && tvb_bytes_exist(tvb, fun_start + 3, 8) )
+			{
+				/* An OCI client's re-execute, as sqlplus runs a block
+				 * again for each SERVEROUTPUT batch after the first: the
+				 * cursor id and the execution count as fixed-width
+				 * little-endian ub4s, eight zero bytes, then a TTI_RXD
+				 * row of the values of the binds that send one. */
+				proto_tree_add_item(data_tree, hf_tns_cursor, tvb, fun_start + 3, 4, ENC_LITTLE_ENDIAN);
+				proto_tree_add_item(data_tree, hf_tns_data_reexec_iterations, tvb, fun_start + 7, 4, ENC_LITTLE_ENDIAN);
+				offset = fun_start + 11;
+			}
+			else if ( oci_id == TTI_ALL8 && tns_is_oci(pinfo) && tvb_bytes_exist(tvb, fun_start + TNS_OCI_ALL8_IND, 8)
+				&& tvb_get_ntoh64(tvb, fun_start + TNS_OCI_ALL8_IND) == 0 )
+			{
+				/* An OCI client's execute of an open cursor by its id,
+				 * as sqlplus prints a REF CURSOR variable: no SQL, so no
+				 * pointer where the first indicator goes. The options and
+				 * the cursor id sit where every other OCI execute has
+				 * them, and the al8i4 array where the SQL's length byte
+				 * would be. */
+				bool wide = tvb_bytes_exist(tvb, fun_start + TNS_OCI_ALL8_IND2_WIDE, 8)
+					&& tvb_get_ntoh64(tvb, fun_start + TNS_OCI_ALL8_IND2_WIDE) == TNS_OCI_INDICATOR;
+				bool narrow = !wide && tvb_bytes_exist(tvb, fun_start + TNS_OCI_ALL8_IND2_NARROW, 8)
+					&& tvb_get_ntoh64(tvb, fun_start + TNS_OCI_ALL8_IND2_NARROW) == TNS_OCI_INDICATOR;
+
+				proto_tree_add_string(data_tree, hf_tns_data_all8_oci_preamble, tvb, fun_start, 0, "OCI, by cursor id");
+				proto_tree_add_bitmask(data_tree, tvb, fun_start + TNS_OCI_ALL8_OPTIONS, hf_tns_data_all8_options,
+					ett_tns_all8_options, tns_all8_options, ENC_LITTLE_ENDIAN);
+				proto_tree_add_item(data_tree, hf_tns_cursor, tvb, fun_start + TNS_OCI_ALL8_CURSOR, 4, ENC_LITTLE_ENDIAN);
+				if ( wide )
+					dissect_tns_oci_al8i4(tvb, data_tree, fun_start + 195,
+						tvb_get_letohl(tvb, fun_start + TNS_OCI_ALL8_AL8I4_WIDE));
+				else if ( narrow && tns_field_version(pinfo) != TNS_FV_10_2 )
+					dissect_tns_oci_al8i4(tvb, data_tree, fun_start + (tns_is_oci_12c(pinfo) ? 239 : 175),
+						tvb_get_letohl(tvb, fun_start + TNS_OCI_ALL8_AL8I4_NARROW));
+				offset = fun_start + TNS_OCI_ALL8_IND;
+			}
 			else if ( oci_id == TTI_REEXECUTE || oci_id == TTI_REEXECUTE_AND_FETCH )
 			{
 				/* Re-execute of a cursor whose statement already ran and
@@ -6169,8 +6907,9 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 					call->bind_rec = binds;
 				}
 			}
-			else if ( oci_id == TTI_ALL8 && tvb_bytes_exist(tvb, fun_start + TNS_OCI_ALL8_IND, 8)
-				&& tvb_get_ntoh64(tvb, fun_start + TNS_OCI_ALL8_IND) == TNS_OCI_INDICATOR )
+			else if ( oci_id == TTI_ALL8 && ((tvb_bytes_exist(tvb, fun_start + TNS_OCI_ALL8_IND, 8)
+				&& tvb_get_ntoh64(tvb, fun_start + TNS_OCI_ALL8_IND) == TNS_OCI_INDICATOR)
+				|| (tns_is_oci(pinfo) && tns_field_version(pinfo) == TNS_FV_10_2)) )
 			{
 				/* An OCI client's execute (sqlplus and other thick
 				 * clients): a fixed preamble of 8-byte pointer indicators
@@ -6180,17 +6919,30 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 				 * slots are 8 bytes wide or 4, fixed for a connection;
 				 * the second indicator tells which - it sits at 27 in the
 				 * wide form and 23 in the narrow one, and the two cannot
-				 * both hold. The cursor id and SQL length precede every
-				 * slot and do not move; the bind count and the SQL do.
+				 * both hold. The options, cursor id and SQL length
+				 * precede every slot and do not move; the bind count and
+				 * the SQL do. The options are the thin client's bits,
+				 * little-endian: SET AUTOCOMMIT ON sets the commit bit on
+				 * each statement rather than sending a commit of its own.
 				 * A session at the 12c band inserts 64 zero bytes ahead
 				 * of a narrow preamble's SQL, which moves from 176 to
 				 * 240; the byte before the SQL is its length, never
-				 * zero, so which one holds shows. */
+				 * zero, so which one holds shows.
+				 *
+				 * sqlplus 10.2 sends a third form: narrow, but with the
+				 * SQL at 148. Its pointer fields hold real addresses, not
+				 * the indicator, so only the session's field version
+				 * tells this form apart. */
 				int base = fun_start, bind_count_off, sql_off;
 				uint32_t cursor, sql_len_decl, bind_count;
-				bool wide, band_12c = false;
+				bool wide, band_12c = false, form_10_2 = false, sql_read = false;
 
-				if ( tvb_bytes_exist(tvb, base + TNS_OCI_ALL8_IND2_WIDE, 8)
+				if ( tns_is_oci(pinfo) && tns_field_version(pinfo) == TNS_FV_10_2 )
+				{
+					wide = false;
+					form_10_2 = true;
+				}
+				else if ( tvb_bytes_exist(tvb, base + TNS_OCI_ALL8_IND2_WIDE, 8)
 					&& tvb_get_ntoh64(tvb, base + TNS_OCI_ALL8_IND2_WIDE) == TNS_OCI_INDICATOR )
 					wide = true;
 				else if ( tvb_bytes_exist(tvb, base + TNS_OCI_ALL8_IND2_NARROW, 8)
@@ -6205,8 +6957,8 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 				/* the SQL length, as the client's character set has it */
 				sql_len_decl = tvb_get_letohl(tvb, base + TNS_OCI_ALL8_SQLLEN3);
 				bind_count_off = base + (wide ? 83 : 71);
-				sql_off = base + (wide ? 196 : 176);
-				if ( !wide && sql_len_decl > 0 && tvb_bytes_exist(tvb, base + 239, 1)
+				sql_off = base + (form_10_2 ? 148 : wide ? 196 : 176);
+				if ( !wide && !form_10_2 && sql_len_decl > 0 && tvb_bytes_exist(tvb, base + 239, 1)
 					&& tvb_get_uint8(tvb, base + 175) == 0 )
 				{
 					uint8_t prefix = tvb_get_uint8(tvb, base + 239);
@@ -6220,7 +6972,9 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 				}
 				proto_tree_add_string(data_tree, hf_tns_data_all8_oci_preamble, tvb, base, 0,
 					wide ? "OCI, wide (8-byte slots)" : band_12c ? "OCI, narrow (4-byte slots), 12c band"
-					: "OCI, narrow (4-byte slots)");
+					: form_10_2 ? "OCI, narrow (4-byte slots), 10.2" : "OCI, narrow (4-byte slots)");
+				proto_tree_add_bitmask(data_tree, tvb, base + TNS_OCI_ALL8_OPTIONS, hf_tns_data_all8_options,
+					ett_tns_all8_options, tns_all8_options, ENC_LITTLE_ENDIAN);
 				proto_tree_add_uint(data_tree, hf_tns_cursor, tvb, base + TNS_OCI_ALL8_CURSOR, 4, cursor);
 				bind_count = tvb_get_letohl(tvb, bind_count_off);
 				proto_tree_add_uint(data_tree, hf_tns_data_all8_bind_count, tvb, bind_count_off, 4, bind_count);
@@ -6240,7 +6994,52 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 							proto_tree_add_string(data_tree, hf_tns_data_all8_sql, tvb, start, offset - start, sql);
 							col_append_fstr(pinfo->cinfo, COL_INFO, " [%s]", sql);
 						}
+						sql_read = true;
 					}
+				}
+				/* Behind the SQL: the al8i4 array of ub4s, one descriptor
+				 * per bind, then the TTI_RXD row of values. */
+				uint32_t al8i4_len = tvb_get_letohl(tvb, base + (wide ? TNS_OCI_ALL8_AL8I4_WIDE : TNS_OCI_ALL8_AL8I4_NARROW));
+				int remaining = tvb_reported_length_remaining(tvb, offset);
+				if ( sql_read )
+					dissect_tns_oci_al8i4(tvb, data_tree, offset, al8i4_len);
+				if ( sql_read && bind_count > 0 && remaining > 0 && al8i4_len <= (uint32_t)remaining / 4
+					&& bind_count <= (uint32_t)(remaining - 4 * al8i4_len) / TNS_OCI_OAC_MIN_LEN )
+				{
+					proto_tree *binds_tree, *bind_tree;
+					proto_item *binds_item, *bind_item;
+					int binds_start = offset;
+					bool desc_12c = band_12c || tns_field_version(pinfo) >= TNS_FV_12_1 || tns_is_oci_12c(pinfo);
+					bool plain = true;
+					tns_column_t *bcols = wmem_alloc0_array(pinfo->pool, tns_column_t, bind_count);
+					bool *repeat = wmem_alloc0_array(pinfo->pool, bool, bind_count);
+
+					offset += 4 * al8i4_len;
+					binds_tree = proto_tree_add_subtree(data_tree, tvb, binds_start, -1,
+						ett_tns_binds, &binds_item, "Binds");
+					for ( uint32_t i = 0; i < bind_count; i++ )
+					{
+						int b_start = offset;
+						bind_tree = proto_tree_add_subtree_format(binds_tree, tvb, offset, -1,
+							ett_tns_bind, &bind_item, "Bind %u: %s", i + 1,
+							val_to_str_const(tvb_get_uint8(tvb, offset + 1), tns_data_types, "unknown"));
+						offset = dissect_tns_oci_oac(tvb, bind_tree, offset, desc_12c, &bcols[i], &repeat[i]);
+						proto_item_set_len(bind_item, offset - b_start);
+						if ( !repeat[i] && !tns_oci_bind_is_plain(bcols[i].type)
+							&& bcols[i].type != TNS_DATATYPE_REFCURSOR )
+							plain = false;
+					}
+					/* The reply to a block with OUT binds is typed by them. */
+					if ( call )
+					{
+						call->num_binds = bind_count;
+						call->binds = (tns_column_t *)wmem_memdup(wmem_file_scope(), bcols,
+							bind_count * sizeof(tns_column_t));
+					}
+					if ( plain && tvb_reported_length_remaining(tvb, offset) > 0
+						&& tvb_get_uint8(tvb, offset) == SQLNET_ROW_TRANSF_DATA )
+						offset = dissect_tns_oci_bind_row(tvb, pinfo, binds_tree, offset, bcols, repeat, bind_count);
+					proto_item_set_len(binds_item, offset - binds_start);
 				}
 			}
 			else if ( oci_id == TTI_ALL8 )
@@ -6915,6 +7714,16 @@ static int dissect_tns_message(tvbuff_t *tvb, int offset, packet_info *pinfo, pr
 				 * its return parameters. */
 				tns_call_t *call = tns_answered_call(pinfo);
 				if ( call && (call->func == TTI_ALL8 || call->func == TTI_REEXECUTE
+					|| call->func == TTI_REEXECUTE_AND_FETCH) && tns_is_oci(pinfo) )
+				{
+					int end = dissect_tns_oci_return_params(tvb, pinfo, data_tree, offset);
+					if ( end > 0 )
+					{
+						offset = end;
+						ctx->walk = true;
+					}
+				}
+				else if ( call && (call->func == TTI_ALL8 || call->func == TTI_REEXECUTE
 					|| call->func == TTI_REEXECUTE_AND_FETCH) )
 				{
 					offset = dissect_tns_return_params(tvb, pinfo, data_tree, offset,
@@ -7651,8 +8460,15 @@ dissect_tns_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data 
 	col_append_fstr(pinfo->cinfo, COL_INFO, ", %s (%u)",
 			val_to_str_const(type, tns_type_vals, "Unknown"), type);
 
-	proto_tree_add_item(tns_tree, hf_tns_reserved_byte, tvb,
-			offset, 1, ENC_NA);
+	/* A listener handing a TLS connection to a dedicated server sets
+	 * 0x08 in its RESEND: the server runs a TLS handshake of its own on
+	 * the connection, and the client sends the CONNECT again over it. */
+	static int * const packet_flags[] = {
+		&hf_tns_packet_flags_tls_reneg,
+		NULL
+	};
+	proto_tree_add_bitmask(tns_tree, tvb, offset, hf_tns_packet_flags,
+			ett_tns_packet_flags, packet_flags, ENC_NA);
 	offset += 1;
 
 	proto_tree_add_checksum(tns_tree, tvb, offset, hf_tns_header_checksum, -1, NULL, pinfo, 0, ENC_BIG_ENDIAN, PROTO_CHECKSUM_NO_FLAGS);
@@ -8234,9 +9050,6 @@ void proto_register_tns(void)
 		{ &hf_tns_data_oci_oer_seq, {
 			"End-to-End Sequence", "tns.data_oer.seq", FT_UINT16, BASE_DEC,
 			NULL, 0x0, "A per-session counter the server advances with each reply", HFILL }},
-		{ &hf_tns_data_oci_oer_category, {
-			"Statement Category", "tns.data_oer.category", FT_UINT8, BASE_DEC,
-			NULL, 0x0, "2 for a statement that produces rows or values, 1 for one that does not", HFILL }},
 		{ &hf_tns_data_oci_oer_error_pos, {
 			"Error Position", "tns.data_oer.error_pos", FT_UINT8, BASE_DEC,
 			NULL, 0x0, "Offset into the SQL text of the parse error", HFILL }},
@@ -8385,6 +9198,18 @@ void proto_register_tns(void)
 		{ &hf_tns_data_bind_num_elements, {
 			"Array Elements", "tns.data_bind.num_elements", FT_UINT32, BASE_DEC,
 			NULL, 0x0, NULL, HFILL }},
+		{ &hf_tns_data_bind_cursor_count, {
+			"Cursor Count", "tns.data_bind.cursor_count", FT_UINT32, BASE_DEC,
+			NULL, 0x0, "The cursor ids a REF CURSOR bind passes; none asks for a new cursor", HFILL }},
+		{ &hf_tns_data_bind_oci_flags, {
+			"Flags", "tns.data_bind.oci_flags", FT_UINT8, BASE_HEX,
+			NULL, 0x0, NULL, HFILL }},
+		{ &hf_tns_data_bind_oci_repeat, {
+			"Repeated name", "tns.data_bind.oci_flags.repeat", FT_BOOLEAN, 8,
+			NULL, TNS_OCI_BIND_REPEAT, "The name occurs earlier in the statement; the row carries no value for it", HFILL }},
+		{ &hf_tns_data_bind_oci_return_code, {
+			"Return Code", "tns.data_bind.oci_return_code", FT_INT16, BASE_DEC,
+			NULL, 0x0, "The code behind an OUT value an OCI client gets: 0, or -1 for a NULL", HFILL }},
 		{ &hf_tns_data_col_max_size, {
 			"Max Size", "tns.data_col.max_size", FT_UINT32, BASE_DEC,
 			NULL, 0x0, NULL, HFILL }},
@@ -8480,6 +9305,9 @@ void proto_register_tns(void)
 		{ &hf_tns_data_all8_is_query, {
 			"Query", "tns.data_all8.is_query", FT_BOOLEAN, BASE_NONE,
 			NULL, 0x0, NULL, HFILL }},
+		{ &hf_tns_data_all8_oci_stmt_type, {
+			"Statement Type", "tns.data_all8.oci_stmt_type", FT_UINT32, BASE_DEC,
+			VALS(tns_oci_stmt_types), 0x0, NULL, HFILL }},
 		{ &hf_tns_data_all8_exec_flags, {
 			"Execute Flags", "tns.data_all8.exec_flags", FT_UINT32, BASE_HEX,
 			NULL, 0x0, NULL, HFILL }},
@@ -8797,9 +9625,12 @@ void proto_register_tns(void)
 			"Row Size", "tns.data_descriptor.row_size", FT_UINT32, BASE_DEC,
 			NULL, 0x0, NULL, HFILL }},
 
-		{ &hf_tns_reserved_byte, {
-			"Reserved Byte", "tns.reserved_byte", FT_BYTES, BASE_NONE,
+		{ &hf_tns_packet_flags, {
+			"Packet Flags", "tns.packet_flags", FT_UINT8, BASE_HEX,
 			NULL, 0x0, NULL, HFILL }},
+		{ &hf_tns_packet_flags_tls_reneg, {
+			"TLS Renegotiation", "tns.packet_flags.tls_renegotiation", FT_BOOLEAN, 8,
+			NULL, TNS_PACKET_FLAG_TLS_RENEG, "The server runs a TLS handshake of its own before the client sends the CONNECT again", HFILL }},
 		{ &hf_tns_packet_type, {
 			"Packet Type", "tns.type", FT_UINT8, BASE_DEC,
 			VALS(tns_type_vals), 0x0, "Type of TNS packet", HFILL }}
@@ -8808,6 +9639,7 @@ void proto_register_tns(void)
 
 	static int *ett[] = {
 		&ett_tns,
+		&ett_tns_packet_flags,
 		&ett_tns_connect,
 		&ett_tns_accept,
 		&ett_tns_refuse,
@@ -8852,6 +9684,7 @@ void proto_register_tns(void)
 		&ett_tns_defines,
 		&ett_tns_reexec_options2,
 		&ett_tns_bind_row,
+		&ett_tns_bind_oci_flags,
 		&ett_tns_rxd_row,
 		&ett_tns_value,
 		&ett_tns_irs,

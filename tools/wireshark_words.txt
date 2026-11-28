@@ -76,6 +76,7 @@ adspec
 advatek
 advts
 adwin
+aeosi
 aes128
 aes256
 aethra
@@ -161,6 +162,7 @@ apsme
 arabic
 arbitrated
 arcnet
+arcsec
 arduino
 arfcn
 argparse
@@ -185,6 +187,8 @@ assignor
 assistive
 assoc
 asterix
+astro
+astrofi
 async
 asynchronous
 asynchronously
@@ -229,6 +233,7 @@ autodiscovery
 autokey
 autoneg
 autosar
+auxbus
 available
 avantel
 avaya
@@ -357,6 +362,8 @@ callid
 callout
 callsign
 calorific
+camel4cs
+camel4functionalities
 canceled
 canceling
 cancelled
@@ -399,6 +406,7 @@ cdmacallmode
 cdmachanneldata
 cdrom
 celeron
+celestron
 cellid
 cellidentity
 celsius
@@ -465,6 +473,7 @@ circularly
 citic
 citrix
 cjt1sp
+ckn
 cksum
 clasportinfo
 classifiers
@@ -723,6 +732,7 @@ deinterlaced
 deinterlacer
 deinterlacing
 deinterleaved
+dektec
 deleg
 deletions
 delhi
@@ -793,6 +803,7 @@ devtype
 dfdpck
 dfilter
 dfilters
+dformat
 dfref
 dfsauth
 dftest
@@ -812,6 +823,7 @@ diffie
 diffserv
 digicel
 digin
+digipeated
 digitech
 digitel
 digitizer
@@ -873,11 +885,14 @@ dot5stats
 dotall
 dotnet
 double
+downl
 downlink
 doxygen
 dpauxmon
 dpcch
 dpdch
+dplay
+dpnet
 dpnss
 dport
 drange
@@ -941,6 +956,7 @@ ellipsoid
 elseif
 elsif
 emlmr
+emlpp
 emlsr
 emmitsburg
 emption
@@ -998,6 +1014,7 @@ epdcch
 eperm
 ephemeris
 epoll
+epriv
 epsem
 epson
 equinf
@@ -1105,6 +1122,7 @@ february
 fhandle
 fiber
 fibre
+fieldurls
 fileinfoack
 filenet
 fileseg
@@ -1136,6 +1154,8 @@ fmconfig
 fmdata
 fname
 foconfig
+focuser
+focusers
 foffset
 followup
 fondelli
@@ -1591,6 +1611,7 @@ koi8r
 koi8u
 kolkata
 korean
+krackan
 krb5kdc
 krb5krb
 ksumtype
@@ -1610,6 +1631,7 @@ lanka
 lanman
 latencies
 latin
+latini
 latvian
 layer2octet
 layerables
@@ -1692,6 +1714,7 @@ logout
 logray
 lombardo
 london
+longstr
 lookup
 lookups
 loopback
@@ -1834,7 +1857,9 @@ misconfiguration
 misconfigured
 mitel
 mitsubishi
+mka
 mkdir
+mkpdu
 mmdbresolve
 mmentry
 mmpdu
@@ -1945,6 +1970,7 @@ mutex
 muting
 muxed
 mvfst
+mvswitch
 myanmar
 mycapture
 mycaptures
@@ -2007,6 +2033,7 @@ nettl
 netxray
 newark
 newpw
+nexstar
 nexthop
 nextint
 nextseq
@@ -2014,6 +2041,7 @@ nforge
 nfs2err
 nfs3err
 nfs4err
+nfsv3attr
 nftables
 nfula
 nghttp
@@ -2032,6 +2060,7 @@ njack
 nlink
 nlpid
 nmimt
+nmslew
 nmtcommand
 nnnnnnnn
 nnsvc
@@ -2085,6 +2114,7 @@ nrppa
 nrtcws
 nsapi
 nsdbg
+nsfeat
 nshds
 nssai
 nssrg
@@ -2100,6 +2130,7 @@ ntlmv
 ntohl
 ntohs
 ntpserver
+ntrack
 ntstatus
 nttime
 ntver
@@ -2140,11 +2171,15 @@ ofpbic
 ofpbmc
 ofpbpc
 ofpbrc
+ofpcr
+ofpcrr
 ofpet
 ofpfc
 ofpfme
 ofpfmf
 ofpfmfc
+ofpgc
+ofpgfc
 ofpgmfc
 ofpgt
 ofpit
@@ -2154,11 +2189,14 @@ ofpmmfc
 ofpmofc
 ofpmp
 ofpopf
+ofposf
 ofppc
 ofppf
 ofppmfc
 ofppr
 ofprr
+ofptc
+ofptffc
 ofptfpt
 ofpxmc
 ofpxmt
@@ -2273,6 +2311,7 @@ passthrough
 passwd
 pathbuf
 pathconf
+patricio
 paxos
 pbcch
 pblock
@@ -2346,6 +2385,7 @@ plura
 pmconfig
 pmiss
 pmkid
+pmslew
 pname
 poffset
 polestar
@@ -2457,6 +2497,7 @@ pssiae
 ptime
 ptlrpc
 ptmsi
+ptrack
 ptvcursor
 ptype
 pubdir
@@ -2518,6 +2559,7 @@ radians
 radiotap
 radisys
 radix
+raknet
 ralink
 ramirez
 ranap
@@ -2528,6 +2570,7 @@ randomizer
 randpkt
 randr
 raster
+ratelim
 rawip
 raymond
 raytheon
@@ -2684,6 +2727,7 @@ resampled
 resampler
 rescan
 rescanning
+rescap
 resegment
 resegmentation
 resegmented
@@ -2833,6 +2877,7 @@ schema
 schemas
 schematl
 schweiz
+sci
 scoped
 scpsflags
 scrollbar
@@ -2858,6 +2903,7 @@ seg1a
 seg2a
 seg3a
 seglen
+segmenter
 segmenting
 segno
 selectivity
@@ -2894,6 +2940,7 @@ sessionkey
 setattr
 setcap
 setconf
+setdt
 setiv
 setkey
 settl
@@ -3006,6 +3053,7 @@ spooled
 spooler
 spoolss
 sprintf
+spriv
 sqdlighting
 sqlite
 sqlwarn
@@ -3106,6 +3154,7 @@ subm
 submode
 subnet
 subnets
+subns
 subobj
 subobject
 subopt
@@ -3166,6 +3215,7 @@ synphasor
 syntaxes
 synthesiser
 syscall
+syscom
 sysdig
 sysex
 sysframe
@@ -3309,6 +3359,7 @@ truncating
 truphone
 trustdom
 truthiness
+tsagent
 tshark
 tsname
 tsnnme
@@ -3364,6 +3415,7 @@ uboot
 ubuntu
 ucase
 ucast
+udcomphdr
 udisk
 udpcp
 udpdump
@@ -3537,6 +3589,7 @@ unspecific
 unstaged
 unsubscribe
 unsubscribed
+unsup
 unsupportable
 unsynchronised
 unsynchronized
@@ -3673,6 +3726,7 @@ volser
 volsnap
 voltype
 vostro
+vplmn
 vport
 vrfid
 vserver

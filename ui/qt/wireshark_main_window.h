@@ -264,6 +264,7 @@ private:
     QWidget                   *previous_focus_;        /**< Widget that held focus before an overlay or dialog was shown. */
     FileSetDialog             *file_set_dialog_;       /**< Modeless file-set management dialog. */
     QActionGroup              *show_hide_actions_;     /**< Action group for show/hide main-widget toggle actions. */
+    QAction                   *appearance_mode_spacer_ = nullptr; /**< Toolbar action of the spacer before the appearance mode button. */
     QActionGroup              *time_display_actions_;  /**< Action group for timestamp display format actions. */
     QActionGroup              *time_precision_actions_;/**< Action group for timestamp precision actions. */
     FunnelStatistics          *funnel_statistics_;     /**< Lua funnel statistics manager. */
@@ -373,6 +374,18 @@ private:
 
     /** @brief Sizes the main toolbar icons for the current zoom level. */
     void updateMainToolbarIconSize();
+
+    /**
+     * @brief Switches to the next appearance mode (System, Light, Dark)
+     * and saves it in recent_common.
+     */
+    void cycleAppearanceMode();
+
+    /** @brief Sets the appearance mode action's icon and tooltip for the current mode. */
+    void updateAppearanceModeAction();
+
+    /** @brief Shows or hides the appearance mode button as set by gui.appearance_mode_toolbar_button. */
+    void updateAppearanceModeButton();
 
     /** @brief Connects show/hide actions for main UI panels (packet list, tree, bytes). */
     void initShowHideMainWidgets();
@@ -630,8 +643,12 @@ public slots:
     /** @brief Updates UI state when a capture file is first opened. */
     void captureFileOpened();
 
-    /** @brief Updates UI state after a capture file has been fully read. */
-    void captureFileReadFinished();
+    /**
+     * @brief Updates UI state after a capture file has been fully read.
+     * @param context CaptureEvent::File, CaptureEvent::Reload or
+     * CaptureEvent::Rescan.
+     */
+    void captureFileReadFinished(CaptureEvent::Context context);
 
     /** @brief Updates UI state while a capture file is being closed. */
     void captureFileClosing();
@@ -1192,10 +1209,6 @@ private slots:
     /** @brief Opens the Endpoints statistics dialog. */
     void showEndpointsDialog();
 
-    /** @brief Opens the Distribution statistics dialog. */
-    void showDistributionDialog(const QString &abbreviation);
-    void showDistributionDialog();
-
     /**
      * @brief Opens a TCP stream graph dialog for the given graph type.
      * @param graph_type TCP stream graph type constant (e.g. time-sequence, throughput).
@@ -1250,6 +1263,16 @@ private slots:
      * @param filtered @c true to restrict the plot to currently displayed packets.
      */
     void showPlotDialog(const QString &y_field = QString(), bool filtered = false) override;
+
+    /**
+     * @brief Opens an I/O Graph dialog with one graph per filter.
+     * @param displayFilter Display filter of the first graph; empty for none.
+     * @param filters       Display filters, one extra graph each (at most maxIOGraphFilters).
+     * @param names         Legend names for @p filters; the filter text where missing.
+     */
+    void showIOGraphDialogForFilters(const QString &displayFilter,
+                                     const QVector<QString> &filters,
+                                     const QVector<QString> &names = QVector<QString>()) override;
 
     /** @brief Connects Telephony menu actions to their implementation slots. */
     void connectTelephonyMenuActions();

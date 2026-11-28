@@ -105,6 +105,7 @@
 #include <wsutil/rsa.h>
 #include <errno.h>
 #include <epan/ptvcursor.h>
+#include "dissectors.h"
 
 void proto_register_tibia(void);
 void proto_reg_handoff_tibia(void);
@@ -527,8 +528,13 @@ ipv4tonl(const char *str)
 {
         uint32_t ipaddr = 0;
         for (int octet = 0; octet < 4; octet++) {
-            ws_strtou8(str, &str, &((uint8_t*)&ipaddr)[octet]);
-            str++;
+            if (!ws_strtou8(str, &str, &((uint8_t*)&ipaddr)[octet]))
+                return 0;
+            if (octet < 3) {
+                if (*str != '.')
+                    return 0;
+                str++;
+            }
         }
         return ipaddr;
 }
@@ -1317,7 +1323,7 @@ dissect_tibia(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *fragmen
     int offset = 2;
     int a32len = tvb_reported_length_remaining(tvb, offset + 4);
     uint32_t packet_cksum = tvb_get_letohl(tvb, offset);
-    uint32_t computed_cksum = GUINT32_TO_LE(adler32_bytes(tvb_get_ptr(tvb, offset + 4, a32len), a32len));
+    uint32_t computed_cksum = adler32_bytes(tvb_get_ptr(tvb, offset + 4, a32len), a32len);
     convo->has.adler32 = packet_cksum == computed_cksum;
     if (convo->has.adler32)
         offset += 4;
@@ -1442,7 +1448,7 @@ dissect_tibia(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *fragmen
         char *err = NULL;
         size_t payload_len;
         if (!(payload_len = rsa_decrypt_inplace(128, payload, privkey, false, &err))) {
-            expert_add_info_format(pinfo, ti, &ei_rsa_decrypt_failed, "Decrypting RSA block failed: %s", err);
+            expert_add_info_format(pinfo, ti, &ei_rsa_decrypt_failed, "Decrypting RSA block failed: %s", err ? err : "unknown error");
             g_free(err);
             return offset;
         }
@@ -2597,7 +2603,7 @@ proto_register_tibia(void)
         },
     };
 
-    proto_tibia = proto_register_protocol ("Tibia Protocol", "Tibia", "tibia");
+    proto_tibia = proto_register_protocol("Tibia Protocol", "Tibia", "tibia");
     proto_register_field_array(proto_tibia, hf, array_length(hf));
     proto_register_subtree_array(ett, array_length(ett));
     tibia_handle = register_dissector("tibia", dissect_tibia_tcp, proto_tibia);
@@ -2724,6 +2730,13 @@ dissect_tibia_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *dat
     tcp_dissect_pdus(tvb, pinfo, tree, reassemble_tcp_segments, 2,
                get_dissect_tibia_len, dissect_tibia, GUINT_TO_POINTER(fragment_num));
     return tvb_reported_length(tvb);
+}
+
+dissector_group_info_t proto_reg_group_tibia(void)
+{
+    dissector_group_info_t group_info = { PROTOCOL_GROUP_GAMES, "tibia" };
+
+    return group_info;
 }
 
 void

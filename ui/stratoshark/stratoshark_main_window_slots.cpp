@@ -128,11 +128,12 @@ DIAG_ON(frame-larger-than=)
 #include "resolved_addresses_dialog.h"
 #include "show_packet_bytes_dialog.h"
 #include "stats_tree_dialog.h"
-#include <ui/qt/utils/stock_icon.h>
+#include <ui/qt/utils/themes/themed_shape_icon.h>
 #include <ui/qt/utils/themes/themed_icon.h>
 #include "keyboard_shortcuts_dialog.h"
 #include "supported_protocols_dialog.h"
 #include "theme_debug_dialog.h"
+#include "theme_designer_dialog.h"
 #include "tap_parameter_dialog.h"
 #include "time_shift_dialog.h"
 #include "uat_dialog.h"
@@ -596,7 +597,7 @@ void StratosharkMainWindow::captureEventHandler(CaptureEvent ev)
             captureFileReadStarted(tr("Loading"));
             break;
         case CaptureEvent::Finished:
-            captureFileReadFinished();
+            captureFileReadFinished(CaptureEvent::File);
             break;
         default:
             break;
@@ -605,11 +606,14 @@ void StratosharkMainWindow::captureEventHandler(CaptureEvent ev)
 
     case CaptureEvent::Reload:
         switch (ev.eventType()) {
+        case CaptureEvent::Prepared:
+            packet_list_->captureFileReloadPending();
+            break;
         case CaptureEvent::Started:
             captureFileReadStarted(tr("Reloading"));
             break;
         case CaptureEvent::Finished:
-            captureFileReadFinished();
+            captureFileReadFinished(CaptureEvent::Reload);
             break;
         default:
             break;
@@ -623,7 +627,7 @@ void StratosharkMainWindow::captureEventHandler(CaptureEvent ev)
             captureFileReadStarted(tr("Rescanning"));
             break;
         case CaptureEvent::Finished:
-            captureFileReadFinished();
+            captureFileReadFinished(CaptureEvent::Rescan);
             break;
         default:
             break;
@@ -739,7 +743,7 @@ void StratosharkMainWindow::captureFileReadStarted(const QString &action) {
     main_ui_->actionAnalyzeReloadLuaPlugins->setEnabled(false);
 }
 
-void StratosharkMainWindow::captureFileReadFinished() {
+void StratosharkMainWindow::captureFileReadFinished(CaptureEvent::Context context) {
     if (!capture_file_.capFile()->is_tempfile && capture_file_.capFile()->filename) {
         /* Add this filename to the list of recent files in the "Recent Files" submenu */
         WorkspaceState::instance()->addRecentCaptureFile(qUtf8Printable(capture_file_.capFile()->filename));
@@ -757,7 +761,7 @@ void StratosharkMainWindow::captureFileReadFinished() {
     main_ui_->statusBar->setFileName(capture_file_);
     main_ui_->actionAnalyzeReloadLuaPlugins->setEnabled(true);
 
-    packet_list_->captureFileReadFinished();
+    packet_list_->captureFileReadFinished(context);
 
     emit setDissectedCaptureFile(capture_file_.capFile());
 }
@@ -1509,7 +1513,7 @@ void StratosharkMainWindow::initViewColorizeMenu()
         if (colorf) {
             QColor bg = ColorUtils::fromColorT(colorf->bg_color);
             QColor fg = ColorUtils::fromColorT(colorf->fg_color);
-            cc_action->setIcon(StockIcon::colorIcon(bg.rgb(), fg.rgb(), QString::number(color_num)));
+            cc_action->setIcon(ThemedShapeIcon(ThemedShapeIcon::Square, bg, fg, QString::number(color_num)));
         }
         color_num++;
     }
@@ -2201,6 +2205,9 @@ void StratosharkMainWindow::connectViewMenuActions()
         }
     });
 
+    connect(main_ui_->actionViewAppearanceMode, &QAction::triggered, this,
+            [this]() { cycleAppearanceMode(); });
+
     connect(main_ui_->actionViewTimeDisplaySecondsWithHoursAndMinutes, &QAction::triggered, this,
             [this](bool checked) { setTimeDisplaySecondsWithHoursAndMinutes(checked); });
 
@@ -2227,6 +2234,15 @@ void StratosharkMainWindow::connectViewMenuActions()
     connect(main_ui_->actionViewNormalSize, &QAction::triggered, this, []() {
         FontManager::instance()->resetZoom();
     });
+
+    // Zoom In and Zoom Out stop at the zoom limits.  Set them now too: the
+    // stored zoom level is applied before the main window exists.
+    auto update_zoom_actions = [this]() {
+        main_ui_->actionViewZoomIn->setEnabled(FontManager::instance()->canZoomIn());
+        main_ui_->actionViewZoomOut->setEnabled(FontManager::instance()->canZoomOut());
+    };
+    update_zoom_actions();
+    connect(FontManager::instance(), &FontManager::zoomChanged, this, update_zoom_actions);
 
     connect(main_ui_->actionViewExpandSubtrees, &QAction::triggered,
             proto_tree_, &ProtoTree::expandSubtrees);
@@ -2311,6 +2327,11 @@ void StratosharkMainWindow::connectViewMenuActions()
     connect(main_ui_->actionViewInternalsThemeDebug, &QAction::triggered, this, [this]() {
         ThemeDebugDialog *theme_debug_dlg = new ThemeDebugDialog(this);
         theme_debug_dlg->show();
+    });
+
+    connect(main_ui_->actionViewInternalsThemeDesigner, &QAction::triggered, this, [this]() {
+        ThemeDesignerDialog *theme_designer_dlg = new ThemeDesignerDialog(this);
+        theme_designer_dlg->show();
     });
 
     connect(main_ui_->actionViewShowPacketInNewWindow, &QAction::triggered, this,
@@ -2619,12 +2640,13 @@ void StratosharkMainWindow::reloadCaptureFileAsFormatOrCapture()
             return;
     }
 
+    unsigned int open_type;
     if (cf->open_type == WTAP_TYPE_AUTO)
-        cf->open_type = open_info_name_to_type("MIME Files Format");
+        open_type = open_info_name_to_type("MIME Files Format");
     else /* TODO: This should be latest format chosen by user */
-        cf->open_type = WTAP_TYPE_AUTO;
+        open_type = WTAP_TYPE_AUTO;
 
-    cf_reload(cf);
+    cf_reload_as_type(cf, open_type);
 }
 
 void StratosharkMainWindow::reloadCaptureFile()
@@ -3078,6 +3100,8 @@ void StratosharkMainWindow::connectStatisticsMenuActions()
 
     connect(main_ui_->actionStatisticsPlot, &QAction::triggered, this, [=]() { showPlotDialog(); });
 
+    connect(main_ui_->actionStatisticsDistribution, &QAction::triggered, this, [this]() { showDistributionDialog(); });
+
     main_ui_->actionStatisticsFlowGraph->setVisible(false); // Hide for now.
     // connect(main_ui_->actionStatisticsFlowGraph, &QAction::triggered, this, [=]() {
     //     QMessageBox::warning(this, "Oops", "SequenceDialog depends on RTPStreamDialog");
@@ -3135,6 +3159,15 @@ void StratosharkMainWindow::showIOGraphDialog(io_graph_item_unit_t value_units, 
         connect(iog_dialog, &StratosharkIOGraphDialog::goToPacket, this, [=](int packet_num) {packet_list_->goToPacket(packet_num);});
         connect(this, &StratosharkMainWindow::reloadFields, iog_dialog, &StratosharkIOGraphDialog::reloadFields);
     }
+    iog_dialog->show();
+}
+
+void StratosharkMainWindow::showIOGraphDialogForFilters(const QString &displayFilter, const QVector<QString> &filters, const QVector<QString> &names)
+{
+    StratosharkIOGraphDialog *iog_dialog = new StratosharkIOGraphDialog(*this, capture_file_);
+    iog_dialog->initialize(*this, displayFilter, IOG_ITEM_UNIT_PACKETS, QString(), true, filters, names);
+    connect(iog_dialog, &StratosharkIOGraphDialog::goToPacket, this, [=](int packet_num) {packet_list_->goToPacket(packet_num);});
+    connect(this, &StratosharkMainWindow::reloadFields, iog_dialog, &StratosharkIOGraphDialog::reloadFields);
     iog_dialog->show();
 }
 
@@ -3215,6 +3248,9 @@ void StratosharkMainWindow::connectHelpMenuActions()
     });
 
     connect(main_ui_->actionHelpContents, &QAction::triggered, this, [=]() { mainApp->helpTopicAction(HELP_CONTENT); });
+    connect(main_ui_->actionHelpPersonalThemesFolder, &QAction::triggered, this, [this]() {
+        desktop_open_folder(WorkspaceState::instance()->personalThemesPath(), this);
+    });
     connect(main_ui_->actionHelpMPStratoshark, &QAction::triggered, this, [=]() { mainApp->helpTopicAction(LOCALPAGE_MAN_STRATOSHARK); });
     connect(main_ui_->actionHelpMPWireshark_Filter, &QAction::triggered, this, [=]() { mainApp->helpTopicAction(LOCALPAGE_MAN_WIRESHARK_FILTER); });
     connect(main_ui_->actionHelpMPCapinfos, &QAction::triggered, this, [=]() { mainApp->helpTopicAction(LOCALPAGE_MAN_CAPINFOS); });
@@ -3227,6 +3263,7 @@ void StratosharkMainWindow::connectHelpMenuActions()
     connect(main_ui_->actionHelpMPTShark, &QAction::triggered, this, [=]() { mainApp->helpTopicAction(LOCALPAGE_MAN_TSHARK); });
     connect(main_ui_->actionHelpWebsite, &QAction::triggered, this, [=]() { mainApp->helpTopicAction(ONLINEPAGE_STRATOSHARK_HOME); });
     connect(main_ui_->actionHelpFAQ, &QAction::triggered, this, [=]() { mainApp->helpTopicAction(ONLINEPAGE_FAQ); });
+    connect(main_ui_->actionHelpDiscord, &QAction::triggered, this, [=]() { mainApp->helpTopicAction(ONLINEPAGE_DISCORD); });
     connect(main_ui_->actionHelpAsk, &QAction::triggered, this, [=]() { mainApp->helpTopicAction(ONLINEPAGE_ASK); });
     connect(main_ui_->actionHelpDownloads, &QAction::triggered, this, [=]() { mainApp->helpTopicAction(ONLINEPAGE_STRATOSHARK_DOWNLOAD); });
     connect(main_ui_->actionHelpWiki, &QAction::triggered, this, [=]() { mainApp->helpTopicAction(ONLINEPAGE_STRATOSHARK_WIKI); });

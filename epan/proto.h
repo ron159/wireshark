@@ -99,6 +99,11 @@ struct _protocol;
 /** Structure for information about a protocol */
 typedef struct _protocol protocol_t;
 
+/** Function to get the group name of a protocol group
+ * @param protocol the protocol in question
+*/
+WS_DLL_PUBLIC const char* proto_get_group_name(const protocol_t* protocol);
+
 /** Function used for reporting errors in dissectors; it throws a
  * DissectorError exception, with a string generated from the format
  * and arguments to the format, as the message for the exception, so

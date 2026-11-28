@@ -17,6 +17,15 @@ add_executable(packet_list_style_test
 target_include_directories(packet_list_style_test PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}" "${WIRESHARK_SOURCE_DIR}")
 target_link_libraries(packet_list_style_test PRIVATE Qt6::Widgets)
+if(APPLE)
+    enable_language(OBJCXX)
+    target_sources(packet_list_style_test PRIVATE
+        "${WIRESHARK_SOURCE_DIR}/ui/qt/utils/themes/native_push_button_mac.mm")
+    find_library(APPKIT_FRAMEWORK AppKit REQUIRED)
+    find_library(COREGRAPHICS_FRAMEWORK CoreGraphics REQUIRED)
+    target_link_libraries(packet_list_style_test PRIVATE
+        "${APPKIT_FRAMEWORK}" "${COREGRAPHICS_FRAMEWORK}")
+endif()
 enable_testing()
 add_test(NAME packet_list_style COMMAND packet_list_style_test)
 

@@ -2873,8 +2873,7 @@ dissect_scsi_evpd(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
                 ti = proto_tree_add_uint(des_tree, hf_scsi_inq_evpd_identifier_number, tvb, offset, 0, i);
                 proto_item_set_generated(ti);
 
-                codeset = tvb_get_uint8(tvb, offset) & 0x0F;
-                ti = proto_tree_add_item(des_tree, hf_scsi_inq_evpd_devid_code_set, tvb, offset, 1, ENC_BIG_ENDIAN);
+                ti = proto_tree_add_item_ret_uint8(des_tree, hf_scsi_inq_evpd_devid_code_set, tvb, offset, 1, ENC_BIG_ENDIAN, &codeset);
                 plen -= 1;
                 offset += 1;
 
@@ -2910,7 +2909,7 @@ dissect_scsi_evpd(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
                         break;
                     }
                     if (codeset == CODESET_ASCII) {
-                        if (identifier_type == DEVID_TYPE_VEND_ID_VEND_SPEC_ID) {
+                        if (identifier_type == DEVID_TYPE_VEND_ID_VEND_SPEC_ID && idlen >= 8) {
                             proto_tree_add_item(des_tree, hf_scsi_inq_vendor_id, tvb, offset, 8, ENC_ASCII);
                             proto_tree_add_item(des_tree, hf_scsi_inq_evpd_devid_identifier_str, tvb, offset + 8, idlen - 8, ENC_ASCII);
                         } else {
@@ -3468,7 +3467,7 @@ static const range_string desc_type_rval[] = {
         { BLOCK_TO_BLOCK, BLOCK_TO_BLOCK, "Block to block" },
         { 0x3, 0x3, "Stream to stream" },
         { 0x4, 0x4, "Inline to stream" },
-        { 0x5, 0x5, "Embedded to strem" },
+        { 0x5, 0x5, "Embedded to stream" },
         { 0x6, 0x6, "Stream to discard" },
         { 0x7, 0x7, "Verify CSCD" },
         { 0x0, 0xBF, "Segment descriptors" },
@@ -3540,7 +3539,7 @@ dissect_spc_extcopy(tvbuff_t *tvb, packet_info *pinfo _U_,
                                 cscds_tree = proto_tree_add_subtree_format(tree, tvb, offset, cscd_desc_list_len, ett_scsi_xcopy_cscds, NULL,
                                                         "CSCD (Copy Source and Copy Destination) descriptors (%u bytes)", cscd_desc_list_len);
                                 i = 1;
-                                while(cscd_desc_list_len > 0) {
+                                while(cscd_desc_list_len >= 32) {
                                         cscd_desc_type = tvb_get_uint8(tvb, offset);
                                         if (cscd_desc_type == 0xEA || cscd_desc_type == 0xEB) { /* both types occupy 64 bytes overall, everything else is 32 bytes */
                                                 cscd_tree = proto_tree_add_subtree_format(cscds_tree, tvb, offset, 64, ett_scsi_xcopy_cscd, NULL, "CSCD descriptor #%u", i);
@@ -3582,6 +3581,8 @@ dissect_spc_extcopy(tvbuff_t *tvb, packet_info *pinfo _U_,
                                         cscd_desc_list_len -= 32;
                                         if (cscd_desc_type == 0xEA || cscd_desc_type == 0xEB) { /* both types occupy 64 bytes overall, everything else is 32 bytes */
                                                 offset += 32;
+                                                if (cscd_desc_list_len < 32)
+                                                        break;
                                                 cscd_desc_list_len -= 32;
                                         }
                                 }
@@ -3590,13 +3591,14 @@ dissect_spc_extcopy(tvbuff_t *tvb, packet_info *pinfo _U_,
                                 segs_tree = proto_tree_add_subtree_format(tree, tvb, offset, seg_desc_list_len,
                                         ett_scsi_xcopy_segs, NULL, "Segment descriptor list (%u bytes)", seg_desc_list_len);
                                 i = 1;
-                                while(seg_desc_list_len > 0) {
+                                while(seg_desc_list_len >= 4) {
                                         seg_desc_len = tvb_get_ntohs(tvb, offset + 2);
+                                        if (seg_desc_len < 4 || (unsigned)seg_desc_len + 4 > seg_desc_list_len)
+                                                break;
                                         seg_tree = proto_tree_add_subtree_format(segs_tree, tvb, offset, seg_desc_len + 4,
                                                             ett_scsi_xcopy_seg, NULL, "Segment descriptor #%u", i);
                                         i++;
-                                        proto_tree_add_item(seg_tree, hf_scsi_spc_xcopy_seg_desc_type, tvb, offset, 1, ENC_BIG_ENDIAN);
-                                        seg_type = tvb_get_uint8(tvb, offset);
+                                        proto_tree_add_item_ret_uint8(seg_tree, hf_scsi_spc_xcopy_seg_desc_type, tvb, offset, 1, ENC_BIG_ENDIAN, &seg_type);
                                         offset += 1;
                                         proto_tree_add_item(seg_tree, hf_scsi_spc_xcopy_seg_desc_dc, tvb, offset, 1, ENC_BIG_ENDIAN);
                                         proto_tree_add_item(seg_tree, hf_scsi_spc_xcopy_seg_desc_cat, tvb, offset, 1, ENC_BIG_ENDIAN);
@@ -3709,8 +3711,7 @@ void dissect_spc_recvcopy(tvbuff_t *tvb _U_, packet_info *pinfo _U_,
                         offset += 1;
                         proto_tree_add_item(tree, hf_scsi_reserved_24, tvb, offset, 3, ENC_BIG_ENDIAN);
                         offset += 3;
-                        proto_tree_add_item(tree, hf_scsi_recv_copy_implemented_desc_list_len, tvb, offset, 1, ENC_BIG_ENDIAN);
-                        imp_desc_list_len = tvb_get_uint8(tvb, offset);
+                        proto_tree_add_item_ret_uint8(tree, hf_scsi_recv_copy_implemented_desc_list_len, tvb, offset, 1, ENC_BIG_ENDIAN, &imp_desc_list_len);
                         offset += 1;
                         while (imp_desc_list_len > 0) {
                                 proto_tree_add_item(tree, hf_scsi_spc_xcopy_cscd_desc_type_code, tvb, offset, 1, ENC_BIG_ENDIAN);
@@ -3762,8 +3763,7 @@ dissect_scsi_log_page(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
     offset+=1;
 
     /* page length */
-    pagelen = tvb_get_ntohs(tvb, offset);
-    proto_tree_add_item(log_tree, hf_scsi_log_page_length, tvb, offset, 2, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint16(log_tree, hf_scsi_log_page_length, tvb, offset, 2, ENC_BIG_ENDIAN, &pagelen);
     offset+=2;
 
 
@@ -3784,8 +3784,7 @@ dissect_scsi_log_page(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
         uint16_t log_param;
 
         /* parameter code */
-        log_param = tvb_get_ntohs(tvb, offset);
-        proto_tree_add_item(log_tree, hf_scsi_log_parameter_code, tvb, offset, 2, ENC_BIG_ENDIAN);
+        proto_tree_add_item_ret_uint16(log_tree, hf_scsi_log_parameter_code, tvb, offset, 2, ENC_BIG_ENDIAN, &log_param);
         offset+=2;
 
         /* flags */
@@ -3793,8 +3792,7 @@ dissect_scsi_log_page(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
         offset+=1;
 
         /* parameter length */
-        paramlen = tvb_get_uint8(tvb, offset);
-        proto_tree_add_item(log_tree, hf_scsi_log_param_len, tvb, offset, 1, ENC_BIG_ENDIAN);
+        proto_tree_add_item_ret_uint8(log_tree, hf_scsi_log_param_len, tvb, offset, 1, ENC_BIG_ENDIAN, &paramlen);
         offset+=1;
 
         /* find the log parameter */
@@ -4070,8 +4068,7 @@ dissect_scsi_spc_modepage(tvbuff_t *tvb, packet_info *pinfo _U_,
     case SCSI_SPC_MODEPAGE_LUN:
         return false;
     case SCSI_SPC_MODEPAGE_PORT:
-        proto = tvb_get_uint8(tvb, offset+2) & 0x0F;
-        proto_tree_add_item(tree, hf_scsi_protocol, tvb, offset+2, 1, ENC_BIG_ENDIAN);
+        proto_tree_add_item_ret_uint8(tree, hf_scsi_protocol, tvb, offset+2, 1, ENC_BIG_ENDIAN, &proto);
         if (proto == SCSI_PROTO_FCP) {
             proto_tree_add_item(tree, hf_scsi_spc_modepage_dtfd, tvb, offset+3, 1, ENC_NA);
             proto_tree_add_item(tree, hf_scsi_spc_modepage_plpb, tvb, offset+3, 1, ENC_NA);
@@ -4535,7 +4532,7 @@ dissect_scsi_modepage(tvbuff_t *tvb, packet_info *pinfo,
 
     if (!tvb_bytes_exist(tvb, offset, plen)) {
         /* XXX - why not just drive on and throw an exception? */
-        return (plen + 2);
+        return (plen + (spf ? 4 : 2));
     }
 
     /* XXX: We should pass plen into these, to stop the dissection
@@ -4545,7 +4542,7 @@ dissect_scsi_modepage(tvbuff_t *tvb, packet_info *pinfo,
                              pcode, spf, subpcode)) {
         proto_tree_add_expert(tree, pinfo, &ei_scsi_unknown_page, tvb, offset+2, plen);
     }
-    return (plen+2);
+    return (plen + (spf ? 4 : 2));
 }
 
 void
@@ -5001,8 +4998,7 @@ dissect_spc_persistentreservein(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
             flags = 0xFF;
         }
         proto_tree_add_item(tree, hf_scsi_persresvin_generation_number, tvb, offset, 4, ENC_BIG_ENDIAN);
-        len = tvb_get_ntohl(tvb, offset+4);
-        proto_tree_add_item(tree, hf_scsi_persresvin_additional_length, tvb, offset+4, 4, ENC_BIG_ENDIAN);
+        proto_tree_add_item_ret_uint(tree, hf_scsi_persresvin_additional_length, tvb, offset+4, 4, ENC_BIG_ENDIAN, &len);
         len = (payload_len > len) ? len : payload_len;
 
         if ((flags & 0x1F) == SCSI_SPC_RESVIN_SVCA_RDKEYS) {
@@ -5536,7 +5532,8 @@ dissect_scsi_descriptor_snsinfo(tvbuff_t *tvb, packet_info* pinfo, proto_tree *s
     end = offset+7+additional_length;
     offset+=8;
     while (offset<end-2) {
-       uint8_t     desc_type, desc_length, desc_end;
+       uint8_t     desc_type, desc_length;
+       unsigned    desc_end, aoff;
        proto_item *item;
        proto_tree *desc_tree;
 
@@ -5576,23 +5573,24 @@ dissect_scsi_descriptor_snsinfo(tvbuff_t *tvb, packet_info* pinfo, proto_tree *s
              break;
           case 8:
             /*OSD attribute identification*/
-            offset+=4;
-            while (offset+8<=desc_end) {
+            aoff=offset+4;
+            while (aoff+8<=desc_end) {
                 const attribute_page_numbers_t *apn;
                 uint32_t page,number;
-                page=tvb_get_ntohl(tvb, offset);
-                proto_tree_add_item(desc_tree, hf_scsi_sns_osd_attr_page,   tvb, offset, 4, ENC_BIG_ENDIAN);
-                offset+=4;
-                number=tvb_get_ntohl(tvb, offset);
-                item=proto_tree_add_item(desc_tree, hf_scsi_sns_osd_attr_number, tvb, offset, 4, ENC_BIG_ENDIAN);
+                page=tvb_get_ntohl(tvb, aoff);
+                proto_tree_add_item(desc_tree, hf_scsi_sns_osd_attr_page,   tvb, aoff, 4, ENC_BIG_ENDIAN);
+                aoff+=4;
+                number=tvb_get_ntohl(tvb, aoff);
+                item=proto_tree_add_item(desc_tree, hf_scsi_sns_osd_attr_number, tvb, aoff, 4, ENC_BIG_ENDIAN);
                 apn=osd_lookup_attribute(page,number);
-                offset+=4;
+                aoff+=4;
                 if (apn) {
                     proto_item_append_text(item, " (%s)", apn->name);
                 } else {
                     proto_item_append_text(item, " (Unknown)");
                 }
             }
+            break;
           default:
              break;
        }
@@ -5605,8 +5603,7 @@ dissect_scsi_sense(tvbuff_t *tvb, packet_info* pinfo, proto_tree *sns_tree, unsi
 {
     uint8_t sense_type;
 
-    proto_tree_add_item(sns_tree, hf_scsi_sns_errtype, tvb, offset, 1, ENC_BIG_ENDIAN);
-    sense_type = tvb_get_uint8(tvb, offset) & 0x7f;
+    proto_tree_add_item_ret_uint8(sns_tree, hf_scsi_sns_errtype, tvb, offset, 1, ENC_BIG_ENDIAN, &sense_type);
 
     switch (sense_type) {
     case 0x70:

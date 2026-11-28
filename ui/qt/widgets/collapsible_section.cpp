@@ -10,34 +10,24 @@
 #include "collapsible_section.h"
 
 #include <QFont>
-#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QSplitter>
 #include <QSizePolicy>
 
+#include <ui/qt/utils/font_manager.h>
+#include <ui/qt/utils/themes/themed_icon.h>
+#include <ui/qt/utils/zoom_scaling.h>
+
 CollapsibleSection::CollapsibleSection(const QString &title, QWidget *parent)
     : QWidget(parent), savedHeight(100)
 {
-    QFont headerFont(QGuiApplication::font());
-    headerFont.setBold(true);
-
-    // Toggle button with arrow indicator
+    // Toggle button with chevron indicator
     toggleButton = new QToolButton(this);
-    toggleButton->setFont(headerFont);
     toggleButton->setStyleSheet(
         QStringLiteral("QToolButton { border: none; font-weight: bold; }"));
     toggleButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    toggleButton->setArrowType(Qt::ArrowType::RightArrow);
+    toggleButton->setIcon(ThemedIcon("section-collapsed"));
     toggleButton->setText(title);
-    toggleButton->setCheckable(true);
-    toggleButton->setChecked(false);
-    /* Cache the title row height from the initial sizeHint (RightArrow) and
-     * use it to pin headerContainer_ below. The platform style's
-     * sizeFromContents(CT_ToolButton) consults opt.arrowType, so a live
-     * sizeHint() varies by 1-2px between RightArrow and DownArrow; pinning
-     * the container at this fixed value keeps the header row, the HLine
-     * (AlignVCenter), and headerHeight()/titleButtonHeight() stable. */
-    titleH_ = toggleButton->sizeHint().height();
     toggleButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
     // Horizontal line after header
@@ -50,6 +40,7 @@ CollapsibleSection::CollapsibleSection(const QString &title, QWidget *parent)
     headerLayout_ = new QHBoxLayout();
     headerLayout_->setContentsMargins(0, 0, 0, 0);
     headerLayout_->setSpacing(4);
+    ZoomScaling::scaleLayoutMetrics(headerLayout_);
     headerLayout_->addWidget(toggleButton, 0, Qt::AlignVCenter);
     headerLayout_->addWidget(headerLine, 1, Qt::AlignVCenter);
 
@@ -58,7 +49,6 @@ CollapsibleSection::CollapsibleSection(const QString &title, QWidget *parent)
      * This is what stops the HLine from drifting on toggle. */
     headerContainer_ = new QWidget(this);
     headerContainer_->setLayout(headerLayout_);
-    headerContainer_->setFixedHeight(titleH_);
     headerContainer_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
     // Content area - initially hidden
@@ -70,8 +60,11 @@ CollapsibleSection::CollapsibleSection(const QString &title, QWidget *parent)
     mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(2);
+    ZoomScaling::scaleLayoutMetrics(mainLayout);
     mainLayout->addWidget(headerContainer_);
     mainLayout->addWidget(contentArea, 1);
+
+    applyTitleMetrics();
 
     /* Size policy in splitter: Expanding-Y so an expanded section actively
      * pulls surplus vertical space rather than leaving it unallocated; when
@@ -79,12 +72,50 @@ CollapsibleSection::CollapsibleSection(const QString &title, QWidget *parent)
      * section at hh regardless of policy. */
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
-    /* Use clicked (not toggled): clicked is only emitted on user interaction,
-     * while toggled also fires on programmatic setChecked(). setExpanded()
-     * already calls onToggle() explicitly after setChecked(), so a toggled
-     * connection would invoke onToggle() twice. */
+    /* The expanded state lives in expanded_, not in a checkable button:
+     * the windows11 style paints the label of a checked tool button in its
+     * text-on-accent colour, which would recolour the title on expand. */
     connect(toggleButton, &QToolButton::clicked, this,
-            &CollapsibleSection::onToggle);
+            [this]() { onToggle(!expanded_); });
+
+    /* The title font and the title row height derive from the application
+     * font and the zoom level, so measure and pin them again when either
+     * changes. */
+    connect(FontManager::instance(), &FontManager::applicationFontChanged, this,
+            &CollapsibleSection::refreshTitleMetrics);
+    connect(FontManager::instance(), &FontManager::zoomChanged, this,
+            &CollapsibleSection::refreshTitleMetrics);
+}
+
+void CollapsibleSection::applyTitleMetrics()
+{
+    QFont font(FontManager::zoomedFont());
+    font.setBold(true);
+    toggleButton->setFont(font);
+    const int iconSide = ZoomScaling::scaledPixels(16);
+    toggleButton->setIconSize(QSize(iconSide, iconSide));
+
+    /* Cache the title row height and use it to pin headerContainer_, so the
+     * header row, the HLine (AlignVCenter), and
+     * headerHeight()/titleButtonHeight() stay stable. */
+    titleH_ = toggleButton->sizeHint().height();
+
+    headerContainer_->setFixedHeight(titleH_);
+    if (headerTrailingWidget_)
+    {
+        headerTrailingWidget_->setFixedHeight(titleH_);
+    }
+}
+
+void CollapsibleSection::refreshTitleMetrics()
+{
+    applyTitleMetrics();
+    if (!expanded_)
+    {
+        setMinimumHeight(titleH_);
+        setMaximumHeight(titleH_);
+    }
+    emit titleMetricsChanged();
 }
 
 void CollapsibleSection::setContentWidget(QWidget *contentWidget)
@@ -129,13 +160,12 @@ void CollapsibleSection::setHeaderTrailingWidget(QWidget *widget)
 
 void CollapsibleSection::setExpanded(bool expanded)
 {
-    toggleButton->setChecked(expanded);
     onToggle(expanded);
 }
 
 bool CollapsibleSection::isExpanded() const
 {
-    return toggleButton->isChecked();
+    return expanded_;
 }
 
 void CollapsibleSection::setTitle(const QString &title)
@@ -145,8 +175,6 @@ void CollapsibleSection::setTitle(const QString &title)
 
 int CollapsibleSection::headerHeight() const
 {
-    /* Stable across toggles: see titleH_ docs and constructor for why we
-     * cache instead of calling toggleButton->sizeHint().height() live. */
     return titleH_;
 }
 
@@ -162,8 +190,9 @@ QFont CollapsibleSection::titleButtonFont() const
 
 void CollapsibleSection::onToggle(bool checked)
 {
-    toggleButton->setArrowType(checked ? Qt::ArrowType::DownArrow
-                                       : Qt::ArrowType::RightArrow);
+    expanded_ = checked;
+    toggleButton->setIcon(ThemedIcon(checked ? "section-expanded"
+                                             : "section-collapsed"));
 
     // Find parent splitter to adjust sizes
     QSplitter *splitter = qobject_cast<QSplitter *>(parentWidget());

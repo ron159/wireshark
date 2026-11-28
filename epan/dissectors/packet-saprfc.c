@@ -478,7 +478,7 @@ static bool global_saprfc_highlight_items = true;
 
 /* Protocol handles for both external and internal dissectors */
 static dissector_handle_t saprfc_handle;
-static dissector_handle_t saprfcinternal_handle;
+//static dissector_handle_t saprfcinternal_handle;
 
 /* Keeps track of table content items */
 static uint32_t global_saprfc_table_content_counter = 0;
@@ -964,7 +964,7 @@ dissect_saprfc_payload(tvbuff_t *tvb, packet_info *info, proto_tree *tree, proto
 
 		/* Also send the tables items for reassembling */
 		if (global_saprfc_table_reassembly && item_id1==0x02 && item_id2==0x13){
-			dissect_saprfc_tables(item_value_tvb, info, parent_tree, 0, item_value_length);
+			dissect_saprfc_tables(tvb, info, parent_tree, offset, item_value_length);
 		}
 
 		offset+= item_value_length;
@@ -1682,7 +1682,7 @@ proto_reg_handoff_saprfc(void)
 
 	if (!initialized) {
 		saprfc_handle = create_dissector_handle(dissect_saprfc, proto_saprfc);
-		saprfcinternal_handle = create_dissector_handle(dissect_saprfc_internal, proto_saprfc);
+		// saprfcinternal_handle = create_dissector_handle(dissect_saprfc_internal, proto_saprfc);
 		initialized = true;
 	}
 

@@ -77,6 +77,9 @@
       </layout>
      </widget>
      <widget class="RowMoveTreeView" name="plotUat">
+      <property name="rootIsDecorated">
+       <bool>false</bool>
+      </property>
       <property name="sizePolicy">
        <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
         <horstretch>0</horstretch>
@@ -91,65 +94,12 @@
      <item>
       <widget class="QDialogButtonBox" name="leftButtonBox">
        <property name="standardButtons">
-        <set>QDialogButtonBox::StandardButton::Reset</set>
+        <set>QDialogButtonBox::StandardButton::Help|QDialogButtonBox::StandardButton::Reset</set>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="StockIconToolButton" name="newToolButton">
-       <property name="toolTip">
-        <string>Add a new plot.</string>
-       </property>
-       <property name="text">
-        <string/>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="StockIconToolButton" name="deleteToolButton">
-       <property name="toolTip">
-        <string>Remove the selected plots.</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="StockIconToolButton" name="copyToolButton">
-       <property name="toolTip">
-        <string>Duplicate the selected plots.</string>
-       </property>
-       <property name="text">
-        <string/>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="StockIconToolButton" name="moveUpwardsToolButton">
-       <property name="enabled">
-        <bool>false</bool>
-       </property>
-       <property name="toolTip">
-        <string>Move the selected plots upwards.</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="StockIconToolButton" name="moveDownwardsToolButton">
-       <property name="enabled">
-        <bool>false</bool>
-       </property>
-       <property name="toolTip">
-        <string>Move the selected plots downwards.</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="StockIconToolButton" name="clearToolButton">
-       <property name="enabled">
-        <bool>false</bool>
-       </property>
-       <property name="toolTip">
-        <string>Clear all plots.</string>
-       </property>
+      <widget class="ListEditButtons" name="editButtons">
       </widget>
      </item>
      <item>
@@ -178,7 +128,7 @@
         <enum>Qt::Orientation::Horizontal</enum>
        </property>
        <property name="standardButtons">
-        <set>QDialogButtonBox::StandardButton::Close|QDialogButtonBox::StandardButton::Help|QDialogButtonBox::StandardButton::Save</set>
+        <set>QDialogButtonBox::StandardButton::Close|QDialogButtonBox::StandardButton::Save</set>
        </property>
       </widget>
      </item>
@@ -544,6 +494,11 @@
  </widget>
  <customwidgets>
   <customwidget>
+   <class>ListEditButtons</class>
+   <extends>QWidget</extends>
+   <header>widgets/list_edit_buttons.h</header>
+  </customwidget>
+  <customwidget>
    <class>ElidedLabel</class>
    <extends>QLabel</extends>
    <header>widgets/elided_label.h</header>
@@ -552,11 +507,6 @@
    <class>RowMoveTreeView</class>
    <extends>QTreeView</extends>
    <header>widgets/rowmove_tree_view.h</header>
-  </customwidget>
-  <customwidget>
-   <class>StockIconToolButton</class>
-   <extends>QToolButton</extends>
-   <header>widgets/stock_icon_tool_button.h</header>
   </customwidget>
   <customwidget>
    <class>CustomPlot</class>

@@ -38,7 +38,7 @@ void PlotTheme::applyToAxis(QCPAxis *axis)
     ThemeManager *tm = ThemeManager::instance();
     const QColor base = tm->color(ThemeManager::PaletteBase);
     const QColor text = tm->color(ThemeManager::PaletteText);
-    const QColor border = tm->color(ThemeManager::FieldBorder);
+    const QColor border = tm->color(ThemeManager::ControlBorder);
     const QColor grid = ColorMath::mix(base, text, 0.22);
 
     axis->setBasePen(recolored(axis->basePen(), text));
@@ -64,7 +64,7 @@ void PlotTheme::apply(QCustomPlot *plot)
     ThemeManager *tm = ThemeManager::instance();
     const QColor base = tm->color(ThemeManager::PaletteBase);
     const QColor text = tm->color(ThemeManager::PaletteText);
-    const QColor border = tm->color(ThemeManager::FieldBorder);
+    const QColor border = tm->color(ThemeManager::ControlBorder);
 
     plot->setBackground(QBrush(base));
 
@@ -75,9 +75,14 @@ void PlotTheme::apply(QCustomPlot *plot)
     }
 
     if (plot->legend) {
+        const QColor selected = ColorMath::ensureContrast(tm->color(ThemeManager::PaletteHighlight),
+                                                          base, ColorMath::activeRatios().nonText);
         plot->legend->setBrush(QBrush(base));
         plot->legend->setBorderPen(recolored(plot->legend->borderPen(), border));
         plot->legend->setTextColor(text);
+        plot->legend->setSelectedTextColor(text);
+        plot->legend->setSelectedBorderPen(recolored(plot->legend->selectedBorderPen(), selected));
+        plot->legend->setSelectedIconBorderPen(recolored(plot->legend->selectedIconBorderPen(), selected));
     }
 
     const QList<QCPLayoutElement *> elements = plot->plotLayout()->elements(true);

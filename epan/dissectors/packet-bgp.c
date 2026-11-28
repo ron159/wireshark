@@ -59,6 +59,7 @@
  * draft-abraitis-bgp-version-capability-13
  * draft-ietf-idr-bgp-bfd-strict-mode
  * RFC8654 Extended Message Support for BGP
+ * RFC9793 BGP Extensions for Bit Index Explicit Replication (BIER)
 
  * TODO:
  * Destination Preference Attribute for BGP (work in progress)
@@ -275,6 +276,7 @@ static dissector_handle_t bgp_handle;
 #define BGPTYPE_BFD_DISCRIMINATOR   38 /* BFD Discriminator [RFC9026] */
 #define BGPTYPE_NEXT_HOP_DEP_CAP    39 /* BGP Next Hop Dependent Capabilities draft-ietf-idr-entropy-label-13 */
 #define BGPTYPE_BGP_PREFIX_SID      40 /* BGP Prefix-SID [RFC8669] */
+#define BGPTYPE_BGP_BIER            41 /* Bit Index Explicit Replication (BIER) [RFC9793] */
 #define BGPTYPE_LINK_STATE_OLD_ATTR 99 /* squatted value used by at least 2
                                           implementations before IANA assignment */
 #define BGPTYPE_ATTR_SET           128 /* RFC6368           */
@@ -1197,6 +1199,11 @@ static dissector_handle_t bgp_handle;
 #define BGP_PREFIX_SID_TLV_SRV6_L3_SERVICE 5 /* SRv6 L3 Service [draft-ietf-bess-srv6-services] */
 #define BGP_PREFIX_SID_TLV_SRV6_L2_SERVICE 6 /* SRv6 L2 Service [draft-ietf-bess-srv6-services] */
 
+#define BGP_PREFIX_BIER_TLV_BIER          1
+#define BGP_PREFIX_BIER_TLV_MPLS_ENC      2
+#define BGP_PREFIX_BIER_TLV_NON_MPLS_ENC  3
+#define BGP_PREFIX_BIER_TLV_BIER_NEXT_HOP 4
+
 /* BGP_PREFIX_SID TLV lengths   */
 #define BGP_PREFIX_SID_TLV_LEN_LABEL_INDEX 7
 
@@ -1482,6 +1489,7 @@ static const value_string bgpattr_type[] = {
     { BGPTYPE_BFD_DISCRIMINATOR,   "BFD Discriminator" },
     { BGPTYPE_NEXT_HOP_DEP_CAP,    "BGP Next Hop Dependent Capabilities" },
     { BGPTYPE_BGP_PREFIX_SID,      "BGP Prefix-SID" },
+    { BGPTYPE_BGP_BIER,            "BIER" },
     { BGPTYPE_LINK_STATE_OLD_ATTR, "LINK_STATE (unofficial code point)" },
     { BGPTYPE_ATTR_SET,            "ATTR_SET" },
     { BGPTYPE_129,                 "Deprecated" },
@@ -2285,6 +2293,25 @@ static const value_string bgp_prefix_sid_type[] = {
     { BGP_PREFIX_SID_TLV_4,               "Deprecated" },
     { BGP_PREFIX_SID_TLV_SRV6_L3_SERVICE, "SRv6 L3 Service" },
     { BGP_PREFIX_SID_TLV_SRV6_L2_SERVICE, "SRv6 L2 Service" },
+    { 0, NULL }
+};
+
+static const value_string bgp_prefix_bier_type[] = {
+    { BGP_PREFIX_BIER_TLV_BIER,          "BIER TLV" },
+    { BGP_PREFIX_BIER_TLV_MPLS_ENC,      "MPLS Encapsulation sub-TLV" },
+    { BGP_PREFIX_BIER_TLV_NON_MPLS_ENC,  "non-MPLS Encapsulation sub-TLV" },
+    { BGP_PREFIX_BIER_TLV_BIER_NEXT_HOP, "BIER Nexthop sub-TLV" },
+    { 0, NULL }
+};
+
+static const value_string bgp_prefix_bier_bs_len[] = {
+    { 1, "64 bits" },
+    { 2, "128 bits" },
+    { 3, "256 bits" },
+    { 4, "512 bits" },
+    { 5, "1024 bits" },
+    { 6, "2048 bits" },
+    { 7, "4096 bits" },
     { 0, NULL }
 };
 
@@ -3172,6 +3199,22 @@ static int hf_bgp_prefix_sid_length;
 static int hf_bgp_prefix_sid_value;
 static int hf_bgp_prefix_sid_reserved;
 
+static int hf_bgp_prefix_bier;
+static int hf_bgp_prefix_bier_type;
+static int hf_bgp_prefix_bier_length;
+static int hf_bgp_prefix_bier_bier_subdom;
+static int hf_bgp_prefix_bier_bier_bfrid;
+static int hf_bgp_prefix_bier_bier_reserved;
+static int hf_bgp_prefix_bier_mpls_max_si;
+static int hf_bgp_prefix_bier_mpls_bs_len;
+static int hf_bgp_prefix_bier_mpls_label;
+static int hf_bgp_prefix_bier_nonmpls_max_si;
+static int hf_bgp_prefix_bier_nonmpls_bs_len;
+static int hf_bgp_prefix_bier_nonmpls_bift_id;
+static int hf_bgp_prefix_bier_nh_ipv4;
+static int hf_bgp_prefix_bier_nh_ipv6;
+static int hf_bgp_prefix_bier_data;
+
 /* draft-ietf-bess-srv6-services-05 header field */
 static int hf_bgp_prefix_sid_srv6_l3vpn;
 static int hf_bgp_prefix_sid_srv6_l3vpn_sub_tlvs;
@@ -3564,6 +3607,7 @@ static int ett_bgp_prefix_sid_srv6_l2vpn_sub_sub_tlvs;
 static int ett_bgp_prefix_sid_srv6_l2vpn_sid_structure;
 static int ett_bgp_prefix_sid_srv6_l2vpn_sid_unknown;
 static int ett_bgp_prefix_sid_srv6_l2vpn_unknown;
+static int ett_bgp_prefix_bier;
 static int ett_bgp_mup_nlri;
 static int ett_bgp_mup_nlri_3gpp_5g_type1_st_route;
 static int ett_bgp_mup_nlri_3gpp_5g_type2_st_route;
@@ -4140,7 +4184,7 @@ decode_bgp_nlri_op_dec_value(proto_tree *parent_tree, proto_item *parent_item, t
     uint8_t nlri_operator;
     unsigned cursor_op_val=0;
     uint8_t value_len=0;
-    unsigned value=0;
+    uint64_t value=0;
     uint8_t shift_amount=0;
     unsigned first_loop=0;
 
@@ -4182,18 +4226,19 @@ decode_bgp_nlri_op_dec_value(proto_tree *parent_tree, proto_item *parent_item, t
                 proto_tree_add_item(parent_tree, hf_bgp_flowspec_nlri_dec_val_16, tvb, offset+cursor_op_val, 2,ENC_BIG_ENDIAN);
                 value = tvb_get_ntohs(tvb,offset+cursor_op_val);
                 break;
-            case 3:
+            case 4:
                 proto_tree_add_item(parent_tree, hf_bgp_flowspec_nlri_dec_val_32, tvb, offset+cursor_op_val, 4, ENC_BIG_ENDIAN);
                 value = tvb_get_ntohl(tvb,offset+cursor_op_val);
                 break;
-            case 4:
+            case 8:
                 proto_tree_add_item(parent_tree, hf_bgp_flowspec_nlri_dec_val_64, tvb, offset+cursor_op_val, 8, ENC_BIG_ENDIAN);
+                value = tvb_get_ntoh64(tvb,offset+cursor_op_val);
                 break;
             default:
                 return -1;
         }
         cursor_op_val = cursor_op_val + value_len;
-        proto_item_append_text(parent_item,"%u", value);
+        proto_item_append_text(parent_item,"%" PRIu64, value);
     } while ((nlri_operator&BGPNLRI_FSPEC_END_OF_LST) == 0);
     proto_item_append_text(parent_item,")");
     return (cursor_op_val);
@@ -6129,7 +6174,7 @@ decode_link_state_attribute_tlv(proto_tree *tree, tvbuff_t *tvb, unsigned offset
             proto_tree_add_item(tlv_tree, hf_bgp_ls_sr_tlv_flex_algo_calc_type, tvb, offset + 6, 1, ENC_NA);
             proto_tree_add_item(tlv_tree, hf_bgp_ls_sr_tlv_flex_algo_priority, tvb, offset + 7, 1, ENC_NA);
             local_offset = offset + 8;
-            while (local_offset < offset + length) {
+            while (local_offset < offset + 4 + length) {
                 advance = decode_link_state_attribute_flex_algo_subtlv(tlv_tree, tvb, local_offset, pinfo, protocol_id);
                 if (advance < 0) {
                     break;
@@ -6563,7 +6608,7 @@ decode_link_state_attribute_tlv(proto_tree *tree, tvbuff_t *tvb, unsigned offset
             proto_tree_add_item(tlv_tree, hf_bgp_ls_sr_tlv_srv6_endx_sid_reserved, tvb, offset + 9, 1, ENC_BIG_ENDIAN);
             proto_tree_add_item(tlv_tree, hf_bgp_ls_sr_tlv_srv6_endx_sid_sid, tvb, offset + 10, 16, ENC_NA);
             local_offset = offset + 26;
-            while (local_offset < offset + length) {
+            while (local_offset < offset + 4 + length) {
                 advance = decode_link_state_attribute_tlv(tlv_tree, tvb, local_offset, pinfo, protocol_id);
                 if (advance < 0) {
                     break;
@@ -6605,7 +6650,7 @@ decode_link_state_attribute_tlv(proto_tree *tree, tvbuff_t *tvb, unsigned offset
             }
             proto_tree_add_item(tlv_tree, hf_bgp_ls_sr_tlv_srv6_endx_sid_sid, tvb, local_offset, 16, ENC_NA);
             local_offset += 16;
-            while (local_offset < offset + length) {
+            while (local_offset < offset + 4 + length) {
                 advance = decode_link_state_attribute_tlv(tlv_tree, tvb, local_offset, pinfo, protocol_id);
                 if (advance < 0) {
                     break;
@@ -6656,7 +6701,7 @@ decode_link_state_attribute_tlv(proto_tree *tree, tvbuff_t *tvb, unsigned offset
             }
             /* Decode Link Attribute sub-TLVs */
             local_offset = offset + 8 + sabm_len + udabm_len;
-            while (local_offset < offset + length) {
+            while (local_offset < offset + 4 + length) {
                 advance = decode_link_state_attribute_tlv(tlv_tree, tvb, local_offset, pinfo, protocol_id);
                 if (advance < 0) {
                     break;
@@ -7623,7 +7668,7 @@ static int decode_evpn_nlri(proto_tree *tree, tvbuff_t *tvb, unsigned offset, pa
             /* Maximum Response Time, per RFC2236 (IGMPv2)
              * XXX - What if this is the max response time from RFC3376 (IGMPv3)?
              */
-            uint8_t tsecs = tvb_get_uint8(tvb, offset);
+            uint8_t tsecs = tvb_get_uint8(tvb, reader_offset);
             proto_tree_add_uint_format_value(prefix_tree, hf_bgp_evpn_nlri_igmp_mc_max_resp_time, tvb,
                                              reader_offset, 1, tsecs, "%.1f sec (0x%02x)", tsecs*0.1, tsecs);
 
@@ -8277,7 +8322,7 @@ decode_prefix_MP(proto_tree *tree, int hf_path_id, int hf_addr4, int hf_addr6,
                     break;
                 case BGP_EXT_COM_RT_AS4:
                     wmem_strbuf_append_printf(comm_strbuf, "%u:%u",
-                                              tvb_get_ntohl(tvb, 6),
+                                              tvb_get_ntohl(tvb, offset + 1 + 6),
                                               tvb_get_ntohs(tvb, offset + 1 + 10));
                     break;
                 default:
@@ -8673,7 +8718,9 @@ decode_prefix_MP(proto_tree *tree, int hf_path_id, int hf_addr4, int hf_addr6,
                 if (tvb_get_uint8(tvb, offset + 4 ) <= EVPN_S_PMSI_A_D_ROUTE && tvb_get_uint8(tvb, offset ) == 0) {
                     proto_tree_add_item(tree, hf_path_id, tvb, offset, 4, ENC_BIG_ENDIAN);
                     offset += 4;
-                    total_length = decode_evpn_nlri(tree, tvb, offset, pinfo) + 4;
+                    total_length = decode_evpn_nlri(tree, tvb, offset, pinfo);
+                    if (total_length >= 0)
+                        total_length += 4;
                 } else {
                      total_length = decode_evpn_nlri(tree, tvb, offset, pinfo);
                 }
@@ -8903,7 +8950,7 @@ decode_prefix_MP(proto_tree *tree, int hf_path_id, int hf_addr4, int hf_addr6,
 
         default:
             proto_tree_add_expert_format(tree, pinfo,  &ei_bgp_ls_error, tvb, start_offset, 0,
-                                         "Unknown Link-State NLRI type (%u)", afi);
+                                         "Unknown Link-State NLRI type (%u)", nlri_type);
 
         }
         break;
@@ -9328,6 +9375,7 @@ dissect_bgp_open(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo)
                     break;
                 default:
                     proto_tree_add_item(opt_tree, hf_bgp_open_opt_param_unknown, tvb, offset, plen, ENC_NA);
+                    offset += plen;
                     break;
             } /* switch (ptype) */
         }
@@ -9406,7 +9454,9 @@ heuristic_as2_or_4_from_as_path(tvbuff_t *tvb, unsigned as_path_offset, unsigned
     length = tvb_get_uint8(tvb, k++);
     /* let's do some checking with an as length 2 bytes */
     offset_check = k + 2*length;
-    next_type = tvb_get_uint8(tvb, offset_check);
+    /* There is no next segment type when the guess ends the attribute */
+    if (offset_check < end_attr_offset)
+        next_type = tvb_get_uint8(tvb, offset_check);
     /* we do have one segment made of 2 bytes ASN we do reach the end of the attribute taking
      * 2 bytes ASN for our calculation */
     if (offset_check == end_attr_offset)
@@ -10446,6 +10496,123 @@ dissect_bgp_srv6_sid_endpoint_behavior(tvbuff_t *tvb, proto_tree *tree, unsigned
     return bytes_consumed;
 }
 
+// NOLINTNEXTLINE(misc-no-recursion)
+static void dissect_bgp_bier_tlv(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo,
+                                 unsigned offset, uint16_t length)
+{
+    unsigned end = offset + length;
+    proto_item *tlv_item;
+    proto_tree *tlv_tree;
+
+    while (offset + 4 <= end) {
+        uint16_t bier_type, bier_length;
+        unsigned value_off;
+
+        tlv_item = proto_tree_add_item(tree, hf_bgp_prefix_bier, tvb, offset, -1, ENC_NA);
+        tlv_tree = proto_item_add_subtree(tlv_item, ett_bgp_prefix_bier);
+        proto_tree_add_item_ret_uint16(tlv_tree, hf_bgp_prefix_bier_type, tvb, offset, 2, ENC_BIG_ENDIAN, &bier_type);
+        offset += 2;
+        proto_tree_add_item_ret_uint16(tlv_tree, hf_bgp_prefix_bier_length, tvb, offset, 2, ENC_BIG_ENDIAN, &bier_length);
+        offset += 2;
+        proto_item_set_len(tlv_item, bier_length + 4);
+        value_off = offset;
+
+        if (bier_length > end - offset) {
+            expert_add_info_format(pinfo, tlv_item, &ei_bgp_length_invalid,
+                                   "BIER TLV length %u is greater than the remaining attribute data (%u bytes)",
+                                   bier_length, end - offset);
+            proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_data, tvb, offset, end - offset, ENC_NA);
+            return;
+        }
+
+        switch (bier_type) {
+        case BGP_PREFIX_BIER_TLV_BIER:
+            if (bier_length < 4) {
+                expert_add_info_format(pinfo, tlv_item, &ei_bgp_length_invalid,
+                                       "BIER TLV length %u is too short (minimum is 4)", bier_length);
+            } else {
+                proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_bier_subdom, tvb, offset, 1, ENC_NA);
+                offset += 1;
+                proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_bier_bfrid, tvb, offset, 2, ENC_BIG_ENDIAN);
+                offset += 2;
+                proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_bier_reserved, tvb, offset, 1, ENC_NA);
+                offset += 1;
+                if (bier_length > 4) {
+                    increment_dissection_depth(pinfo);
+                    dissect_bgp_bier_tlv(tlv_tree, tvb, pinfo, offset, (uint16_t)(bier_length - 4));
+                    decrement_dissection_depth(pinfo);
+                }
+            }
+            break;
+
+        case BGP_PREFIX_BIER_TLV_MPLS_ENC:
+            if (bier_length < 4) {
+                expert_add_info_format(pinfo, tlv_item, &ei_bgp_length_invalid,
+                                       "BIER MPLS Encapsulation sub-TLV length %u is too short (minimum is 4)",
+                                       bier_length);
+            } else {
+                proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_mpls_max_si, tvb, offset, 1, ENC_NA);
+                offset += 1;
+                proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_mpls_bs_len, tvb, offset, 1, ENC_NA);
+                proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_mpls_label, tvb, offset, 3, ENC_BIG_ENDIAN);
+                offset += 3;
+                if (bier_length > 4) {
+                    increment_dissection_depth(pinfo);
+                    dissect_bgp_bier_tlv(tlv_tree, tvb, pinfo, offset, (uint16_t)(bier_length - 4));
+                    decrement_dissection_depth(pinfo);
+                }
+            }
+            break;
+
+        case BGP_PREFIX_BIER_TLV_NON_MPLS_ENC:
+            if (bier_length < 4) {
+                expert_add_info_format(pinfo, tlv_item, &ei_bgp_length_invalid,
+                                       "BIER non-MPLS Encapsulation sub-TLV length %u is too short (minimum is 4)",
+                                       bier_length);
+            } else {
+                proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_nonmpls_max_si, tvb, offset, 1, ENC_NA);
+                offset += 1;
+                proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_nonmpls_bs_len, tvb, offset, 1, ENC_NA);
+                proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_nonmpls_bift_id, tvb, offset, 3, ENC_BIG_ENDIAN);
+                offset += 3;
+                if (bier_length > 4) {
+                    increment_dissection_depth(pinfo);
+                    dissect_bgp_bier_tlv(tlv_tree, tvb, pinfo, offset, (uint16_t)(bier_length - 4));
+                    decrement_dissection_depth(pinfo);
+                }
+            }
+            break;
+
+        case BGP_PREFIX_BIER_TLV_BIER_NEXT_HOP:
+            if (bier_length == 4) {
+                proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_nh_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
+            } else if (bier_length == 16) {
+                proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_nh_ipv6, tvb, offset, 16, ENC_NA);
+            } else {
+                expert_add_info_format(pinfo, tlv_item, &ei_bgp_length_invalid,
+                                       "BIER Nexthop sub-TLV length %u is invalid (expected 4 or 16)",
+                                       bier_length);
+                proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_data, tvb, offset, bier_length, ENC_NA);
+            }
+            break;
+
+        default:
+            /* Unknown and unsupported types are preserved (and shown as data). */
+            proto_tree_add_item(tlv_tree, hf_bgp_prefix_bier_data, tvb, offset, bier_length, ENC_NA);
+            break;
+        }
+
+        offset = value_off + bier_length;
+    }
+
+    if (offset < end) {
+        expert_add_info_format(pinfo, NULL, &ei_bgp_length_invalid,
+                               "BIER TLV does not fill its length field: %u trailing byte(s)",
+                               end - offset);
+        proto_tree_add_item(tree, hf_bgp_prefix_bier_data, tvb, offset, end - offset, ENC_NA);
+    }
+}
+
 /*
  * Dissect BGP path attributes
  *
@@ -10833,6 +11000,11 @@ dissect_bgp_path_attr(proto_tree *subtree, tvbuff_t *tvb, uint16_t path_attr_len
 
                 decode_mp_next_hop(tvb_new_subset_length(tvb, o + i + aoff + 3, nexthop_len + 1), subtree2, pinfo, af, saf, nexthop_len);
 
+                if ((unsigned)nexthop_len + 5 > tlen) {
+                    proto_tree_add_expert_format(subtree2, pinfo, &ei_bgp_length_invalid, tvb, o + i + aoff, tlen,
+                        "Attribute length %u too short for next hop length %u", tlen, nexthop_len);
+                    break;
+                }
                 aoff_save = aoff;
                 tlen -= nexthop_len + 4;
                 aoff += nexthop_len + 4;
@@ -11793,18 +11965,16 @@ dissect_bgp_path_attr(proto_tree *subtree, tvbuff_t *tvb, uint16_t path_attr_len
                                 break;
                             }
                             proto_tree_add_item(tlv_tree, hf_bgp_prefix_sid_originator_srgb_flags, tvb, q + 3, 2, ENC_BIG_ENDIAN);
-                            q += 2;
-                            tlv_item = proto_tree_add_item(tlv_tree, hf_bgp_prefix_sid_originator_srgb_blocks, tvb, q , prefix_sid_sublen - 2, ENC_NA);
+                            tlv_item = proto_tree_add_item(tlv_tree, hf_bgp_prefix_sid_originator_srgb_blocks, tvb, q + 5, prefix_sid_sublen - 2, ENC_NA);
                             tlv_tree = proto_item_add_subtree(tlv_item, ett_bgp_prefix_sid_originator_srgb_blocks);
                             while (prefix_sid_sublen > prefix_sid_sub_tlv_offset + 2) {
-                                srgb_tlv_item = proto_tree_add_item(tlv_tree, hf_bgp_prefix_sid_originator_srgb_block, tvb, q , prefix_sid_sublen - 2, ENC_NA);
+                                srgb_tlv_item = proto_tree_add_item(tlv_tree, hf_bgp_prefix_sid_originator_srgb_block, tvb, q + 5 + prefix_sid_sub_tlv_offset, 6, ENC_NA);
                                 srgb_tlv_tree = proto_item_add_subtree(srgb_tlv_item, ett_bgp_prefix_sid_originator_srgb_block);
-                                prefix_sid_sub_tlv_offset += 3;
-                                proto_tree_add_item(srgb_tlv_tree, hf_bgp_prefix_sid_originator_srgb_base, tvb, q + prefix_sid_sub_tlv_offset, 3, ENC_BIG_ENDIAN);
-                                prefix_sid_sub_tlv_offset += 3;
-                                proto_tree_add_item(srgb_tlv_tree, hf_bgp_prefix_sid_originator_srgb_range, tvb, q + prefix_sid_sub_tlv_offset, 3, ENC_BIG_ENDIAN);
-                                proto_item_append_text(srgb_tlv_tree, "(%u:%u)", tvb_get_ntoh24(tvb, q + prefix_sid_sub_tlv_offset - 3),
-                                    tvb_get_ntoh24(tvb, q + prefix_sid_sub_tlv_offset));
+                                proto_tree_add_item(srgb_tlv_tree, hf_bgp_prefix_sid_originator_srgb_base, tvb, q + 5 + prefix_sid_sub_tlv_offset, 3, ENC_BIG_ENDIAN);
+                                proto_tree_add_item(srgb_tlv_tree, hf_bgp_prefix_sid_originator_srgb_range, tvb, q + 8 + prefix_sid_sub_tlv_offset, 3, ENC_BIG_ENDIAN);
+                                proto_item_append_text(srgb_tlv_tree, "(%u:%u)", tvb_get_ntoh24(tvb, q + 5 + prefix_sid_sub_tlv_offset),
+                                    tvb_get_ntoh24(tvb, q + 8 + prefix_sid_sub_tlv_offset));
+                                prefix_sid_sub_tlv_offset += 6;
                             }
                             q += 3 + prefix_sid_sublen;
                             break;
@@ -12002,12 +12172,16 @@ dissect_bgp_path_attr(proto_tree *subtree, tvbuff_t *tvb, uint16_t path_attr_len
                             tlv_tree = proto_item_add_subtree(tlv_item, ett_bgp_prefix_sid_unknown);
                             proto_tree_add_item(tlv_tree, hf_bgp_prefix_sid_type, tvb, q, 1, ENC_BIG_ENDIAN);
                             proto_tree_add_item(tlv_tree, hf_bgp_prefix_sid_length, tvb, q + 1, 2, ENC_BIG_ENDIAN);
-                            proto_tree_add_item(tlv_tree, hf_bgp_prefix_sid_value, tvb, q + 3, prefix_sid_sublen - 3, ENC_NA);
+                            proto_tree_add_item(tlv_tree, hf_bgp_prefix_sid_value, tvb, q + 3, prefix_sid_sublen, ENC_NA);
                             q += (3 + prefix_sid_sublen);
                             break;
                     }
                 }
                 break;
+            case BGPTYPE_BGP_BIER:
+                dissect_bgp_bier_tlv(subtree2, tvb, pinfo, o + i + aoff, tlen);
+                break;
+
             case BGPTYPE_PMSI_TUNNEL_ATTR:
                 dissect_bgp_update_pmsi_attr(pinfo, subtree2, tvb, tlen, o+i+aoff);
                 break;
@@ -13424,6 +13598,52 @@ proto_register_bgp(void)
       { &hf_bgp_prefix_sid_reserved,
         { "Reserved", "bgp.prefix_sid.reserved", FT_BYTES,
           BASE_NONE, NULL, 0x0, "Unused (must be clear)", HFILL }},
+
+      { &hf_bgp_prefix_bier,
+        { "BIER TLV", "bgp.prefix_bier", FT_NONE,
+          BASE_NONE, NULL, 0x0, NULL, HFILL }},
+      { &hf_bgp_prefix_bier_type,
+        { "Type", "bgp.prefix_bier.type", FT_UINT16,
+          BASE_DEC, VALS(bgp_prefix_bier_type), 0x0, NULL, HFILL }},
+      { &hf_bgp_prefix_bier_length,
+        { "Length", "bgp.prefix_bier.length", FT_UINT16,
+          BASE_DEC, NULL, 0x0, NULL, HFILL }},
+      { &hf_bgp_prefix_bier_bier_subdom,
+        { "Sub-domain", "bgp.prefix_bier.bier.sub_domain", FT_UINT8,
+          BASE_DEC, NULL, 0x0, NULL, HFILL }},
+      { &hf_bgp_prefix_bier_bier_bfrid,
+        { "BFR-ID", "bgp.prefix_bier.bier.bfr_id", FT_UINT16,
+          BASE_DEC, NULL, 0x0, "Bit-Forwarding Router Identifier", HFILL }},
+      { &hf_bgp_prefix_bier_bier_reserved,
+        { "Reserved", "bgp.prefix_bier.bier.reserved", FT_BYTES,
+          BASE_NONE, NULL, 0x0, NULL, HFILL }},
+      { &hf_bgp_prefix_bier_mpls_max_si,
+        { "Max SI", "bgp.prefix_bier.mpls.max_si", FT_UINT8,
+          BASE_DEC, NULL, 0x0, "Maximum Set Identifier", HFILL }},
+      { &hf_bgp_prefix_bier_mpls_bs_len,
+        { "BS Len", "bgp.prefix_bier.mpls.bs_len", FT_UINT8,
+          BASE_DEC, VALS(bgp_prefix_bier_bs_len), 0xF0, "BitString Length", HFILL }},
+      { &hf_bgp_prefix_bier_mpls_label,
+        { "Label", "bgp.prefix_bier.mpls.label", FT_UINT24,
+          BASE_HEX, NULL, 0x0FFFFF, NULL, HFILL }},
+      { &hf_bgp_prefix_bier_nonmpls_max_si,
+        { "Max SI", "bgp.prefix_bier.non_mpls.max_si", FT_UINT8,
+          BASE_DEC, NULL, 0x0, "Maximum Set Identifier", HFILL }},
+      { &hf_bgp_prefix_bier_nonmpls_bs_len,
+        { "BS Len", "bgp.prefix_bier.non_mpls.bs_len", FT_UINT8,
+          BASE_DEC, VALS(bgp_prefix_bier_bs_len), 0xF0, "BitString Length", HFILL }},
+      { &hf_bgp_prefix_bier_nonmpls_bift_id,
+        { "BIFT-id", "bgp.prefix_bier.non_mpls.bift_id", FT_UINT24,
+          BASE_HEX, NULL, 0x0FFFFF, "Bit Index Forwarding Table Identifier", HFILL }},
+      { &hf_bgp_prefix_bier_nh_ipv4,
+        { "Nexthop", "bgp.prefix_bier.nexthop.ipv4", FT_IPv4,
+          BASE_NONE, NULL, 0x0, NULL, HFILL }},
+      { &hf_bgp_prefix_bier_nh_ipv6,
+        { "Nexthop", "bgp.prefix_bier.nexthop.ipv6", FT_IPv6,
+          BASE_NONE, NULL, 0x0, NULL, HFILL }},
+      { &hf_bgp_prefix_bier_data,
+        { "DATA", "bgp.prefix_bier.data", FT_BYTES,
+          BASE_NONE, NULL, 0x0, NULL, HFILL }},
 
         /* draft-ietf-bess-srv6-services-05 */
       { &hf_bgp_prefix_sid_srv6_l3vpn,
@@ -15587,6 +15807,7 @@ proto_register_bgp(void)
       &ett_bgp_prefix_sid_srv6_l2vpn_sid_structure,
       &ett_bgp_prefix_sid_srv6_l2vpn_sid_unknown,
       &ett_bgp_prefix_sid_srv6_l2vpn_unknown,
+      &ett_bgp_prefix_bier,
       &ett_bgp_mup_nlri,
       &ett_bgp_mup_nlri_3gpp_5g_type1_st_route,
       &ett_bgp_mup_nlri_3gpp_5g_type2_st_route,

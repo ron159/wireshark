@@ -21,6 +21,7 @@
 
 #include <wsutil/filesystem.h>
 #include <wsutil/file_util.h>
+#include <wsutil/profile_inherit.h>
 
 #include "profile.h"
 
@@ -82,14 +83,9 @@ profile_name_is_valid(const char* name)
     bool valid = true;
 
 #ifdef _WIN32
-    char* invalid_dir_char = "\\/:*?\"<>|";
-    int i;
-
-    for (i = 0; i < 9; i++) {
-        if (strchr(name, invalid_dir_char[i])) {
-            /* Invalid character in directory */
-            valid = false;
-        }
+    if (strpbrk(name, WS_FILENAME_RESERVED_PRINTABLE_CHARS)) {
+        /* Invalid character in directory */
+        valid = false;
     }
     if (name[0] == '.' || name[strlen(name) - 1] == '.') {
         /* Profile name cannot start or end with period */
@@ -105,15 +101,16 @@ profile_name_is_valid(const char* name)
     return valid;
 }
 
-/* Get (sorted) list of profiles in a directory */
+/* Get list of profiles in a directory, including nested profiles */
 static GList*
-get_profiles(const char* directory)
+// NOLINTNEXTLINE(misc-no-recursion)
+get_profiles(GList *profiles, const char* directory, const char *prefix, unsigned depth)
 {
     WS_DIR        *dir;             /* scanned directory */
     WS_DIRENT     *file;            /* current file */
     const char    *name;
-    GList         *profiles = NULL;
     char          *filename;
+    char          *profile;
 
     if ((dir = ws_dir_open(directory, 0, NULL)) != NULL) {
         while ((file = ws_dir_read_name(dir)) != NULL) {
@@ -121,19 +118,31 @@ get_profiles(const char* directory)
             if (!profile_name_is_valid(name))   //Skip directories that are not valid profile names
                 continue;
 
+            /* The Default profile is not stored in the profiles directory */
+            if (!prefix && strcmp(name, DEFAULT_PROFILE) == 0)
+                continue;
+
             filename = ws_strdup_printf ("%s%s%s", directory, G_DIR_SEPARATOR_S, name);
 
-            if (test_for_directory(filename) == EISDIR)
-                profiles = g_list_prepend(profiles, g_strdup(name));
+            if (test_for_directory(filename) == EISDIR) {
+                profile = prefix ? ws_strdup_printf("%s/%s", prefix, name) : g_strdup(name);
+                profiles = g_list_prepend(profiles, profile);
+                if (depth + 1 < PROFILE_MAX_DEPTH)
+                    profiles = get_profiles(profiles, filename, profile, depth + 1);
+            }
 
             g_free(filename);
         }
         ws_dir_close(dir);
     }
 
-    profiles = g_list_sort(profiles, (GCompareFunc)g_ascii_strcasecmp);
-
     return profiles;
+}
+
+GList*
+profile_get_names(const char* directory)
+{
+    return g_list_sort(get_profiles(NULL, directory, NULL, 0), (GCompareFunc)g_ascii_strcasecmp);
 }
 
 void
@@ -151,7 +160,7 @@ profile_init(const char* app_env_var_prefix)
 
     /* Local (user) profiles */
     profiles_dir = get_profiles_dir(app_env_var_prefix);
-    local_profiles = get_profiles(profiles_dir);
+    local_profiles = profile_get_names(profiles_dir);
     g_free(profiles_dir);
 
     for (iter = g_list_first(local_profiles); iter; iter = g_list_next(iter)) {
@@ -163,7 +172,7 @@ profile_init(const char* app_env_var_prefix)
 
     /* Global profiles */
     profiles_dir = get_global_profiles_dir(app_env_var_prefix);
-    global_profiles = get_profiles(profiles_dir);
+    global_profiles = profile_get_names(profiles_dir);
     g_free(profiles_dir);
 
     for (iter = g_list_first(global_profiles); iter; iter = g_list_next(iter)) {
@@ -183,12 +192,12 @@ void profile_sync(const char* app_env_var_prefix)
 
     /* Local (user) profiles */
     profiles_dir = get_profiles_dir(app_env_var_prefix);
-    local_profiles = get_profiles(profiles_dir);
+    local_profiles = profile_get_names(profiles_dir);
     g_free(profiles_dir);
 
     /* Global profiles */
     profiles_dir = get_global_profiles_dir(app_env_var_prefix);
-    global_profiles = get_profiles(profiles_dir);
+    global_profiles = profile_get_names(profiles_dir);
     g_free(profiles_dir);
 
     /*
@@ -294,7 +303,6 @@ void profile_empty_list(void)
 
 // Use a settings file in case we ever want to include an author, description,
 // URL, etc.
-#define PROFILE_SETTINGS_FILENAME "profile_settings"
 #define AUTO_SWITCH_FILTER_KEY "auto_switch_filter"
 
 static char *get_profile_settings_path(const char *profile_name, bool is_global, const char* app_env_var_prefix) {
@@ -353,8 +361,16 @@ bool profile_save_settings(const char* name, const char* app_env_var_prefix, con
     char *profile_settings_path = get_profile_settings_path(profile->name, false, app_env_var_prefix);
     FILE *fp;
 
+    /* Keep the include parent settings, which are written by profile_set_include_parent() */
+    GHashTable *include_parent_settings = profile_include_parent_read_settings(profile_settings_path, err_info);
+    if (include_parent_settings == NULL) {
+        /* Don't replace a file that could not be read, losing its settings */
+        g_free(profile_settings_path);
+        return false;
+    }
 
     if ((fp = ws_fopen(profile_settings_path, "w")) == NULL) {
+        g_hash_table_destroy(include_parent_settings);
         *err_info = g_strdup_printf("Can't open recent file\n\"%s\": %s.", profile_settings_path,
             g_strerror(errno));
         g_free(profile_settings_path);
@@ -362,11 +378,21 @@ bool profile_save_settings(const char* name, const char* app_env_var_prefix, con
     }
     g_free(profile_settings_path);
 
-    fprintf(fp, "# \"%s\" profile settings file for %s " VERSION ". Edit with care.\n",
-            profile->name, app_name);
-
+    fprintf(fp, "# profile settings file for %s " VERSION ". Edit with care.\n", app_name);
     fprintf(fp, "\n# Automatically switch to this profile if this display filter matches.\n");
     fprintf(fp, AUTO_SWITCH_FILTER_KEY ": %s\n", profile->auto_switch_filter);
+
+    GList *filenames = g_list_sort(g_hash_table_get_keys(include_parent_settings), (GCompareFunc)g_strcmp0);
+    for (GList *item = filenames; item; item = g_list_next(item)) {
+        const char *filename = (const char *)item->data;
+        if (!profile_include_parent_from_str((const char *)g_hash_table_lookup(include_parent_settings, filename)))
+            continue;
+        char *lines = profile_include_parent_settings_lines(filename, true);
+        fputs(lines, fp);
+        g_free(lines);
+    }
+    g_list_free(filenames);
+    g_hash_table_destroy(include_parent_settings);
 
     fclose(fp);
     return true;

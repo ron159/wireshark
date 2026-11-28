@@ -64,22 +64,6 @@
         <translation>许可</translation>
     </message>
     <message>
-        <source>The directory does not exist</source>
-        <translation>该目录不存在</translation>
-    </message>
-    <message>
-        <source>Should the directory %1 be created?</source>
-        <translation>是否应创建目录 %1？</translation>
-    </message>
-    <message>
-        <source>The directory could not be created</source>
-        <translation>无法创建目录</translation>
-    </message>
-    <message>
-        <source>The directory %1 could not be created.</source>
-        <translation>无法创建目录 %1！</translation>
-    </message>
-    <message>
         <source>Show in Finder</source>
         <translation>在 Finder 中显示</translation>
     </message>
@@ -1323,17 +1307,6 @@ Off = logpoint only (matches the historical &quot;logpoints never pause&quot; co
     </message>
 </context>
 <context>
-    <name>CaptureFilterSyntaxWorker</name>
-    <message>
-        <source>Unable to check capture filter</source>
-        <translation>无法检查捕获过滤器</translation>
-    </message>
-    <message>
-        <source>Unable to check capture filter (BPF extensions require a live handle)</source>
-        <translation>无法检查捕获过滤器（BPF 扩展需要活动句柄）</translation>
-    </message>
-</context>
-<context>
     <name>CaptureFilterValidator</name>
     <message>
         <source>No interfaces selected</source>
@@ -1742,6 +1715,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Frame</translation>
     </message>
     <message>
+        <source>Capture</source>
+        <translation type="unfinished">捕获</translation>
+    </message>
+    <message>
         <source>Default interface</source>
         <translation>默认接口</translation>
     </message>
@@ -2062,6 +2039,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Frame</source>
         <translation>Frame</translation>
+    </message>
+    <message>
+        <source>Columns</source>
+        <translation type="unfinished">列</translation>
     </message>
     <message>
         <source>Add a new column</source>
@@ -3122,6 +3103,98 @@ Relative to reference: n/a (outside reference range)</source>
 <context>
     <name>DistributionDialog</name>
     <message>
+        <source>Dialog</source>
+        <translation type="unfinished">对话框</translation>
+    </message>
+    <message>
+        <source>Fields:</source>
+        <translation type="unfinished">字段:</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation type="unfinished">应用</translation>
+    </message>
+    <message>
+        <source>Display filter:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Resolve values</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show chart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished">复制</translation>
+    </message>
+    <message>
+        <source>Copy the selected rows as text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation type="unfinished">另存为…</translation>
+    </message>
+    <message>
+        <source>Save the table in various formats</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show in I/O Graph</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Distribution</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open an I/O Graph with a graph for each selected row (at most %1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation type="unfinished">计数</translation>
+    </message>
+    <message>
+        <source>%1 distinct values </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A packet can contain a field more than once, so the percentages (of packets) add up to more than 100 %.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An event can contain a field more than once, so the percentages (of events) add up to more than 100 %.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter one or more fields above and press Apply, for example ip.ttl, or ip.src, tcp.dstport for a joint distribution.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter one or more fields above and press Apply, for example evt.type, or evt.type, proc.name for a joint distribution.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Count the field values in the packets matching the display filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Count the field values in the events matching the display filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Distribution of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy as Filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Field Values Distribution</source>
         <translation>字段值分布</translation>
     </message>
@@ -3140,6 +3213,41 @@ Relative to reference: n/a (outside reference range)</source>
     <message>
         <source>Distribution:</source>
         <translation>分布：</translation>
+    </message>
+</context>
+<context>
+    <name>DistributionModel</name>
+    <message>
+        <source>&quot;%1&quot; cannot be counted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is a protocol and has no values to count. Enter one of its fields, for example %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is a protocol and has no values to count.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is a label without a value and cannot be counted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; has variants of different types and cannot be counted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation type="unfinished">计数</translation>
+    </message>
+    <message>
+        <source>Percent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation type="unfinished">值</translation>
     </message>
 </context>
 <context>
@@ -3218,6 +3326,10 @@ Relative to reference: n/a (outside reference range)</source>
     <message>
         <source>Protocol</source>
         <translation>Protocol</translation>
+    </message>
+    <message>
+        <source>Group</source>
+        <translation type="unfinished">组</translation>
     </message>
     <message>
         <source>Description</source>
@@ -3673,6 +3785,10 @@ Relative to reference: n/a (outside reference range)</source>
         <translation>显示过滤器:</translation>
     </message>
     <message>
+        <source>Level:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Export PDUs</source>
         <translation>导出 PDU</translation>
     </message>
@@ -3773,8 +3889,32 @@ Relative to reference: n/a (outside reference range)</source>
         <translation>字段输入框</translation>
     </message>
     <message>
+        <source>Enter up to %1 fields, separated by commas%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter fields, separated by commas%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Enter a field %1</source>
         <translation>输入字段 %1</translation>
+    </message>
+    <message>
+        <source>Up to %1 fields can be combined (%2 entered).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Field %1 is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is neither a field nor a protocol name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is deprecated. Use &quot;%2&quot; instead.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Invalid field: </source>
@@ -4259,54 +4399,6 @@ Relative to reference: n/a (outside reference range)</source>
 <context>
     <name>FollowStreamDialog</name>
     <message>
-        <source>Live tracking</source>
-        <translation>实时追踪中</translation>
-    </message>
-    <message>
-        <source>Pause updates</source>
-        <translation>暂停刷新</translation>
-    </message>
-    <message>
-        <source>Pause the display while continuing to collect stream data.</source>
-        <translation>暂停显示刷新，同时继续收集流数据。</translation>
-    </message>
-    <message>
-        <source>Auto-scroll</source>
-        <translation>自动滚动</translation>
-    </message>
-    <message>
-        <source>Follow new data when at the bottom. Scroll up to read earlier data.</source>
-        <translation>位于底部时跟随新数据；向上滚动可阅读历史内容。</translation>
-    </message>
-    <message>
-        <source>Capture file closed</source>
-        <translation>抓包文件已关闭</translation>
-    </message>
-    <message>
-        <source>Live tracking limit reached (64 MiB or 100,000 packets). Capture continues.</source>
-        <translation>已达到实时追踪上限（64 MiB 或 100,000 个包）；抓包继续。</translation>
-    </message>
-    <message>
-        <source>Live tracking limit reached (64 MiB or 100,000 packets). Capture stopped.</source>
-        <translation>已达到实时追踪上限（64 MiB 或 100,000 个包）；抓包已停止。</translation>
-    </message>
-    <message>
-        <source>Live tracking limit reached (64 MiB or 100,000 packets). Capture file closed.</source>
-        <translation>已达到实时追踪上限（64 MiB 或 100,000 个包）；抓包文件已关闭。</translation>
-    </message>
-    <message>
-        <source>Display paused — still collecting</source>
-        <translation>显示已暂停，仍在收集数据</translation>
-    </message>
-    <message>
-        <source>Capture stopped — display paused</source>
-        <translation>抓包已停止，显示仍暂停</translation>
-    </message>
-    <message>
-        <source>Capture stopped</source>
-        <translation>抓包已停止</translation>
-    </message>
-    <message>
         <source>Print</source>
         <translation>打印</translation>
     </message>
@@ -4494,6 +4586,54 @@ Relative to reference: n/a (outside reference range)</source>
         <source>Find &amp;Next</source>
         <translation>查找下一个(&amp;N)</translation>
     </message>
+    <message>
+        <source>Live tracking</source>
+        <translation>实时追踪中</translation>
+    </message>
+    <message>
+        <source>Pause updates</source>
+        <translation>暂停刷新</translation>
+    </message>
+    <message>
+        <source>Pause the display while continuing to collect stream data.</source>
+        <translation>暂停显示刷新，同时继续收集流数据。</translation>
+    </message>
+    <message>
+        <source>Auto-scroll</source>
+        <translation>自动滚动</translation>
+    </message>
+    <message>
+        <source>Follow new data when at the bottom. Scroll up to read earlier data.</source>
+        <translation>位于底部时跟随新数据；向上滚动可阅读历史内容。</translation>
+    </message>
+    <message>
+        <source>Capture file closed</source>
+        <translation>抓包文件已关闭</translation>
+    </message>
+    <message>
+        <source>Live tracking limit reached (64 MiB or 100,000 packets). Capture continues.</source>
+        <translation>已达到实时追踪上限（64 MiB 或 100,000 个包）；抓包继续。</translation>
+    </message>
+    <message>
+        <source>Live tracking limit reached (64 MiB or 100,000 packets). Capture stopped.</source>
+        <translation>已达到实时追踪上限（64 MiB 或 100,000 个包）；抓包已停止。</translation>
+    </message>
+    <message>
+        <source>Live tracking limit reached (64 MiB or 100,000 packets). Capture file closed.</source>
+        <translation>已达到实时追踪上限（64 MiB 或 100,000 个包）；抓包文件已关闭。</translation>
+    </message>
+    <message>
+        <source>Display paused — still collecting</source>
+        <translation>显示已暂停，仍在收集数据</translation>
+    </message>
+    <message>
+        <source>Capture stopped — display paused</source>
+        <translation>抓包已停止，显示仍暂停</translation>
+    </message>
+    <message>
+        <source>Capture stopped</source>
+        <translation>抓包已停止</translation>
+    </message>
 </context>
 <context>
     <name>FollowStreamText</name>
@@ -4509,16 +4649,16 @@ Relative to reference: n/a (outside reference range)</source>
         <translation>Frame</translation>
     </message>
     <message>
-        <source>Main window font:</source>
-        <translation>主窗口字体:</translation>
-    </message>
-    <message>
-        <source>Select Font</source>
-        <translation>选择字体</translation>
-    </message>
-    <message>
         <source>Theme</source>
         <translation>主题</translation>
+    </message>
+    <message>
+        <source>Contrast:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Theme Designer…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Theme Author Information</source>
@@ -4527,15 +4667,6 @@ Relative to reference: n/a (outside reference range)</source>
     <message>
         <source>Theme Description</source>
         <translation>主题描述</translation>
-    </message>
-    <message>
-        <source>Example GIF query packets have jumbo window sizes</source>
-        <extracomment>These are pangrams. Feel free to replace with nonsense text that spans your alphabet. https://en.wikipedia.org/wiki/Pangram</extracomment>
-        <translation>示例 GIF 查询数据包具有超大窗口</translation>
-    </message>
-    <message>
-        <source>Lazy badgers move unique waxy jellyfish packets</source>
-        <translation>敏捷的獾传送独特的水母数据包</translation>
     </message>
     <message>
         <source>System</source>
@@ -4558,12 +4689,143 @@ Relative to reference: n/a (outside reference range)</source>
         <translation>主题：</translation>
     </message>
     <message>
+        <source>Standard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>System follows the operating system contrast setting (Qt 6.10 or later).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The operating system contrast setting cannot be read with this Qt version; System acts as Standard.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected theme always uses high contrast.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Author: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Example GIF query packets have jumbo window sizes</source>
+        <extracomment>These are pangrams. Feel free to replace with nonsense text that spans your alphabet. https://en.wikipedia.org/wiki/Pangram</extracomment>
+        <translation>示例 GIF 查询数据包具有超大窗口</translation>
+    </message>
+    <message>
+        <source>Lazy badgers move unique waxy jellyfish packets</source>
+        <translation>敏捷的獾传送独特的水母数据包</translation>
+    </message>
+    <message>
         <source>Theme by %1</source>
         <translation>主题作者：%1</translation>
     </message>
+</context>
+<context>
+    <name>FontPreferencesFrame</name>
+    <message>
+        <source>Frame</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Used by the packet list, packet details, packet bytes and other text views.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is not a monospaced font. Hex bytes and aligned columns will not line up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Packet Details underlines links and shows entries of disabled coloring rules in italic. With an italic font only their colors mark them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FontSelectionDialog</name>
     <message>
         <source>Font</source>
-        <translation>字体</translation>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FontSelectionWidget</name>
+    <message>
+        <source>&amp;Family</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>St&amp;yle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Filter font families</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Filter families</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font family</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font sizes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show only &amp;monospaced fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sample</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Example GIF query packets have jumbo window sizes</source>
+        <extracomment>These are pangrams. Feel free to replace with nonsense text that spans your alphabet. https://en.wikipedia.org/wiki/Pangram</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lazy badgers move unique waxy jellyfish packets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(Platform default)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 (not installed)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No matching font families</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation type="unfinished">默认</translation>
     </message>
 </context>
 <context>
@@ -5113,6 +5375,14 @@ Relative to reference: n/a (outside reference range)</source>
     <message>
         <source>Toggle Y-axis between logarithmic and linear scale</source>
         <translation>在对数刻度与线性刻度之间切换 Y 轴</translation>
+    </message>
+    <message>
+        <source>EWMA moving average</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Toggle Moving Average algorithm between EWMA and SMA</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Crosshairs</source>
@@ -5714,12 +5984,12 @@ Relative to reference: n/a (outside reference range)</source>
         <translation>十进制</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Whether to do extra processing detecting the start of the ASCII representation at the end of a hex+ASCII line even if it looks like hex bytes.&lt;/p&gt;&lt;p&gt;Do not enable if the hex dump does not contain ASCII.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;是否额外检测十六进制+ASCII 行末尾的 ASCII 部分的起始位置，即使它看起来像十六进制字节。&lt;/p&gt;&lt;p&gt;如果十六进制转储不包含 ASCII，请勿启用。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>Direction indication</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>ASCII identification:</source>
-        <translation>ASCII 识别：</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Whether to do extra processing detecting the start of the ASCII representation at the end of a hex+ASCII line even if it looks like hex bytes.&lt;/p&gt;&lt;p&gt;Do not enable if the hex dump does not contain ASCII.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;是否额外检测十六进制+ASCII 行末尾的 ASCII 部分的起始位置，即使它看起来像十六进制字节。&lt;/p&gt;&lt;p&gt;如果十六进制转储不包含 ASCII，请勿启用。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Regular Expression</source>
@@ -5774,6 +6044,14 @@ Relative to reference: n/a (outside reference range)</source>
         <translation>文件是否包含信息来指示分组的方向（入或出方向）。</translation>
     </message>
     <message>
+        <source>ASCII identification</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Little-endian</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Direction indication:</source>
         <translation>方向指示:</translation>
     </message>
@@ -5816,10 +6094,6 @@ Relative to reference: n/a (outside reference range)</source>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Whether to treat multiple byte groups as being in little-endian byte order, instead of the default, network (big-endian) order.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;是否将多字节分组按小端字节序处理，而非默认的网络字节序（大端）。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Little-endian:</source>
-        <translation>小端字节序：</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Perl compatible regular expression capturing a single packet in the file with named groups identifying data to import. Anchors ^ and $ also match before/after newlines &lt;/p&gt;&lt;p&gt;The only required group is data, but time, dir and seqno are also supported.&lt;/p&gt;&lt;p&gt;Regex flags: DUPNAMES, MULTILINE and NOEMPTY&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -6009,6 +6283,14 @@ Relative to reference: n/a (outside reference range)</source>
     <message>
         <source>Import Text File</source>
         <translation>导入文本文件</translation>
+    </message>
+    <message>
+        <source>ASCII identification:</source>
+        <translation>ASCII 识别：</translation>
+    </message>
+    <message>
+        <source>Little-endian:</source>
+        <translation>小端字节序：</translation>
     </message>
 </context>
 <context>
@@ -6670,6 +6952,13 @@ Relative to reference: n/a (outside reference range)</source>
     <message>
         <source>Event JSON</source>
         <translation>事件 JSON</translation>
+    </message>
+</context>
+<context>
+    <name>JsoncDocument</name>
+    <message>
+        <source>A block comment is not closed.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -7556,10 +7845,6 @@ Relative to reference: n/a (outside reference range)</source>
         <translation>窗格 2:</translation>
     </message>
     <message>
-        <source>Packet List settings:</source>
-        <translation>分组列表设置：</translation>
-    </message>
-    <message>
         <source>Show packet separator</source>
         <translation>显示分组分隔符</translation>
     </message>
@@ -7584,10 +7869,6 @@ Relative to reference: n/a (outside reference range)</source>
         <translation>启用鼠标悬停着色</translation>
     </message>
     <message>
-        <source>Status Bar settings:</source>
-        <translation>状态栏设置：</translation>
-    </message>
-    <message>
         <source>Show selected packet number</source>
         <translation>显示所选分组编号</translation>
     </message>
@@ -7598,6 +7879,10 @@ Relative to reference: n/a (outside reference range)</source>
     <message>
         <source>Packet list multi-color display mode:</source>
         <translation>数据包列表多色显示模式：</translation>
+    </message>
+    <message>
+        <source>Pane Layout</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Off</source>
@@ -7654,6 +7939,14 @@ Relative to reference: n/a (outside reference range)</source>
     <message>
         <source>Display multiple colors in packet details</source>
         <translation>在数据包详情中显示多种颜色</translation>
+    </message>
+    <message>
+        <source>Show disabled coloring rules</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status Bar</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -8402,30 +8695,6 @@ Shift+单击：在空行添加禁用的断点；
         <translation>清除输出</translation>
     </message>
     <message>
-        <source>Settings</source>
-        <translation>设置</translation>
-    </message>
-    <message>
-        <source>Auto (follow color scheme)</source>
-        <translation>自动（跟随配色方案）</translation>
-    </message>
-    <message>
-        <source>Dark</source>
-        <translation>深色</translation>
-    </message>
-    <message>
-        <source>Light</source>
-        <translation>浅色</translation>
-    </message>
-    <message>
-        <source>Color theme for the code editor</source>
-        <translation>代码编辑器的颜色主题</translation>
-    </message>
-    <message>
-        <source>Code View Theme:</source>
-        <translation>代码视图主题：</translation>
-    </message>
-    <message>
         <source>Type: %1</source>
         <translation>类型：%1</translation>
     </message>
@@ -8518,12 +8787,20 @@ Shift+单击：在空行添加禁用的断点；
         <translation>实时捕获期间调试器已禁用。停止捕获后可重新启用。</translation>
     </message>
     <message>
+        <source>Debugger is disabled while the Preferences dialog is open. Close it to re-enable.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Debugger is disabled. Check to enable.</source>
         <translation>调试器已禁用。勾选可启用。</translation>
     </message>
     <message>
         <source>Disabled (live capture)</source>
         <translation>已禁用（实时捕获）</translation>
+    </message>
+    <message>
+        <source>Disabled (preferences)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Disabled</source>
@@ -8536,6 +8813,18 @@ Shift+单击：在空行添加禁用的断点；
     <message>
         <source>(runtime error)</source>
         <translation>（运行时错误）</translation>
+    </message>
+    <message>
+        <source>%1 has unsaved changes, so the paused script may not match the editor. Save the file and reload the Lua plugins (Ctrl+Shift+L) to apply the changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 was saved after the Lua plugins were last loaded, so the running script is out of date. Reload the Lua plugins (Ctrl+Shift+L) to apply the changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Editing is disabled while the debugger is paused in this file. Resume to edit.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Running</source>
@@ -8624,6 +8913,30 @@ Shift+单击：在空行添加禁用的断点；
     <message>
         <source>Ctrl+Shift+L</source>
         <translation>Ctrl+Shift+L</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>设置</translation>
+    </message>
+    <message>
+        <source>Auto (follow color scheme)</source>
+        <translation>自动（跟随配色方案）</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>深色</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>浅色</translation>
+    </message>
+    <message>
+        <source>Color theme for the code editor</source>
+        <translation>代码编辑器的颜色主题</translation>
+    </message>
+    <message>
+        <source>Code View Theme:</source>
+        <translation>代码视图主题：</translation>
     </message>
 </context>
 <context>
@@ -8916,6 +9229,12 @@ Shift+单击：在空行添加禁用的断点；
         <oldsource>Selected Personal Profile...</oldsource>
         <translation>所选个人配置文件…</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln Personal Profile(s) (including sub-profiles)…</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
         <source>All Personal Profiles…</source>
         <oldsource>All Personal Profiles...</oldsource>
@@ -8976,6 +9295,10 @@ Shift+单击：在空行添加禁用的断点；
     <message>
         <source>Frame</source>
         <translation>Frame</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation type="unfinished">外观</translation>
     </message>
     <message>
         <source>Checking this will save the size, position, and maximized state of the main window.</source>
@@ -9229,6 +9552,65 @@ Shift+单击：在空行添加禁用的断点；
     <message>
         <source>OK</source>
         <translation>正常</translation>
+    </message>
+</context>
+<context>
+    <name>MkaCaDialog</name>
+    <message>
+        <source>MKA Connectivity Associations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>CA | Peer | Event</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install / Activate / Retire Timings | Frames</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose the font and size for this dialog.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation type="unfinished">刷新</translation>
+    </message>
+    <message>
+        <source>Auto Refresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Re-run the analysis as new packets are captured.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>MKA Connectivity Associations Font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;CKN not in table&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Peers (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Key Server History (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Peer Group Formations (%1)</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -9561,6 +9943,11680 @@ Shift+单击：在空行添加禁用的断点；
     <message numerus="yes">
         <source>%Ln bit(s)</source>
         <translation><numerusform>%Ln 比特</numerusform></translation>
+    </message>
+</context>
+<context>
+    <name>PacketFormatBlankGroupBox</name>
+    <message>
+        <source>The selected format has no options</source>
+        <translation>所选格式没有选项</translation>
+    </message>
+</context>
+<context>
+    <name>PacketFormatCArraysGroupBox</name>
+    <message>
+        <source>GroupBox</source>
+        <translation>分组框</translation>
+    </message>
+    <message>
+        <source>Packet Format</source>
+        <translation>数据包格式</translation>
+    </message>
+    <message>
+        <source>Include secondary data sources</source>
+        <translation>包含次级数据源</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Generate arrays for secondary data sources like reassembled or decrypted buffers in addition to the frame&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;除原始帧外，还为重组或解密缓冲区等次级数据源生成数组。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Include an array to index into the list of frames&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;包含用于索引帧列表的数组。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Include index</source>
+        <translation>包含索引</translation>
+    </message>
+</context>
+<context>
+    <name>PacketFormatCSVGroupBox</name>
+    <message>
+        <source>GroupBox</source>
+        <translation>分组框</translation>
+    </message>
+    <message>
+        <source>Packet Format</source>
+        <translation>数据包格式</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Escape non-ASCII and whitespace characters&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;转义非 ASCII 字符和空白字符。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>ASCII</source>
+        <translation>ASCII</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export as a UTF-8 CSV&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;导出为 UTF-8 CSV。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>UTF-8</source>
+        <translation>UTF-8</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Include a Byte Order Mark at the beginning of the file, for Windows&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在文件开头包含供 Windows 使用的字节顺序标记。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Include Byte Order Mark</source>
+        <translation>包含字节顺序标记</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Prefix values that a spreadsheet would evaluate as a formula (those starting with &quot;=&quot;, &quot;+&quot;, &quot;-&quot; or &quot;@&quot;) with an apostrophe, so that packet data cannot inject a formula into the exported file&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在电子表格会视为公式的值（以“=”、“+”、“-”或“@”开头）前添加单引号，防止数据包数据向导出文件注入公式。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Escape spreadsheet formulas</source>
+        <translation>转义电子表格公式</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Replace whitespace characters (tabs, newlines, etc.) with C-style escapes&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;将空白字符（制表符、换行符等）替换为 C 风格转义序列。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Escape whitespace</source>
+        <translation>转义空白字符</translation>
+    </message>
+</context>
+<context>
+    <name>PacketFormatJSONGroupBox</name>
+    <message>
+        <source>GroupBox</source>
+        <translation>分组框</translation>
+    </message>
+    <message>
+        <source>Packet Format</source>
+        <translation>数据包格式</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Avoid duplicate keys in the JSON by using a list for sibling fields with the same key&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;对于具有相同键的同级字段使用列表，避免 JSON 中出现重复的键。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>No duplicate keys</source>
+        <translation>不使用重复键</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Output compact JSON without indentation (significantly faster and smaller)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;输出不带缩进的紧凑 JSON（明显更快且更小）。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Compact (no indentation)</source>
+        <translation>紧凑格式（无缩进）</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export a name/value pair for each field with the field value&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;为每个字段导出包含字段值的名称/值对。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Values</source>
+        <translation>数值</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export a name/value pair for each field with the hex bytes of its packet data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;为每个字段导出包含数据包十六进制字节的名称/值对。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Raw Bytes</source>
+        <translation>原始字节</translation>
+    </message>
+</context>
+<context>
+    <name>PacketFormatTextGroupBox</name>
+    <message>
+        <source>GroupBox</source>
+        <translation>分组框</translation>
+    </message>
+    <message>
+        <source>Packet Format</source>
+        <translation>数据包格式</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Packet summary lines similar to the packet list&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;与数据包列表类似的数据包摘要行。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Summary line</source>
+        <translation>摘要行</translation>
+    </message>
+    <message>
+        <source>Include column headings</source>
+        <translation>包含列标题</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Packet details similar to the protocol tree&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;与协议树类似的数据包详情。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Details:</source>
+        <translation>详情：</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export only top-level packet detail items&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;仅导出顶层数据包详情项。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>All co&amp;llapsed</source>
+        <translation>全部折叠(&amp;L)</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Expand and collapse packet details as they are currently displayed.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;按当前显示状态展开和折叠数据包详情。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>As displa&amp;yed</source>
+        <translation>按当前显示(&amp;Y)</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export all packet detail items&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;导出所有数据包详情项。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>All e&amp;xpanded</source>
+        <translation>全部展开(&amp;X)</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export a hexdump of the packet data similar to the packet bytes view&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;导出与数据包字节视图类似的数据包十六进制转储。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Bytes</source>
+        <translation>Bytes</translation>
+    </message>
+    <message>
+        <source>Include secondary data sources</source>
+        <translation>包含次级数据源</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Generate hexdumps for secondary data sources like reassembled or decrypted buffers in addition to the frame&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;除原始帧外，还为重组或解密缓冲区等次级数据源生成十六进制转储。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Include timestamp preamble</source>
+        <translation>包含时间戳前缀</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Include each frame timestamp immediately before its hex dump, using the current time display format.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在每帧的十六进制转储之前，按当前时间显示格式添加该帧的时间戳。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+</context>
+<context>
+    <name>PacketList</name>
+    <message>
+        <source>Go to Packet</source>
+        <translation>跳转到数据包</translation>
+    </message>
+    <message>
+        <source>Tag Links</source>
+        <translation>标签链接</translation>
+    </message>
+    <message>
+        <source>Summary as Text</source>
+        <translation>摘要为文本</translation>
+    </message>
+    <message>
+        <source>…as CSV</source>
+        <translation>…为 CSV</translation>
+    </message>
+    <message>
+        <source>…as YAML</source>
+        <translation>…为 YAML</translation>
+    </message>
+    <message>
+        <source>…as HTML</source>
+        <translation>…为 HTML</translation>
+    </message>
+    <message>
+        <source>Decode As…</source>
+        <translation>解码为…</translation>
+    </message>
+    <message>
+        <source>Frame %1: %2
+
+</source>
+        <translation>分组 %1: %2
+</translation>
+    </message>
+    <message>
+        <source>[ Comment text exceeds %1. Stopping. ]</source>
+        <translation>[ 注释文本超过 %1。正在停止。 ]</translation>
+    </message>
+    <message>
+        <source>Unpin Selected Rows</source>
+        <translation>取消固定所选行</translation>
+    </message>
+    <message numerus="yes">
+        <source>Pin Selected Rows (max %Ln)</source>
+        <translation><numerusform>固定所选行（最多 %Ln 行）</numerusform></translation>
+    </message>
+    <message>
+        <source>Pin Selected Rows</source>
+        <translation>固定所选行</translation>
+    </message>
+    <message numerus="yes">
+        <source>At most %Ln rows can be pinned.</source>
+        <translation><numerusform>最多可固定 %Ln 行。</numerusform></translation>
+    </message>
+    <message>
+        <source>Dynamic Decode Column</source>
+        <translation>动态解码列</translation>
+    </message>
+    <message>
+        <source>Enable</source>
+        <translation>启用</translation>
+    </message>
+    <message>
+        <source>Pause Following</source>
+        <translation>暂停跟随</translation>
+    </message>
+    <message>
+        <source>Convert to Regular Column</source>
+        <translation>转换为普通列</translation>
+    </message>
+    <message>
+        <source>Sort another column before resuming following.</source>
+        <translation>恢复跟随前，请先按其他列排序。</translation>
+    </message>
+    <message>
+        <source> (paused)</source>
+        <translation> （已暂停）</translation>
+    </message>
+</context>
+<context>
+    <name>PacketListHeader</name>
+    <message>
+        <source>Align Left</source>
+        <translation>左对齐</translation>
+    </message>
+    <message>
+        <source>Align Center</source>
+        <translation>居中对齐</translation>
+    </message>
+    <message>
+        <source>Align Right</source>
+        <translation>右对齐</translation>
+    </message>
+    <message>
+        <source>Edit Column</source>
+        <translation>编辑列</translation>
+    </message>
+    <message>
+        <source>Resize to Contents</source>
+        <translation>根据内容调整大小</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;Values will show the raw values for fields.&lt;p&gt;Strings will show human-readable strings instead of raw values for fields. Only applicable to custom columns with fields that have value strings and custom columns which can be resolved to strings.&lt;p&gt;Details will show the values using the same format as in Packet Details. Only applicable to custom columns.&lt;/html&gt;</source>
+        <translation>&lt;html&gt;“数值”显示字段的原始值。&lt;p&gt;“字符串”显示便于阅读的字符串，代替字段原始值。仅适用于具有值字符串的自定义字段列，以及可解析为字符串的自定义列。&lt;p&gt;“详情”使用与数据包详情相同的格式显示值，仅适用于自定义列。&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Display as Values</source>
+        <translation>显示为数值</translation>
+    </message>
+    <message>
+        <source>Display as Strings</source>
+        <translation>显示为字符串</translation>
+    </message>
+    <message>
+        <source>Column Preferences…</source>
+        <translation>列首选项...</translation>
+    </message>
+    <message>
+        <source>Resize Column to Width…</source>
+        <translation>调整列宽…</translation>
+    </message>
+    <message>
+        <source>Unfreeze Columns</source>
+        <translation>取消冻结列</translation>
+    </message>
+    <message>
+        <source>Freeze Column</source>
+        <translation>冻结列</translation>
+    </message>
+    <message>
+        <source>Display as Packet Details</source>
+        <translation>显示为数据包详情</translation>
+    </message>
+    <message>
+        <source>Remove this Column</source>
+        <translation>移除此列</translation>
+    </message>
+    <message>
+        <source>Column %1</source>
+        <translation>列 %1</translation>
+    </message>
+    <message>
+        <source>Width:</source>
+        <translation>宽度：</translation>
+    </message>
+</context>
+<context>
+    <name>PacketListModel</name>
+    <message>
+        <source>Marked</source>
+        <translation>已标记</translation>
+    </message>
+    <message>
+        <source>Ignored</source>
+        <translation>已忽略</translation>
+    </message>
+    <message>
+        <source>Reference Time</source>
+        <translation>参考时间</translation>
+    </message>
+    <message>
+        <source>Modified</source>
+        <translation>已修改</translation>
+    </message>
+    <message>
+        <source>Follows the selected Packet Details field.
+Field: %1
+Occurrence: %2 (0 = all)
+Pause following before sorting, or convert to a regular column.</source>
+        <translation>跟随所选的数据包详情字段。
+字段：%1
+出现位置：%2（0 = 全部）
+排序前请暂停跟随，或转换为普通列。</translation>
+    </message>
+</context>
+<context>
+    <name>PacketListProxyModel</name>
+    <message>
+        <source>Column</source>
+        <translation>列</translation>
+    </message>
+    <message>
+        <source>%1 can only be sorted with %2 or fewer visible rows; increase cache size in Layout preferences</source>
+        <translation>%1 仅支持在可见行数不超过 %2 时排序；请在布局首选项中增大缓存</translation>
+    </message>
+    <message>
+        <source>Sorting &quot;%1&quot;…</source>
+        <translation>正在排序“%1”…</translation>
+    </message>
+    <message>
+        <source>Sorting …</source>
+        <translation>正在排序…</translation>
+    </message>
+    <message>
+        <source>Pause the Dynamic Decode column before sorting it.</source>
+        <translation>排序前请暂停动态解码列。</translation>
+    </message>
+</context>
+<context>
+    <name>PacketRangeGroupBox</name>
+    <message>
+        <source>Form</source>
+        <translation>表单</translation>
+    </message>
+    <message>
+        <source>Packet Range</source>
+        <translation>分组范围</translation>
+    </message>
+    <message>
+        <source>-</source>
+        <translation>-</translation>
+    </message>
+    <message>
+        <source>Displayed</source>
+        <translation>已显示</translation>
+    </message>
+    <message>
+        <source>&amp;Marked packets only</source>
+        <translation>仅已标记分组(&amp;M)</translation>
+    </message>
+    <message>
+        <source>&amp;Range:</source>
+        <translation>范围(&amp;R):</translation>
+    </message>
+    <message>
+        <source>Remove &amp;ignored packets</source>
+        <translation>移除已忽略分组(&amp;I)</translation>
+    </message>
+    <message>
+        <source>Include &amp;depended upon packets</source>
+        <translation>包含依赖的数据包(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Also include packets depended upon, such as those used to reassemble displayed packets</source>
+        <translation>同时包含被依赖的数据包，例如用于重组已显示数据包的数据包</translation>
+    </message>
+    <message>
+        <source>First &amp;to last marked</source>
+        <translation>第一个到标记的最后一个(&amp;T)</translation>
+    </message>
+    <message>
+        <source>&amp;All packets</source>
+        <translation>所有分组(&amp;A)</translation>
+    </message>
+    <message>
+        <source>&amp;Selected packets only</source>
+        <translation>仅选中分组(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>已捕获</translation>
+    </message>
+</context>
+<context>
+    <name>PathSelectionDelegate</name>
+    <message>
+        <source>Open a pipe</source>
+        <translation>打开管道</translation>
+    </message>
+</context>
+<context>
+    <name>PathSelectionEdit</name>
+    <message>
+        <source>Browse</source>
+        <translation>浏览</translation>
+    </message>
+    <message>
+        <source>Select a path</source>
+        <translation>选择路径</translation>
+    </message>
+</context>
+<context>
+    <name>PinnedRowsModel</name>
+    <message>
+        <source>This packet is pinned but doesn&apos;t match the display filter.</source>
+        <translation>此数据包已固定，但不匹配显示过滤器。</translation>
+    </message>
+    <message>
+        <source>This packet is pinned but has been aggregated into a later row with the same key.</source>
+        <translation>此数据包已固定，但已聚合到具有相同键的后续行中。</translation>
+    </message>
+</context>
+<context>
+    <name>Plot</name>
+    <message>
+        <source>Field cannot be empty.</source>
+        <translation>字段不能为空。</translation>
+    </message>
+</context>
+<context>
+    <name>PlotAction</name>
+    <message>
+        <source>Plot %1 with current filter</source>
+        <translation>使用当前过滤器绘制 %1</translation>
+    </message>
+    <message>
+        <source>Plot %1</source>
+        <translation>绘制 %1</translation>
+    </message>
+</context>
+<context>
+    <name>PlotDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>对话框</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zoom in&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Zoom out&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;Zoom in X axis&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;Zoom out X axis&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;Zoom in Y axis&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;Zoom out Y axis&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset plot to its initial state&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 100 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 100 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 100 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 100 pixels&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;Toggle time origin&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;Toggle crosshairs&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;a&lt;/th&gt;&lt;td&gt;Toggle top axis&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;实用省时的键盘快捷键&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;放大&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;缩小&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;放大 X 轴&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;缩小 X 轴&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;放大 Y 轴&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;缩小 Y 轴&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;将图表重置为初始状态&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;右移 10 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;左移 10 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;上移 10 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;下移 10 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;右移 1 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;左移 1 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;上移 1 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;下移 1 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;右移 100 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;左移 100 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;上移 100 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;下移 100 像素&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;跳转到光标下的数据包&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;切换时间起点&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;切换十字光标&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;a&lt;/th&gt;&lt;td&gt;切换顶部坐标轴&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Add a new plot.</source>
+        <translation>添加新曲线。</translation>
+    </message>
+    <message>
+        <source>Remove the selected plots.</source>
+        <translation>移除所选曲线。</translation>
+    </message>
+    <message>
+        <source>Duplicate the selected plots.</source>
+        <translation>复制所选曲线。</translation>
+    </message>
+    <message>
+        <source>Move the selected plots upwards.</source>
+        <translation>上移所选曲线。</translation>
+    </message>
+    <message>
+        <source>Move the selected plots downwards.</source>
+        <translation>下移所选曲线。</translation>
+    </message>
+    <message>
+        <source>Clear all plots.</source>
+        <translation>清除所有曲线。</translation>
+    </message>
+    <message>
+        <source>Automatic update</source>
+        <translation>自动更新</translation>
+    </message>
+    <message>
+        <source>Reset Plot</source>
+        <translation>重置图表</translation>
+    </message>
+    <message>
+        <source>Reset the plot to its initial state.</source>
+        <translation>将图表重置为初始状态。</translation>
+    </message>
+    <message>
+        <source>0</source>
+        <translation>0</translation>
+    </message>
+    <message>
+        <source>Zoom In</source>
+        <translation>放大</translation>
+    </message>
+    <message>
+        <source>+</source>
+        <translation>+</translation>
+    </message>
+    <message>
+        <source>Zoom Out</source>
+        <translation>缩小</translation>
+    </message>
+    <message>
+        <source>-</source>
+        <translation>-</translation>
+    </message>
+    <message>
+        <source>Move Up 10 Pixels</source>
+        <translation>上移 10 像素</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>Up</translation>
+    </message>
+    <message>
+        <source>Move Left 10 Pixels</source>
+        <translation>左移 10 像素</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Left</translation>
+    </message>
+    <message>
+        <source>Move Right 10 Pixels</source>
+        <translation>右移 10 像素</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Right</translation>
+    </message>
+    <message>
+        <source>Move Down 10 Pixels</source>
+        <translation>下移 10 像素</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Down</translation>
+    </message>
+    <message>
+        <source>Move Up 1 Pixel</source>
+        <translation>上移 1 像素</translation>
+    </message>
+    <message>
+        <source>Shift+Up</source>
+        <translation>Shift+Up</translation>
+    </message>
+    <message>
+        <source>Move Left 1 Pixel</source>
+        <translation>左移 1 像素</translation>
+    </message>
+    <message>
+        <source>Shift+Left</source>
+        <translation>Shift+Left</translation>
+    </message>
+    <message>
+        <source>Move Right 1 Pixel</source>
+        <translation>右移 1 像素</translation>
+    </message>
+    <message>
+        <source>Shift+Right</source>
+        <translation>Shift+Right</translation>
+    </message>
+    <message>
+        <source>Move Down 1 Pixel</source>
+        <translation>下移 1 像素</translation>
+    </message>
+    <message>
+        <source>Move down 1 Pixel</source>
+        <translation>下移 1 像素</translation>
+    </message>
+    <message>
+        <source>Shift+Down</source>
+        <translation>Shift+Down</translation>
+    </message>
+    <message>
+        <source>Move Up 100 Pixels</source>
+        <translation>上移 100 像素</translation>
+    </message>
+    <message>
+        <source>Alt+Up</source>
+        <translation>Alt+Up</translation>
+    </message>
+    <message>
+        <source>Move Left 100 Pixels</source>
+        <translation>左移 100 像素</translation>
+    </message>
+    <message>
+        <source>Alt+Left</source>
+        <translation>Alt+Left</translation>
+    </message>
+    <message>
+        <source>Move Right 100 Pixels</source>
+        <translation>右移 100 像素</translation>
+    </message>
+    <message>
+        <source>Alt+Right</source>
+        <translation>Alt+Right</translation>
+    </message>
+    <message>
+        <source>Move Down 100 Pixels</source>
+        <translation>下移 100 像素</translation>
+    </message>
+    <message>
+        <source>Alt+Down</source>
+        <translation>Alt+Down</translation>
+    </message>
+    <message>
+        <source>Go To Packet Under Cursor</source>
+        <translation>跳转到光标下的数据包</translation>
+    </message>
+    <message>
+        <source>Go to packet currently under the cursor</source>
+        <translation>跳转到当前光标下的数据包</translation>
+    </message>
+    <message>
+        <source>G</source>
+        <translation>G</translation>
+    </message>
+    <message>
+        <source>Time origin</source>
+        <translation>时间起点</translation>
+    </message>
+    <message>
+        <source>Toggle between time relative to first data point and time relative to capture start</source>
+        <translation>在相对于首个数据点和相对于捕获开始的时间之间切换</translation>
+    </message>
+    <message>
+        <source>T</source>
+        <translation>T</translation>
+    </message>
+    <message>
+        <source>Log scale</source>
+        <translation>对数刻度</translation>
+    </message>
+    <message>
+        <source>Toggle Y-axis between logarithmic and linear scale</source>
+        <translation>在对数刻度与线性刻度之间切换 Y 轴</translation>
+    </message>
+    <message>
+        <source>Crosshairs</source>
+        <translation>十字光标</translation>
+    </message>
+    <message>
+        <source>Toggle crosshairs</source>
+        <translation>切换十字光标</translation>
+    </message>
+    <message>
+        <source>Space</source>
+        <translation>Space</translation>
+    </message>
+    <message>
+        <source>Top axis</source>
+        <translation>顶部坐标轴</translation>
+    </message>
+    <message>
+        <source>Toggle top axis on and off</source>
+        <translation>显示或隐藏顶部坐标轴</translation>
+    </message>
+    <message>
+        <source>A</source>
+        <translation>A</translation>
+    </message>
+    <message>
+        <source>Legend</source>
+        <translation>图例</translation>
+    </message>
+    <message>
+        <source>Toggle legend</source>
+        <translation>切换图例</translation>
+    </message>
+    <message>
+        <source>Zoom In X Axis</source>
+        <translation>放大 X 轴</translation>
+    </message>
+    <message>
+        <source>X</source>
+        <translation>X</translation>
+    </message>
+    <message>
+        <source>Zoom Out X Axis</source>
+        <translation>缩小 X 轴</translation>
+    </message>
+    <message>
+        <source>Shift+X</source>
+        <translation>Shift+X</translation>
+    </message>
+    <message>
+        <source>Zoom In Y Axis</source>
+        <translation>放大 Y 轴</translation>
+    </message>
+    <message>
+        <source>Y</source>
+        <translation>Y</translation>
+    </message>
+    <message>
+        <source>Zoom Out Y Axis</source>
+        <translation>缩小 Y 轴</translation>
+    </message>
+    <message>
+        <source>Shift+Y</source>
+        <translation>Shift+Y</translation>
+    </message>
+    <message>
+        <source>Add Marker</source>
+        <translation>添加标记</translation>
+    </message>
+    <message>
+        <source>Move Marker</source>
+        <translation>移动标记</translation>
+    </message>
+    <message>
+        <source>Show Pos Marker</source>
+        <translation>显示位置标记</translation>
+    </message>
+    <message>
+        <source>Show Markers Difference</source>
+        <translation>显示标记差值</translation>
+    </message>
+    <message>
+        <source>Delete Marker</source>
+        <translation>删除标记</translation>
+    </message>
+    <message>
+        <source>Delete All</source>
+        <translation>全部删除</translation>
+    </message>
+    <message>
+        <source>Show Markers DataPoints</source>
+        <translation>显示标记数据点</translation>
+    </message>
+    <message>
+        <source>Auto Scroll</source>
+        <translation>自动滚动</translation>
+    </message>
+    <message>
+        <source>Multiple Value Axes</source>
+        <translation>多个数值轴</translation>
+    </message>
+    <message>
+        <source>Plots</source>
+        <translation>曲线</translation>
+    </message>
+    <message>
+        <source>Save As…</source>
+        <translation>另存为…</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Copy plots from another profile.</source>
+        <translation>从其他配置文件复制曲线。</translation>
+    </message>
+    <message>
+        <source>Markers</source>
+        <translation>标记</translation>
+    </message>
+    <message>
+        <source>Filtered packets</source>
+        <translation>过滤后的数据包</translation>
+    </message>
+    <message>
+        <source>All packets</source>
+        <translation>所有数据包</translation>
+    </message>
+    <message>
+        <source>Seq. num.</source>
+        <translation>Seq. num.</translation>
+    </message>
+    <message>
+        <source>Frame num.</source>
+        <translation>Frame num.</translation>
+    </message>
+    <message>
+        <source>Release to zoom, x = %1 to %2, y = %3 to %4</source>
+        <translation>松开以缩放，x = %1 至 %2，y = %3 至 %4</translation>
+    </message>
+    <message>
+        <source>Unable to select range.</source>
+        <translation>无法选择范围。</translation>
+    </message>
+    <message>
+        <source>Select a plot for details.</source>
+        <translation>选择曲线以查看详情。</translation>
+    </message>
+    <message>
+        <source>Click to select packet</source>
+        <translation>单击以选择数据包</translation>
+    </message>
+    <message>
+        <source>%1 Plots: %2</source>
+        <translation>%1 曲线：%2</translation>
+    </message>
+    <message>
+        <source>Packet</source>
+        <translation>数据包</translation>
+    </message>
+    <message>
+        <source>%1 (%2s%3).</source>
+        <translation>%1（%2秒%3）。</translation>
+    </message>
+    <message>
+        <source>Move to top left</source>
+        <translation>移至左上角</translation>
+    </message>
+    <message>
+        <source>Move to top center</source>
+        <translation>移至顶部居中</translation>
+    </message>
+    <message>
+        <source>Move to top right</source>
+        <translation>移至右上角</translation>
+    </message>
+    <message>
+        <source>Move to bottom left</source>
+        <translation>移至左下角</translation>
+    </message>
+    <message>
+        <source>Move to bottom center</source>
+        <translation>移至底部居中</translation>
+    </message>
+    <message>
+        <source>Move to bottom right</source>
+        <translation>移至右下角</translation>
+    </message>
+    <message>
+        <source>Time (s)</source>
+        <translation>Time (s)</translation>
+    </message>
+    <message>
+        <source>relative to capture start</source>
+        <translation>相对于捕获开始</translation>
+    </message>
+    <message>
+        <source>relative to first data point</source>
+        <translation>相对于首个数据点</translation>
+    </message>
+    <message>
+        <source>Portable Document Format (*.pdf)</source>
+        <translation>PDF 文档 (*.pdf)</translation>
+    </message>
+    <message>
+        <source>Portable Network Graphics (*.png)</source>
+        <translation>PNG 图像 (*.png)</translation>
+    </message>
+    <message>
+        <source>Windows Bitmap (*.bmp)</source>
+        <translation>Windows 位图 (*.bmp)</translation>
+    </message>
+    <message>
+        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
+        <translation>JPEG 图像 (*.jpeg *.jpg)</translation>
+    </message>
+    <message>
+        <source>Save Graph As…</source>
+        <translation>图表另存为…</translation>
+    </message>
+</context>
+<context>
+    <name>PluginListModel</name>
+    <message>
+        <source>Name</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>版本</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>类型</translation>
+    </message>
+    <message>
+        <source>Path</source>
+        <translation>路径</translation>
+    </message>
+</context>
+<context>
+    <name>PortsModel</name>
+    <message>
+        <source>All entries</source>
+        <translation>所有条目</translation>
+    </message>
+    <message>
+        <source>tcp</source>
+        <translation>tcp</translation>
+    </message>
+    <message>
+        <source>udp</source>
+        <translation>udp</translation>
+    </message>
+    <message>
+        <source>sctp</source>
+        <translation>sctp</translation>
+    </message>
+    <message>
+        <source>dccp</source>
+        <translation>dccp</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>类型</translation>
+    </message>
+</context>
+<context>
+    <name>PreferenceEditorFrame</name>
+    <message>
+        <source>Frame</source>
+        <translation>Frame</translation>
+    </message>
+    <message>
+        <source>…</source>
+        <translation>…</translation>
+    </message>
+    <message>
+        <source>a preference</source>
+        <translation>一个首选项</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>浏览…</translation>
+    </message>
+    <message>
+        <source>Open %1 preferences…</source>
+        <translation>打开 %1 首选项…</translation>
+    </message>
+    <message>
+        <source>Invalid value.</source>
+        <translation>无效值。</translation>
+    </message>
+</context>
+<context>
+    <name>PreferencesDialog</name>
+    <message>
+        <source>Preference pages</source>
+        <translation>首选项页面</translation>
+    </message>
+    <message>
+        <source>Show the list of preference pages</source>
+        <translation>显示首选项页面列表</translation>
+    </message>
+    <message>
+        <source>Show preference pages</source>
+        <translation>显示首选项页面</translation>
+    </message>
+    <message>
+        <source>Pages</source>
+        <translation>页面</translation>
+    </message>
+    <message>
+        <source>Current preference page</source>
+        <translation>当前首选项页面</translation>
+    </message>
+    <message>
+        <source>Advanced</source>
+        <translation type="unfinished">高级</translation>
+    </message>
+    <message>
+        <source>Search:</source>
+        <translation>搜索:</translation>
+    </message>
+    <message>
+        <source>Checking this will show only changed preferences.</source>
+        <translation>勾选后仅显示已更改的首选项。</translation>
+    </message>
+    <message>
+        <source>Show changed values</source>
+        <translation>显示已更改的值</translation>
+    </message>
+    <message>
+        <source>Preferences</source>
+        <translation>首选项</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy Row(s)</source>
+        <translation><numerusform>复制 %n 行</numerusform></translation>
+    </message>
+</context>
+<context>
+    <name>PrefsModel</name>
+    <message>
+        <source>Advanced</source>
+        <translation>高级</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>外观</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>布局</translation>
+    </message>
+    <message>
+        <source>Columns</source>
+        <translation>列</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Welcome Page</source>
+        <translation>欢迎页面</translation>
+    </message>
+    <message>
+        <source>Capture</source>
+        <translation>捕获</translation>
+    </message>
+    <message>
+        <source>Expert</source>
+        <translation>专家</translation>
+    </message>
+    <message>
+        <source>Filter Buttons</source>
+        <translation>过滤器按钮</translation>
+    </message>
+    <message>
+        <source>RSA Keys</source>
+        <translation>RSA 密钥</translation>
+    </message>
+    <message>
+        <source>Aggregation</source>
+        <translation>聚合</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Theme and Font</source>
+        <translation>主题与字体</translation>
+    </message>
+</context>
+<context>
+    <name>PrintDialog</name>
+    <message>
+        <source>Packet Format</source>
+        <translation>分组格式</translation>
+    </message>
+    <message>
+        <source>Print each packet on a new page</source>
+        <translation>每个分组另起一页打印</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Print capture file information on each page&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在每页打印捕获文件信息。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Capture information header</source>
+        <translation>捕获信息页眉</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Use the &amp;quot;+&amp;quot; and &amp;quot;-&amp;quot; keys to zoom the preview in and out. Use the &amp;quot;0&amp;quot; key to reset the zoom level.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;使用“+”和“-”键可放大与缩小预览。用“0”键可重置缩放级别。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;+ and - zoom, 0 resets&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;+ 与 - 缩放,0 重置&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Packet Range</source>
+        <translation>分组范围</translation>
+    </message>
+    <message>
+        <source>Print</source>
+        <translation>打印</translation>
+    </message>
+    <message>
+        <source>&amp;Print…</source>
+        <translation>打印(&amp;P)…</translation>
+    </message>
+    <message>
+        <source>Page &amp;Setup…</source>
+        <translation>页面设置(&amp;S)…</translation>
+    </message>
+    <message>
+        <source>%1 %2 total packets, %3 shown</source>
+        <translation>%1 %2 总分组数,%3 已显示</translation>
+    </message>
+    <message>
+        <source>Print Error</source>
+        <translation>打印错误</translation>
+    </message>
+    <message>
+        <source>Unable to print to %1.</source>
+        <translation>无法打印至 %1。</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileDialog</name>
+    <message>
+        <source>Search profiles…</source>
+        <oldsource>Search for profile …</oldsource>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create a new profile using default settings.</source>
+        <translation>用默认设置创建新的配置文件。</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Delete this profile. System provided profiles cannot be deleted. The default profile is reset instead.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duplicate this profile.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy this profile.</source>
+        <translation type="vanished">复制该配置文件。</translation>
+    </message>
+    <message>
+        <source>The number of packets or events to check for automatic profile switching.</source>
+        <translation>自动切换配置文件时要检查的数据包或事件数量。</translation>
+    </message>
+    <message>
+        <source>Auto switch packet limit</source>
+        <translation>自动切换数据包上限</translation>
+    </message>
+    <message>
+        <source>Configuration Profiles</source>
+        <translation>配置文件</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <comment>noun</comment>
+        <translation>导入</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <comment>noun</comment>
+        <translation>导出</translation>
+    </message>
+    <message>
+        <source>From Zip File…</source>
+        <oldsource>From Zip File...</oldsource>
+        <translation>从 Zip 文件…</translation>
+    </message>
+    <message>
+        <source>From Directory…</source>
+        <oldsource>From Directory...</oldsource>
+        <translation>从目录…</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln Personal Profile(s)…</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln Personal Profile(s) (including sub-profiles)…</source>
+        <oldsource>%Ln Selected Personal Profile(s)…</oldsource>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>All Personal Profiles…</source>
+        <oldsource>All Personal Profiles...</oldsource>
+        <translation>所有个人配置文件…</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln personal profile(s) selected</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>New profile</source>
+        <translation>新建配置文件</translation>
+    </message>
+    <message>
+        <source>New sub-profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation type="unfinished">复位</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">删除</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation type="unfinished">导入</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation type="unfinished">导出</translation>
+    </message>
+    <message>
+        <source>Show in Finder</source>
+        <translation type="unfinished">在 Finder 中显示</translation>
+    </message>
+    <message>
+        <source>Show in Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected profiles cannot be exported. Global, default, deleted and not yet applied profiles are not exported.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exporting profiles</source>
+        <translation>正在导出配置文件</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) imported (%1 skipped)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No profiles found for export</source>
+        <translation>未找到可导出的配置文件</translation>
+    </message>
+    <message>
+        <source>Select zip file for export</source>
+        <translation>选择导出 Zip 文件</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) exported</source>
+        <translation><numerusform>已导出 %Ln 个配置文件</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) exported (%1 skipped)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Exporting profiles failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exporting profiles failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select zip file for import</source>
+        <translation>选择要导入的 Zip 文件</translation>
+    </message>
+    <message>
+        <source>Select directory for import</source>
+        <translation>选择要导入的目录</translation>
+    </message>
+    <message>
+        <source>Zip File (*.zip)</source>
+        <translation>Zip 文件 (*.zip)</translation>
+    </message>
+    <message>
+        <source>No profiles found for import in %1</source>
+        <translation>在 %1 中未找到可导入的配置文件</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) imported</source>
+        <translation><numerusform>已导入 %Ln 个配置文件</numerusform></translation>
+    </message>
+    <message>
+        <source>Importing profiles</source>
+        <translation>正在导入配置文件</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) selected</source>
+        <translation type="obsolete">
+            <numerusform>%Ln profile selected</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Search for profile …</source>
+        <translation>搜索配置文件…</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Remove this profile. System provided profiles cannot be removed. The default profile will be reset upon deletion.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;移除此配置文件。系统提供的配置文件无法移除。删除默认配置文件会将其重置。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln Selected Personal Profile(s)…</source>
+        <oldsource>%Ln Selected Personal Profile(s)...</oldsource>
+        <translation><numerusform>%Ln 个所选个人配置文件…</numerusform></translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>错误</translation>
+    </message>
+    <message>
+        <source>An error has occurred while exporting profiles</source>
+        <translation>导出配置文件时发生错误</translation>
+    </message>
+    <message numerus="yes">
+        <source>, %Ln profile(s) skipped</source>
+        <translation><numerusform>，已跳过 %Ln 个配置文件</numerusform></translation>
+    </message>
+</context>
+<context>
+    <name>ProfileModel</name>
+    <message>
+        <source>Resetting to default</source>
+        <translation>重置为默认值</translation>
+    </message>
+    <message>
+        <source>Imported profile</source>
+        <translation>已导入的配置文件</translation>
+    </message>
+    <message>
+        <source>This is a system provided profile</source>
+        <translation>这是系统提供的配置文件</translation>
+    </message>
+    <message>
+        <source>A profile already exists with this name</source>
+        <translation>已存在同名配置文件</translation>
+    </message>
+    <message>
+        <source>Duplicate profile name (%1)</source>
+        <translation>配置文件名重复（%1）</translation>
+    </message>
+    <message>
+        <source>%1 (originally %2)</source>
+        <translation>%1（原为 %2）</translation>
+    </message>
+    <message>
+        <source>The %1 profile is being deleted</source>
+        <translation>正在删除配置文件 %1</translation>
+    </message>
+    <message>
+        <source>Created from default settings</source>
+        <translation>基于默认设置创建</translation>
+    </message>
+    <message>
+        <source>Moved from: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>system provided</source>
+        <translation>系统提供</translation>
+    </message>
+    <message>
+        <source>deleted</source>
+        <translation>已删除</translation>
+    </message>
+    <message>
+        <source>Auto Switch Filter</source>
+        <translation>自动切换过滤器</translation>
+    </message>
+    <message>
+        <source>copy</source>
+        <comment>noun</comment>
+        <translation>副本</translation>
+    </message>
+    <message>
+        <source>Several profiles named &quot;%1&quot; cannot be exported together. Export them separately.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No profiles found to export</source>
+        <translation>未找到可导出的配置文件</translation>
+    </message>
+    <message>
+        <source>A profile name cannot contain the following characters: %1</source>
+        <translation>配置文件名不能包含以下字符：%1</translation>
+    </message>
+    <message>
+        <source>A profile name cannot contain the &apos;/&apos; character</source>
+        <translation>配置文件名不能包含“/”字符</translation>
+    </message>
+    <message>
+        <source>A profile cannot start or end with a period (.)</source>
+        <translation>配置文件名不能以句点（.）开头或结尾</translation>
+    </message>
+    <message>
+        <source>Renamed from: %1</source>
+        <translation>重命名自：%1</translation>
+    </message>
+    <message>
+        <source>Copied from: %1</source>
+        <translation>复制自：%1</translation>
+    </message>
+    <message>
+        <source>renamed to %1</source>
+        <translation>已重命名为 %1</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>配置文件</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>类型</translation>
+    </message>
+    <message>
+        <source>A profile change for this name is pending (See: %1)</source>
+        <translation>此名称的配置文件更改尚未应用（参见：%1）</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileSortModel</name>
+    <message>
+        <source>All profiles</source>
+        <translation>所有配置文件</translation>
+    </message>
+    <message>
+        <source>Personal profiles</source>
+        <translation>个人配置文件</translation>
+    </message>
+    <message>
+        <source>Global profiles</source>
+        <translation>全局配置文件</translation>
+    </message>
+</context>
+<context>
+    <name>ProgressFrame</name>
+    <message>
+        <source>Frame</source>
+        <translation>Frame</translation>
+    </message>
+    <message>
+        <source>Loading</source>
+        <translation>正在加载</translation>
+    </message>
+    <message>
+        <source>Task progress</source>
+        <translation>任务进度</translation>
+    </message>
+    <message>
+        <source>Shows the progress of the current background task.</source>
+        <translation>显示当前后台任务的进度。</translation>
+    </message>
+    <message>
+        <source>Progress bar</source>
+        <translation>进度条</translation>
+    </message>
+    <message>
+        <source>Shows the percentage of the task that has been completed.</source>
+        <translation>显示任务已完成的百分比。</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Stops the current background task.</source>
+        <translation>停止当前后台任务。</translation>
+    </message>
+</context>
+<context>
+    <name>ProtoTree</name>
+    <message>
+        <source>Not a field or protocol</source>
+        <translation>不是字段或协议</translation>
+    </message>
+    <message>
+        <source>No field reference available for text labels.</source>
+        <translation>文本标签没有可用的字段参考。</translation>
+    </message>
+    <message>
+        <source>Expand Subtrees</source>
+        <translation>展开子树</translation>
+    </message>
+    <message>
+        <source>Collapse Subtrees</source>
+        <translation>折叠子树</translation>
+    </message>
+    <message>
+        <source>Expand All</source>
+        <translation>全部展开</translation>
+    </message>
+    <message>
+        <source>Collapse All</source>
+        <translation>全部折叠</translation>
+    </message>
+    <message>
+        <source>Distribution…</source>
+        <translation>分布…</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>All Visible Items</source>
+        <translation>所有可见项</translation>
+    </message>
+    <message>
+        <source>All Visible Selected Tree Items</source>
+        <translation>所有可见的已选树项目</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>描述</translation>
+    </message>
+    <message>
+        <source>Field Name</source>
+        <translation>字段名称</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>值</translation>
+    </message>
+    <message>
+        <source>As Filter</source>
+        <translation>作为过滤器</translation>
+    </message>
+    <message>
+        <source>Wiki Protocol Page</source>
+        <translation>协议 Wiki 页面</translation>
+    </message>
+    <message>
+        <source>Filter Field Reference</source>
+        <translation>过滤器字段参考</translation>
+    </message>
+    <message>
+        <source>Tagging Rules...</source>
+        <translation>标签规则…</translation>
+    </message>
+    <message>
+        <source>Tag Links</source>
+        <translation>标签链接</translation>
+    </message>
+    <message>
+        <source>Coloring Rule Preferences...</source>
+        <translation>着色规则首选项…</translation>
+    </message>
+    <message>
+        <source>Coloring Rules...</source>
+        <translation>着色规则…</translation>
+    </message>
+    <message>
+        <source>Enable Coloring Rule</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Disable Coloring Rule</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied %1</source>
+        <translation>已复制 %1</translation>
+    </message>
+    <message>
+        <source>Wiki Page for %1</source>
+        <translation>%1 的 Wiki 页面</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Wireshark Wiki 由社区维护。&lt;/p&gt;&lt;p&gt;即将打开的页面可能很有用，也可能不完整、有误或尚不存在。&lt;/p&gt;&lt;p&gt;是否继续访问 Wiki？&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Colorize with Filter</source>
+        <translation>用过滤器着色</translation>
+    </message>
+    <message>
+        <source>Resume Coloring Rule</source>
+        <translation>恢复着色规则</translation>
+    </message>
+    <message>
+        <source>Pause Coloring Rule</source>
+        <translation>暂停着色规则</translation>
+    </message>
+    <message>
+        <source>Resume All Coloring Rules</source>
+        <translation>恢复所有着色规则</translation>
+    </message>
+</context>
+<context>
+    <name>ProtoTreeModel</name>
+    <message>
+        <source>Comment</source>
+        <translation>注释</translation>
+    </message>
+    <message>
+        <source>Chat</source>
+        <translation>会话</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>提示</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>警告</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>错误</translation>
+    </message>
+</context>
+<context>
+    <name>ProtocolHierarchyDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>对话框</translation>
+    </message>
+    <message>
+        <source>Protocol</source>
+        <translation>Protocol</translation>
+    </message>
+    <message>
+        <source>Percent Packets</source>
+        <translation>按分组百分比</translation>
+    </message>
+    <message>
+        <source>Packets</source>
+        <translation>Packets</translation>
+    </message>
+    <message>
+        <source>Percent Bytes</source>
+        <translation>按字节百分比</translation>
+    </message>
+    <message>
+        <source>Bytes</source>
+        <translation>Bytes</translation>
+    </message>
+    <message>
+        <source>Bits/s</source>
+        <translation>比特/秒</translation>
+    </message>
+    <message>
+        <source>End Packets</source>
+        <translation>结束 分组</translation>
+    </message>
+    <message>
+        <source>End Bytes</source>
+        <translation>结束 字节</translation>
+    </message>
+    <message>
+        <source>End Bits/s</source>
+        <translation>结束 位/秒</translation>
+    </message>
+    <message>
+        <source>PDUs</source>
+        <translation>PDU</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;A hint.&lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;提示&lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>Copy as CSV</source>
+        <translation>复制为 CSV</translation>
+    </message>
+    <message>
+        <source>Copy stream list as CSV.</source>
+        <translation>复制流列表为 CSV。</translation>
+    </message>
+    <message>
+        <source>Copy as YAML</source>
+        <translation>复制为YAML</translation>
+    </message>
+    <message>
+        <source>Copy stream list as YAML.</source>
+        <translation>复制流列表为YAML。</translation>
+    </message>
+    <message>
+        <source>Copy short names</source>
+        <translation>复制简称</translation>
+    </message>
+    <message>
+        <source>Copy short protocol names in use.</source>
+        <translation>复制正在使用的协议简称。</translation>
+    </message>
+    <message>
+        <source>Disable unused protocols</source>
+        <translation>禁用未使用的协议</translation>
+    </message>
+    <message>
+        <source>Disable all protocols but those listed.</source>
+        <translation>禁用所列协议之外的所有协议。</translation>
+    </message>
+    <message>
+        <source>Re-enable unused protocols</source>
+        <translation>重新启用未使用的协议</translation>
+    </message>
+    <message>
+        <source>Re-enable protocols that were disabled in this dialog.</source>
+        <translation>重新启用在此对话框中禁用的协议。</translation>
+    </message>
+    <message>
+        <source>Protocol Hierarchy Statistics</source>
+        <translation>协议分级统计</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>as CSV</source>
+        <translation>作为 CSV</translation>
+    </message>
+    <message>
+        <source>as YAML</source>
+        <translation>作为YAML</translation>
+    </message>
+    <message>
+        <source>protocol short names</source>
+        <translation>协议简称</translation>
+    </message>
+    <message>
+        <source>Protocols</source>
+        <translation>协议</translation>
+    </message>
+    <message>
+        <source>Disable unused</source>
+        <translation>禁用未使用项</translation>
+    </message>
+    <message>
+        <source>Revert changes</source>
+        <translation>撤销更改</translation>
+    </message>
+    <message>
+        <source>No display filter.</source>
+        <translation>无显示过滤器。</translation>
+    </message>
+    <message>
+        <source>Display filter: %1</source>
+        <translation>显示过滤器: %1</translation>
+    </message>
+    <message>
+        <source>Unused protocols have been disabled.</source>
+        <translation>已禁用未使用的协议。</translation>
+    </message>
+    <message>
+        <source>Protocol changes have been reverted.</source>
+        <translation>已撤销协议更改。</translation>
+    </message>
+</context>
+<context>
+    <name>ProtocolPreferencesMenu</name>
+    <message>
+        <source>Protocol Preferences</source>
+        <translation>协议首选项</translation>
+    </message>
+    <message>
+        <source>No protocol preferences available</source>
+        <translation>没有可用的协议首选项</translation>
+    </message>
+    <message>
+        <source>Disable %1</source>
+        <translation>禁用 %1</translation>
+    </message>
+    <message>
+        <source>%1 has no preferences</source>
+        <translation>%1 没有首选项</translation>
+    </message>
+    <message>
+        <source>Open %1 preferences…</source>
+        <translation>打开 %1 首选项…</translation>
+    </message>
+</context>
+<context>
+    <name>QObject</name>
+    <message>
+        <source>[no capture file]</source>
+        <translation>[无捕获文件]</translation>
+    </message>
+    <message>
+        <source>Conversation</source>
+        <translation>对话</translation>
+    </message>
+    <message>
+        <source>Bars show the relative timeline for each conversation.</source>
+        <translation>条形图显示每个对话的相对时间线。</translation>
+    </message>
+    <message>
+        <source>Endpoint</source>
+        <translation>端点</translation>
+    </message>
+    <message>
+        <source>Apply as Filter</source>
+        <translation>作为过滤器应用</translation>
+    </message>
+    <message>
+        <source>Prepare as Filter</source>
+        <translation>准备作为过滤器</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>查找</translation>
+    </message>
+    <message>
+        <source>Colorize</source>
+        <translation>着色</translation>
+    </message>
+    <message>
+        <source>Look Up</source>
+        <translation>查找</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>UNKNOWN</source>
+        <translation>未知</translation>
+    </message>
+    <message>
+        <source>Selected</source>
+        <translation>选中</translation>
+    </message>
+    <message>
+        <source>Not Selected</source>
+        <translation>非选中</translation>
+    </message>
+    <message>
+        <source>…and Selected</source>
+        <translation>...且选中</translation>
+    </message>
+    <message>
+        <source>…or Selected</source>
+        <translation>...或选中</translation>
+    </message>
+    <message>
+        <source>…and not Selected</source>
+        <translation>...且不选中</translation>
+    </message>
+    <message>
+        <source>…or not Selected</source>
+        <translation>...或不选中</translation>
+    </message>
+    <message>
+        <source>A </source>
+        <translation>A</translation>
+    </message>
+    <message>
+        <source>B </source>
+        <translation>B</translation>
+    </message>
+    <message>
+        <source>Any </source>
+        <translation>任何</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show this message again.</source>
+        <translation>不再显示此消息。</translation>
+    </message>
+    <message>
+        <source>Multiple problems found</source>
+        <translation>发现多个问题</translation>
+    </message>
+    <message>
+        <source>%1 (%L2%)</source>
+        <translation>%1 (%L2%)</translation>
+    </message>
+    <message>
+        <source>No entries.</source>
+        <translation>没有项目。</translation>
+    </message>
+    <message>
+        <source>%1 entries.</source>
+        <translation>%1 项。</translation>
+    </message>
+    <message>
+        <source>Base station</source>
+        <translation>基础设施</translation>
+    </message>
+    <message>
+        <source>&lt;Broadcast&gt;</source>
+        <translation>&lt;广播&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;Hidden&gt;</source>
+        <translation>&lt;隐藏&gt;</translation>
+    </message>
+    <message>
+        <source>BSSID</source>
+        <translation>BSSID</translation>
+    </message>
+    <message>
+        <source>Beacons</source>
+        <translation>信标</translation>
+    </message>
+    <message>
+        <source>Data Pkts</source>
+        <translation>数据分组</translation>
+    </message>
+    <message>
+        <source>Protection</source>
+        <translation>保护</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Address</translation>
+    </message>
+    <message>
+        <source>Pkts Sent</source>
+        <translation>已发分组</translation>
+    </message>
+    <message>
+        <source>Pkts Received</source>
+        <translation>已收分组</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>注释</translation>
+    </message>
+    <message>
+        <source>Wrong sequence number</source>
+        <translation>错误的序列号</translation>
+    </message>
+    <message>
+        <source>Payload changed to PT=%1</source>
+        <translation>载荷更改为 PT=%1</translation>
+    </message>
+    <message>
+        <source>Incorrect timestamp</source>
+        <translation>不正确的时间戳</translation>
+    </message>
+    <message>
+        <source>Marker missing?</source>
+        <translation>标记缺失？</translation>
+    </message>
+    <message>
+        <source>LTE</source>
+        <translation>LTE</translation>
+    </message>
+    <message>
+        <source>NR</source>
+        <translation>NR</translation>
+    </message>
+    <message>
+        <source>C-RNTI</source>
+        <translation>C-RNTI</translation>
+    </message>
+    <message>
+        <source>SPS-RNTI</source>
+        <translation>SPS-RNTI</translation>
+    </message>
+    <message>
+        <source>RNTI</source>
+        <translation>RNTI</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>类型</translation>
+    </message>
+    <message>
+        <source>UEId</source>
+        <translation>UEId</translation>
+    </message>
+    <message>
+        <source>RAT</source>
+        <translation>RAT</translation>
+    </message>
+    <message>
+        <source>UL Frames</source>
+        <translation>UL 帧</translation>
+    </message>
+    <message>
+        <source>UL Bytes</source>
+        <translation>UL 字节</translation>
+    </message>
+    <message>
+        <source>UL MB/s</source>
+        <translation>UL MB/s</translation>
+    </message>
+    <message>
+        <source>UL Padding %</source>
+        <translation>UL 填充 %</translation>
+    </message>
+    <message>
+        <source>UL Re TX</source>
+        <translation>UL Re TX</translation>
+    </message>
+    <message>
+        <source>DL Frames</source>
+        <translation>DL 帧</translation>
+    </message>
+    <message>
+        <source>DL Bytes</source>
+        <translation>DL 字节</translation>
+    </message>
+    <message>
+        <source>DL MB/s</source>
+        <translation>DL MB/s</translation>
+    </message>
+    <message>
+        <source>DL Padding %</source>
+        <translation>DL 填充 %</translation>
+    </message>
+    <message>
+        <source>DL CRC Failed</source>
+        <translation>DL CRC 失败</translation>
+    </message>
+    <message>
+        <source>DL ReTX</source>
+        <translation>DL ReTX</translation>
+    </message>
+    <message>
+        <source>LCID 1</source>
+        <translation>LCID 1</translation>
+    </message>
+    <message>
+        <source>LCID 2</source>
+        <translation>LCID 2</translation>
+    </message>
+    <message>
+        <source>LCID 3</source>
+        <translation>LCID 3</translation>
+    </message>
+    <message>
+        <source>LCID 4</source>
+        <translation>LCID 4</translation>
+    </message>
+    <message>
+        <source>LCID 5</source>
+        <translation>LCID 5</translation>
+    </message>
+    <message>
+        <source>LCID 6</source>
+        <translation>LCID 6</translation>
+    </message>
+    <message>
+        <source>LCID 7</source>
+        <translation>LCID 7</translation>
+    </message>
+    <message>
+        <source>LCID 8</source>
+        <translation>LCID 8</translation>
+    </message>
+    <message>
+        <source>LCID 9</source>
+        <translation>LCID 9</translation>
+    </message>
+    <message>
+        <source>LCID 10</source>
+        <translation>LCID 10</translation>
+    </message>
+    <message>
+        <source>LCID 32</source>
+        <translation>LCID 32</translation>
+    </message>
+    <message>
+        <source>LCID 33</source>
+        <translation>LCID 33</translation>
+    </message>
+    <message>
+        <source>LCID 34</source>
+        <translation>LCID 34</translation>
+    </message>
+    <message>
+        <source>LCID 35</source>
+        <translation>LCID 35</translation>
+    </message>
+    <message>
+        <source>LCID 36</source>
+        <translation>LCID 36</translation>
+    </message>
+    <message>
+        <source>LCID 37</source>
+        <translation>LCID 37</translation>
+    </message>
+    <message>
+        <source>LCID 38</source>
+        <translation>LCID 38</translation>
+    </message>
+    <message>
+        <source>TM</source>
+        <translation>TM</translation>
+    </message>
+    <message>
+        <source>UM</source>
+        <translation>UM</translation>
+    </message>
+    <message>
+        <source>AM</source>
+        <translation>AM</translation>
+    </message>
+    <message>
+        <source>Predef</source>
+        <translation>预定义</translation>
+    </message>
+    <message>
+        <source>Unknown (%1)</source>
+        <translation>未知 (%1)</translation>
+    </message>
+    <message>
+        <source>CCCH</source>
+        <translation>CCCH</translation>
+    </message>
+    <message>
+        <source>SRB-%1</source>
+        <translation>SRB-%1</translation>
+    </message>
+    <message>
+        <source>DRB-%1</source>
+        <translation>DRB-%1</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>左对齐</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>居中</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>右对齐</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>未知</translation>
+    </message>
+    <message>
+        <source>Values</source>
+        <translation>数值</translation>
+    </message>
+    <message>
+        <source>Strings</source>
+        <translation>字符串</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>详情</translation>
+    </message>
+    <message>
+        <source>UE Id</source>
+        <translation>UE ID</translation>
+    </message>
+    <message>
+        <source></source>
+        <translation></translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>模式</translation>
+    </message>
+    <message>
+        <source>Priority</source>
+        <translation>优先级</translation>
+    </message>
+    <message>
+        <source>default</source>
+        <translation>默认</translation>
+    </message>
+    <message>
+        <source>DLT %1</source>
+        <translation>DLT %1</translation>
+    </message>
+    <message>
+        <source>Invalid Display Filter</source>
+        <translation>无效显示过滤器</translation>
+    </message>
+    <message>
+        <source>The filter expression &quot;%1&quot; isn&apos;t a valid display filter.
+(%2).</source>
+        <translation>过滤表达式“%1”不是有效的显示过滤器。
+（%2）。</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>错误</translation>
+    </message>
+    <message>
+        <source>No remote interfaces found.</source>
+        <translation>找不到远程接口。</translation>
+    </message>
+    <message>
+        <source>PCAP not found</source>
+        <translation>找不到 PCAP</translation>
+    </message>
+    <message>
+        <source>Unknown error</source>
+        <translation>未知错误</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>默认</translation>
+    </message>
+    <message>
+        <source>Changed</source>
+        <translation>已更改</translation>
+    </message>
+    <message>
+        <source>Has this preference been changed?</source>
+        <translation>此首选项是否已更改？</translation>
+    </message>
+    <message>
+        <source>Default value is empty</source>
+        <translation>默认值为空</translation>
+    </message>
+    <message>
+        <source>Gap in dissection</source>
+        <translation>解析间隙</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation>编辑…</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>浏览…</translation>
+    </message>
+    <message>
+        <source>PACKETS</source>
+        <translation>数据包</translation>
+    </message>
+    <message>
+        <source>EVENTS</source>
+        <translation>事件</translation>
+    </message>
+    <message>
+        <source>BYTES</source>
+        <translation>字节</translation>
+    </message>
+    <message>
+        <source>BITS</source>
+        <translation>比特</translation>
+    </message>
+    <message>
+        <source>COUNT FRAMES</source>
+        <translation>帧计数</translation>
+    </message>
+    <message>
+        <source>COUNT FIELDS</source>
+        <translation>字段计数</translation>
+    </message>
+    <message>
+        <source>SUM</source>
+        <translation>总和</translation>
+    </message>
+    <message>
+        <source>MAX</source>
+        <translation>最大值</translation>
+    </message>
+    <message>
+        <source>MIN</source>
+        <translation>最小值</translation>
+    </message>
+    <message>
+        <source>AVERAGE</source>
+        <translation>平均值</translation>
+    </message>
+    <message>
+        <source>THROUGHPUT</source>
+        <translation>吞吐量</translation>
+    </message>
+    <message>
+        <source>LOAD</source>
+        <translation>负载</translation>
+    </message>
+    <message>
+        <source>Average Throughput</source>
+        <translation>平均吞吐量</translation>
+    </message>
+    <message>
+        <source>Round Trip Time</source>
+        <translation>往返时间</translation>
+    </message>
+    <message>
+        <source>Segment Length</source>
+        <translation>分段长度</translation>
+    </message>
+    <message>
+        <source>Sequence Number</source>
+        <translation>Sequence Number</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Time</translation>
+    </message>
+    <message>
+        <source>Window Size</source>
+        <translation>窗口大小</translation>
+    </message>
+    <message>
+        <source>Unacked (Outstanding) Bytes</source>
+        <translation>未确认（未完成）字节</translation>
+    </message>
+    <message>
+        <source>Dissector</source>
+        <translation>解析器</translation>
+    </message>
+    <message>
+        <source>File Type</source>
+        <translation>文件类型</translation>
+    </message>
+    <message>
+        <source>Codec</source>
+        <translation>编解码器</translation>
+    </message>
+    <message>
+        <source>Analysis</source>
+        <translation>分析</translation>
+    </message>
+    <message>
+        <source>Tap Listener</source>
+        <translation>Tap 监听器</translation>
+    </message>
+    <message>
+        <source>Display Filter</source>
+        <translation>显示过滤器</translation>
+    </message>
+    <message>
+        <source>User Interface</source>
+        <translation>用户界面</translation>
+    </message>
+    <message>
+        <source>not found</source>
+        <translation>未找到</translation>
+    </message>
+    <message>
+        <source>Global</source>
+        <translation>全局</translation>
+    </message>
+    <message>
+        <source>Personal</source>
+        <translation>个人</translation>
+    </message>
+    <message>
+        <source>Type: %1</source>
+        <translation>类型：%1</translation>
+    </message>
+    <message>
+        <source>%1 = %2</source>
+        <translation>%1 = %2</translation>
+    </message>
+    <message>
+        <source>Copy Name</source>
+        <translation>复制名称</translation>
+    </message>
+    <message>
+        <source>Copy Value</source>
+        <translation>复制值</translation>
+    </message>
+    <message>
+        <source>Copy Path</source>
+        <translation>复制路径</translation>
+    </message>
+    <message>
+        <source>Copy Name &amp;&amp; Value</source>
+        <translation>复制名称和值</translation>
+    </message>
+    <message>
+        <source>Add Watch: &quot;%1&quot;</source>
+        <translation>添加监视：“%1”</translation>
+    </message>
+    <message>
+        <source>Reload Lua Plugins</source>
+        <translation>重新加载 Lua 插件</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to reload all Lua plugins?
+
+This will restart all Lua scripts and may affect capture analysis.</source>
+        <translation>确定要重新加载所有 Lua 插件吗？
+
+这会重新启动所有 Lua 脚本，并可能影响捕获分析。</translation>
+    </message>
+    <message>
+        <source>Evaluation available when debugger is paused</source>
+        <translation>调试器暂停时可求值</translation>
+    </message>
+    <message>
+        <source>Enter Lua expression</source>
+        <translation>输入 Lua 表达式</translation>
+    </message>
+    <message>
+        <source>Error: %1</source>
+        <translation>错误：%1</translation>
+    </message>
+    <message>
+        <source>Error: Unknown error</source>
+        <translation>错误：未知错误</translation>
+    </message>
+    <message>
+        <source>Open Source</source>
+        <translation>打开源代码</translation>
+    </message>
+    <message>
+        <source>Copy Location</source>
+        <translation>复制位置</translation>
+    </message>
+    <message>
+        <source>Show in Finder</source>
+        <translation>在 Finder 中显示</translation>
+    </message>
+    <message>
+        <source>Show in Folder</source>
+        <translation>在文件夹中显示</translation>
+    </message>
+    <message>
+        <source>Add Watch</source>
+        <translation>添加监视</translation>
+    </message>
+    <message>
+        <source>Remove All Watches</source>
+        <translation>移除所有监视</translation>
+    </message>
+    <message>
+        <source>Duplicate Watch</source>
+        <translation>复制监视</translation>
+    </message>
+    <message>
+        <source>Edit Watch</source>
+        <translation>编辑监视</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <source>Clear All Watches</source>
+        <translation>清除所有监视</translation>
+    </message>
+    <message numerus="yes">
+        <source>Are you sure you want to remove %Ln watch(es)?</source>
+        <translation><numerusform>确定要移除 %Ln 个监视项吗？</numerusform></translation>
+    </message>
+    <message>
+        <source>Maximum watch depth reached</source>
+        <translation>已达到最大监视深度</translation>
+    </message>
+    <message>
+        <source>Maximum watch depth reached.</source>
+        <translation>已达到最大监视深度。</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>位置</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;Hit-count summary&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;code&gt;≥N&lt;/code&gt; &amp;mdash; &lt;i&gt;from&lt;/i&gt; mode: pause from hit &lt;i&gt;N&lt;/i&gt; onwards.&lt;br/&gt;&lt;code&gt;×N&lt;/code&gt; &amp;mdash; &lt;i&gt;every&lt;/i&gt; mode: pause on hits &lt;i&gt;N&lt;/i&gt;, &lt;i&gt;2N&lt;/i&gt;, &lt;i&gt;3N&lt;/i&gt;, &amp;hellip;&lt;br/&gt;&lt;code&gt;@N&lt;/code&gt; &amp;mdash; &lt;i&gt;once&lt;/i&gt; mode: pause once on the &lt;i&gt;N&lt;/i&gt;th hit, then deactivate.&lt;/p&gt;&lt;p&gt;The cell starts with the running hit counter; if a gate is set it follows in parentheses, e.g. &lt;code&gt;3 (≥10)&lt;/code&gt;. With no hit gate the cell is just the counter.&lt;/p&gt;&lt;p&gt;Edit the &lt;i&gt;Location&lt;/i&gt; cell to set or change the gate (see the breakpoint-extras section).&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;命中次数说明&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;code&gt;≥N&lt;/code&gt; &amp;mdash; &lt;i&gt;起始&lt;/i&gt;模式：从第 &lt;i&gt;N&lt;/i&gt; 次命中起暂停。&lt;br/&gt;&lt;code&gt;×N&lt;/code&gt; &amp;mdash; &lt;i&gt;每隔&lt;/i&gt;模式：在第 &lt;i&gt;N&lt;/i&gt;、&lt;i&gt;2N&lt;/i&gt;、&lt;i&gt;3N&lt;/i&gt;……次命中时暂停。&lt;br/&gt;&lt;code&gt;@N&lt;/code&gt; &amp;mdash; &lt;i&gt;仅一次&lt;/i&gt;模式：在第 &lt;i&gt;N&lt;/i&gt; 次命中时暂停一次，随后停用。&lt;/p&gt;&lt;p&gt;单元格先显示当前命中计数；若设置了条件，括号中会显示该条件，例如 &lt;code&gt;3 (≥10)&lt;/code&gt;。未设置命中条件时仅显示计数。&lt;/p&gt;&lt;p&gt;编辑&lt;i&gt;位置&lt;/i&gt;单元格可设置或更改条件（参见断点附加条件部分）。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>编辑…</translation>
+    </message>
+    <message>
+        <source>Reset Hit Count</source>
+        <translation>重置命中次数</translation>
+    </message>
+    <message>
+        <source>Reset All Hit Counts</source>
+        <translation>重置所有命中次数</translation>
+    </message>
+    <message>
+        <source>Remove All Breakpoints</source>
+        <translation>移除所有断点</translation>
+    </message>
+    <message>
+        <source>Clear All Breakpoints</source>
+        <translation>清除所有断点</translation>
+    </message>
+    <message numerus="yes">
+        <source>Are you sure you want to remove %Ln breakpoint(s)?</source>
+        <translation><numerusform>确定要移除 %Ln 个断点吗？</numerusform></translation>
+    </message>
+    <message>
+        <source>Location: %1:%2</source>
+        <translation>位置：%1:%2</translation>
+    </message>
+    <message>
+        <source>Condition: %1</source>
+        <translation>条件：%1</translation>
+    </message>
+    <message>
+        <source>pauses on hits %1, 2×%1, 3×%1, …</source>
+        <translation>在第 %1、2×%1、3×%1……次命中时暂停</translation>
+    </message>
+    <message>
+        <source>pauses once on hit %1, then deactivates the breakpoint</source>
+        <translation>在第 %1 次命中时暂停一次，随后停用断点</translation>
+    </message>
+    <message>
+        <source>pauses on every hit from %1 onwards</source>
+        <translation>从第 %1 次命中起每次均暂停</translation>
+    </message>
+    <message>
+        <source>Hit Count: %1 / %2 (%3)</source>
+        <translation>命中次数：%1 / %2（%3）</translation>
+    </message>
+    <message>
+        <source>Hits: %1</source>
+        <translation>命中次数：%1</translation>
+    </message>
+    <message>
+        <source>Log: %1</source>
+        <translation>日志：%1</translation>
+    </message>
+    <message>
+        <source>(logpoint — also pauses)</source>
+        <translation>（日志点 — 同时暂停）</translation>
+    </message>
+    <message>
+        <source>(logpoint — does not pause)</source>
+        <translation>（日志点 — 不暂停）</translation>
+    </message>
+    <message>
+        <source>Condition error on last evaluation — treated as false (silent). Edit or reset the breakpoint to clear.</source>
+        <translation>上次求值发生条件错误 — 按假处理（不输出）。编辑或重置断点可清除。</translation>
+    </message>
+    <message>
+        <source>Condition error: %1</source>
+        <translation>条件错误：%1</translation>
+    </message>
+    <message>
+        <source>File not found: %1</source>
+        <translation>未找到文件：%1</translation>
+    </message>
+    <message>
+        <source>&amp;Edit...</source>
+        <translation>编辑(&amp;E)…</translation>
+    </message>
+    <message>
+        <source>&amp;Disable</source>
+        <translation>禁用(&amp;D)</translation>
+    </message>
+    <message>
+        <source>&amp;Enable</source>
+        <translation>启用(&amp;E)</translation>
+    </message>
+    <message>
+        <source>&amp;Remove</source>
+        <translation>移除(&amp;R)</translation>
+    </message>
+    <message>
+        <source>No breakpoints
+%1: add or remove breakpoint on the current line in the editor</source>
+        <translation>无断点
+%1：在编辑器当前行添加或移除断点</translation>
+    </message>
+    <message>
+        <source>All breakpoints are inactive — click to activate all
+%1: add or remove on the current line in the editor</source>
+        <translation>所有断点均未启用 — 单击以全部启用
+%1：在编辑器当前行添加或移除断点</translation>
+    </message>
+    <message>
+        <source>Click to deactivate all breakpoints
+%1: add or remove on the current line in the editor</source>
+        <translation>单击以停用所有断点
+%1：在编辑器当前行添加或移除断点</translation>
+    </message>
+    <message>
+        <source> [Key Server]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>SCI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Detected MIs (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>no peers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>no peers activated (0/%1 peers)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Formation Time %1 ms (%2/%3 Peers)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>KN %1  AN %2  Frames %3 - %4</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Key Server SCI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Key Server MI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Target SAK</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;Unable to unwrap SAK&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Peers (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not activated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not installed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>immediate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not retired</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source> [KS]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 / %2 / %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>MI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Installation Time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Formation Time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Retirement Time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The directory does not exist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Should the directory %1 be created?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The directory could not be created</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The directory %1 could not be created.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Analysis file exceeds 16 MiB.</source>
+        <translation>分析现场文件超过 16 MiB。</translation>
+    </message>
+    <message>
+        <source>Bookmarks are being saved by another window. Try again.</source>
+        <translation>另一个窗口正在保存书签，请重试。</translation>
+    </message>
+    <message>
+        <source>Cannot create the bookmark storage directory.</source>
+        <translation>无法创建书签存储目录。</translation>
+    </message>
+    <message>
+        <source>Cannot read capture file: %1</source>
+        <translation>无法读取抓包文件：%1</translation>
+    </message>
+    <message>
+        <source>Could not read analysis file safely.</source>
+        <translation>无法完整读取分析现场文件。</translation>
+    </message>
+    <message>
+        <source>Invalid analysis file: %1</source>
+        <translation>分析现场文件无效：%1</translation>
+    </message>
+    <message>
+        <source>Invalid column layout data.</source>
+        <translation>列布局数据无效。</translation>
+    </message>
+    <message>
+        <source>Invalid or oversized analysis data. No state was restored.</source>
+        <translation>分析数据无效或超出限制，未恢复任何状态。</translation>
+    </message>
+    <message>
+        <source>Saved bookmarks belong to a different capture or read filter.</source>
+        <translation>已保存的书签属于其他抓包或读取过滤器。</translation>
+    </message>
+    <message>
+        <source>The capture file changed while its identity was being checked. Reload it and try again.</source>
+        <translation>校验期间抓包文件发生了变化，请重新加载后重试。</translation>
+    </message>
+    <message>
+        <source>Unsupported analysis file format or version.</source>
+        <translation>不支持此分析现场文件的格式或版本。</translation>
+    </message>
+</context>
+<context>
+    <name>RecentCaptureFilesListModel</name>
+    <message>
+        <source>%1 (file no longer found at path)</source>
+        <translation>%1（原路径下已找不到文件）</translation>
+    </message>
+</context>
+<context>
+    <name>RemoteCaptureDialog</name>
+    <message>
+        <source>Remote Interface</source>
+        <translation>远程接口</translation>
+    </message>
+    <message>
+        <source>Host:</source>
+        <translation>主机:</translation>
+    </message>
+    <message>
+        <source>Port:</source>
+        <translation>端口:</translation>
+    </message>
+    <message>
+        <source>Authentication</source>
+        <translation>认证</translation>
+    </message>
+    <message>
+        <source>Null authentication</source>
+        <translation>无认证</translation>
+    </message>
+    <message>
+        <source>Password authentication</source>
+        <translation>密码认证</translation>
+    </message>
+    <message>
+        <source>Username:</source>
+        <translation>用户名:</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>密码:</translation>
+    </message>
+    <message>
+        <source>Clear list</source>
+        <translation>清除列表</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>错误</translation>
+    </message>
+    <message>
+        <source>No remote interfaces found.</source>
+        <translation>远程接口没有发现。</translation>
+    </message>
+    <message>
+        <source>PCAP not found</source>
+        <translation>PCAP没有发现</translation>
+    </message>
+</context>
+<context>
+    <name>RemoteSettingsDialog</name>
+    <message>
+        <source>Remote Capture Settings</source>
+        <translation>远程捕获设置</translation>
+    </message>
+    <message>
+        <source>Capture Options</source>
+        <translation>捕获选项</translation>
+    </message>
+    <message>
+        <source>Do not capture own RPCAP traffic</source>
+        <translation>不捕获自身的RPCAP流量</translation>
+    </message>
+    <message>
+        <source>Use UDP for data transfer</source>
+        <translation>使用 UDP 进行数据传输</translation>
+    </message>
+    <message>
+        <source>Sampling Options</source>
+        <translation>采样选项</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>无</translation>
+    </message>
+    <message>
+        <source>1 of</source>
+        <translation>1 共</translation>
+    </message>
+    <message>
+        <source>packets</source>
+        <translation>分组</translation>
+    </message>
+    <message>
+        <source>1 every </source>
+        <translation>1 每</translation>
+    </message>
+    <message>
+        <source>milliseconds</source>
+        <translation>毫秒</translation>
+    </message>
+</context>
+<context>
+    <name>ResizeHeaderView</name>
+    <message>
+        <source>Resize all %1 to contents</source>
+        <translation>根据内容调整所有 %1 的大小</translation>
+    </message>
+</context>
+<context>
+    <name>ResolvedAddressesDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>对话框</translation>
+    </message>
+    <message>
+        <source>Hosts</source>
+        <translation>主机</translation>
+    </message>
+    <message>
+        <source>Search for entry (min 3 characters)</source>
+        <translation>搜索条目（至少 3 个字符）</translation>
+    </message>
+    <message>
+        <source>Ports</source>
+        <translation>端口</translation>
+    </message>
+    <message>
+        <source>Search for port or name</source>
+        <translation>搜索端口或名称</translation>
+    </message>
+    <message>
+        <source>Capture File Comments</source>
+        <translation>捕获文件注释</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>注释</translation>
+    </message>
+    <message>
+        <source>Show the comment.</source>
+        <translation>显示注释。</translation>
+    </message>
+    <message>
+        <source>IPv4 Hash Table</source>
+        <translation>IPv4 哈希表</translation>
+    </message>
+    <message>
+        <source>Show the IPv4 hash table entries.</source>
+        <translation>显示 IPv4 哈希表项目。</translation>
+    </message>
+    <message>
+        <source>IPv6 Hash Table</source>
+        <translation>IPv6 哈希表</translation>
+    </message>
+    <message>
+        <source>Show the IPv6 hash table entries.</source>
+        <translation>显示 IPv6 哈希表项目。</translation>
+    </message>
+    <message>
+        <source>Show All</source>
+        <translation>显示全部</translation>
+    </message>
+    <message>
+        <source>Show all address types.</source>
+        <translation>显示全部地址类型。</translation>
+    </message>
+    <message>
+        <source>Hide All</source>
+        <translation>隐藏全部</translation>
+    </message>
+    <message>
+        <source>Hide all address types.</source>
+        <translation>隐藏全部地址类型。</translation>
+    </message>
+    <message>
+        <source>IPv4 and IPv6 Addresses (hosts)</source>
+        <translation>IPv4 和 IPv6 地址簿 (hosts)</translation>
+    </message>
+    <message>
+        <source>Show resolved IPv4 and IPv6 host names in &quot;hosts&quot; format.</source>
+        <translation>在 &quot;hosts&quot; 格式下显示解析后的 IPv4 和 IPv6 主机名。</translation>
+    </message>
+    <message>
+        <source>Port names (services)</source>
+        <translation>端口名 (服务)</translation>
+    </message>
+    <message>
+        <source>Show resolved port names in &quot;services&quot; format.</source>
+        <oldsource>Show resolved port names names in &quot;servies&quot; format.</oldsource>
+        <translation>在“服务”格式下显示解析后的端口名称。</translation>
+    </message>
+    <message>
+        <source>Ethernet Addresses</source>
+        <translation>以太网地址簿</translation>
+    </message>
+    <message>
+        <source>Show resolved Ethernet addresses in &quot;ethers&quot; format.</source>
+        <translation>在 &quot;ethers&quot; 格式下显示解析后的以太网地址簿。</translation>
+    </message>
+    <message>
+        <source>Ethernet Well-Known Addresses</source>
+        <translation>以太网著名地址簿</translation>
+    </message>
+    <message>
+        <source>Show well-known Ethernet addresses in &quot;ethers&quot; format.</source>
+        <translation>在 &quot;ethers&quot; 格式下显示的著名以太网地址地址簿。</translation>
+    </message>
+    <message>
+        <source>Ethernet Manufacturers</source>
+        <translation>以太网制造商</translation>
+    </message>
+    <message>
+        <source>Show Ethernet manufacturers in &quot;ethers&quot; format.</source>
+        <translation>在 &quot;ethers&quot; 格式下显示以太网制造商。</translation>
+    </message>
+    <message>
+        <source>[no file]</source>
+        <translation>[无文件]</translation>
+    </message>
+    <message>
+        <source>Resolved Addresses</source>
+        <translation>解析后的地址</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>另存为…</translation>
+    </message>
+    <message>
+        <source># Resolved addresses found in %1</source>
+        <translation># 在 %1 中找到的解析后的地址</translation>
+    </message>
+    <message>
+        <source># Comments
+#
+# </source>
+        <translation># 注释
+#
+# </translation>
+    </message>
+</context>
+<context>
+    <name>ResolvedAddressesView</name>
+    <message>
+        <source>as Plain Text</source>
+        <translation>为纯文本</translation>
+    </message>
+    <message>
+        <source>Copy selected rows</source>
+        <translation>复制所选行</translation>
+    </message>
+    <message>
+        <source>Copy table</source>
+        <translation>复制表格</translation>
+    </message>
+    <message>
+        <source>as CSV</source>
+        <translation>为 CSV</translation>
+    </message>
+    <message>
+        <source>as JSON</source>
+        <translation>为 JSON</translation>
+    </message>
+    <message>
+        <source>Save selected rows as…</source>
+        <translation>所选行另存为…</translation>
+    </message>
+    <message>
+        <source>Save table as…</source>
+        <translation>表格另存为…</translation>
+    </message>
+    <message>
+        <source>Save Resolved Addresses As…</source>
+        <translation>已解析地址另存为…</translation>
+    </message>
+    <message>
+        <source>Plain text (*.txt)</source>
+        <translation>纯文本 (*.txt)</translation>
+    </message>
+    <message>
+        <source>CSV Document (*.csv)</source>
+        <translation>CSV 文档 (*.csv)</translation>
+    </message>
+    <message>
+        <source>JSON Document (*.json)</source>
+        <translation>JSON 文档 (*.json)</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>警告</translation>
+    </message>
+    <message>
+        <source>Unable to save %1: %2</source>
+        <translation>无法保存 %1：%2</translation>
+    </message>
+</context>
+<context>
+    <name>ResponseTimeDelayDialog</name>
+    <message>
+        <source>%1 Response Time Delay Statistics</source>
+        <translation>%1 响应时间延迟统计</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>类型</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>消息</translation>
+    </message>
+    <message>
+        <source>Min SRT</source>
+        <translation>最小 SRT</translation>
+    </message>
+    <message>
+        <source>Max SRT</source>
+        <translation>最大 SRT</translation>
+    </message>
+    <message>
+        <source>Avg SRT</source>
+        <translation>平均 SRT</translation>
+    </message>
+    <message>
+        <source>Min in Frame</source>
+        <translation>帧中最小</translation>
+    </message>
+    <message>
+        <source>Max in Frame</source>
+        <translation>帧中最大</translation>
+    </message>
+    <message>
+        <source>Open Requests</source>
+        <translation>打开请求</translation>
+    </message>
+    <message>
+        <source>Discarded Responses</source>
+        <translation>已废弃响应</translation>
+    </message>
+    <message>
+        <source>Repeated Requests</source>
+        <translation>重发的请求</translation>
+    </message>
+    <message>
+        <source>Repeated Responses</source>
+        <translation>重发的响应</translation>
+    </message>
+</context>
+<context>
+    <name>RpcServiceResponseTimeDialog</name>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;Select a program and version and enter a filter if desired, then press Apply.&lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;请选择一个程序和版本，并输入一个过滤器（如有必要），然后按“应用”。&lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>Version:</source>
+        <translation>版本:</translation>
+    </message>
+    <message>
+        <source>Program:</source>
+        <translation>程序:</translation>
+    </message>
+    <message>
+        <source>DCE-RPC Service Response Times</source>
+        <translation>DCE-RPC 服务响应时间</translation>
+    </message>
+    <message>
+        <source>ONC-RPC Service Response Times</source>
+        <translation>ONC-RPC 服务响应时间</translation>
+    </message>
+</context>
+<context>
+    <name>RsaKeysFrame</name>
+    <message>
+        <source>RSA Keys</source>
+        <translation>RSA 密钥</translation>
+    </message>
+    <message>
+        <source>RSA private keys are loaded from a file or PKCS #11 token.</source>
+        <translation>RSA 私钥从文件或 PKCS #11 令牌加载。</translation>
+    </message>
+    <message>
+        <source>Add new keyfile…</source>
+        <translation>添加密钥文件…</translation>
+    </message>
+    <message>
+        <source>Add new token…</source>
+        <translation>添加令牌…</translation>
+    </message>
+    <message>
+        <source>Remove key</source>
+        <translation>移除密钥</translation>
+    </message>
+    <message>
+        <source>PKCS #11 provider libraries.</source>
+        <translation>PKCS #11 提供程序库。</translation>
+    </message>
+    <message>
+        <source>Add new provider…</source>
+        <translation>添加提供程序…</translation>
+    </message>
+    <message>
+        <source>Remove provider</source>
+        <translation>移除提供程序</translation>
+    </message>
+    <message>
+        <source>Add PKCS #11 token or key</source>
+        <translation>添加 PKCS #11 令牌或密钥</translation>
+    </message>
+    <message>
+        <source>No new PKCS #11 tokens or keys found, consider adding a PKCS #11 provider.</source>
+        <translation>未找到新的 PKCS #11 令牌或密钥，请考虑添加 PKCS #11 提供程序。</translation>
+    </message>
+    <message>
+        <source>Select a new PKCS #11 token or key</source>
+        <translation>选择一个新的 PKCS #11 令牌或密钥</translation>
+    </message>
+    <message>
+        <source>PKCS #11 token or key</source>
+        <translation>PKCS #11 令牌或密钥</translation>
+    </message>
+    <message>
+        <source>Enter PIN or password for %1 (it will be stored unencrypted)</source>
+        <translation>输入 %1 的 PIN 或密码（将以明文存储）</translation>
+    </message>
+    <message>
+        <source>Enter PIN or password for key</source>
+        <translation>输入密钥的 PIN 或密码</translation>
+    </message>
+    <message>
+        <source>Key could not be added: %1</source>
+        <translation>密钥未能添加：%1</translation>
+    </message>
+    <message>
+        <source>RSA private key (*.pem *.p12 *.pfx *.key);;All Files (</source>
+        <translation>RSA 私钥 (*.pem *.p12 *.pfx *.key);;所有文件 (</translation>
+    </message>
+    <message>
+        <source>Select RSA private key file</source>
+        <translation>选择 RSA 私钥文件</translation>
+    </message>
+    <message>
+        <source>Libraries (*.dll)</source>
+        <translation>程序库 (*.dll)</translation>
+    </message>
+    <message>
+        <source>Libraries (*.so)</source>
+        <translation>程序库 (*.so)</translation>
+    </message>
+    <message>
+        <source>Select PKCS #11 Provider Library</source>
+        <translation>选择 PKCS #11 提供程序库</translation>
+    </message>
+    <message>
+        <source>Changes will apply after a restart</source>
+        <translation>更改将在软件重启后应用</translation>
+    </message>
+    <message>
+        <source>PKCS #11 provider %1 will be removed after the next restart.</source>
+        <translation>PKCS #11 提供程序 %1 将在下次重启后移除。</translation>
+    </message>
+</context>
+<context>
+    <name>RtpAnalysisDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>对话框</translation>
+    </message>
+    <message>
+        <source>Packet</source>
+        <translation>分组</translation>
+    </message>
+    <message>
+        <source>Sequence</source>
+        <translation>序列</translation>
+    </message>
+    <message>
+        <source>Delta (ms)</source>
+        <translation>Delta (ms)</translation>
+    </message>
+    <message>
+        <source>Jitter (ms)</source>
+        <oldsource>Jitter</oldsource>
+        <translation>Jitter (ms)</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>扭曲</translation>
+    </message>
+    <message>
+        <source>Bandwidth</source>
+        <translation>带宽</translation>
+    </message>
+    <message>
+        <source>Marker</source>
+        <translation>标记</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>状态</translation>
+    </message>
+    <message>
+        <source>Stream %1</source>
+        <translation>流 %1</translation>
+    </message>
+    <message>
+        <source>Stream %1 Jitter</source>
+        <translation>流 %1 抖动</translation>
+    </message>
+    <message>
+        <source>Stream %1 Difference</source>
+        <translation>流 %1 差值</translation>
+    </message>
+    <message>
+        <source>Stream %1 Delta</source>
+        <translation>流 %1 时间差</translation>
+    </message>
+    <message numerus="yes">
+        <source> %Ln stream(s), </source>
+        <translation><numerusform> %Ln 个流， </numerusform></translation>
+    </message>
+    <message>
+        <source>Save one stream CSV</source>
+        <translation>保存单个流的 CSV</translation>
+    </message>
+    <message>
+        <source>Save all stream&apos;s CSV</source>
+        <translation>保存所有流的 CSV</translation>
+    </message>
+    <message>
+        <source>&amp;Analyze</source>
+        <translation>分析(&amp;A)</translation>
+    </message>
+    <message>
+        <source>&amp;Set List</source>
+        <translation>设置列表(&amp;S)</translation>
+    </message>
+    <message>
+        <source>&amp;Add to List</source>
+        <translation>添加到列表(&amp;A)</translation>
+    </message>
+    <message>
+        <source>&amp;Remove from List</source>
+        <translation>从列表移除(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Replace existing list in RTP Analysis Dialog with new one</source>
+        <translation>用新列表替换 RTP 分析对话框中的现有列表</translation>
+    </message>
+    <message>
+        <source>Open the analysis window for the selected stream(s)</source>
+        <translation>打开所选流的分析窗口</translation>
+    </message>
+    <message>
+        <source>Add new set to existing list in RTP Analysis Dialog</source>
+        <translation>将新集合添加到 RTP 分析对话框中的现有列表</translation>
+    </message>
+    <message>
+        <source>Remove selected streams from list in RTP Analysis Dialog</source>
+        <translation>从 RTP 分析对话框的列表中移除所选流</translation>
+    </message>
+    <message>
+        <source>Graph</source>
+        <translation>图形</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;A hint.&lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;提示&lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>&amp;Export</source>
+        <translation>导出(&amp;E)</translation>
+    </message>
+    <message>
+        <source>Open export menu</source>
+        <translation>打开导出菜单</translation>
+    </message>
+    <message>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <source>Save tables as CSV.</source>
+        <translation>将表格保存为 CSV。</translation>
+    </message>
+    <message>
+        <source>Current Tab Stream CSV</source>
+        <translation>当前标签页的流 CSV</translation>
+    </message>
+    <message>
+        <source>Save the table on the current tab as CSV.</source>
+        <translation>将当前标签页中的表格保存为 CSV。</translation>
+    </message>
+    <message>
+        <source>All Tab Streams CSV</source>
+        <translation>所有标签页的流 CSV</translation>
+    </message>
+    <message>
+        <source>Save the table from all tabs as CSV.</source>
+        <translation>将所有标签页中的表格保存为 CSV。</translation>
+    </message>
+    <message>
+        <source>Save Graph</source>
+        <translation>保存图表</translation>
+    </message>
+    <message>
+        <source>Save the graph image.</source>
+        <translation>保存图表图像。</translation>
+    </message>
+    <message>
+        <source>Go to Packet</source>
+        <translation>转至分组</translation>
+    </message>
+    <message>
+        <source>Select the corresponding packet in the packet list.</source>
+        <translation>选择分组列表中对应的分组。</translation>
+    </message>
+    <message>
+        <source>G</source>
+        <translation>G</translation>
+    </message>
+    <message>
+        <source>Next Problem Packet</source>
+        <translation>下一个问题分组</translation>
+    </message>
+    <message>
+        <source>Go to the next problem packet</source>
+        <translation>转至下一个问题分组</translation>
+    </message>
+    <message>
+        <source>N</source>
+        <translation>N</translation>
+    </message>
+    <message>
+        <source>Prepare &amp;Filter</source>
+        <translation>准备过滤器(&amp;F)</translation>
+    </message>
+    <message>
+        <source>Prepare a filter matching the selected streams.</source>
+        <translation>准备匹配所选流的过滤器。</translation>
+    </message>
+    <message>
+        <source>&amp;Current Tab</source>
+        <translation>当前标签页(&amp;C)</translation>
+    </message>
+    <message>
+        <source>Prepare a filter matching current tab.</source>
+        <translation>准备匹配当前标签页的过滤器。</translation>
+    </message>
+    <message>
+        <source>&amp;All Tabs</source>
+        <translation>所有标签页(&amp;A)</translation>
+    </message>
+    <message>
+        <source>Prepare a filter matching all tabs.</source>
+        <translation>准备匹配所有标签页的过滤器。</translation>
+    </message>
+    <message>
+        <source>RTP Stream Analysis</source>
+        <translation>RTP 流分析</translation>
+    </message>
+    <message>
+        <source>Save Graph As…</source>
+        <translation>图表另存为…</translation>
+    </message>
+    <message>
+        <source> G: Go to packet, N: Next problem packet</source>
+        <translation>G: 转到分组，N: 转到问题分组</translation>
+    </message>
+    <message>
+        <source>Portable Document Format (*.pdf)</source>
+        <translation>便携式文档格式 (*.pdf)</translation>
+    </message>
+    <message>
+        <source>Portable Network Graphics (*.png)</source>
+        <translation>便携式网络图形格式 (*.png)</translation>
+    </message>
+    <message>
+        <source>Windows Bitmap (*.bmp)</source>
+        <translation>Windows 位图 (*.bmp)</translation>
+    </message>
+    <message>
+        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
+        <translation>JPEG 文件交换格式 (*.jpeg *.jpg)</translation>
+    </message>
+    <message>
+        <source>Comma-separated values (*.csv)</source>
+        <translation>逗号分隔值 (*.csv)</translation>
+    </message>
+</context>
+<context>
+    <name>RtpAudioStream</name>
+    <message>
+        <source>%1 does not support PCM at %2. Preferred format is %3</source>
+        <translation>%1 不支持 %2 上的 PCM。首选格式为 %3</translation>
+    </message>
+</context>
+<context>
+    <name>RtpPlayerDialog</name>
+    <message>
+        <source>RTP Player</source>
+        <translation>RTP 播放器</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>播放</translation>
+    </message>
+    <message>
+        <source>Source Address</source>
+        <translation>Source Address</translation>
+    </message>
+    <message>
+        <source>Source Port</source>
+        <translation>Source Port</translation>
+    </message>
+    <message>
+        <source>Destination Address</source>
+        <translation>Destination Address</translation>
+    </message>
+    <message>
+        <source>Destination Port</source>
+        <translation>Destination Port</translation>
+    </message>
+    <message>
+        <source>SSRC</source>
+        <translation>SSRC</translation>
+    </message>
+    <message>
+        <source>Setup Frame</source>
+        <translation>设置帧</translation>
+    </message>
+    <message>
+        <source>Packets</source>
+        <translation>Packets</translation>
+    </message>
+    <message>
+        <source>Time Span (s)</source>
+        <translation>时间跨度 (s)</translation>
+    </message>
+    <message>
+        <source>Payloads</source>
+        <translation>载荷</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;No audio&lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;无音频&lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>Start playback of all unmuted streams</source>
+        <translation>开始播放所有未静音的流</translation>
+    </message>
+    <message>
+        <source>Pause/unpause playback</source>
+        <translation>暂停或恢复播放</translation>
+    </message>
+    <message>
+        <source>Stop playback</source>
+        <translation>停止播放</translation>
+    </message>
+    <message>
+        <source>Enable/disable skipping of silence during playback</source>
+        <translation>启用或禁用播放时跳过静音</translation>
+    </message>
+    <message>
+        <source>Min silence:</source>
+        <translation>最短静音：</translation>
+    </message>
+    <message>
+        <source>Minimum silence duration to skip in seconds</source>
+        <translation>要跳过的最短静音时长（秒）</translation>
+    </message>
+    <message>
+        <source>Output Device:</source>
+        <translation>输出设备：</translation>
+    </message>
+    <message>
+        <source>Output Audio Rate:</source>
+        <translation>输出音频采样率：</translation>
+    </message>
+    <message>
+        <source>Jitter Buffer:</source>
+        <translation>抖动缓冲区：</translation>
+    </message>
+    <message>
+        <source>The simulated jitter buffer in milliseconds.</source>
+        <translation>以毫秒为单位的模拟的抖动缓冲区。</translation>
+    </message>
+    <message>
+        <source>Playback Timing:</source>
+        <translation>播放时间：</translation>
+    </message>
+    <message>
+        <source>&lt;strong&gt;Jitter Buffer&lt;/strong&gt;: Use jitter buffer to simulate the RTP stream as heard by the end user.
+&lt;br/&gt;
+&lt;strong&gt;RTP Timestamp&lt;/strong&gt;: Use RTP Timestamp instead of the arriving packet time. This will not reproduce the RTP stream as the user heard it, but is useful when the RTP is being tunneled and the original packet timing is missing.
+&lt;br/&gt;
+&lt;strong&gt;Uninterrupted Mode&lt;/strong&gt;: Ignore the RTP Timestamp. Play the stream as it is completed. This is useful when the RTP timestamp is missing.</source>
+        <oldsource>&lt;strong&gt;Jitter Buffer&lt;/strong&gt;: Use jitter buffer to simulate the RTP stream as heard by the end user.
+&lt;br/&gt;
+&lt;strong&gt;RTP Timestamp&lt;/strong&gt;: Use RTP Timestamp instead of the arriving packet time. This will not reproduce the RTP stream as the user heard it, but is useful when the RTP is being tunneled and the original packet timing is missing.
+&lt;br/&gt;
+&lt;strong&gt;Uniterrupted Mode&lt;/strong&gt;: Ignore the RTP Timestamp. Play the stream as it is completed. This is useful when the RTP timestamp is missing.</oldsource>
+        <translation>&lt;strong&gt;Jitter Buffer&lt;/strong&gt;: 使用 jitter buffer 模拟终端用户收听 RTP 流。
+&lt;br/&gt;
+&lt;strong&gt;RTP 时间戳&lt;/strong&gt;: 使用 RTP 时间戳而不是到达的分组的时间。当用户收听时不能重新生成 RTP 流，但是当 RTP 经过隧道并且原始的分组时序缺失时非常有用。
+&lt;br/&gt;
+&lt;strong&gt;不间断模式&lt;/strong&gt;: 忽略 RTP 时间戳。播放流认为它是完整的。 这在 RTP 时间戳缺失时非常有用。</translation>
+    </message>
+    <message>
+        <source>Jitter Buffer</source>
+        <translation>抖动缓冲区</translation>
+    </message>
+    <message>
+        <source>RTP Timestamp</source>
+        <translation>RTP 时间戳</translation>
+    </message>
+    <message>
+        <source>Uninterrupted Mode</source>
+        <translation>不间断模式</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;View the timestamps as time of day (checked) or seconds since beginning of capture (unchecked).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;以当天时间形式查看时间戳（选中状态）或者以自捕捉以来的秒数（未选中状态）&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Time of Day</source>
+        <translation>当天时间</translation>
+    </message>
+    <message>
+        <source>Visual Sample Rate:</source>
+        <translation>波形采样率：</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Adjust the sampling rate used for the waveform display. Higher values display higher frequency harmonics but take additional processing time. Values between 1 kHz and 48 kHz are supported.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;调整波形显示所用的采样率。较高的值可显示更高频率的谐波，但需要额外处理时间。支持 1 kHz 至 48 kHz。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source> Hz</source>
+        <translation> Hz</translation>
+    </message>
+    <message>
+        <source>&amp;Export</source>
+        <translation>导出(&amp;E)</translation>
+    </message>
+    <message>
+        <source>Export audio of all unmuted selected channels or export payload of one channel.</source>
+        <translation>导出所有未静音的所选声道音频，或导出单个声道的载荷。</translation>
+    </message>
+    <message>
+        <source>From &amp;cursor</source>
+        <translation>从光标位置(&amp;C)</translation>
+    </message>
+    <message>
+        <source>Save audio data started at the cursor</source>
+        <translation>从光标位置开始保存音频数据</translation>
+    </message>
+    <message>
+        <source>&amp;Stream Synchronized Audio</source>
+        <translation>与流同步的音频(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Save audio data synchronized to start of the earliest stream.</source>
+        <translation>保存与最早的流起点同步的音频数据。</translation>
+    </message>
+    <message>
+        <source>&amp;File Synchronized Audio</source>
+        <translation>与文件同步的音频(&amp;F)</translation>
+    </message>
+    <message>
+        <source>Save audio data synchronized to start of the capture file.</source>
+        <translation>保存与捕获文件起点同步的音频数据。</translation>
+    </message>
+    <message>
+        <source>&amp;Payload</source>
+        <translation>载荷(&amp;P)</translation>
+    </message>
+    <message>
+        <source>Save RTP payload of selected stream.</source>
+        <translation>保存所选流的 RTP 载荷。</translation>
+    </message>
+    <message>
+        <source>Reset Graph</source>
+        <translation>复位图形</translation>
+    </message>
+    <message>
+        <source>Reset the graph to its initial state.</source>
+        <translation>复位图形到初始状态。</translation>
+    </message>
+    <message>
+        <source>Go To Setup Packet</source>
+        <translation>跳转到建立数据包</translation>
+    </message>
+    <message>
+        <source>Go to setup packet of stream currently under the cursor</source>
+        <translation>跳转到当前光标下的流的建立数据包</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>静音</translation>
+    </message>
+    <message>
+        <source>Mute selected streams</source>
+        <translation>将所选流静音</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>取消静音</translation>
+    </message>
+    <message>
+        <source>Unmute selected streams</source>
+        <translation>取消所选流的静音</translation>
+    </message>
+    <message>
+        <source>Invert muting of selected streams</source>
+        <translation>反转所选流的静音状态</translation>
+    </message>
+    <message>
+        <source>Solo</source>
+        <translation>独奏</translation>
+    </message>
+    <message>
+        <source>Unmute selected streams and mute all other streams</source>
+        <translation>取消所选流的静音，并将其他所有流静音</translation>
+    </message>
+    <message>
+        <source>Route audio to left channel of selected streams</source>
+        <translation>将所选流的音频输出到左声道</translation>
+    </message>
+    <message>
+        <source>Route audio to left and right channel of selected streams</source>
+        <translation>将所选流的音频输出到左右声道</translation>
+    </message>
+    <message>
+        <source>Route audio to right channel of selected streams</source>
+        <translation>将所选流的音频输出到右声道</translation>
+    </message>
+    <message>
+        <source>Remove Streams</source>
+        <translation>移除流</translation>
+    </message>
+    <message>
+        <source>Remove selected streams from the list</source>
+        <translation>从列表中移除所选流</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>全部</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>全选</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>无</translation>
+    </message>
+    <message>
+        <source>Clear selection</source>
+        <translation>清除选择</translation>
+    </message>
+    <message>
+        <source>Invert</source>
+        <translation>反转</translation>
+    </message>
+    <message>
+        <source>Invert selection</source>
+        <translation>反转选择</translation>
+    </message>
+    <message>
+        <source>Play/Pause</source>
+        <translation>播放/暂停</translation>
+    </message>
+    <message>
+        <source>Start playing or pause playing</source>
+        <translation>开始播放或暂停播放</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Stop playing</source>
+        <translation>停止播放</translation>
+    </message>
+    <message>
+        <source>I&amp;naudible streams</source>
+        <translation>不可听流(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Select/Deselect inaudible streams</source>
+        <translation>选择或取消选择不可听流</translation>
+    </message>
+    <message>
+        <source>Inaudible streams</source>
+        <translation>不可听流</translation>
+    </message>
+    <message>
+        <source>&amp;Select</source>
+        <translation>选择(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Select inaudible streams</source>
+        <translation>选择不可听流</translation>
+    </message>
+    <message>
+        <source>&amp;Deselect</source>
+        <translation>取消选择(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Deselect inaudible streams</source>
+        <translation>取消选择不可听流</translation>
+    </message>
+    <message>
+        <source>Prepare &amp;Filter</source>
+        <translation>准备过滤器(&amp;F)</translation>
+    </message>
+    <message>
+        <source>Prepare a filter matching the selected streams.</source>
+        <translation>准备匹配所选流的过滤器。</translation>
+    </message>
+    <message>
+        <source>R&amp;efresh streams</source>
+        <translation>刷新流(&amp;E)</translation>
+    </message>
+    <message>
+        <source>Read captured packets from capture in progress to player</source>
+        <translation>从正在进行的捕获中读取已捕获的数据包到播放器</translation>
+    </message>
+    <message>
+        <source>Zoom In</source>
+        <translation>放大</translation>
+    </message>
+    <message>
+        <source>SR (Hz)</source>
+        <translation>采样率（Hz）</translation>
+    </message>
+    <message>
+        <source>Sample rate of codec</source>
+        <translation>编解码器的采样率</translation>
+    </message>
+    <message>
+        <source>PR (Hz)</source>
+        <translation>播放采样率（Hz）</translation>
+    </message>
+    <message>
+        <source>Play rate of decoded audio (depends e. g. on selected sound card)</source>
+        <translation>解码后音频的播放采样率（取决于所选声卡等）</translation>
+    </message>
+    <message>
+        <source>Zoom Out</source>
+        <translation>缩小</translation>
+    </message>
+    <message>
+        <source>Move Left 10 Pixels</source>
+        <translation>左移10像素</translation>
+    </message>
+    <message>
+        <source>Move Right 10 Pixels</source>
+        <translation>右移10像素</translation>
+    </message>
+    <message>
+        <source>Move Left 1 Pixels</source>
+        <translation>左移10像素 {1 ?}</translation>
+    </message>
+    <message>
+        <source>Move Right 1 Pixels</source>
+        <translation>右移1像素</translation>
+    </message>
+    <message>
+        <source>Go To Packet Under Cursor</source>
+        <translation>跳转到光标所在的分组</translation>
+    </message>
+    <message>
+        <source>Go to packet currently under the cursor</source>
+        <translation>跳转到当前光标所在的分组</translation>
+    </message>
+    <message>
+        <source>Play the stream</source>
+        <translation>播放流</translation>
+    </message>
+    <message>
+        <source>To Left</source>
+        <translation>输出到左声道</translation>
+    </message>
+    <message>
+        <source>Left + Right</source>
+        <translation>左 + 右</translation>
+    </message>
+    <message>
+        <source>To Right</source>
+        <translation>输出到右声道</translation>
+    </message>
+    <message>
+        <source>Invert Muting</source>
+        <translation>反转静音</translation>
+    </message>
+    <message>
+        <source>No devices available</source>
+        <translation>无可用设备</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>选择</translation>
+    </message>
+    <message>
+        <source>Audio Routing</source>
+        <translation>音频路由</translation>
+    </message>
+    <message>
+        <source>&amp;Play Streams</source>
+        <translation>播放流(&amp;P)</translation>
+    </message>
+    <message>
+        <source>Open RTP player dialog</source>
+        <translation>打开 RTP 播放器对话框</translation>
+    </message>
+    <message>
+        <source>&amp;Set playlist</source>
+        <translation>设置播放列表(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Replace existing playlist in RTP Player with new one</source>
+        <translation>用新列表替换 RTP 播放器中的现有播放列表</translation>
+    </message>
+    <message>
+        <source>&amp;Add to playlist</source>
+        <translation>添加到播放列表(&amp;A)</translation>
+    </message>
+    <message>
+        <source>Add new set to existing playlist in RTP Player</source>
+        <translation>将新集合添加到 RTP 播放器的现有播放列表</translation>
+    </message>
+    <message>
+        <source>&amp;Remove from playlist</source>
+        <translation>从播放列表移除(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Remove selected streams from playlist in RTP Player</source>
+        <translation>从 RTP 播放器的播放列表中移除所选流</translation>
+    </message>
+    <message>
+        <source>No Audio</source>
+        <translation>无音频</translation>
+    </message>
+    <message>
+        <source>Decoding streams…</source>
+        <oldsource>Decoding streams...</oldsource>
+        <translation>正在解码流…</translation>
+    </message>
+    <message>
+        <source>Out of Sequence</source>
+        <translation>乱序</translation>
+    </message>
+    <message>
+        <source>Jitter Drops</source>
+        <translation>抖动过滤</translation>
+    </message>
+    <message>
+        <source>Wrong Timestamps</source>
+        <translation>错误的时间戳</translation>
+    </message>
+    <message>
+        <source>Inserted Silence</source>
+        <translation>插入的静默</translation>
+    </message>
+    <message>
+        <source>Double click on cell to change audio routing</source>
+        <translation>双击单元格以更改音频路由</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln stream(s)</source>
+        <translation><numerusform>%Ln 个流</numerusform></translation>
+    </message>
+    <message>
+        <source>, %1 selected</source>
+        <translation>，已选择 %1 个</translation>
+    </message>
+    <message>
+        <source>, %1 not muted</source>
+        <translation>，%1 个未静音</translation>
+    </message>
+    <message>
+        <source>, start: %1. Double click on graph to set start of playback.</source>
+        <translation>，起点：%1。双击图表以设置播放起点。</translation>
+    </message>
+    <message>
+        <source>, start: %1, cursor: %2. Press &quot;G&quot; to go to packet %3. Double click on graph to set start of playback.</source>
+        <translation>，起点：%1，光标：%2。按“G”跳转到数据包 %3。双击图表以设置播放起点。</translation>
+    </message>
+    <message>
+        <source>Playback of stream %1 failed.</source>
+        <translation>流 %1 播放失败。</translation>
+    </message>
+    <message>
+        <source>Save failed.</source>
+        <translation>保存失败。</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>自动</translation>
+    </message>
+    <message>
+        <source>Resampling waveform…</source>
+        <oldsource>Resampling waveform...</oldsource>
+        <translation>正在重新采样波形…</translation>
+    </message>
+    <message>
+        <source>WAV (*.wav)</source>
+        <translation>WAV (*.wav)</translation>
+    </message>
+    <message>
+        <source>Sun Audio (*.au)</source>
+        <translation>Sun Audio (*.au)</translation>
+    </message>
+    <message>
+        <source>Save audio</source>
+        <translation>保存音频</translation>
+    </message>
+    <message>
+        <source>Raw (*.raw)</source>
+        <translation>原始数据 (*.raw)</translation>
+    </message>
+    <message>
+        <source>Save payload</source>
+        <translation>保存载荷</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>警告</translation>
+    </message>
+    <message>
+        <source>No stream selected or none of selected streams provide audio</source>
+        <translation>未选择流，或所选流均不提供音频</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>错误</translation>
+    </message>
+    <message>
+        <source>All selected streams must use same play rate. Manual set of Output Audio Rate might help.</source>
+        <translation>所选流必须使用相同的播放采样率。请尝试手动设置输出音频采样率。</translation>
+    </message>
+    <message>
+        <source>No streams are suitable for save</source>
+        <translation>没有适合保存的流</translation>
+    </message>
+    <message>
+        <source>Can&apos;t write header of AU file</source>
+        <translation>无法写入 AU 文件头</translation>
+    </message>
+    <message>
+        <source>Can&apos;t write header of WAV file</source>
+        <translation>无法写入 WAV 文件头</translation>
+    </message>
+    <message>
+        <source>Payload save works with just one audio stream.</source>
+        <translation>保存载荷仅支持单个音频流。</translation>
+    </message>
+    <message>
+        <source>Double click to change audio routing</source>
+        <translation>双击以更改音频路由</translation>
+    </message>
+    <message>
+        <source>Preparing to play…</source>
+        <oldsource>Preparing to play...</oldsource>
+        <translation>正在准备播放…</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>未知</translation>
+    </message>
+</context>
+<context>
+    <name>RtpStreamDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>对话框</translation>
+    </message>
+    <message>
+        <source>Source Address</source>
+        <translation>Source Address</translation>
+    </message>
+    <message>
+        <source>Source Port</source>
+        <translation>Source Port</translation>
+    </message>
+    <message>
+        <source>Destination Address</source>
+        <translation>Destination Address</translation>
+    </message>
+    <message>
+        <source>Destination Port</source>
+        <translation>Destination Port</translation>
+    </message>
+    <message>
+        <source>SSRC</source>
+        <translation>SSRC</translation>
+    </message>
+    <message>
+        <source>Start Time</source>
+        <translation>开始时间</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation>持续时间</translation>
+    </message>
+    <message>
+        <source>Payload</source>
+        <translation>载荷</translation>
+    </message>
+    <message>
+        <source>Packets</source>
+        <translation>Packets</translation>
+    </message>
+    <message>
+        <source>Lost</source>
+        <translation>丢弃</translation>
+    </message>
+    <message>
+        <source>Max Delta (ms)</source>
+        <translation>Max Delta (ms)</translation>
+    </message>
+    <message>
+        <source>Max Jitter</source>
+        <translation>最大抖动</translation>
+    </message>
+    <message>
+        <source>Mean Jitter</source>
+        <translation>平均抖动</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>状态</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;A hint.&lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;提示&lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Only show conversations matching the current display filter&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;仅显示匹配当前显示过滤器的会话。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Limit to display filter</source>
+        <translation>限制为显示过滤器</translation>
+    </message>
+    <message>
+        <source>Time of Day</source>
+        <translation>当天时间</translation>
+    </message>
+    <message>
+        <source>Find &amp;Reverse</source>
+        <translation>查找反向流(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Prepare &amp;Filter</source>
+        <translation>准备过滤器(&amp;F)</translation>
+    </message>
+    <message>
+        <source>&amp;Export</source>
+        <translation>导出(&amp;E)</translation>
+    </message>
+    <message>
+        <source>&amp;Analyze</source>
+        <translation>分析(&amp;A)</translation>
+    </message>
+    <message>
+        <source>Open the analysis window for the selected streams and add it to it</source>
+        <translation>打开所选流的分析窗口并添加这些流</translation>
+    </message>
+    <message>
+        <source>Find the reverse stream matching the selected forward stream.</source>
+        <translation>查找与所选正向流匹配的反向流。</translation>
+    </message>
+    <message>
+        <source>Min Delta (ms)</source>
+        <translation>Min Delta (ms)</translation>
+    </message>
+    <message>
+        <source>Mean Delta (ms)</source>
+        <translation>Mean Delta (ms)</translation>
+    </message>
+    <message>
+        <source>Min Jitter</source>
+        <translation>Min Jitter</translation>
+    </message>
+    <message>
+        <source>All forward/reverse stream actions</source>
+        <translation>所有正向/反向流操作</translation>
+    </message>
+    <message>
+        <source>R</source>
+        <translation>R</translation>
+    </message>
+    <message>
+        <source>Find All &amp;Pairs</source>
+        <translation>查找所有配对流(&amp;P)</translation>
+    </message>
+    <message>
+        <source>Select all streams which are paired in forward/reverse relation</source>
+        <translation>选择所有正向与反向配对的流</translation>
+    </message>
+    <message>
+        <source>Shift+R</source>
+        <translation>Shift+R</translation>
+    </message>
+    <message>
+        <source>Find Only &amp;Singles</source>
+        <translation>仅查找未配对流(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Find all streams which don&apos;t have paired reverse stream</source>
+        <translation>查找所有没有反向配对流的流</translation>
+    </message>
+    <message>
+        <source>Ctrl+R</source>
+        <translation>Ctrl+R</translation>
+    </message>
+    <message>
+        <source>Mark Packets</source>
+        <translation>标记分组</translation>
+    </message>
+    <message>
+        <source>Mark the packets of the selected streams.</source>
+        <translation>标记所选流的数据包。</translation>
+    </message>
+    <message>
+        <source>M</source>
+        <translation>M</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>全部</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>全选</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>无</translation>
+    </message>
+    <message>
+        <source>Clear selection</source>
+        <translation>清除选择</translation>
+    </message>
+    <message>
+        <source>Invert</source>
+        <translation>反转</translation>
+    </message>
+    <message>
+        <source>Invert selection</source>
+        <translation>反转选择</translation>
+    </message>
+    <message>
+        <source>Go To Setup</source>
+        <translation>跳转到Setup</translation>
+    </message>
+    <message>
+        <source>Go to the setup packet for this stream.</source>
+        <translation>跳转到这条流的设置分组。</translation>
+    </message>
+    <message>
+        <source>G</source>
+        <translation>G</translation>
+    </message>
+    <message>
+        <source>Prepare a filter matching the selected streams.</source>
+        <translation>准备匹配所选流的过滤器。</translation>
+    </message>
+    <message>
+        <source>P</source>
+        <translation>P</translation>
+    </message>
+    <message>
+        <source>Export the stream payload as rtpdump</source>
+        <translation>导出流载荷为 rtpdump</translation>
+    </message>
+    <message>
+        <source>E</source>
+        <translation>E</translation>
+    </message>
+    <message>
+        <source>A</source>
+        <translation>A</translation>
+    </message>
+    <message>
+        <source>Cop&amp;y</source>
+        <translation>复制(&amp;Y)</translation>
+    </message>
+    <message>
+        <source>Open copy menu</source>
+        <translation>打开复制菜单</translation>
+    </message>
+    <message>
+        <source>Copy as CSV</source>
+        <translation>复制为 CSV</translation>
+    </message>
+    <message>
+        <source>Copy stream list as CSV.</source>
+        <translation>复制流列表为 CSV。</translation>
+    </message>
+    <message>
+        <source>Copy as YAML</source>
+        <translation>复制为YAML</translation>
+    </message>
+    <message>
+        <source>Copy stream list as YAML.</source>
+        <translation>复制流列表为YAML。</translation>
+    </message>
+    <message>
+        <source>RTP Streams</source>
+        <translation>RTP 流</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>选择</translation>
+    </message>
+    <message>
+        <source>as CSV</source>
+        <translation>作为 CSV</translation>
+    </message>
+    <message>
+        <source>as YAML</source>
+        <translation>作为YAML</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln stream(s)</source>
+        <translation><numerusform>%Ln 个流</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>, %1 selected, %Ln total packet(s)</source>
+        <translation><numerusform>，已选择 %1 个，共 %Ln 个数据包</numerusform></translation>
+    </message>
+    <message>
+        <source>Save RTPDump As…</source>
+        <translation>RTPDump 另存为…</translation>
+    </message>
+</context>
+<context>
+    <name>SCTPAllAssocsDialog</name>
+    <message>
+        <source>Wireshark - SCTP Associations</source>
+        <translation>Wireshark - SCTP 分析助手</translation>
+    </message>
+    <message>
+        <source>ID</source>
+        <translation>ID</translation>
+    </message>
+    <message>
+        <source>Port 1</source>
+        <translation>端口1</translation>
+    </message>
+    <message>
+        <source>Port 2</source>
+        <translation>端口2</translation>
+    </message>
+    <message>
+        <source>Number of Packets</source>
+        <translation>分组数量</translation>
+    </message>
+    <message>
+        <source>Number of DATA Chunks</source>
+        <translation>数据块的数量</translation>
+    </message>
+    <message>
+        <source>Number of Bytes</source>
+        <translation>分组数量</translation>
+    </message>
+    <message>
+        <source>Filter Selected Association</source>
+        <translation>过滤选择的助手</translation>
+    </message>
+    <message>
+        <source>Analyze</source>
+        <translation>分析</translation>
+    </message>
+</context>
+<context>
+    <name>SCTPAssocAnalyseDialog</name>
+    <message>
+        <source>Wireshark - Analyse Association</source>
+        <translation>Wireshark - 分析助手</translation>
+    </message>
+    <message>
+        <source>TabWidget</source>
+        <translation>选项卡</translation>
+    </message>
+    <message>
+        <source>Statistics</source>
+        <translation>统计</translation>
+    </message>
+    <message>
+        <source>Chunk Statistics</source>
+        <translation>块统计</translation>
+    </message>
+    <message>
+        <source>Filter Association</source>
+        <translation>过滤器关联</translation>
+    </message>
+    <message>
+        <source>Number of Data Chunks from EP2 to EP1: </source>
+        <translation>从端点2到端点1的数据块数量:</translation>
+    </message>
+    <message>
+        <source>Checksum Type:</source>
+        <translation>校验类型:</translation>
+    </message>
+    <message>
+        <source>Number of Data Chunks from EP1 to EP2: </source>
+        <translation>从端点1到端点2的数据块数量:</translation>
+    </message>
+    <message>
+        <source>Number of Data Bytes from EP1 to EP2:</source>
+        <translation>从端点1到端点2的数据字节数量:</translation>
+    </message>
+    <message>
+        <source>Number of Data Bytes from EP2 to EP1: </source>
+        <translation>从端点2到端点1的数据字节数量:</translation>
+    </message>
+    <message>
+        <source>Endpoint 1</source>
+        <translation>端点1</translation>
+    </message>
+    <message>
+        <source>Graph TSN</source>
+        <translation>TSN图</translation>
+    </message>
+    <message>
+        <source>Graph Bytes</source>
+        <translation>字节图</translation>
+    </message>
+    <message>
+        <source>Requested Number of Inbound Streams:</source>
+        <translation>输入流的请求数量:</translation>
+    </message>
+    <message>
+        <source>Port:</source>
+        <translation>端口:</translation>
+    </message>
+    <message>
+        <source>Sent Verification Tag:</source>
+        <translation>发送验证标签：</translation>
+    </message>
+    <message>
+        <source>Minimum Number of Inbound Streams:</source>
+        <translation>输入流的最小数量:</translation>
+    </message>
+    <message>
+        <source>-</source>
+        <translation>-</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;For complete analysis check SCTP preference Enable Association indexing&lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;要进行完整分析，请在 SCTP 首选项中启用关联索引&lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>Complete List of IP addresses from INIT Chunk:</source>
+        <translation>INIT 块中的完整 IP 地址列表：</translation>
+    </message>
+    <message>
+        <source>Minimum Number of Outbound Streams:</source>
+        <translation>输出流的最小数量:</translation>
+    </message>
+    <message>
+        <source>Graph Arwnd</source>
+        <translation>Arwnd图</translation>
+    </message>
+    <message>
+        <source>Endpoint 2</source>
+        <translation>端点2</translation>
+    </message>
+    <message>
+        <source>Complete List of IP addresses from INIT_ACK Chunk:</source>
+        <translation>INIT_ACK 块中的完整 IP 地址列表：</translation>
+    </message>
+    <message>
+        <source>Provided Number of Outbound Streams:</source>
+        <translation>输出流的提供数量:</translation>
+    </message>
+    <message>
+        <source>SCTP Analyse Association: %1 Port1 %2 Port2 %3</source>
+        <translation>SCTP分析助手：%1 端口1 %2 端口2 %3</translation>
+    </message>
+    <message>
+        <source>No Association found for this packet.</source>
+        <translation>没找到该分组的助手。</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>警告</translation>
+    </message>
+    <message>
+        <source>Could not find SCTP Association with id: %1</source>
+        <translation>找不到 ID 为 %1 的 SCTP 关联</translation>
+    </message>
+    <message>
+        <source>Complete list of IP addresses from INIT Chunk:</source>
+        <translation>INIT 块中的完整 IP 地址列表：</translation>
+    </message>
+    <message>
+        <source>Complete list of IP addresses from INIT_ACK Chunk:</source>
+        <translation>INIT_ACK 块中的完整 IP 地址列表：</translation>
+    </message>
+    <message>
+        <source>List of Used IP Addresses</source>
+        <translation>已使用的 IP 地址列表</translation>
+    </message>
+    <message>
+        <source>Used Number of Inbound Streams:</source>
+        <translation>输入流的使用数量:</translation>
+    </message>
+    <message>
+        <source>Used Number of Outbound Streams:</source>
+        <translation>输出流的使用数量:</translation>
+    </message>
+</context>
+<context>
+    <name>SCTPChunkStatisticsDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>对话框</translation>
+    </message>
+    <message>
+        <source>Association</source>
+        <translation>关联</translation>
+    </message>
+    <message>
+        <source>Endpoint 1</source>
+        <translation>端点1</translation>
+    </message>
+    <message>
+        <source>Endpoint 2</source>
+        <translation>端点2</translation>
+    </message>
+    <message>
+        <source>Save Chunk Type Order</source>
+        <translation>保存块类型顺序</translation>
+    </message>
+    <message>
+        <source>Hide Chunk Type</source>
+        <translation>隐藏块类型</translation>
+    </message>
+    <message>
+        <source>Remove the chunk type from the table</source>
+        <translation>从表中删除块类型</translation>
+    </message>
+    <message>
+        <source>Chunk Type Preferences</source>
+        <translation>块类型首选项</translation>
+    </message>
+    <message>
+        <source>Go to the chunk type preferences dialog to show or hide other chunk types</source>
+        <translation>跳转到块类型首选项对话框来设置显示或隐藏其他的块类型</translation>
+    </message>
+    <message>
+        <source>Show All Registered Chunk Types</source>
+        <translation>显示所有注册的块类型</translation>
+    </message>
+    <message>
+        <source>Show all chunk types with defined names</source>
+        <translation>显示所有的定义名称的块类型</translation>
+    </message>
+    <message>
+        <source>SCTP Chunk Statistics: %1 Port1 %2 Port2 %3</source>
+        <translation>SCTP 数据统计：%1 端口1 %2 端口2 %3</translation>
+    </message>
+</context>
+<context>
+    <name>SCTPGraphArwndDialog</name>
+    <message>
+        <source>SCTP Graph</source>
+        <translation>SCTP图</translation>
+    </message>
+    <message>
+        <source>Reset to full size</source>
+        <translation>复位为完整尺寸</translation>
+    </message>
+    <message>
+        <source>Save Graph</source>
+        <translation>保存图形</translation>
+    </message>
+    <message>
+        <source>goToPacket</source>
+        <translation>转到分组</translation>
+    </message>
+    <message>
+        <source>Go to Packet</source>
+        <translation>跳转到分组</translation>
+    </message>
+    <message>
+        <source>SCTP Data and Adv. Rec. Window over Time: %1 Port1 %2 Port2 %3</source>
+        <translation>SCTP数据和通告接收窗口经过时间：%1 端口1 %2 端口2 %3</translation>
+    </message>
+    <message>
+        <source>No Data Chunks sent</source>
+        <translation>无数据块发送</translation>
+    </message>
+    <message>
+        <source>Arwnd</source>
+        <translation>Arwnd</translation>
+    </message>
+    <message>
+        <source>time [secs]</source>
+        <translation>时间 [秒]</translation>
+    </message>
+    <message>
+        <source>Advertised Receiver Window [Bytes]</source>
+        <translation>通告的接受窗口 [字节]</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;Graph %1: a_rwnd=%2 Time=%3 secs &lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;图 %1: a_rwnd=%2 时间=%3 秒 &lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+</context>
+<context>
+    <name>SCTPGraphByteDialog</name>
+    <message>
+        <source>SCTP Graph</source>
+        <translation>SCTP图形</translation>
+    </message>
+    <message>
+        <source>Reset to full size</source>
+        <translation>复位为完整尺寸</translation>
+    </message>
+    <message>
+        <source>Save Graph</source>
+        <translation>保存图形</translation>
+    </message>
+    <message>
+        <source>goToPacket</source>
+        <translation>跳转到分组</translation>
+    </message>
+    <message>
+        <source>Go to Packet</source>
+        <translation>跳转到分组</translation>
+    </message>
+    <message>
+        <source>SCTP Data and Adv. Rec. Window over Time: %1 Port1 %2 Port2 %3</source>
+        <translation>SCTP 数据和通告接收端口经过时间： %1 端口1 %2 端口2 %3</translation>
+    </message>
+    <message>
+        <source>No Data Chunks sent</source>
+        <translation>无数据块发送</translation>
+    </message>
+    <message>
+        <source>Bytes</source>
+        <translation>Bytes</translation>
+    </message>
+    <message>
+        <source>time [secs]</source>
+        <translation>时间 [秒]</translation>
+    </message>
+    <message>
+        <source>Received Bytes</source>
+        <translation>收到字节</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;Graph %1: Received bytes=%2 Time=%3 secs &lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;图 %1: 收到字节=%2 时间=%3 秒 &lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+</context>
+<context>
+    <name>SCTPGraphDialog</name>
+    <message>
+        <source>SCTP Graph</source>
+        <translation>SCTP 图</translation>
+    </message>
+    <message>
+        <source>Relative TSNs</source>
+        <translation>相对 TSN</translation>
+    </message>
+    <message>
+        <source>Only SACKs</source>
+        <translation>只有SACK</translation>
+    </message>
+    <message>
+        <source>Only TSNs</source>
+        <translation>只有TSN</translation>
+    </message>
+    <message>
+        <source>Show both</source>
+        <translation>都显示</translation>
+    </message>
+    <message>
+        <source>Reset to full size</source>
+        <translation>复位为完整尺寸</translation>
+    </message>
+    <message>
+        <source>Save Graph</source>
+        <translation>保存图形</translation>
+    </message>
+    <message>
+        <source>goToPacket</source>
+        <translation>跳转到分组</translation>
+    </message>
+    <message>
+        <source>Go to Packet</source>
+        <translation>跳转到分组</translation>
+    </message>
+    <message>
+        <source>SCTP TSNs and SACKs over Time: %1 Port1 %2 Port2 %3</source>
+        <translation>SCTP TSN和SACK经过时间： %1 端口1 %2 端口2 %3</translation>
+    </message>
+    <message>
+        <source>No Data Chunks sent</source>
+        <translation>无数据</translation>
+    </message>
+    <message>
+        <source>CumTSNAck</source>
+        <translation>CumTSNAck</translation>
+    </message>
+    <message>
+        <source>Gap Ack</source>
+        <translation>Gap 确认</translation>
+    </message>
+    <message>
+        <source>NR Gap Ack</source>
+        <translation>NR Gap确认</translation>
+    </message>
+    <message>
+        <source>Duplicate Ack</source>
+        <translation>重复ACK</translation>
+    </message>
+    <message>
+        <source>TSN</source>
+        <translation>TSN</translation>
+    </message>
+    <message>
+        <source>time [secs]</source>
+        <translation>时间 [秒]</translation>
+    </message>
+    <message>
+        <source>TSNs</source>
+        <translation>TSNs</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;%1: %2 Time: %3 secs &lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;%1: %2 时间: %3 秒 &lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>Portable Document Format (*.pdf)</source>
+        <translation>便携式文档格式 (*.pdf)</translation>
+    </message>
+    <message>
+        <source>Portable Network Graphics (*.png)</source>
+        <translation>便携式网络图形格式 (*.png)</translation>
+    </message>
+    <message>
+        <source>Windows Bitmap (*.bmp)</source>
+        <translation>Windows 位图 (*.bmp)</translation>
+    </message>
+    <message>
+        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
+        <translation>JPEG文件交换格式 (*.jpeg *.jpg)</translation>
+    </message>
+    <message>
+        <source>Save Graph As…</source>
+        <translation>图表另存为…</translation>
+    </message>
+</context>
+<context>
+    <name>ScsiServiceResponseTimeDialog</name>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;Select a command and enter a filter if desired, then press Apply.&lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;选择一个命令并根据需要输入过滤器，然后按 应用。&lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>Command:</source>
+        <translation>命令：</translation>
+    </message>
+    <message>
+        <source>SCSI Service Response Times</source>
+        <translation>SCSI 服务响应时间</translation>
+    </message>
+</context>
+<context>
+    <name>SearchFrame</name>
+    <message>
+        <source>Frame</source>
+        <translation>Frame</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search the Info column of the packet list (summary pane), decoded packet display labels (tree view pane) or the ASCII-converted packet data (hex view pane).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;搜索分组列表 (概要窗格) 的“信息”列、解码分组显示标签 (树形视图窗格) 或转换为 ASCII 字符的分组数据 (十六进制视图窗格)。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Packet list</source>
+        <translation>分组列表</translation>
+    </message>
+    <message>
+        <source>Packet details</source>
+        <translation>分组详情</translation>
+    </message>
+    <message>
+        <source>Packet bytes</source>
+        <translation>分组字节流</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Options:&lt;/b&gt;</source>
+        <translation>&lt;b&gt;选项：&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search for strings containing narrow (UTF-8 and ASCII) or wide (UTF-16) characters.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;搜索包含窄字符集 (UTF-8 与 ASCII) 或宽字符集 (UTF-16) 的字符串。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Narrow &amp; Wide</source>
+        <translation>宽窄</translation>
+    </message>
+    <message>
+        <source>Narrow (UTF-8 / ASCII)</source>
+        <translation>窄 (UTF-8 / ASCII)</translation>
+    </message>
+    <message>
+        <source>Wide (UTF-16)</source>
+        <translation>宽 (UTF-16)</translation>
+    </message>
+    <message>
+        <source>Case sensitive</source>
+        <translation>区分大小写</translation>
+    </message>
+    <message>
+        <source>Backwards</source>
+        <translation>向后</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search for a subsequent occurrence in the current packet before advancing to the next packet.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在前进到下一个数据包之前，先在当前数据包中搜索后续出现的匹配项。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Multiple occurrences</source>
+        <translation>多次出现</translation>
+    </message>
+    <message>
+        <source>Search the selected packet details tree</source>
+        <translation>搜索所选数据包的详情树</translation>
+    </message>
+    <message>
+        <source>Find in selected Packet</source>
+        <translation>在所选数据包中查找</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search for data using display filter syntax (e.g. ip.addr==10.1.1.1), a hexadecimal string (e.g. fffffda5), a plain string (e.g. My String) or a regular expression (e.g. colou?r).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <oldsource>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search for data using display filter syntax (e.g. ip.addr==10.1.1.1), a hexadecimal string (e.g. fffffda5) or a plain string (e.g. My String).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</oldsource>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;以“显示过滤器”语法 (如 ip.addr==10.1.1.1)、十六进制字符串 (如 fffffda5) 或纯字符串 (如 My String) 搜索数据。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Display filter</source>
+        <translation>显示过滤器</translation>
+    </message>
+    <message>
+        <source>Hex value</source>
+        <translation>十六进制值</translation>
+    </message>
+    <message>
+        <source>String</source>
+        <translation>字符串</translation>
+    </message>
+    <message>
+        <source>Regular Expression</source>
+        <translation>正则表达式</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>查找</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>No valid search type selected. Please report this to the development team.</source>
+        <translation>未选择有效的搜索类型。请将此问题报告给开发团队。</translation>
+    </message>
+    <message>
+        <source>Invalid filter.</source>
+        <translation>无效过滤器。</translation>
+    </message>
+    <message>
+        <source>Search for a plain text string in the current packet details tree (e.g. My String).</source>
+        <translation>在当前数据包详情树中搜索纯文本字符串（例如 My String）。</translation>
+    </message>
+    <message>
+        <source>Search using a regular expression in the current packet details tree (e.g. colou?r).</source>
+        <translation>在当前数据包详情树中使用正则表达式搜索（例如 colou?r）。</translation>
+    </message>
+    <message>
+        <source>That filter doesn&apos;t test anything.</source>
+        <translation>该过滤器未测试任何项目。</translation>
+    </message>
+    <message>
+        <source>That&apos;s not a valid hex string.</source>
+        <translation>不是有效的十六进制字符串。</translation>
+    </message>
+    <message>
+        <source>You didn&apos;t specify any text for which to search.</source>
+        <translation>您未指定任何要搜索的文本。</translation>
+    </message>
+    <message>
+        <source>No valid character set selected. Please report this to the development team.</source>
+        <translation>未选择有效的字符集。请将此问题报告给开发团队。</translation>
+    </message>
+    <message>
+        <source>No valid search area selected. Please report this to the development team.</source>
+        <translation>未选择有效的搜索范围。请将此问题报告给开发团队。</translation>
+    </message>
+    <message>
+        <source>Searching for %1…</source>
+        <translation>正在搜索 %1…</translation>
+    </message>
+    <message>
+        <source>No packet contained those bytes.</source>
+        <translation>无分组包含这些字节流。</translation>
+    </message>
+    <message>
+        <source>No packet contained that string in its Info column.</source>
+        <translation>无分组的“信息”列包含该字符串。</translation>
+    </message>
+    <message>
+        <source>No packet contained that string in its dissected display.</source>
+        <translation>无分组的解析视图包含该字符串。</translation>
+    </message>
+    <message>
+        <source>No packet contained that string in its converted data.</source>
+        <translation>无分组转换后的分组含该字符串。</translation>
+    </message>
+    <message>
+        <source>No packet matched that filter.</source>
+        <translation>无分组与该过滤器匹配。</translation>
+    </message>
+    <message>
+        <source>Find in Packet supports string and regular expression search only.</source>
+        <translation>数据包内查找仅支持字符串和正则表达式搜索。</translation>
+    </message>
+    <message>
+        <source>[no matches] %1</source>
+        <translation>[无匹配项] %1</translation>
+    </message>
+    <message>
+        <source>No %1 found.</source>
+        <translation>未找到 %1。</translation>
+    </message>
+    <message>
+        <source>[%1 of %2]</source>
+        <translation>[第 %1 项，共 %2 项]</translation>
+    </message>
+    <message>
+        <source>Search for a plain text string/char in the current packet details tree (e.g. &apos;flag&apos; or &apos;f&apos;).</source>
+        <translation>在当前数据包详情树中搜索纯文本字符串或字符（例如 'flag' 或 'f'）。</translation>
+    </message>
+    <message>
+        <source>Search using a regular expression in the current packet details tree (e.g. &apos;d&apos;).</source>
+        <translation>在当前数据包详情树中使用正则表达式搜索（例如 'd'）。</translation>
+    </message>
+</context>
+<context>
+    <name>SequenceDialog</name>
+    <message>
+        <source>Call Flow</source>
+        <translation>呼叫流</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Time</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>注释</translation>
+    </message>
+    <message>
+        <source>No data</source>
+        <translation>无数据</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln node(s)</source>
+        <translation>
+            <numerusform>%Ln 节点</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln item(s)</source>
+        <translation>
+            <numerusform>%Ln 项目</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Portable Document Format (*.pdf)</source>
+        <translation>便携式文档格式 (*.pdf)</translation>
+    </message>
+    <message>
+        <source>Portable Network Graphics (*.png)</source>
+        <translation>便携式网络图形格式 (*.png)</translation>
+    </message>
+    <message>
+        <source>Windows Bitmap (*.bmp)</source>
+        <translation>Windows 位图 (*.bmp)</translation>
+    </message>
+    <message>
+        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
+        <translation>JPEG 文件交换格式 (*.jpeg *.jpg)</translation>
+    </message>
+    <message>
+        <source>ASCII (*.txt)</source>
+        <translation>ASCII (*.txt)</translation>
+    </message>
+    <message>
+        <source>Save Graph As…</source>
+        <translation>图表另存为…</translation>
+    </message>
+    <message>
+        <source>Flow</source>
+        <translation>流</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zoom in&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Zoom out&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;n&lt;/th&gt;&lt;td&gt;Go to the next packet&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;p&lt;/th&gt;&lt;td&gt;Go to the previous packet&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</source>
+        <oldsource>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;n&lt;/th&gt;&lt;td&gt;Go to the next packet&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;p&lt;/th&gt;&lt;td&gt;Go to the previous packet&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</oldsource>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;有价值的和惊人的时间节省键盘快捷方式&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;图形重置为初始状态&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;右移 10 个像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;左移 10 个像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;上移 10 个像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;下移 10 个像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;右移 1 个像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;左移 1 个像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;上移 1 个像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;下移 1 个像素&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;转到光标下的分组&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;n&lt;/th&gt;&lt;td&gt;转到下一个分组&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;p&lt;/th&gt;&lt;td&gt;转到上一个分组&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;A hint&lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;提示&lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Only show flows matching the current display filter&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;仅显示与当前显示筛选器匹配的流&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Limit to display filter</source>
+        <translation>限制显示过滤器</translation>
+    </message>
+    <message>
+        <source>Flow type:</source>
+        <translation>流类型:</translation>
+    </message>
+    <message>
+        <source>Addresses:</source>
+        <translation>地址:</translation>
+    </message>
+    <message>
+        <source>Any</source>
+        <translation>任何</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>网络</translation>
+    </message>
+    <message>
+        <source>Reset Diagram</source>
+        <translation>复位图表</translation>
+    </message>
+    <message>
+        <source>Reset &amp;Diagram</source>
+        <translation>重置图示(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Reset the diagram to its initial state.</source>
+        <translation>复位图表到初始状态。</translation>
+    </message>
+    <message>
+        <source>0</source>
+        <translation>0</translation>
+    </message>
+    <message>
+        <source>&amp;Reset Diagram</source>
+        <translation>重置图示(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Reset the diagram to its initial state</source>
+        <translation>将图示重置为初始状态</translation>
+    </message>
+    <message>
+        <source>&amp;Export</source>
+        <translation>导出(&amp;E)</translation>
+    </message>
+    <message>
+        <source>Export diagram</source>
+        <translation>导出图示</translation>
+    </message>
+    <message>
+        <source>Zoom In</source>
+        <translation>放大</translation>
+    </message>
+    <message>
+        <source>+</source>
+        <translation>+</translation>
+    </message>
+    <message>
+        <source>Zoom Out</source>
+        <translation>缩小</translation>
+    </message>
+    <message>
+        <source>-</source>
+        <translation>-</translation>
+    </message>
+    <message>
+        <source>Move Up 10 Pixels</source>
+        <translation>上移10像素</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>上键</translation>
+    </message>
+    <message>
+        <source>Move Left 10 Pixels</source>
+        <translation>左移10像素</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>左键</translation>
+    </message>
+    <message>
+        <source>Move Right 10 Pixels</source>
+        <translation>右移10像素</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>右键</translation>
+    </message>
+    <message>
+        <source>Move Down 10 Pixels</source>
+        <translation>下移10像素</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>下键</translation>
+    </message>
+    <message>
+        <source>Move Up 1 Pixel</source>
+        <translation>上移1像素</translation>
+    </message>
+    <message>
+        <source>Shift+Up</source>
+        <translation>Shift+上键</translation>
+    </message>
+    <message>
+        <source>Move Left 1 Pixel</source>
+        <translation>左移1像素</translation>
+    </message>
+    <message>
+        <source>Shift+Left</source>
+        <translation>Shift+右键</translation>
+    </message>
+    <message>
+        <source>Move Right 1 Pixel</source>
+        <translation>右移1像素</translation>
+    </message>
+    <message>
+        <source>Shift+Right</source>
+        <translation>Shift+右键</translation>
+    </message>
+    <message>
+        <source>Move Down 1 Pixel</source>
+        <translation>下移1像素</translation>
+    </message>
+    <message>
+        <source>Shift+Down</source>
+        <translation>Shift+下键</translation>
+    </message>
+    <message>
+        <source>Go To Packet Under Cursor</source>
+        <translation>跳转到光标所在的分组</translation>
+    </message>
+    <message>
+        <source>Go to packet currently under the cursor</source>
+        <translation>跳转到当前光标所在的分组</translation>
+    </message>
+    <message>
+        <source>G</source>
+        <translation>G</translation>
+    </message>
+    <message>
+        <source>All Flows</source>
+        <translation>所有流</translation>
+    </message>
+    <message>
+        <source>Show flows for all packets</source>
+        <translation>显示所有分组</translation>
+    </message>
+    <message>
+        <source>1</source>
+        <translation>1</translation>
+    </message>
+    <message>
+        <source>TCP Flows</source>
+        <translation>TCP流</translation>
+    </message>
+    <message>
+        <source>Show only TCP flow information</source>
+        <translation>只显示 TCP 流的信息</translation>
+    </message>
+    <message>
+        <source>Go To Next Packet</source>
+        <translation>转到下一分组</translation>
+    </message>
+    <message>
+        <source>Go to the next packet</source>
+        <translation>转到下一分组</translation>
+    </message>
+    <message>
+        <source>N</source>
+        <translation>N</translation>
+    </message>
+    <message>
+        <source>Go To Previous Packet</source>
+        <translation>转到上一分组</translation>
+    </message>
+    <message>
+        <source>Go to the previous packet</source>
+        <translation>转到上一分组</translation>
+    </message>
+    <message>
+        <source>P</source>
+        <translation>P</translation>
+    </message>
+    <message>
+        <source>Select RTP Stream</source>
+        <translation>选择 RTP 流</translation>
+    </message>
+    <message>
+        <source>Select RTP stream in RTP Streams dialog</source>
+        <translation>在 RTP 流对话框中选择 RTP 流</translation>
+    </message>
+    <message>
+        <source>S</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <source>Deselect RTP Stream</source>
+        <translation>取消选择 RTP 流</translation>
+    </message>
+    <message>
+        <source>Deselect RTP stream in RTP Streams dialog</source>
+        <translation>在 RTP 流对话框中取消选择 RTP 流</translation>
+    </message>
+    <message>
+        <source>D</source>
+        <translation>D</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutListModel</name>
+    <message>
+        <source>Display Filter Input</source>
+        <translation>显示过滤器输入框</translation>
+    </message>
+    <message>
+        <source>Jump to display filter input box</source>
+        <translation>跳转到显示过滤器输入框</translation>
+    </message>
+    <message>
+        <source>Shortcut</source>
+        <translation>快捷方式</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>描述</translation>
+    </message>
+</context>
+<context>
+    <name>ShowPacketBytesDialog</name>
+    <message>
+        <source>Show Packet Bytes</source>
+        <translation>显示分组字节</translation>
+    </message>
+    <message>
+        <source>Hint.</source>
+        <translation>提示。</translation>
+    </message>
+    <message>
+        <source>Decode as</source>
+        <translation>解码为</translation>
+    </message>
+    <message>
+        <source>Show as</source>
+        <translation>显示为</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>开始</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation>结束</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>查找:</translation>
+    </message>
+    <message>
+        <source>Case sensitive</source>
+        <translation>区分大小写</translation>
+    </message>
+    <message>
+        <source>Find &amp;Next</source>
+        <translation>查找下一个(&amp;N)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Frame %1, %2, %Ln byte(s).</source>
+        <translation>
+            <numerusform>帧 %1, %2, %Ln 字节。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>无</translation>
+    </message>
+    <message>
+        <source>Base64</source>
+        <translation>Base64</translation>
+    </message>
+    <message>
+        <source>Compressed</source>
+        <translation>压缩</translation>
+    </message>
+    <message>
+        <source>Hex Digits</source>
+        <translation>十六进制数字</translation>
+    </message>
+    <message>
+        <source>Percent-Encoding</source>
+        <translation>百分号编码</translation>
+    </message>
+    <message>
+        <source>Quoted-Printable</source>
+        <translation>可打印引用</translation>
+    </message>
+    <message>
+        <source>ROT13</source>
+        <translation>ROT13</translation>
+    </message>
+    <message>
+        <source>ASCII</source>
+        <translation>ASCII</translation>
+    </message>
+    <message>
+        <source>ASCII &amp; Control</source>
+        <translation>ASCII与控制符</translation>
+    </message>
+    <message>
+        <source>C Array</source>
+        <translation>C 数组</translation>
+    </message>
+    <message>
+        <source>EBCDIC</source>
+        <translation>EBCDIC</translation>
+    </message>
+    <message>
+        <source>Hex Dump</source>
+        <translation>Hex 转储</translation>
+    </message>
+    <message>
+        <source>HTML</source>
+        <translation>HTML</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>图像</translation>
+    </message>
+    <message>
+        <source>Raw</source>
+        <translation>原始数据</translation>
+    </message>
+    <message>
+        <source>Rust Array</source>
+        <translation>Rust 数组</translation>
+    </message>
+    <message>
+        <source>UTF-8</source>
+        <translation>UTF-8</translation>
+    </message>
+    <message>
+        <source>UTF-8 Unescaped</source>
+        <translation>UTF-8 不转义</translation>
+    </message>
+    <message>
+        <source>YAML</source>
+        <translation>YAML</translation>
+    </message>
+    <message>
+        <source>Print</source>
+        <translation>打印</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>另存为…</translation>
+    </message>
+    <message>
+        <source>Decoded as %1.</source>
+        <translation>解码为 %1。</translation>
+    </message>
+    <message>
+        <source>Save Selected Packet Bytes As…</source>
+        <translation>所选数据包字节另存为…</translation>
+    </message>
+    <message>
+        <source>compressed %1</source>
+        <translation>已压缩 %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Using %Ln byte(s).</source>
+        <translation><numerusform>使用 %Ln 字节。</numerusform></translation>
+    </message>
+    <message>
+        <source>JSON</source>
+        <translation>JSON</translation>
+    </message>
+    <message>
+        <source>Regex Find:</source>
+        <translation>正则表达式查找：</translation>
+    </message>
+</context>
+<context>
+    <name>ShowPacketBytesTextEdit</name>
+    <message>
+        <source>&lt;html&gt;Mouse byte selection is enabled when&lt;p&gt;&quot;Decode as&quot; = None&lt;p&gt;AND&lt;p&gt;&quot;Show as&quot; = ASCII, ASCII &amp; Control, EBCDIC or Raw&lt;/html&gt;</source>
+        <translation>&lt;html&gt;满足以下条件时可使用鼠标选择字节：&lt;p&gt;“解码为” = 无&lt;p&gt;且&lt;p&gt;“显示为” = ASCII、ASCII 与控制字符、EBCDIC 或原始数据&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Show Selected</source>
+        <translation>显示选中</translation>
+    </message>
+    <message>
+        <source>Show All</source>
+        <translation>显示全部</translation>
+    </message>
+</context>
+<context>
+    <name>SplashOverlay</name>
+    <message>
+        <source>Initializing dissectors</source>
+        <translation>正在初始化解析器</translation>
+    </message>
+    <message>
+        <source>Initializing tap listeners</source>
+        <translation>正在初始化 tap 监听器</translation>
+    </message>
+    <message>
+        <source>Initializing external capture plugins</source>
+        <translation>初始化外部捕获插件</translation>
+    </message>
+    <message>
+        <source>Registering dissectors</source>
+        <translation>注册解析器</translation>
+    </message>
+    <message>
+        <source>Registering plugins</source>
+        <oldsource>Registering dissector</oldsource>
+        <translation>正在注册插件</translation>
+    </message>
+    <message>
+        <source>Handing off dissectors</source>
+        <translation>正在卸载解析器</translation>
+    </message>
+    <message>
+        <source>Handing off plugins</source>
+        <translation>正在卸载插件</translation>
+    </message>
+    <message>
+        <source>Loading Lua plugins</source>
+        <translation>正在加载 Lua 插件</translation>
+    </message>
+    <message>
+        <source>Removing Lua plugins</source>
+        <translation>移除 Lua 插件</translation>
+    </message>
+    <message>
+        <source>Loading module preferences</source>
+        <translation>正在加载模块首选项</translation>
+    </message>
+    <message>
+        <source>Finding local interfaces</source>
+        <translation>正在查找本地接口</translation>
+    </message>
+    <message>
+        <source>Applying changed preferences</source>
+        <translation>正在应用已更改的首选项</translation>
+    </message>
+    <message>
+        <source>(Unknown action)</source>
+        <translation>(未知操作)</translation>
+    </message>
+</context>
+<context>
+    <name>StatTableExporter</name>
+    <message>
+        <source>Save Statistics As…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Plain text file (*.txt);;Comma separated values (*.csv);;XML document (*.xml);;YAML document (*.yaml)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Plain text file (*.txt)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Error saving file %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>StatsTreeDialog</name>
+    <message>
+        <source>Configuration not found</source>
+        <translation>配置未找到</translation>
+    </message>
+    <message>
+        <source>Unable to find configuration for %1.</source>
+        <translation>不能为 %1找到配置。</translation>
+    </message>
+</context>
+<context>
+    <name>StripHeadersDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>对话框</translation>
+    </message>
+    <message>
+        <source>Display filter:</source>
+        <translation>显示过滤器：</translation>
+    </message>
+    <message>
+        <source>Encapsulation:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Strip Headers</source>
+        <translation>剥离头部</translation>
+    </message>
+</context>
+<context>
+    <name>SupportedProtocolsDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>对话框</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search the list of field names.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;搜索字段名称列表。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Search:</source>
+        <translation>搜索：</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;Gathering protocol information…&lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;正在汇聚协议信息…&lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>Supported Protocols</source>
+        <translation>支持的协议</translation>
+    </message>
+    <message>
+        <source>%1 protocols, %2 fields.</source>
+        <translation>%1 个协议，%2 个字段。</translation>
+    </message>
+</context>
+<context>
+    <name>SupportedProtocolsModel</name>
+    <message>
+        <source>Name</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>过滤器</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>类型</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>描述</translation>
+    </message>
+</context>
+<context>
+    <name>SyntaxLineEdit</name>
+    <message>
+        <source>Invalid filter: %1</source>
+        <translation>无效的过滤器：%1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is deprecated in favour of &quot;%2&quot;. See Help section 6.4.8 for details.</source>
+        <translation>“%1”已弃用，请改用“%2”。详情请参阅帮助第 6.4.8 节。</translation>
+    </message>
+    <message>
+        <source>%1</source>
+        <translation>%1</translation>
+    </message>
+</context>
+<context>
+    <name>TCPStreamDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>对话框</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;Mouse over for shortcuts&lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;鼠标悬停显示快捷键&lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>类型</translation>
+    </message>
+    <message>
+        <source>MA Window (s)</source>
+        <translation>MA 窗口</translation>
+    </message>
+    <message>
+        <source>Allow SACK segments as well as data packets to be selected by clicking on the graph</source>
+        <translation>允许通过点击图表来选择 SACK 段及分组</translation>
+    </message>
+    <message>
+        <source>Select SACKs</source>
+        <oldsource>select SACKs</oldsource>
+        <translation>选择 SACKs</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>流</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Switch the direction of the connection (view the opposite flow).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;切换连接的方向（查看反向流）。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Switch Direction</source>
+        <translation>切换方向</translation>
+    </message>
+    <message>
+        <source>Mouse</source>
+        <translation>鼠标</translation>
+    </message>
+    <message>
+        <source>Drag using the mouse button.</source>
+        <translation>使用鼠标按键进行拖拽。</translation>
+    </message>
+    <message>
+        <source>drags</source>
+        <translation>拖拽</translation>
+    </message>
+    <message>
+        <source>Select using the mouse button.</source>
+        <translation>使用鼠标按键进行选择。</translation>
+    </message>
+    <message>
+        <source>zooms</source>
+        <translation>缩放</translation>
+    </message>
+    <message>
+        <source>Sampling Method</source>
+        <translation>采样方式</translation>
+    </message>
+    <message>
+        <source>Select which packets and how the RTT sampling is done</source>
+        <translation>选择数据包及 RTT 采样方式</translation>
+    </message>
+    <message>
+        <source>Display Round Trip Time vs Sequence Number</source>
+        <translation>显示往返时间与序列号</translation>
+    </message>
+    <message>
+        <source>RTT By Sequence Number</source>
+        <translation>RTT 按序列号</translation>
+    </message>
+    <message>
+        <source>Display graph of Segment Length vs Time</source>
+        <translation>显示段长度与时间的图表</translation>
+    </message>
+    <message>
+        <source>Segment Length</source>
+        <translation>段长度</translation>
+    </message>
+    <message>
+        <source>Display graph of Mean Transmitted Bytes vs Time</source>
+        <translation>显示平均传输字节与时间的图表</translation>
+    </message>
+    <message>
+        <source>Display graph of Mean ACKed Bytes vs Time</source>
+        <translation>显示平均确认字节与时间的图表</translation>
+    </message>
+    <message>
+        <source>Goodput</source>
+        <translation>实际吞吐量</translation>
+    </message>
+    <message>
+        <source>Display graph of Receive Window Size vs Time</source>
+        <translation>显示接收窗口大小与时间的图表</translation>
+    </message>
+    <message>
+        <source>Rcv Win</source>
+        <translation>接收窗口</translation>
+    </message>
+    <message>
+        <source>Display graph of Outstanding Bytes vs Time</source>
+        <translation>显示未完成字节与时间的图表</translation>
+    </message>
+    <message>
+        <source>Bytes Out</source>
+        <translation>发出字节</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Reset the graph to its initial state.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;复位图形到初始状态。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>复位</translation>
+    </message>
+    <message>
+        <source>Reset Graph</source>
+        <translation>复位图形</translation>
+    </message>
+    <message>
+        <source>Reset the graph to its initial state.</source>
+        <translation>复位图形到初始状态。</translation>
+    </message>
+    <message>
+        <source>0</source>
+        <translation>0</translation>
+    </message>
+    <message>
+        <source>Zoom In</source>
+        <translation>放大</translation>
+    </message>
+    <message>
+        <source>+</source>
+        <translation>+</translation>
+    </message>
+    <message>
+        <source>Zoom Out</source>
+        <translation>缩小</translation>
+    </message>
+    <message>
+        <source>-</source>
+        <translation>-</translation>
+    </message>
+    <message>
+        <source>Move Up 10 Pixels</source>
+        <translation>上移10像素</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>上键</translation>
+    </message>
+    <message>
+        <source>Move Left 10 Pixels</source>
+        <translation>左移10像素</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>左键</translation>
+    </message>
+    <message>
+        <source>Move Right 10 Pixels</source>
+        <translation>右移10像素</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>右键</translation>
+    </message>
+    <message>
+        <source>Move Down 10 Pixels</source>
+        <translation>下移10像素</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>下键</translation>
+    </message>
+    <message>
+        <source>Move Up 1 Pixel</source>
+        <translation>上移1像素</translation>
+    </message>
+    <message>
+        <source>Shift+Up</source>
+        <translation>Shift+上键</translation>
+    </message>
+    <message>
+        <source>Move Left 1 Pixel</source>
+        <translation>左移1像素</translation>
+    </message>
+    <message>
+        <source>Shift+Left</source>
+        <translation>Shift+右键</translation>
+    </message>
+    <message>
+        <source>Move Right 1 Pixel</source>
+        <translation>右移1像素</translation>
+    </message>
+    <message>
+        <source>Shift+Right</source>
+        <translation>Shift+右键</translation>
+    </message>
+    <message>
+        <source>Move Down 1 Pixel</source>
+        <translation>下移1像素</translation>
+    </message>
+    <message>
+        <source>Shift+Down</source>
+        <translation>Shift+下键</translation>
+    </message>
+    <message>
+        <source>Next Stream</source>
+        <translation>下一条流</translation>
+    </message>
+    <message>
+        <source>Go to the next stream in the capture</source>
+        <translation>跳转到捕获的下一条流</translation>
+    </message>
+    <message>
+        <source>PgUp</source>
+        <translation>PgUp</translation>
+    </message>
+    <message>
+        <source>Previous Stream</source>
+        <translation>前一条流</translation>
+    </message>
+    <message>
+        <source>Go to the previous stream in the capture</source>
+        <translation>跳转到捕获的前一条流</translation>
+    </message>
+    <message>
+        <source>PgDown</source>
+        <translation>PgDown</translation>
+    </message>
+    <message>
+        <source>Switch direction (swap TCP endpoints)</source>
+        <translation>切换方向（交换TCP端点）</translation>
+    </message>
+    <message>
+        <source>D</source>
+        <translation>D</translation>
+    </message>
+    <message>
+        <source>Go To Packet Under Cursor</source>
+        <translation>跳转到光标所在的分组</translation>
+    </message>
+    <message>
+        <source>Go to packet currently under the cursor</source>
+        <translation>跳转到当前光标所在的分组</translation>
+    </message>
+    <message>
+        <source>G</source>
+        <translation>G</translation>
+    </message>
+    <message>
+        <source>Drag / Zoom</source>
+        <translation>拖拽/缩放</translation>
+    </message>
+    <message>
+        <source>Toggle mouse drag / zoom behavior</source>
+        <translation>触发鼠标拖拽/缩放行为</translation>
+    </message>
+    <message>
+        <source>Z</source>
+        <translation>Z</translation>
+    </message>
+    <message>
+        <source>Legend</source>
+        <translation>图例</translation>
+    </message>
+    <message>
+        <source>Toggle legend</source>
+        <translation>切换图例</translation>
+    </message>
+    <message>
+        <source>Relative / Absolute Sequence Numbers</source>
+        <translation>相对/绝对 序列号</translation>
+    </message>
+    <message>
+        <source>Toggle relative / absolute sequence numbers</source>
+        <translation>触发相对/绝对序列号</translation>
+    </message>
+    <message>
+        <source>S</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <source>Capture / Session Time Origin</source>
+        <translation>捕获/会话时间起源</translation>
+    </message>
+    <message>
+        <source>Toggle capture / session time origin</source>
+        <translation>触发捕获/会话时间起源</translation>
+    </message>
+    <message>
+        <source>T</source>
+        <translation>T</translation>
+    </message>
+    <message>
+        <source>Axis SI Units</source>
+        <translation>坐标轴 SI 单位</translation>
+    </message>
+    <message>
+        <source>Toggle axis SI units</source>
+        <translation>切换坐标轴 SI 单位</translation>
+    </message>
+    <message>
+        <source>U</source>
+        <translation>U</translation>
+    </message>
+    <message>
+        <source>Crosshairs</source>
+        <translation>十字线</translation>
+    </message>
+    <message>
+        <source>Toggle crosshairs</source>
+        <translation>切换十字线</translation>
+    </message>
+    <message>
+        <source>Space</source>
+        <translation>空格键</translation>
+    </message>
+    <message>
+        <source>Round Trip Time</source>
+        <translation>往返时间</translation>
+    </message>
+    <message>
+        <source>Switch to the Round Trip Time graph</source>
+        <translation>切换到往返时间图</translation>
+    </message>
+    <message>
+        <source>1</source>
+        <translation>1</translation>
+    </message>
+    <message>
+        <source>Throughput</source>
+        <translation>吞吐量</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zoom in&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Zoom out&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;Zoom in X axis&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;Zoom out X axis&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;Zoom in Y axis&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;Zoom out Y axis&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Pg Up&lt;/i&gt;&lt;/th&gt;&lt;td&gt;Next stream&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Pg Dn&lt;/i&gt;&lt;/th&gt;&lt;td&gt;Previous stream&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;d&lt;/th&gt;&lt;td&gt;Switch direction (swap TCP endpoints)&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;Toggle mouse drag / zoom&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;s&lt;/th&gt;&lt;td&gt;Toggle relative / absolute sequence numbers&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;Toggle capture / session time origin&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;u&lt;/th&gt;&lt;td&gt;Toggle axis SI units&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;Toggle crosshairs&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;1&lt;/th&gt;&lt;td&gt;Round Trip Time graph&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;2&lt;/th&gt;&lt;td&gt;Throughput graph&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;3&lt;/th&gt;&lt;td&gt;Stevens-style Time / Sequence graph&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;4&lt;/th&gt;&lt;td&gt;tcptrace-style Time / Sequence graph&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;5&lt;/th&gt;&lt;td&gt;Window Scaling graph&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;实用省时的键盘快捷键&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;放大&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;缩小&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;放大 X 轴&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;缩小 X 轴&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;放大 Y 轴&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;缩小 Y 轴&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;将图表重置为初始状态&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;右移 10 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;左移 10 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;上移 10 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;下移 10 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;右移 1 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;左移 1 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;上移 1 像素&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;下移 1 像素&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Pg Up&lt;/i&gt;&lt;/th&gt;&lt;td&gt;下一个流&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Pg Dn&lt;/i&gt;&lt;/th&gt;&lt;td&gt;上一个流&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;d&lt;/th&gt;&lt;td&gt;切换方向（交换 TCP 端点）&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;跳转到光标下的数据包&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;切换鼠标拖动/缩放&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;s&lt;/th&gt;&lt;td&gt;切换相对/绝对序列号&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;切换捕获/会话时间起点&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;u&lt;/th&gt;&lt;td&gt;切换坐标轴 SI 单位&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;切换十字光标&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;1&lt;/th&gt;&lt;td&gt;往返时间图&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;2&lt;/th&gt;&lt;td&gt;吞吐量图&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;3&lt;/th&gt;&lt;td&gt;Stevens 风格时间/序列图&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;4&lt;/th&gt;&lt;td&gt;tcptrace 风格时间/序列图&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;5&lt;/th&gt;&lt;td&gt;窗口缩放图&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Switch to the Throughput graph</source>
+        <translation>切换到吞吐量图</translation>
+    </message>
+    <message>
+        <source>2</source>
+        <translation>2</translation>
+    </message>
+    <message>
+        <source>Time / Sequence (Stevens)</source>
+        <translation>时间/序列 (Stevens)</translation>
+    </message>
+    <message>
+        <source>Switch to the Stevens-style Time / Sequence graph</source>
+        <translation>切换到Stevens样式的时间/序列图</translation>
+    </message>
+    <message>
+        <source>3</source>
+        <translation>3</translation>
+    </message>
+    <message>
+        <source>Window Scaling</source>
+        <translation>窗口尺寸</translation>
+    </message>
+    <message>
+        <source>Switch to the Window Scaling graph</source>
+        <translation>切换到窗口尺寸图</translation>
+    </message>
+    <message>
+        <source>5</source>
+        <translation>5</translation>
+    </message>
+    <message>
+        <source>Time / Sequence (tcptrace)</source>
+        <translation>时间/序列 (tcptrace)</translation>
+    </message>
+    <message>
+        <source>Switch to the tcptrace-style Time / Sequence graph</source>
+        <translation>切换到tcptrace样式的时间/序列图</translation>
+    </message>
+    <message>
+        <source>4</source>
+        <translation>4</translation>
+    </message>
+    <message>
+        <source>All Data Packets</source>
+        <translation>所有数据包</translation>
+    </message>
+    <message>
+        <source>Sampling from all data packets</source>
+        <translation>从所有数据包采样</translation>
+    </message>
+    <message>
+        <source>All Data Packets w/ SACK</source>
+        <translation>所有含 SACK 的数据包</translation>
+    </message>
+    <message>
+        <source>Sampling from all data packets w/ SACK</source>
+        <translation>从所有含 SACK 的数据包采样</translation>
+    </message>
+    <message>
+        <source>Data Packets matching RTT</source>
+        <translation>匹配 RTT 的数据包</translation>
+    </message>
+    <message>
+        <source>Sampling from RTT packets</source>
+        <translation>从 RTT 数据包采样</translation>
+    </message>
+    <message>
+        <source>Data Packets matching Karn RTT</source>
+        <translation>匹配 Karn RTT 的数据包</translation>
+    </message>
+    <message>
+        <source>Sampling from Karn RTT packets</source>
+        <translation>从 Karn RTT 数据包采样</translation>
+    </message>
+    <message>
+        <source>Zoom In X Axis</source>
+        <translation>放大 X 轴</translation>
+    </message>
+    <message>
+        <source>X</source>
+        <translation>X</translation>
+    </message>
+    <message>
+        <source>Zoom Out X Axis</source>
+        <translation>缩小 X 轴</translation>
+    </message>
+    <message>
+        <source>Shift+X</source>
+        <translation>Shift+X</translation>
+    </message>
+    <message>
+        <source>Zoom In Y Axis</source>
+        <translation>放大 Y 轴</translation>
+    </message>
+    <message>
+        <source>Y</source>
+        <translation>Y</translation>
+    </message>
+    <message>
+        <source>Zoom Out Y Axis</source>
+        <translation>缩小 Y 轴</translation>
+    </message>
+    <message>
+        <source>Shift+Y</source>
+        <translation>Shift+Y</translation>
+    </message>
+    <message>
+        <source>Segments</source>
+        <translation>分段</translation>
+    </message>
+    <message>
+        <source>ACK</source>
+        <translation>ACK</translation>
+    </message>
+    <message>
+        <source>Dup ACKs</source>
+        <translation>重复 ACK</translation>
+    </message>
+    <message>
+        <source>SACK</source>
+        <translation>SACK</translation>
+    </message>
+    <message>
+        <source>Most recent SACK</source>
+        <translation>最近的 SACK</translation>
+    </message>
+    <message>
+        <source>SACK 2</source>
+        <translation>SACK 2</translation>
+    </message>
+    <message>
+        <source>Subsequent SACKs</source>
+        <translation>后续 SACK</translation>
+    </message>
+    <message>
+        <source>Receive Window</source>
+        <translation>接收窗口</translation>
+    </message>
+    <message>
+        <source>Zero Window</source>
+        <translation>零窗口</translation>
+    </message>
+    <message>
+        <source>Save As…</source>
+        <translation>另存为…</translation>
+    </message>
+    <message>
+        <source>No Capture Data</source>
+        <translation>无捕获数据</translation>
+    </message>
+    <message>
+        <source>%1 %2 pkts, %3 %4 %5 pkts, %6 </source>
+        <translation>%1 %2 分组, %3 %4 %5 分组, %6</translation>
+    </message>
+    <message>
+        <source>Sequence Numbers (Stevens)</source>
+        <translation>序列号 (Stevens)</translation>
+    </message>
+    <message>
+        <source>Sequence Numbers (tcptrace)</source>
+        <translation>序列号 (tcptrace)</translation>
+    </message>
+    <message>
+        <source> (MA)</source>
+        <translation> (MA)</translation>
+    </message>
+    <message>
+        <source> (%1 Segment MA)</source>
+        <translation> （%1 分段移动平均）</translation>
+    </message>
+    <message>
+        <source> [not enough data]</source>
+        <translation> [没有足够数据]</translation>
+    </message>
+    <message>
+        <source> for %1:%2 %3 %4:%5</source>
+        <translation>对于 %1:%2 %3 %4:%5</translation>
+    </message>
+    <message>
+        <source>Move to top left</source>
+        <translation>移至左上角</translation>
+    </message>
+    <message>
+        <source>Move to top center</source>
+        <translation>移至顶部居中</translation>
+    </message>
+    <message>
+        <source>Move to top right</source>
+        <translation>移至右上角</translation>
+    </message>
+    <message>
+        <source>Move to bottom left</source>
+        <translation>移至左下角</translation>
+    </message>
+    <message>
+        <source>Move to bottom center</source>
+        <translation>移至底部居中</translation>
+    </message>
+    <message>
+        <source>Move to bottom right</source>
+        <translation>移至右下角</translation>
+    </message>
+    <message>
+        <source>%1 %2 (%3s len %4 seq %5 ack %6 win %7)</source>
+        <translation>%1 %2 (%3s len %4 seq %5 ack %6 win %7)</translation>
+    </message>
+    <message>
+        <source>Click to select packet</source>
+        <translation>点击选取分组</translation>
+    </message>
+    <message>
+        <source>Packet</source>
+        <translation>分组</translation>
+    </message>
+    <message>
+        <source>Release to zoom, x = %1 to %2, y = %3 to %4</source>
+        <translation>松开以缩放，x = %1 至 %2，y = %3 至 %4</translation>
+    </message>
+    <message>
+        <source>Unable to select range.</source>
+        <translation>无法选择范围。</translation>
+    </message>
+    <message>
+        <source>Click to select a portion of the graph.</source>
+        <translation>点击选择图形的一部分。</translation>
+    </message>
+    <message>
+        <source>Portable Document Format (*.pdf)</source>
+        <translation>便携式文档格式 (*.pdf)</translation>
+    </message>
+    <message>
+        <source>Portable Network Graphics (*.png)</source>
+        <translation>便携式网络图形格式 (*.png)</translation>
+    </message>
+    <message>
+        <source>Windows Bitmap (*.bmp)</source>
+        <translation>Windows 位图 (*.bmp)</translation>
+    </message>
+    <message>
+        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
+        <translation>JPEG 文件交换格式 (*.jpeg *.jpg)</translation>
+    </message>
+    <message>
+        <source>Save Graph As…</source>
+        <translation>图表另存为…</translation>
+    </message>
+</context>
+<context>
+    <name>TLSKeylogDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>对话框</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>浏览…</translation>
+    </message>
+    <message>
+        <source>Command line</source>
+        <translation>命令行</translation>
+    </message>
+    <message>
+        <source>Run an application with the SSLKEYLOGFILE environment variable set to the file specified by the TLS key log filename preference. This enables TLS decryption in Wireshark. Set the key log file and start the capture before launching the application to ensure that the initial TLS handshakes are captured.</source>
+        <translation>运行应用程序，并将 SSLKEYLOGFILE 环境变量设为 TLS 密钥日志文件名首选项所指定的文件，以便 Wireshark 解密 TLS。请先设置密钥日志文件并开始捕获，再启动应用程序，确保捕获初始 TLS 握手。</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&quot; font-size:small;&quot;&gt;Firefox and Chrome are known to work. If your desired browser is currently running, close it first before launching it below. Command line options are supported.&lt;/span&gt;</source>
+        <translation>&lt;span style=" font-size:small;"&gt;已知 Firefox 和 Chrome 可用。如果目标浏览器正在运行，请先关闭，再从下方启动。支持命令行选项。&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>TLS (Pre)-Master-Secret log file path (tls.keylog_file)</source>
+        <translation>TLS（预）主密钥日志文件路径（tls.keylog_file）</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&quot; font-size:small;&quot;&gt;TLS session secrets will be logged to this file. If you change this field, hit the Save button to update the TLS protocol preferences.&lt;/span&gt;</source>
+        <translation>&lt;span style=" font-size:small;"&gt;TLS 会话密钥将记录到此文件。修改此字段后，请点击“保存”更新 TLS 协议首选项。&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Launch application with SSLKEYLOGFILE</source>
+        <translation>设置 SSLKEYLOGFILE 并启动应用程序</translation>
+    </message>
+    <message>
+        <source>Launch</source>
+        <translation>启动</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <source>TLS Keylog file</source>
+        <translation>TLS 密钥日志文件</translation>
+    </message>
+    <message>
+        <source>Program to start with SSLKEYLOGFILE</source>
+        <translation>设置 SSLKEYLOGFILE 后启动的程序</translation>
+    </message>
+</context>
+<context>
+    <name>TaggingRulesDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>对话框</translation>
+    </message>
+    <message>
+        <source>Follow Link:</source>
+        <translation>打开链接：</translation>
+    </message>
+    <message>
+        <source>How to open a tag link in the packet list.</source>
+        <translation>在数据包列表中打开标签链接的方式。</translation>
+    </message>
+    <message>
+        <source>Ctrl+Shift+Click</source>
+        <translation>Ctrl+Shift+单击</translation>
+    </message>
+    <message>
+        <source>Click</source>
+        <translation>单击</translation>
+    </message>
+    <message>
+        <source>Right-click only</source>
+        <translation>仅右键单击</translation>
+    </message>
+    <message>
+        <source>Emoji Size:</source>
+        <translation>表情符号大小：</translation>
+    </message>
+    <message>
+        <source>Emoji size as a percentage of the row height. Does not affect text tag labels or the separator character.</source>
+        <translation>表情符号大小占行高的百分比。不影响文本标签或分隔字符。</translation>
+    </message>
+    <message>
+        <source>100%</source>
+        <translation>100%</translation>
+    </message>
+    <message>
+        <source>90%</source>
+        <translation>90%</translation>
+    </message>
+    <message>
+        <source>80%</source>
+        <translation>80%</translation>
+    </message>
+    <message>
+        <source>70%</source>
+        <translation>70%</translation>
+    </message>
+    <message>
+        <source>60%</source>
+        <translation>60%</translation>
+    </message>
+    <message>
+        <source>50%</source>
+        <translation>50%</translation>
+    </message>
+    <message>
+        <source>Separator:</source>
+        <translation>分隔符：</translation>
+    </message>
+    <message>
+        <source>Single character shown between tags when more than one rule matches. Leave empty for none.</source>
+        <translation>多条规则匹配时，在标签之间显示的单个字符。留空则不显示。</translation>
+    </message>
+    <message>
+        <source>Save these tagging rules and open the Coloring Rules dialog with this rule&apos;s filter and name pre-filled.</source>
+        <translation>保存这些标签规则，并打开着色规则对话框，预填此规则的过滤器和名称。</translation>
+    </message>
+    <message>
+        <source>Copy to Coloring Rule</source>
+        <translation>复制到着色规则</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;A hint.&lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;提示。&lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>Add a new tagging rule.</source>
+        <translation>添加新标签规则。</translation>
+    </message>
+    <message>
+        <source>Delete this tagging rule.</source>
+        <translation>删除此标签规则。</translation>
+    </message>
+    <message>
+        <source>Duplicate this tagging rule.</source>
+        <translation>复制此标签规则。</translation>
+    </message>
+    <message>
+        <source>Clear all tagging rules.</source>
+        <translation>清除所有标签规则。</translation>
+    </message>
+    <message>
+        <source>Tagging Rules %1</source>
+        <translation>标签规则 %1</translation>
+    </message>
+    <message>
+        <source>Shift+Command+Click</source>
+        <translation>Shift+Command+单击</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>导入…</translation>
+    </message>
+    <message>
+        <source>Select a file and add its rules to the end of the list.</source>
+        <translation>选择文件并将其中的规则添加到列表末尾。</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>导出…</translation>
+    </message>
+    <message>
+        <source>Save rules to a file.</source>
+        <translation>将规则保存到文件。</translation>
+    </message>
+    <message>
+        <source>Copy tagging rules from another profile.</source>
+        <translation>从其他配置文件复制标签规则。</translation>
+    </message>
+    <message>
+        <source>Open </source>
+        <translation>打开 </translation>
+    </message>
+    <message>
+        <source>(no tagrules.jsonc file yet — will be created on save)</source>
+        <translation>（尚无 tagrules.jsonc 文件 — 将在保存时创建）</translation>
+    </message>
+    <message>
+        <source>Click to edit. Drag to move. Sample Emojis &lt;a href=&quot;https://emojipedia.org&quot;&gt;here&lt;/a&gt;. All matching rules are applied.</source>
+        <translation>单击以编辑，拖动以移动。表情符号示例见&lt;a href="https://emojipedia.org"&gt;此处&lt;/a&gt;。将应用所有匹配的规则。</translation>
+    </message>
+    <message>
+        <source>Import Tagging Rules</source>
+        <translation>导入标签规则</translation>
+    </message>
+    <message>
+        <source>Export %1 Tagging Rules</source>
+        <translation>导出 %1 标签规则</translation>
+    </message>
+</context>
+<context>
+    <name>TaggingRulesModel</name>
+    <message>
+        <source>Name</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>过滤器</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>标签</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <translation>链接</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>注释</translation>
+    </message>
+    <message>
+        <source>New tagging rule</source>
+        <translation>新建标签规则</translation>
+    </message>
+</context>
+<context>
+    <name>TapParameterDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>对话框</translation>
+    </message>
+    <message>
+        <source>Item</source>
+        <translation>项目</translation>
+    </message>
+    <message>
+        <source>&lt;small&gt;&lt;i&gt;A hint.&lt;/i&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;一个提示。&lt;/i&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>Display filter:</source>
+        <translation>显示过滤器:</translation>
+    </message>
+    <message>
+        <source>Regenerate statistics using this display filter</source>
+        <translation>使用此显示过滤器重新生成统计</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>应用</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Copy a text representation of the tree to the clipboard</source>
+        <translation>复制表示树的文本到剪贴板</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <oldsource>Save as...</oldsource>
+        <translation>另存为…</translation>
+    </message>
+    <message>
+        <source>Save the displayed data in various formats</source>
+        <translation>使用不同的格式保存显示的数据</translation>
+    </message>
+    <message>
+        <source>Collapse All</source>
+        <translation>全部折叠</translation>
+    </message>
+    <message>
+        <source>Expand All</source>
+        <translation>全部展开</translation>
+    </message>
+    <message>
+        <source>Save Statistics As…</source>
+        <translation>统计信息另存为…</translation>
+    </message>
+</context>
+<context>
+    <name>TcpDedupDialog</name>
+    <message>
+        <source>TCP Duplication Table</source>
+        <translation>TCP 重复数据包表</translation>
+    </message>
+    <message>
+        <source>The &quot;Detect duplication (capture-level) packets&quot; preference must be enabled in
+Preferences → Protocols → TCP to use this table.</source>
+        <translation>要使用此表，必须在“首选项 → 协议 → TCP”中
+启用“检测捕获级重复数据包”首选项。</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Time</translation>
+    </message>
+    <message>
+        <source>Delta</source>
+        <translation>Delta</translation>
+    </message>
+    <message>
+        <source>Frame Number</source>
+        <translation>Frame Number</translation>
+    </message>
+    <message>
+        <source>Duplication Total</source>
+        <translation>重复总数</translation>
+    </message>
+    <message>
+        <source>Frame List</source>
+        <translation>帧列表</translation>
+    </message>
+    <message>
+        <source>Info</source>
+        <translation>Info</translation>
+    </message>
+    <message>
+        <source>Stream:</source>
+        <translation>流：</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeColorEditor</name>
+    <message>
+        <source>Filter colors</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changed only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Value (Light)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation type="unfinished">状态</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use Auto</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Graph color cycle. No backfill from the default theme.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>color %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No graph colors</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Derived (read-only)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Value (Dark)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>edited</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>required</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Derived, read-only. Source: %1. Not stored in theme files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source> Right-click the row to go to a source color.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>changed by another color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Affects: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not a color. Use #rrggbb.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Revert to the saved value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove this color; the saved theme does not set it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No source color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 (derived)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Go to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Also uses %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Revert Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>auto %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>auto row background</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ThemeDebugDialog</name>
+    <message>
+        <source>Theme Debug</source>
+        <translation>主题调试</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>名称：</translation>
+    </message>
+    <message>
+        <source>Internal:</source>
+        <translation>内部名称：</translation>
+    </message>
+    <message>
+        <source>Version:</source>
+        <translation>版本：</translation>
+    </message>
+    <message>
+        <source>Author:</source>
+        <translation>作者：</translation>
+    </message>
+    <message>
+        <source>Description:</source>
+        <translation>描述：</translation>
+    </message>
+    <message>
+        <source>Mode:</source>
+        <translation>模式：</translation>
+    </message>
+    <message>
+        <source>Dark mode:</source>
+        <translation>深色模式：</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <translation>主题</translation>
+    </message>
+    <message>
+        <source>Geometry:</source>
+        <translation>窗口尺寸与位置：</translation>
+    </message>
+    <message>
+        <source>Frame geometry:</source>
+        <translation>窗口框架尺寸与位置：</translation>
+    </message>
+    <message>
+        <source>Screen:</source>
+        <translation>屏幕：</translation>
+    </message>
+    <message>
+        <source>DPI / DPR:</source>
+        <translation>DPI / DPR：</translation>
+    </message>
+    <message>
+        <source>Window state:</source>
+        <translation>窗口状态：</translation>
+    </message>
+    <message>
+        <source>These values refresh live while the dialog is open.</source>
+        <translation>对话框打开时，这些值会实时刷新。</translation>
+    </message>
+    <message>
+        <source>Main Window</source>
+        <translation>主窗口</translation>
+    </message>
+    <message>
+        <source>Track widget under mouse</source>
+        <translation>跟踪鼠标下的控件</translation>
+    </message>
+    <message>
+        <source>The inspector reports any widget in this application under the cursor — including child dialogs. Widgets that belong to this debug window are skipped so the last hovered target stays pinned. Hold Alt+Shift and click any widget to pin it: this turns off tracking and locks the readout onto that widget (re-check the box above to resume). Note: on macOS, tool windows are hidden whenever another application has focus, so tracking pauses until Wireshark is frontmost again.</source>
+        <translation>检查器显示此应用程序中光标下的任意控件信息，包括子对话框。此调试窗口中的控件会被跳过，以保留上次悬停目标。按住 Alt+Shift 并单击控件可将其固定：这会关闭跟踪并锁定该控件的读数（重新勾选上方复选框可恢复）。注意：在 macOS 上，其他应用程序获得焦点时工具窗口会隐藏，跟踪将暂停，直到 Wireshark 再次位于前台。</translation>
+    </message>
+    <message>
+        <source>Cursor (global):</source>
+        <translation>光标（全局）：</translation>
+    </message>
+    <message>
+        <source>Class:</source>
+        <translation>类：</translation>
+    </message>
+    <message>
+        <source>Object name:</source>
+        <translation>对象名称：</translation>
+    </message>
+    <message>
+        <source>Font:</source>
+        <translation>字体：</translation>
+    </message>
+    <message>
+        <source>Global rect:</source>
+        <translation>全局矩形：</translation>
+    </message>
+    <message>
+        <source>Parent chain:</source>
+        <translation>父级链：</translation>
+    </message>
+    <message>
+        <source>Palette (Active group):</source>
+        <translation>调色板（活动组）：</translation>
+    </message>
+    <message>
+        <source>Role</source>
+        <translation>角色</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>颜色</translation>
+    </message>
+    <message>
+        <source>ThemeManager token</source>
+        <translation>ThemeManager 令牌</translation>
+    </message>
+    <message>
+        <source>Swatch</source>
+        <translation>色样</translation>
+    </message>
+    <message>
+        <source>Stylesheet:</source>
+        <translation>样式表：</translation>
+    </message>
+    <message>
+        <source>(no stylesheet)</source>
+        <translation>（无样式表）</translation>
+    </message>
+    <message>
+        <source>Widget Inspector</source>
+        <translation>控件检查器</translation>
+    </message>
+    <message>
+        <source>Token</source>
+        <translation>令牌</translation>
+    </message>
+    <message>
+        <source>Hex</source>
+        <translation>十六进制</translation>
+    </message>
+    <message>
+        <source>Tokens</source>
+        <translation>令牌</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>刷新</translation>
+    </message>
+    <message>
+        <source>yes</source>
+        <translation>是</translation>
+    </message>
+    <message>
+        <source>no</source>
+        <translation>否</translation>
+    </message>
+    <message>
+        <source>(no main window)</source>
+        <translation>（无主窗口）</translation>
+    </message>
+    <message>
+        <source>(unknown)</source>
+        <translation>（未知）</translation>
+    </message>
+    <message>
+        <source>maximized</source>
+        <translation>已最大化</translation>
+    </message>
+    <message>
+        <source>minimized</source>
+        <translation>已最小化</translation>
+    </message>
+    <message>
+        <source>fullscreen</source>
+        <translation>全屏</translation>
+    </message>
+    <message>
+        <source>active</source>
+        <translation>活动</translation>
+    </message>
+    <message>
+        <source>normal</source>
+        <translation>正常</translation>
+    </message>
+    <message>
+        <source>(unset)</source>
+        <translation>（未设置）</translation>
+    </message>
+    <message>
+        <source>(none)</source>
+        <translation>（无）</translation>
+    </message>
+    <message>
+        <source>(unnamed)</source>
+        <translation>（未命名）</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeDesignerDialog</name>
+    <message>
+        <source>Theme Designer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Themes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bundled themes cannot be modified. Changes are saved as a new personal theme.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">删除</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Personal themes folder:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open the folder in the file manager</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation type="unfinished">名称:</translation>
+    </message>
+    <message>
+        <source>Author:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Description:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Appearance:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>side to edit and preview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Colors</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Default values use the platform fonts and are not written to the file, so the theme stays portable.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Family:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation type="unfinished">大小:</translation>
+    </message>
+    <message>
+        <source>Sample:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Packets: 9 · Displayed: 9 (100.0%)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Example GIF query packets have jumbo window sizes 0123456789</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compare with:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Previous Change</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Next Change</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy to Clipboard</source>
+        <translation type="unfinished">复制到剪贴板</translation>
+    </message>
+    <message>
+        <source>Welcome Page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Packet List</source>
+        <translation type="unfinished">分组列表</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use Theme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy Theme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished">复制</translation>
+    </message>
+    <message>
+        <source>Save Theme As</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New Theme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename Theme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 (bundled)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import Theme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; could not be imported.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your monospace font preference on the Fonts page (%1) overrides the theme&apos;s monospace font, so this setting only applies where that preference is not set. The Packet List sample shows the theme&apos;s font, the Lua Code sample your preference.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save the theme (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bundled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Personal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No personal themes yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The theme &quot;%1&quot; could not be loaded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bundled with Wireshark, read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Personal theme, %1.jsonc</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The theme &quot;%1&quot; has unsaved changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Platform default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 (not installed)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation type="unfinished">默认</translation>
+    </message>
+    <message>
+        <source>%1 pt</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Revert Font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Regular font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saved file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 changed, %2 added, %3 removed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not valid: %1 is not a color. The theme cannot be saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not valid: %1 is required. The theme cannot be saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not valid: the file does not read back unchanged. The theme cannot be saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Valid. Parses with the theme parser and reads back unchanged.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>1 color is not valid. Fix it to save.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 colors are not valid. Fix them to save.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 edited, %2 changed as a consequence. Not saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Loaded with problems. Saving rewrites the file without the invalid entries.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bundled theme, no changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No unsaved changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save As…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save the theme first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not a theme color.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Links have no color of their own; they follow %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cleared the color filter to show %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not a theme color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1  %2</source>
+        <extracomment>Theme Designer sample context menu entry: the part a color paints (Text, Background, Border, Link text), then the color name.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; (links follow it) · %2</source>
+        <extracomment>Tooltip over a Theme Designer sample: color name, then the part it paints.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; · %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Click to select it in Colors. Right-click for all colors here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The personal themes folder is not available, so the theme cannot be saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled theme, so the theme cannot be saved under it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The theme does not read back unchanged, so it was not saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The theme could not be saved to %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The saved file %1 does not load as a theme.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The theme has changes that cannot be saved. Fix or revert them before renaming it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The theme was saved as %1, but the old file %2 could not be removed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete the theme &quot;%1&quot;?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file %1 is removed. This cannot be undone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file %1 could not be removed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Theme files (*.jsonc *.json)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is larger than 1 MiB.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file could not be read: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is not a theme.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imported.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imported with 1 note.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imported with %1 notes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export Theme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The theme could not be exported to %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ThemeImportErrorDialog</name>
+    <message>
+        <source>Nothing was copied to your personal themes. Imported files are limited in size and may only contain meta data, colors and fonts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ThemeLuaCodePreview</name>
+    <message>
+        <source>Save Image As…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ThemeManager</name>
+    <message>
+        <source>Theme &quot;%1&quot; not found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ThemeNameDialog</name>
+    <message>
+        <source>Copy of:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation type="unfinished">名称:</translation>
+    </message>
+    <message>
+        <source>File name:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file name is made from the name. A name already used by a bundled or personal theme gets a number appended.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ThemeParser</name>
+    <message>
+        <source>Could not open &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Line %1, column %2: %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>missing required section &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>unknown section &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Line %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1.%2: &quot;%3&quot; is not a color.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: only one side set, the other side uses the same value.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1.%2: not a color pair.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1.%2: unknown color, skipped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: missing required color &quot;%2&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ThemePreviewPick</name>
+    <message>
+        <source>Link text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Border</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation type="unfinished">背景</translation>
+    </message>
+    <message>
+        <source>Save Theme Preview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PNG Image (*.png)</source>
+        <translation type="unfinished">PNG 图像 (*.png)</translation>
+    </message>
+    <message>
+        <source>Could not write the image to &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ThemePreviewWidget</name>
+    <message>
+        <source>No.</source>
+        <translation>No.</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Time</translation>
+    </message>
+    <message>
+        <source>Delta</source>
+        <translation>Delta</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>Destination</source>
+        <translation>Destination</translation>
+    </message>
+    <message>
+        <source>Protocol</source>
+        <translation>Protocol</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Length</translation>
+    </message>
+    <message>
+        <source>Show Coloring Rules</source>
+        <translation>显示着色规则</translation>
+    </message>
+    <message>
+        <source>Save Image As…</source>
+        <translation>图像另存为…</translation>
+    </message>
+    <message>
+        <source>Info</source>
+        <translation>Info</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>就绪</translation>
+    </message>
+    <message>
+        <source>Profile: Default</source>
+        <translation>配置文件：默认</translation>
+    </message>
+    <message>
+        <source>Packets: %1</source>
+        <translation>数据包：%1</translation>
+    </message>
+    <message>
+        <source>Save Theme Preview</source>
+        <translation>保存主题预览</translation>
+    </message>
+    <message>
+        <source>PNG Image (*.png)</source>
+        <translation>PNG 图像 (*.png)</translation>
+    </message>
+    <message>
+        <source>Could not write the image to &quot;%1&quot;.</source>
+        <translation>无法将图像写入“%1”。</translation>
+    </message>
+    <message>
+        <source>Displayed: %1 (100.0%)</source>
+        <translation>已显示：%1（100.0%）</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeTokenHandler</name>
+    <message>
+        <source>accent.info at 40% opacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success at 40% opacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.warning at 40% opacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.error at 40% opacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>black or white on expert.comment</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 30% toward brand.primary</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.window 40% toward brand.primary</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>brand.primary 65% darker</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 50% toward palette.windowText</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 40% toward palette.windowText</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>black or white on packets.selection, kept readable on it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>black or white on packets.inactive, kept readable on it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>black or white on packets.marked, kept readable on it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 40% toward accent.error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 40% toward brand.primary</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.error 30% darker (light) / 50% lighter (dark)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>brand.primary 30% darker (light) / 50% lighter (dark)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 33% toward accent.success</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 33% toward accent.success, moved until black or white text is readable on it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 33% toward accent.error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 33% toward accent.error, moved until black or white text is readable on it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 33% toward accent.warning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 33% toward accent.warning, moved until black or white text is readable on it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.text 50% toward palette.base, lifted to the large text ratio on filter.busy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.info</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.warning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.mid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>fixed code editor default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.mid, kept readable on palette.base</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success 30% darker (light) / lighter (dark)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.info 30% darker (light) / lighter (dark)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.highlight 40% darker, kept apart from palette.window and readable under HeaderText</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.highlightedText if readable on HeaderBackground, else black or white</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>HeaderText 25% toward HeaderBackground, kept at the large text ratio (readable text ratio in high contrast)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>brand.primary, kept readable on palette.base</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.mid, kept at the non-text ratio to palette.base</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>ControlBorder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 53% toward palette.mid, kept at the divider ratio to palette.base</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.text 40% toward palette.base, kept readable on palette.base</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 16% (light) / 22% (dark) toward accent.success</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 16% (light) / 30% (dark) toward accent.info</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 10% (light) / 22% (dark) toward accent.error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 10% (light) / 22% (dark) toward accent.info</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 45% toward accent.info</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 8% (light) / 22% (dark) toward accent.error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.base 50% toward accent.error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.alternateBase when set, else palette.base; in dark mode kept at the dark card surface ratio to palette.base</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>border.separator, kept at the divider ratio to CardBackground</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>border.separator, kept at the divider ratio to OverlayCardBackground</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>SectionHeader, kept readable on CardBackground</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>SectionHeaderHover, kept readable on CardBackground</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the palette link color, kept readable on CardBackground and on CardLinkHover</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>hover fill of palette.highlight on CardBackground, moved until CardLink reads on it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>palette.highlight, kept readable on CardBackground</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the lighter of palette.base and CardBackground</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>black or white on accent.success</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>black or white on accent.warning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>black or white on accent.error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>black or white on accent.info</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>black or white on filter.valid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>black or white on filter.invalid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>black or white on filter.deprecated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success 60% darker</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success at 20% opacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success 50% lighter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success 70% lighter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success 30% lighter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success 20% darker</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success 8% darker</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success 16% darker</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success 40% darker</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>black or white faded toward UpdateButtonDisabledBg</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>hover tint on the update bar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>pressed tint on the update bar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>accent.success, kept at the non-text ratio to UpdateBackground in high contrast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>packets.selection when set, else brand.primary</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>packets.selectionText when palette.highlight is packets.selection, else black or white on palette.highlight, kept readable on it</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ThemeWelcomePreview</name>
+    <message>
+        <source>Release Notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Download Update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Capture</source>
+        <translation type="unfinished">捕获</translation>
+    </message>
+    <message>
+        <source>…using this filter:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>tcp port 443</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>5 interfaces</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Update available: %1 &lt;b&gt;&lt;span style=&quot;color:%2&quot;&gt;%3&lt;/span&gt;&lt;/b&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save Image As…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ThemeWriter</name>
+    <message>
+        <source>Main brand hue: section header hover, link fallback, last selection fallback.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Update bar, valid filter tint fallback, capture bookmark glyph.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Development Build badge, deprecated filter tint fallback.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid filter tint fallback, clear glyph, client stream text fallback.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bookmark and apply glyphs, expert chat and note fallback.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expert item background without severity.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expert comment background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expert chat background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expert note background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expert warning background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expert error background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text on expert backgrounds.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected packet row background; selection in other lists when palette.highlight is not set.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected packet row text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selection background when the view has no focus.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Inactive selection text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Marked packet background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Marked packet text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ignored packet background. Auto: the normal row background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ignored packet text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dimmed text for hidden items.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display filter background, valid expression.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display filter background, invalid expression.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display filter background, deprecated syntax.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Capture filter background while compiling.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Capture filter text while compiling.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bookmark glyph in the display filter.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bookmark glyph in the capture filter.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bookmark glyph when the filter matches a saved one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear glyph.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Apply glyph.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recent filters arrow at rest.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: plain text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: selection background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: selected text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: line number gutter and current line background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: line numbers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: line the debugger is paused on; may be translucent.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: string literals.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: keywords (drawn bold).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: numbers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: built-in names such as self.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: names of called functions.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: comments.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Follow Stream client background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Follow Stream client text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Follow Stream server background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Follow Stream server text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Window background (QPalette::Window).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>View background (lists, editors).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>View text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Window text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Alternate rows in lists and tables.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mid gray: borders, section headers, separators.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Light bevel shade (QPalette::Midlight).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selection in all lists except the packet list; the welcome header and hover fills derive from it. Auto: packets.selection, else brand.primary.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text on highlight, kept readable on it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>QPalette::Accent (Qt 6.6 and later). Auto: brand.primary.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Frame of text fields. Auto: palette.mid, kept visible on palette.base.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hairline dividers between cards and panes. Auto: palette.base mixed toward palette.mid.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not create &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TimeShiftDialog</name>
+    <message>
+        <source>Shift all packets by</source>
+        <translation>平移所有分组</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;[-][[hh:]mm:]ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;[-][[hh:]mm:]ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Set the time for packet</source>
+        <translation>设置分组时间</translation>
+    </message>
+    <message>
+        <source>to</source>
+        <translation>为</translation>
+    </message>
+    <message>
+        <source>…then set packet</source>
+        <oldsource>...then set packet</oldsource>
+        <translation>…然后设置分组</translation>
+    </message>
+    <message>
+        <source>and extrapolate the time for all other packets</source>
+        <translation>并推算所有其他分组的时间</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;[YYYY-MM-DD] hh:mm:ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Undo all shifts</source>
+        <translation>撤销所有平移</translation>
+    </message>
+    <message>
+        <source>Time Shift</source>
+        <translation>时间平移</translation>
+    </message>
+    <message>
+        <source>Frame numbers must be between 1 and %1.</source>
+        <translation>帧序号必须介于 1 与 %1。</translation>
+    </message>
+    <message>
+        <source>Invalid frame number.</source>
+        <translation>帧序号无效。</translation>
+    </message>
+    <message>
+        <source>Time shifting is not available while capturing packets.</source>
+        <translation>捕获数据包期间无法调整时间。</translation>
+    </message>
+</context>
+<context>
+    <name>TrafficTab</name>
+    <message>
+        <source>Map file error</source>
+        <translation>地图文件错误</translation>
+    </message>
+    <message>
+        <source>Could not open base file %1 for reading: %2</source>
+        <translation>无法打开基础文件 %1 进行读取：%2</translation>
+    </message>
+    <message>
+        <source>No endpoints available to map</source>
+        <translation>没有可供映射的端点</translation>
+    </message>
+    <message>
+        <source>Unable to create temporary file</source>
+        <translation>无法创建临时文件</translation>
+    </message>
+</context>
+<context>
+    <name>TrafficTableDialog</name>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show resolved addresses and port names rather than plain values. The corresponding name resolution preference must be enabled.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;显示解析后地址和端口号代替纯文本。对应的名称解析首选项必须先开启。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Name resolution</source>
+        <translation>解析名称</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Display exact numbers instead of rounding with SI prefixes. (Exact numbers always used when sorting.)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;显示精确数值，而非使用 SI 前缀舍入后的值。（排序始终使用精确数值。）&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Display raw data</source>
+        <translation>显示原始数据</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Only show conversations matching the current display filter&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;只显示匹配当前显示过滤器的对话&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Limit to display filter</source>
+        <translation>显示过滤器的限制</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Only show types matching the filter value&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;仅显示匹配过滤值的类型。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Filter list for specific type</source>
+        <translation>按指定类型过滤列表</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show absolute times in the start time column.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在开始时间列中显示绝对时间。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>GroupBox</source>
+        <translation>分组框</translation>
+    </message>
+    <message>
+        <source>Absolute start time</source>
+        <translation>绝对开始时间</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>未知</translation>
+    </message>
+</context>
+<context>
+    <name>TrafficTree</name>
+    <message>
+        <source>Resize all columns to content</source>
+        <translation>根据内容调整所有列的大小</translation>
+    </message>
+    <message>
+        <source>Filter on stream id</source>
+        <translation>按流 ID 过滤</translation>
+    </message>
+    <message>
+        <source>Copy %1 table</source>
+        <translation>复制 %1 表格</translation>
+    </message>
+    <message>
+        <source>as CSV</source>
+        <translation>为 CSV</translation>
+    </message>
+    <message>
+        <source>Copy all values of this page to the clipboard in CSV (Comma Separated Values) format.</source>
+        <translation>将此页的所有值以 CSV（逗号分隔值）格式复制到剪贴板。</translation>
+    </message>
+    <message>
+        <source>as YAML</source>
+        <translation>为 YAML</translation>
+    </message>
+    <message>
+        <source>Copy all values of this page to the clipboard in the YAML data serialization format.</source>
+        <translation>将此页的所有值以 YAML 数据序列化格式复制到剪贴板。</translation>
+    </message>
+    <message>
+        <source>as JSON</source>
+        <translation>为 JSON</translation>
+    </message>
+    <message>
+        <source>Copy all values of this page to the clipboard in the JSON data serialization format.</source>
+        <translation>将此页的所有值以 JSON 数据序列化格式复制到剪贴板。</translation>
+    </message>
+    <message>
+        <source>Save data as raw</source>
+        <translation>保存为原始数据</translation>
+    </message>
+    <message>
+        <source>Disable data formatting for export/clipboard and save as raw data</source>
+        <translation>导出或复制到剪贴板时不格式化，保存为原始数据</translation>
+    </message>
+</context>
+<context>
+    <name>TrafficTreeHeaderView</name>
+    <message>
+        <source>Less than</source>
+        <translation>小于</translation>
+    </message>
+    <message>
+        <source>Greater than</source>
+        <translation>大于</translation>
+    </message>
+    <message>
+        <source>Equal</source>
+        <translation>等于</translation>
+    </message>
+    <message>
+        <source>Columns to display</source>
+        <translation>要显示的列</translation>
+    </message>
+    <message>
+        <source>Filter %1 by</source>
+        <translation>按以下条件过滤 %1</translation>
+    </message>
+    <message>
+        <source>Enter filter value</source>
+        <translation>输入过滤值</translation>
+    </message>
+</context>
+<context>
+    <name>TrafficTypesModel</name>
+    <message>
+        <source>Protocol</source>
+        <translation>Protocol</translation>
+    </message>
+</context>
+<context>
+    <name>UatDialog</name>
+    <message>
+        <source>Create a new entry.</source>
+        <translation>创建一个新项。</translation>
+    </message>
+    <message>
+        <source>Remove the selected entry(ies).</source>
+        <translation>移除所选条目。</translation>
+    </message>
+    <message>
+        <source>Copy the selected entry(ies).</source>
+        <translation>复制所选条目。</translation>
+    </message>
+    <message>
+        <source>Move the selected entry(ies) up.</source>
+        <translation>上移所选条目。</translation>
+    </message>
+    <message>
+        <source>Move the selected entry(ies) down.</source>
+        <translation>下移所选条目。</translation>
+    </message>
+    <message>
+        <source>Clear all entries.</source>
+        <translation>清除所有条目。</translation>
+    </message>
+    <message>
+        <source>Unknown User Accessible Table</source>
+        <translation>未知用户可访问表</translation>
+    </message>
+    <message>
+        <source>Open </source>
+        <translation>打开</translation>
+    </message>
+</context>
+<context>
+    <name>UatFrame</name>
+    <message>
+        <source>Frame</source>
+        <translation>Frame</translation>
+    </message>
+    <message>
+        <source>Create a new entry.</source>
+        <translation>创建一个新条目。</translation>
+    </message>
+    <message>
+        <source>Remove the selected entry(ies).</source>
+        <translation>移除所选条目。</translation>
+    </message>
+    <message>
+        <source>Copy the selected entry(ies).</source>
+        <translation>复制所选条目。</translation>
+    </message>
+    <message>
+        <source>Move the selected entry(ies) up.</source>
+        <translation>上移所选条目。</translation>
+    </message>
+    <message>
+        <source>Move the selected entry(ies) down.</source>
+        <translation>下移所选条目。</translation>
+    </message>
+    <message>
+        <source>Clear all entries.</source>
+        <translation>清除所有条目。</translation>
+    </message>
+    <message>
+        <source>Copy entries from another profile.</source>
+        <translation>从其他配置文件复制条目。</translation>
+    </message>
+    <message>
+        <source>Copy from</source>
+        <translation>复制自</translation>
+    </message>
+    <message>
+        <source>Unknown User Accessible Table</source>
+        <translation>未知用户可访问表</translation>
+    </message>
+    <message>
+        <source>Open </source>
+        <translation>打开</translation>
+    </message>
+</context>
+<context>
+    <name>VoipCallsDialog</name>
+    <message>
+        <source>&lt;small&gt;&lt;/small&gt;</source>
+        <translation>&lt;small&gt;&lt;/small&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Only show conversations matching the current display filter&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;仅显示匹配当前显示过滤器的会话。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Limit to display filter</source>
+        <translation>限制为显示过滤器</translation>
+    </message>
+    <message>
+        <source>Time of Day</source>
+        <translation>当天时间</translation>
+    </message>
+    <message>
+        <source>Flow &amp;Sequence</source>
+        <translation>流时序(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Show flow sequence for selected calls.</source>
+        <translation>显示所选呼叫的流时序。</translation>
+    </message>
+    <message>
+        <source>Prepare &amp;Filter</source>
+        <translation>准备过滤器(&amp;F)</translation>
+    </message>
+    <message>
+        <source>Prepare a filter matching the selected calls.</source>
+        <translation>准备匹配所选呼叫的过滤器。</translation>
+    </message>
+    <message>
+        <source>Cop&amp;y</source>
+        <translation>复制(&amp;Y)</translation>
+    </message>
+    <message>
+        <source>Open copy menu</source>
+        <translation>打开复制菜单</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>全部</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>全选</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>无</translation>
+    </message>
+    <message>
+        <source>Invert</source>
+        <translation>反转</translation>
+    </message>
+    <message>
+        <source>Invert selection</source>
+        <translation>反转选择</translation>
+    </message>
+    <message>
+        <source>Select related RTP streams</source>
+        <translation>选择相关 RTP 流</translation>
+    </message>
+    <message>
+        <source>Select RTP streams related to selected calls in RTP Streams dialog</source>
+        <translation>在 RTP 流对话框中选择与所选呼叫相关的 RTP 流</translation>
+    </message>
+    <message>
+        <source>S</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <source>Deselect related RTP Streams</source>
+        <translation>取消选择相关 RTP 流</translation>
+    </message>
+    <message>
+        <source>D</source>
+        <translation>D</translation>
+    </message>
+    <message>
+        <source>Clear selection</source>
+        <translation>清除选择</translation>
+    </message>
+    <message>
+        <source>Display time as time of day</source>
+        <translation>将时间显示为当天时间</translation>
+    </message>
+    <message>
+        <source>Copy as CSV</source>
+        <translation>复制为 CSV</translation>
+    </message>
+    <message>
+        <source>Copy stream list as CSV.</source>
+        <translation>复制流列表为 CSV。</translation>
+    </message>
+    <message>
+        <source>Copy as YAML</source>
+        <translation>复制为 YAML</translation>
+    </message>
+    <message>
+        <source>Copy stream list as YAML.</source>
+        <translation>复制流列表为 YAML。</translation>
+    </message>
+    <message>
+        <source>SIP Flows</source>
+        <translation>SIP流</translation>
+    </message>
+    <message>
+        <source>VoIP Calls</source>
+        <translation>VoIP 呼叫</translation>
+    </message>
+    <message>
+        <source>as CSV</source>
+        <translation>作为 CSV</translation>
+    </message>
+    <message>
+        <source>as YAML</source>
+        <translation>作为YAML</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>选择</translation>
+    </message>
+</context>
+<context>
+    <name>VoipCallsInfoModel</name>
+    <message>
+        <source>On</source>
+        <translation>开</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>关</translation>
+    </message>
+    <message>
+        <source>Tunneling: %1  Fast Start: %2</source>
+        <translation>隧道：%1 快速启动：%2</translation>
+    </message>
+    <message>
+        <source>Start Time</source>
+        <translation>开始时间</translation>
+    </message>
+    <message>
+        <source>Stop Time</source>
+        <translation>停止时间</translation>
+    </message>
+    <message>
+        <source>Initial Speaker</source>
+        <translation>初始化扬声器</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>从</translation>
+    </message>
+    <message>
+        <source>To</source>
+        <translation>到</translation>
+    </message>
+    <message>
+        <source>Protocol</source>
+        <translation>Protocol</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation>持续时间</translation>
+    </message>
+    <message>
+        <source>Packets</source>
+        <translation>Packets</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>状态</translation>
+    </message>
+    <message>
+        <source>Comments</source>
+        <translation>注释</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeHeaderWidget</name>
+    <message>
+        <source>Form</source>
+        <translation>窗体</translation>
+    </message>
+    <message>
+        <source>Application Name</source>
+        <translation>应用程序名称</translation>
+    </message>
+    <message>
+        <source>Application name</source>
+        <translation>应用程序名称</translation>
+    </message>
+    <message>
+        <source>Wireshark</source>
+        <translation>Wireshark</translation>
+    </message>
+    <message>
+        <source>Version information</source>
+        <translation>版本信息</translation>
+    </message>
+    <message>
+        <source>Version of the application currently running</source>
+        <translation>当前运行的应用程序版本</translation>
+    </message>
+    <message>
+        <source>Variant of the application running</source>
+        <translation>当前应用程序变体</translation>
+    </message>
+    <message>
+        <source>Build variant of the application currently running</source>
+        <translation>当前运行的应用程序构建变体</translation>
+    </message>
+    <message>
+        <source>Development Build</source>
+        <translation>开发版本</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>有可用更新</translation>
+    </message>
+    <message>
+        <source>Graphical indicator that an update is available</source>
+        <translation>表示有可用更新的图形标志</translation>
+    </message>
+    <message>
+        <source>.</source>
+        <translation>.</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>有可用更新</translation>
+    </message>
+    <message>
+        <source>A new update is available</source>
+        <translation>有新更新可用</translation>
+    </message>
+    <message>
+        <source>Update available: %1</source>
+        <translation>可用更新：%1</translation>
+    </message>
+    <message>
+        <source>Release Notes</source>
+        <translation>发行说明</translation>
+    </message>
+    <message>
+        <source>Opens a browser to show the release notes for the available update</source>
+        <translation>打开浏览器以显示可用更新的发行说明</translation>
+    </message>
+    <message>
+        <source>Download Update</source>
+        <translation>下载更新</translation>
+    </message>
+    <message>
+        <source>Starts the download process for the currently available update</source>
+        <translation>开始下载当前可用的更新</translation>
+    </message>
+    <message>
+        <source>Dismiss update notification</source>
+        <translation>忽略更新通知</translation>
+    </message>
+    <message>
+        <source>Dismiss the update notification and show the information about an update again on either next application start or when a new update is available</source>
+        <translation>忽略更新通知，直到下次启动应用程序或有新更新时再次显示</translation>
+    </message>
+    <message>
+        <source>Update %1 is available</source>
+        <translation>更新 %1 已可用</translation>
+    </message>
+    <message>
+        <source>A new update for version %1 is available (current version is %2)</source>
+        <translation>有版本 %1 的新更新可用（当前版本为 %2）</translation>
+    </message>
+    <message>
+        <source>Release Notes for update %1</source>
+        <translation>更新 %1 的发行说明</translation>
+    </message>
+    <message>
+        <source>Opens a browser to show the release notes for %1</source>
+        <translation>打开浏览器以显示 %1 的发行说明</translation>
+    </message>
+    <message>
+        <source>Download update %1</source>
+        <translation>下载更新 %1</translation>
+    </message>
+    <message>
+        <source>Starts the download process for update %1</source>
+        <translation>开始下载更新 %1</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomePage</name>
+    <message>
+        <source>Form</source>
+        <translation>表单</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>List of recently opened files. Files that can no longer be found on disk are shown in italics.</source>
+        <translation>最近打开的文件列表。磁盘上已找不到的文件以斜体显示。</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open a file on your file system&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;打开在您的文件系统上的文件&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Open&lt;/h2&gt;</source>
+        <translation>&lt;h2&gt;打开&lt;/h2&gt;</translation>
+    </message>
+    <message>
+        <source>Recent capture files</source>
+        <translation>最近的捕获文件</translation>
+    </message>
+    <message>
+        <source>Capture files that have been opened previously</source>
+        <translation>不久前打开过的捕获文件</translation>
+    </message>
+    <message>
+        <source>Tips and announcements</source>
+        <translation>提示与公告</translation>
+    </message>
+    <message>
+        <source>Rotating tips, sponsor acknowledgements, and announcements for Wireshark and Stratoshark conferences.</source>
+        <translation>轮播提示、赞助致谢，以及 Wireshark 和 Stratoshark 会议公告。</translation>
+    </message>
+    <message>
+        <source>Learn</source>
+        <translation>学习</translation>
+    </message>
+    <message>
+        <source>Links to documentation, wiki, and community resources.</source>
+        <translation>文档、Wiki 和社区资源链接。</translation>
+    </message>
+    <message>
+        <source>Show in Finder</source>
+        <translation>在 Finder 中显示</translation>
+    </message>
+    <message>
+        <source>Show in Folder</source>
+        <translation>在 Finder 中显示</translation>
+    </message>
+    <message>
+        <source>Welcome page</source>
+        <translation>欢迎页面</translation>
+    </message>
+    <message>
+        <source>The %1 welcome page provides access to recent files, capture interfaces, and learning resources.</source>
+        <translation>%1 欢迎页面提供最近文件、捕获接口和学习资源入口。</translation>
+    </message>
+    <message>
+        <source>List of recently opened capture files. Double-click or press Enter to open.</source>
+        <translation>最近打开的捕获文件列表。双击或按 Enter 打开。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n interface(s) shown, %1 hidden</source>
+        <translation type="obsolete">
+            <numerusform>%n interface shown, %1 hidden</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Copy file path</source>
+        <translation>复制文件路径</translation>
+    </message>
+    <message>
+        <source>Remove from list</source>
+        <translation>从列表中移除</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomePagePreferencesFrame</name>
+    <message>
+        <source>Frame</source>
+        <translation>Frame</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show the Open and Capture sections next to each other when the window is wide enough, otherwise stacked.</source>
+        <translation>窗口足够宽时并排显示“打开”和“捕获”区域，否则上下排列。</translation>
+    </message>
+    <message>
+        <source>Prefer Open and Capture sections side-by-side</source>
+        <translation>优先并排显示“打开”和“捕获”区域</translation>
+    </message>
+    <message>
+        <source>Tips</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Tips section in sidebar</source>
+        <translation>在侧边栏显示提示区域</translation>
+    </message>
+    <message>
+        <source>Show slides</source>
+        <translation>显示幻灯片</translation>
+    </message>
+    <message>
+        <source>Event Notifications (e.g. SharkFest)</source>
+        <translation>活动通知（例如 SharkFest）</translation>
+    </message>
+    <message>
+        <source>Sponsorship and Donor information</source>
+        <translation>赞助与捐赠信息</translation>
+    </message>
+    <message>
+        <source>Tip of the Day</source>
+        <translation>每日提示</translation>
+    </message>
+    <message>
+        <source>Auto advance slides</source>
+        <translation>自动切换幻灯片</translation>
+    </message>
+    <message>
+        <source>Slide display interval</source>
+        <translation>幻灯片显示间隔</translation>
+    </message>
+    <message>
+        <source> s</source>
+        <translation> 秒</translation>
+    </message>
+    <message>
+        <source>Learn</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Learn section in sidebar</source>
+        <translation>在侧边栏显示学习区域</translation>
+    </message>
+    <message>
+        <source>Tips Section</source>
+        <translation>提示区域</translation>
+    </message>
+    <message>
+        <source>Learn Section</source>
+        <translation>学习区域</translation>
+    </message>
+</context>
+<context>
+    <name>WirelessFrame</name>
+    <message>
+        <source>Frame</source>
+        <translation>Frame</translation>
+    </message>
+    <message>
+        <source>Interface</source>
+        <translation>接口</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set the 802.11 band.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;设置 802.11 频段。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Band</source>
+        <translation>频段</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set the 802.11 channel.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;设置 802.11 信道。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>信道</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When capturing, show all frames, ones that have a valid frame check sequence (FCS), or ones with an invalid FCS.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在捕捉时，显示所有具有有效的帧校验序列（FCS）的帧，或者也显示具有无效的 FCS 的帧。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>FCS Filter</source>
+        <translation>FCS 过滤器</translation>
+    </message>
+    <message>
+        <source>All Frames</source>
+        <translation>所有帧</translation>
+    </message>
+    <message>
+        <source>Valid Frames</source>
+        <translation>有效帧</translation>
+    </message>
+    <message>
+        <source>Invalid Frames</source>
+        <translation>无效帧</translation>
+    </message>
+    <message>
+        <source>Wireless controls are not supported in this version of Wireshark.</source>
+        <translation>此版本的 Wireshark 不支持无线控件。</translation>
+    </message>
+    <message>
+        <source>External Helper</source>
+        <translation>外部助手</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show the IEEE 802.11 preferences, including decryption keys.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;显示 IEEE 802.11 首选项。包括解密密钥。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>802.11 Preferences</source>
+        <translation>802.11 首选项</translation>
+    </message>
+    <message>
+        <source>Unable to set channel or offset.</source>
+        <translation>无法设置信道或偏移。</translation>
+    </message>
+    <message>
+        <source>Unable to set FCS validation behavior.</source>
+        <translation>无法设置 FCS 验证行为。</translation>
+    </message>
+</context>
+<context>
+    <name>WirelessTimeline</name>
+    <message>
+        <source>Packet number %1 does not include TSF timestamp, not showing timeline.</source>
+        <translation>数据包 %1 不包含 TSF 时间戳，无法显示时间线。</translation>
+    </message>
+    <message>
+        <source>Packet number %u has large negative jump in TSF, not showing timeline. Perhaps TSF reference point is set wrong?</source>
+        <translation>数据包 %u 的 TSF 出现大幅负向跳变，无法显示时间线。TSF 参考点是否设置有误？</translation>
+    </message>
+</context>
+<context>
+    <name>WiresharkDialog</name>
+    <message>
+        <source>Failed to attach to tap &quot;%1&quot;</source>
+        <translation>附加到 Tap “%1” 失败</translation>
+    </message>
+</context>
+<context>
+    <name>WiresharkMainWindow</name>
+    <message>
+        <source>Wireshark</source>
+        <translation>Wireshark</translation>
+    </message>
+    <message>
+        <source>Go to packet</source>
+        <translation>转到分组</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>File Set</source>
+        <translation>文件集合</translation>
+    </message>
+    <message>
+        <source>Export Packet Dissections</source>
+        <translation>导出分组解析结果</translation>
+    </message>
+    <message>
+        <source>Export Objects</source>
+        <translation>导出对象</translation>
+    </message>
+    <message>
+        <source>&amp;Zoom</source>
+        <translation>缩放(&amp;Z)</translation>
+    </message>
+    <message>
+        <source>&amp;Time Display Format</source>
+        <translation>时间显示格式(&amp;T)</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Manual pages</source>
+        <translation>说明文档</translation>
+    </message>
+    <message>
+        <source>Apply as Filter</source>
+        <translation>作为过滤器应用</translation>
+    </message>
+    <message>
+        <source>Prepare as Filter</source>
+        <translation>准备作为过滤器</translation>
+    </message>
+    <message>
+        <source>SCTP</source>
+        <translation>SCTP</translation>
+    </message>
+    <message>
+        <source>TCP Stream Graphs</source>
+        <translation>TCP 流图形</translation>
+    </message>
+    <message>
+        <source>BACnet</source>
+        <translation>BACnet</translation>
+    </message>
+    <message>
+        <source>HTTP</source>
+        <translation>HTTP</translation>
+    </message>
+    <message>
+        <source>&amp;File</source>
+        <translation>文件(&amp;F)</translation>
+    </message>
+    <message>
+        <source>&amp;Capture</source>
+        <translation>捕获(&amp;C)</translation>
+    </message>
+    <message>
+        <source>&amp;Help</source>
+        <translation>帮助(&amp;H)</translation>
+    </message>
+    <message>
+        <source>&amp;Go</source>
+        <translation>跳转(&amp;G)</translation>
+    </message>
+    <message>
+        <source>&amp;View</source>
+        <translation>视图(&amp;V)</translation>
+    </message>
+    <message>
+        <source>&amp;Analyze</source>
+        <translation>分析(&amp;A)</translation>
+    </message>
+    <message>
+        <source>Follow</source>
+        <translation>追踪流</translation>
+    </message>
+    <message>
+        <source>&amp;Statistics</source>
+        <translation>统计(&amp;S)</translation>
+    </message>
+    <message>
+        <source>29West</source>
+        <translation>29West</translation>
+    </message>
+    <message>
+        <source>Topics</source>
+        <translation>主题</translation>
+    </message>
+    <message>
+        <source>Queues</source>
+        <translation>队列</translation>
+    </message>
+    <message>
+        <source>UIM</source>
+        <translation>UIM</translation>
+    </message>
+    <message>
+        <source>Telephon&amp;y</source>
+        <translation>电话(&amp;Y)</translation>
+    </message>
+    <message>
+        <source>RTSP</source>
+        <translation>RTSP</translation>
+    </message>
+    <message>
+        <source>&amp;Edit</source>
+        <translation>编辑(&amp;E)</translation>
+    </message>
+    <message>
+        <source>Packet Comments</source>
+        <translation>数据包注释</translation>
+    </message>
+    <message>
+        <source>Main Toolbar</source>
+        <translation>主工具栏</translation>
+    </message>
+    <message>
+        <source>Display Filter Toolbar</source>
+        <translation>显示过滤器工具栏</translation>
+    </message>
+    <message>
+        <source>Open a capture file</source>
+        <translation>打开已保存的捕获文件</translation>
+    </message>
+    <message>
+        <source>Quit Wireshark</source>
+        <translation>退出 Wireshark</translation>
+    </message>
+    <message>
+        <source>&amp;Start</source>
+        <translation>开始(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Start capturing packets</source>
+        <translation>开始捕获分组</translation>
+    </message>
+    <message>
+        <source>S&amp;top</source>
+        <translation>停止(&amp;T)</translation>
+    </message>
+    <message>
+        <source>Stop capturing packets</source>
+        <translation>停止捕获分组</translation>
+    </message>
+    <message>
+        <source>No files found</source>
+        <translation>未找到文件</translation>
+    </message>
+    <message>
+        <source>TShark</source>
+        <translation>TShark</translation>
+    </message>
+    <message>
+        <source>Rawshark</source>
+        <translation>Rawshark</translation>
+    </message>
+    <message>
+        <source>Dumpcap</source>
+        <translation>Dumpcap</translation>
+    </message>
+    <message>
+        <source>Mergecap</source>
+        <translation>Mergecap</translation>
+    </message>
+    <message>
+        <source>Editcap</source>
+        <translation>Editcap</translation>
+    </message>
+    <message>
+        <source>Text2pcap</source>
+        <translation>Text2pcap</translation>
+    </message>
+    <message>
+        <source>Website</source>
+        <translation>网站</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>下载</translation>
+    </message>
+    <message>
+        <source>Wiki</source>
+        <translation>Wiki</translation>
+    </message>
+    <message>
+        <source>Sample Captures</source>
+        <translation>捕获示例</translation>
+    </message>
+    <message>
+        <source>&amp;About Wireshark</source>
+        <translation>关于 Wireshark (&amp;A)</translation>
+    </message>
+    <message>
+        <source>Ask (Q&amp;&amp;A)</source>
+        <translation>提问 (问答平台)</translation>
+    </message>
+    <message>
+        <source>Next Packet</source>
+        <translation>下一分组</translation>
+    </message>
+    <message>
+        <source>Go to the next packet</source>
+        <translation>转到下一分组</translation>
+    </message>
+    <message>
+        <source>Previous Packet</source>
+        <translation>前一分组</translation>
+    </message>
+    <message>
+        <source>Go to the previous packet</source>
+        <translation>转到前一分组</translation>
+    </message>
+    <message>
+        <source>First Packet</source>
+        <translation>首个分组</translation>
+    </message>
+    <message>
+        <source>Go to the first packet</source>
+        <translation>转到首个分组</translation>
+    </message>
+    <message>
+        <source>Last Packet</source>
+        <translation>最新分组</translation>
+    </message>
+    <message>
+        <source>Go to the last packet</source>
+        <translation>转到最新分组</translation>
+    </message>
+    <message>
+        <source>E&amp;xpand Subtrees</source>
+        <translation>展开子树(&amp;X)</translation>
+    </message>
+    <message>
+        <source>Expand the current packet detail</source>
+        <translation>展开当前分组详情</translation>
+    </message>
+    <message>
+        <source>&amp;Expand All</source>
+        <translation>展开全部(&amp;E)</translation>
+    </message>
+    <message>
+        <source>Expand packet details</source>
+        <translation>展开分组详情</translation>
+    </message>
+    <message>
+        <source>Collapse &amp;All</source>
+        <translation>收起全部(&amp;A)</translation>
+    </message>
+    <message>
+        <source>Collapse all packet details</source>
+        <translation>收起所有分组详情</translation>
+    </message>
+    <message>
+        <source>Go to specified packet</source>
+        <translation>转到特定分组</translation>
+    </message>
+    <message>
+        <source>Merge one or more files</source>
+        <translation>合并一或多个文件</translation>
+    </message>
+    <message>
+        <source>Import a file</source>
+        <translation>导入文件</translation>
+    </message>
+    <message>
+        <source>&amp;Save</source>
+        <translation>保存(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Save as a different file</source>
+        <translation>另存为不同的文件</translation>
+    </message>
+    <message>
+        <source>Export specified packets</source>
+        <translation>导出指定分组</translation>
+    </message>
+    <message>
+        <source>Export TLS Session Keys…</source>
+        <translation>导出 TLS 会话密钥…</translation>
+    </message>
+    <message>
+        <source>List Files</source>
+        <translation>列出文件</translation>
+    </message>
+    <message>
+        <source>Next File</source>
+        <translation>下一文件</translation>
+    </message>
+    <message>
+        <source>Previous File</source>
+        <translation>上一文件</translation>
+    </message>
+    <message>
+        <source>&amp;Reload</source>
+        <translation>重新加载(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>选项</translation>
+    </message>
+    <message>
+        <source>Capture options</source>
+        <translation>捕获选项</translation>
+    </message>
+    <message>
+        <source>Capture filters</source>
+        <translation>捕获过滤器</translation>
+    </message>
+    <message>
+        <source>Refresh Interfaces</source>
+        <translation>刷新接口列表</translation>
+    </message>
+    <message>
+        <source>Refresh interfaces</source>
+        <translation>刷新接口列表</translation>
+    </message>
+    <message>
+        <source>&amp;Restart</source>
+        <translation>重新开始(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Restart current capture</source>
+        <translation>重新开始当前捕获</translation>
+    </message>
+    <message>
+        <source>As &amp;CSV…</source>
+        <translation>为 CSV(&amp;C)…</translation>
+    </message>
+    <message>
+        <source>As &quot;C&quot; &amp;Arrays…</source>
+        <translation>为 C 数组(&amp;A)…</translation>
+    </message>
+    <message>
+        <source>As P&amp;SML XML…</source>
+        <translation>为 PSML XML(&amp;S)…</translation>
+    </message>
+    <message>
+        <source>As P&amp;DML XML…</source>
+        <translation>为 PDML XML(&amp;D)…</translation>
+    </message>
+    <message>
+        <source>As &amp;JSON…</source>
+        <translation>为 JSON(&amp;J)…</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>描述</translation>
+    </message>
+    <message>
+        <source>Field Name</source>
+        <translation>字段名称</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>值</translation>
+    </message>
+    <message>
+        <source>As Filter</source>
+        <translation>作为过滤器</translation>
+    </message>
+    <message>
+        <source>Close this capture file</source>
+        <translation>关闭捕获文件</translation>
+    </message>
+    <message>
+        <source>Packet:</source>
+        <translation>分组:</translation>
+    </message>
+    <message>
+        <source>Interface Toolbars</source>
+        <translation>接口工具栏</translation>
+    </message>
+    <message>
+        <source>Colorize Conversation</source>
+        <translation>对话着色</translation>
+    </message>
+    <message>
+        <source>Internals</source>
+        <translation>内部</translation>
+    </message>
+    <message>
+        <source>Additional Toolbars</source>
+        <translation>额外工具栏</translation>
+    </message>
+    <message>
+        <source>Conversation Filter</source>
+        <translation>对话过滤器</translation>
+    </message>
+    <message>
+        <source>Reliable Server Pooling (RSerPool)</source>
+        <translation>可靠服务器池（RSerPool）</translation>
+    </message>
+    <message>
+        <source>SOME/IP</source>
+        <translation>SOME/IP</translation>
+    </message>
+    <message>
+        <source>&amp;DTN</source>
+        <translation>DTN(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Osmux</source>
+        <translation>Osmux</translation>
+    </message>
+    <message>
+        <source>&amp;Tools</source>
+        <oldsource>Tools</oldsource>
+        <translation>工具(&amp;T)</translation>
+    </message>
+    <message>
+        <source>Wireless Toolbar</source>
+        <translation>无线工具栏</translation>
+    </message>
+    <message>
+        <source>FAQs</source>
+        <translation>常见问题</translation>
+    </message>
+    <message>
+        <source>Next Packet in Conversation</source>
+        <translation>对话中的下一个分组</translation>
+    </message>
+    <message>
+        <source>Go to the next packet in this conversation</source>
+        <translation>转至此对话中的下一个分组</translation>
+    </message>
+    <message>
+        <source>Previous Packet in Conversation</source>
+        <translation>对话中的上一个分组</translation>
+    </message>
+    <message>
+        <source>Go to the previous packet in this conversation</source>
+        <translation>转至此对话中的上一个分组</translation>
+    </message>
+    <message>
+        <source>Next Packet In History</source>
+        <translation>历史中的下一个分组</translation>
+    </message>
+    <message>
+        <source>Go to the next packet in your selection history</source>
+        <translation>转至您的选定历史中的下一个分组</translation>
+    </message>
+    <message>
+        <source>Previous Packet In History</source>
+        <translation>历史中的上一个分组</translation>
+    </message>
+    <message>
+        <source>Go to the previous packet in your selection history</source>
+        <translation>转至您的选定历史中的上一个分组</translation>
+    </message>
+    <message>
+        <source>Collapse Subtrees</source>
+        <translation>折叠子树</translation>
+    </message>
+    <message>
+        <source>Collapse the current packet detail</source>
+        <translation>折叠当前分组详细信息</translation>
+    </message>
+    <message>
+        <source>Go to Packet…</source>
+        <translation>转至分组…</translation>
+    </message>
+    <message>
+        <source>&amp;Merge…</source>
+        <translation>合并(&amp;M)…</translation>
+    </message>
+    <message>
+        <source>&amp;Import from Hex Dump…</source>
+        <translation>从 Hex 转储导入(&amp;I)…</translation>
+    </message>
+    <message>
+        <source>Save this capture file</source>
+        <translation>保存捕获文件</translation>
+    </message>
+    <message>
+        <source>Save &amp;As…</source>
+        <translation>另存为(&amp;A)…</translation>
+    </message>
+    <message>
+        <source>Export Specified Packets…</source>
+        <translation>导出特定分组…</translation>
+    </message>
+    <message>
+        <source>Export Packet &amp;Bytes…</source>
+        <translation>导出分组字节流(&amp;B)…</translation>
+    </message>
+    <message>
+        <source>&amp;Print…</source>
+        <translation>打印(&amp;P)…</translation>
+    </message>
+    <message>
+        <source>Reload this file</source>
+        <translation>重新加载文件</translation>
+    </message>
+    <message>
+        <source>Reload as File Format/Capture</source>
+        <translation>重新载入为文件格式/捕获</translation>
+    </message>
+    <message>
+        <source>Copy this item&apos;s description</source>
+        <translation>复制此项的描述</translation>
+    </message>
+    <message>
+        <source>Copy this item&apos;s field name</source>
+        <translation>复制此项的字段名称</translation>
+    </message>
+    <message>
+        <source>Copy this item&apos;s value</source>
+        <translation>复制此项的值</translation>
+    </message>
+    <message>
+        <source>Copy this item as a display filter</source>
+        <translation>复制此项为显示过滤器</translation>
+    </message>
+    <message>
+        <source>Apply as Column</source>
+        <translation>应用为列</translation>
+    </message>
+    <message>
+        <source>Create a packet list column from the selected field.</source>
+        <translation>从选择的字段创建分组列表列。</translation>
+    </message>
+    <message>
+        <source>Find a packet</source>
+        <translation>查找一个分组</translation>
+    </message>
+    <message>
+        <source>Find the next packet</source>
+        <translation>查找下一分组</translation>
+    </message>
+    <message>
+        <source>Find the previous packet</source>
+        <translation>查找上一分组</translation>
+    </message>
+    <message>
+        <source>Mark All Displayed</source>
+        <translation>标记所有显示的分组</translation>
+    </message>
+    <message>
+        <source>Mark all displayed packets</source>
+        <translation>标记所有已经显示的分组</translation>
+    </message>
+    <message>
+        <source>Unmark all displayed packets</source>
+        <translation>取消标记所有已经显示的分组</translation>
+    </message>
+    <message>
+        <source>Next Mark</source>
+        <translation>下一标记</translation>
+    </message>
+    <message>
+        <source>Go to the next marked packet</source>
+        <translation>转到下一个已标记的分组</translation>
+    </message>
+    <message>
+        <source>Previous Mark</source>
+        <translation>前一标记</translation>
+    </message>
+    <message>
+        <source>Go to the previous marked packet</source>
+        <translation>转到前一个已标记的分组</translation>
+    </message>
+    <message>
+        <source>Ignore All Displayed</source>
+        <translation>忽略所有显示的分组</translation>
+    </message>
+    <message>
+        <source>Ignore all displayed packets</source>
+        <translation>忽略所有已经显示的分组</translation>
+    </message>
+    <message>
+        <source>Set/Unset Time Reference</source>
+        <translation>设置/取消设置 时间参考</translation>
+    </message>
+    <message>
+        <source>Set or unset a time reference for this packet</source>
+        <translation>设置或取消设置该分组的时间参考</translation>
+    </message>
+    <message>
+        <source>Unset All Time References</source>
+        <translation>取消设置所有时间参考</translation>
+    </message>
+    <message>
+        <source>Remove all time references</source>
+        <translation>移除所有时间参考</translation>
+    </message>
+    <message>
+        <source>Next Time Reference</source>
+        <translation>下一时间参考</translation>
+    </message>
+    <message>
+        <source>Go to the next time reference</source>
+        <translation>转到下一个时间参考</translation>
+    </message>
+    <message>
+        <source>Previous Time Reference</source>
+        <translation>前一时间参考</translation>
+    </message>
+    <message>
+        <source>Go to the previous time reference</source>
+        <translation>转到前一时间参考</translation>
+    </message>
+    <message>
+        <source>Shift or change packet timestamps</source>
+        <translation>平移或更改分组时间戳</translation>
+    </message>
+    <message>
+        <source>Delete All Packet Comments</source>
+        <translation>删除所有分组注释</translation>
+    </message>
+    <message>
+        <source>Remove all packet comments in the capture file</source>
+        <translation>删除捕获文件中的所有分组注释</translation>
+    </message>
+    <message>
+        <source>&amp;Configuration Profiles…</source>
+        <translation>配置文件(&amp;C)…</translation>
+    </message>
+    <message>
+        <source>Configuration profiles</source>
+        <translation>配置文件</translation>
+    </message>
+    <message>
+        <source>Manage your configuration profiles</source>
+        <translation>管理配置文件</translation>
+    </message>
+    <message>
+        <source>Manage Wireshark&apos;s preferences</source>
+        <translation>管理 Wireshark 的首选项设置</translation>
+    </message>
+    <message>
+        <source>Capture File Properties</source>
+        <translation>捕获文件属性</translation>
+    </message>
+    <message>
+        <source>Capture file properties</source>
+        <translation>捕获文件属性</translation>
+    </message>
+    <message>
+        <source>&amp;Protocol Hierarchy</source>
+        <translation>协议分级(&amp;P)</translation>
+    </message>
+    <message>
+        <source>Show a summary of protocols present in the capture file.</source>
+        <translation>显示捕获文件中存在协议的概要。</translation>
+    </message>
+    <message>
+        <source>Capinfos</source>
+        <translation>捕获信息</translation>
+    </message>
+    <message>
+        <source>Reordercap</source>
+        <translation>Reordercap</translation>
+    </message>
+    <message>
+        <source>Time Sequence (Stevens)</source>
+        <translation>时间序列 (Stevens)</translation>
+    </message>
+    <message>
+        <source>TCP time sequence graph (Stevens)</source>
+        <translation>TCP 时间序列图 (Stevens)</translation>
+    </message>
+    <message>
+        <source>Throughput</source>
+        <translation>吞吐量</translation>
+    </message>
+    <message>
+        <source>Round Trip Time</source>
+        <translation>往返时间</translation>
+    </message>
+    <message>
+        <source>TCP round trip time</source>
+        <translation>TCP 往返时间</translation>
+    </message>
+    <message>
+        <source>Window Scaling</source>
+        <translation>窗口尺寸</translation>
+    </message>
+    <message>
+        <source>TCP window scaling</source>
+        <translation>TCP 窗口尺寸</translation>
+    </message>
+    <message>
+        <source>HTTP/2 Stream</source>
+        <translation>HTTP/2 流</translation>
+    </message>
+    <message>
+        <source>SIP Call</source>
+        <translation>SIP 呼叫</translation>
+    </message>
+    <message>
+        <source>Time Sequence (tcptrace)</source>
+        <translation>时间序列 (tcptrace)</translation>
+    </message>
+    <message>
+        <source>TCP time sequence graph (tcptrace)</source>
+        <translation>TCP 时间序列图 (tcptrace)</translation>
+    </message>
+    <message>
+        <source>Analyse this Association</source>
+        <translation>分析关联</translation>
+    </message>
+    <message>
+        <source>Show All Associations</source>
+        <translation>显示所有助手</translation>
+    </message>
+    <message>
+        <source>Flow Graph</source>
+        <translation>流量图</translation>
+    </message>
+    <message>
+        <source>Flow sequence diagram</source>
+        <translation>流序列图</translation>
+    </message>
+    <message>
+        <source>ANCP</source>
+        <translation>ANCP</translation>
+    </message>
+    <message>
+        <source>ANCP statistics</source>
+        <translation>ANCP统计</translation>
+    </message>
+    <message>
+        <source>Packets sorted by Instance ID</source>
+        <translation>分组按实例ID排序</translation>
+    </message>
+    <message>
+        <source>BACapp statistics sorted by instance ID</source>
+        <translation>BACapp 统计按实例ID排序</translation>
+    </message>
+    <message>
+        <source>Packets sorted by IP</source>
+        <translation>分组按IP排序</translation>
+    </message>
+    <message>
+        <source>BACapp statistics sorted by IP</source>
+        <translation>BACapp 统计按实例IP排序</translation>
+    </message>
+    <message>
+        <source>Packets sorted by object type</source>
+        <translation>分组按对象类型排序</translation>
+    </message>
+    <message>
+        <source>BACapp statistics sorted by object type</source>
+        <translation>BACapp 统计按实例对象类型排序</translation>
+    </message>
+    <message>
+        <source>Packets sorted by service</source>
+        <translation>分组按服务排序</translation>
+    </message>
+    <message>
+        <source>BACapp statistics sorted by service</source>
+        <translation>BACapp 统计按实例服务排序</translation>
+    </message>
+    <message>
+        <source>Collectd</source>
+        <translation>Collectd</translation>
+    </message>
+    <message>
+        <source>Collectd statistics</source>
+        <translation>Collectd协议统计</translation>
+    </message>
+    <message>
+        <source>DNS</source>
+        <translation>DNS</translation>
+    </message>
+    <message>
+        <source>DNS statistics</source>
+        <translation>DNS统计</translation>
+    </message>
+    <message>
+        <source>HART-IP</source>
+        <translation>HART-IP</translation>
+    </message>
+    <message>
+        <source>HART-IP statistics</source>
+        <translation>HART-IP 统计</translation>
+    </message>
+    <message>
+        <source>HPFEEDS</source>
+        <translation>HPFEEDS</translation>
+    </message>
+    <message>
+        <source>hpfeeds statistics</source>
+        <translation>hpfeeds 统计</translation>
+    </message>
+    <message>
+        <source>HTTP2</source>
+        <translation>HTTP2</translation>
+    </message>
+    <message>
+        <source>HTTP2 statistics</source>
+        <translation>HTTP2 统计</translation>
+    </message>
+    <message>
+        <source>Packet Counter</source>
+        <translation>分组计数器</translation>
+    </message>
+    <message>
+        <source>HTTP packet counter</source>
+        <translation>HTTP 分组计数器</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>请求</translation>
+    </message>
+    <message>
+        <source>HTTP requests</source>
+        <translation>HTTP 请求</translation>
+    </message>
+    <message>
+        <source>Load Distribution</source>
+        <translation>负载分配</translation>
+    </message>
+    <message>
+        <source>HTTP load distribution</source>
+        <translation>HTTP 负载分配</translation>
+    </message>
+    <message>
+        <source>Packet Lengths</source>
+        <translation>分组长度</translation>
+    </message>
+    <message>
+        <source>Packet length statistics</source>
+        <translation>分组长度统计</translation>
+    </message>
+    <message>
+        <source>Sametime</source>
+        <translation>Sametime</translation>
+    </message>
+    <message>
+        <source>Sametime statistics</source>
+        <translation>Sametime协议统计</translation>
+    </message>
+    <message>
+        <source>SOME/IP Messages</source>
+        <translation>SOME/IP 消息</translation>
+    </message>
+    <message>
+        <source>SOME/IP Message statistics</source>
+        <translation>SOME/IP 消息统计</translation>
+    </message>
+    <message>
+        <source>SOME/IP-SD Entries</source>
+        <translation>SOME/IP-SD 条目</translation>
+    </message>
+    <message>
+        <source>SOME/IP-SD Entries statistics</source>
+        <translation>SOME/IP-SD 条目统计</translation>
+    </message>
+    <message>
+        <source>&amp;LTP</source>
+        <translation>LTP(&amp;L)</translation>
+    </message>
+    <message>
+        <source>LTP segment and block statistics</source>
+        <translation>LTP 分段与块统计</translation>
+    </message>
+    <message>
+        <source>&amp;ISUP Messages</source>
+        <translation>ISUP 消息(&amp;I)</translation>
+    </message>
+    <message>
+        <source>ISUP message statistics</source>
+        <translation>ISUP 消息统计</translation>
+    </message>
+    <message>
+        <source>Osmux packet counts</source>
+        <translation>OSMUX 分组计数</translation>
+    </message>
+    <message>
+        <source>RTSP packet counts</source>
+        <translation>RTSP分组计数</translation>
+    </message>
+    <message>
+        <source>SM&amp;PP Operations</source>
+        <translation>SMPP 操作(&amp;P)</translation>
+    </message>
+    <message>
+        <source>SMPP operation statistics</source>
+        <translation>SMPP操作统计</translation>
+    </message>
+    <message>
+        <source>&amp;UCP Messages</source>
+        <translation>UCP 消息(&amp;U)</translation>
+    </message>
+    <message>
+        <source>UCP message statistics</source>
+        <translation>UCP 消息统计</translation>
+    </message>
+    <message>
+        <source>F1AP</source>
+        <translation>F1AP</translation>
+    </message>
+    <message>
+        <source>F1AP Messages</source>
+        <translation>F1AP 消息</translation>
+    </message>
+    <message>
+        <source>NGAP</source>
+        <translation>NGAP</translation>
+    </message>
+    <message>
+        <source>NGAP Messages</source>
+        <translation>NGAP 消息</translation>
+    </message>
+    <message>
+        <source>Change the way packets are dissected</source>
+        <translation>修改分组解析方式</translation>
+    </message>
+    <message>
+        <source>Reload Lua Plugins</source>
+        <translation>重新载入 Lua 插件</translation>
+    </message>
+    <message>
+        <source>Reload Lua plugins</source>
+        <translation>重新载入 Lua 插件</translation>
+    </message>
+    <message>
+        <source>Advertisements by Topic</source>
+        <translation>根据主题的通告</translation>
+    </message>
+    <message>
+        <source>Advertisements by Source</source>
+        <translation>根据源的通告</translation>
+    </message>
+    <message>
+        <source>Advertisements by Transport</source>
+        <translation>根据传输层的通告</translation>
+    </message>
+    <message>
+        <source>Queries by Topic</source>
+        <translation>根据主题的查询</translation>
+    </message>
+    <message>
+        <source>Queries by Receiver</source>
+        <translation>根据接收者的查询</translation>
+    </message>
+    <message>
+        <source>Wildcard Queries by Pattern</source>
+        <translation>根据模式的通配查询</translation>
+    </message>
+    <message>
+        <source>Wildcard Queries by Receiver</source>
+        <translation>根据接收者的通配查询</translation>
+    </message>
+    <message>
+        <source>Advertisements by Queue</source>
+        <translation>根据队列的通告</translation>
+    </message>
+    <message>
+        <source>Queries by Queue</source>
+        <translation>根据队列的查询</translation>
+    </message>
+    <message>
+        <source>Streams</source>
+        <translation>流</translation>
+    </message>
+    <message>
+        <source>LBT-RM</source>
+        <translation>LBT-RM</translation>
+    </message>
+    <message>
+        <source>LBT-RU</source>
+        <translation>LBT-RU</translation>
+    </message>
+    <message>
+        <source>Filter this Association</source>
+        <translation>过滤该助手</translation>
+    </message>
+    <message>
+        <source>Strip Headers…</source>
+        <translation>剥离头部…</translation>
+    </message>
+    <message>
+        <source>Strip headers and export higher level encapsulations to file</source>
+        <translation>剥离头部并将更高层封装导出到文件</translation>
+    </message>
+    <message>
+        <source>&amp;I/O Graphs</source>
+        <translation>I/O 图表(&amp;I)</translation>
+    </message>
+    <message>
+        <source>&amp;Conversations</source>
+        <translation>会话(&amp;C)</translation>
+    </message>
+    <message>
+        <source>&amp;Endpoints</source>
+        <translation>端点(&amp;E)</translation>
+    </message>
+    <message>
+        <source>Shrink the main window text</source>
+        <translation>收缩主窗口文字</translation>
+    </message>
+    <message>
+        <source>Return the main window text to its normal size</source>
+        <translation>使主窗口文字返回正常大小</translation>
+    </message>
+    <message>
+        <source>Reset Layout</source>
+        <translation>重置布局</translation>
+    </message>
+    <message>
+        <source>Seconds Since First Captured Packet</source>
+        <translation>自首个捕获数据包起的秒数</translation>
+    </message>
+    <message>
+        <source>Show packet times as the seconds since the first captured packet.</source>
+        <translation>将数据包时间显示为自首个捕获数据包起的秒数。</translation>
+    </message>
+    <message>
+        <source>Tenths of a millisecond</source>
+        <translation>十分之一毫秒</translation>
+    </message>
+    <message>
+        <source>Hundredths of a millisecond</source>
+        <translation>百分之一毫秒</translation>
+    </message>
+    <message>
+        <source>Tenths of a microsecond</source>
+        <translation>十分之一微秒</translation>
+    </message>
+    <message>
+        <source>Hundredths of a microsecond</source>
+        <translation>百分之一微秒</translation>
+    </message>
+    <message>
+        <source>Packet &amp;Diagram</source>
+        <translation>分组图(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Show or hide the packet diagram</source>
+        <translation>显示或隐藏数据包图示</translation>
+    </message>
+    <message>
+        <source>Show each conversation hash table</source>
+        <translation>显示每个对话哈希表</translation>
+    </message>
+    <message>
+        <source>Show each dissector table and its entries</source>
+        <translation>显示每个解析器表及其项</translation>
+    </message>
+    <message>
+        <source>Show the currently supported protocols and display filter fields</source>
+        <translation>显示当前支持的协议和显示过滤器字段</translation>
+    </message>
+    <message>
+        <source>MAC Statistics</source>
+        <translation>MAC 统计</translation>
+    </message>
+    <message>
+        <source>LTE MAC statistics</source>
+        <translation>LTE MAC 统计</translation>
+    </message>
+    <message>
+        <source>RLC Statistics</source>
+        <translation>RLC 统计</translation>
+    </message>
+    <message>
+        <source>LTE RLC statistics</source>
+        <translation>LTE RLC 统计</translation>
+    </message>
+    <message>
+        <source>LTE RLC graph</source>
+        <translation>LTE RLC 图表</translation>
+    </message>
+    <message>
+        <source>MTP3 Summary</source>
+        <translation>MTP3 汇总</translation>
+    </message>
+    <message>
+        <source>MTP3 summary statistics</source>
+        <translation>MTP3 汇总统计</translation>
+    </message>
+    <message>
+        <source>Bluetooth Devices</source>
+        <translation>蓝牙设备</translation>
+    </message>
+    <message>
+        <source>Bluetooth HCI Summary</source>
+        <translation>蓝牙 HCI 摘要</translation>
+    </message>
+    <message>
+        <source>Display Filter &amp;Expression…</source>
+        <translation>显示过滤器表达式(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>Display Filter Expression…</source>
+        <translation>显示过滤表达式…</translation>
+    </message>
+    <message>
+        <source>REGISTER_STAT_GROUP_RSERPOOL</source>
+        <translation>REGISTER_STAT_GROUP_RSERPOOL</translation>
+    </message>
+    <message>
+        <source>Start of &quot;REGISTER_STAT_GROUP_RSERPOOL&quot;</source>
+        <translation>“REGISTER_STAT_GROUP_RSERPOOL”的起始位置</translation>
+    </message>
+    <message>
+        <source>No GSM statistics registered</source>
+        <translation>没有已注册的 GSM 统计</translation>
+    </message>
+    <message>
+        <source>No LTE statistics registered</source>
+        <translation>没有 LTE 统计已注册</translation>
+    </message>
+    <message>
+        <source>No MTP3 statistics registered</source>
+        <translation>没有已注册的 MTP3 统计</translation>
+    </message>
+    <message>
+        <source>IAX2 Stream Analysis</source>
+        <translation>IAX2 流分析</translation>
+    </message>
+    <message>
+        <source>Show Packet Bytes…</source>
+        <translation>显示分组字节…</translation>
+    </message>
+    <message>
+        <source>Go to &amp;Linked Packet</source>
+        <translation>转至链接的分组(&amp;L)</translation>
+    </message>
+    <message>
+        <source>UDP Multicast Streams</source>
+        <translation>UDP 多播流</translation>
+    </message>
+    <message>
+        <source>Show UTP multicast stream statistics.</source>
+        <translation>显示 UTP 多播流统计。</translation>
+    </message>
+    <message>
+        <source>WLAN Traffic</source>
+        <translation>WLAN 流量</translation>
+    </message>
+    <message>
+        <source>Show IEEE 802.11 wireless LAN statistics.</source>
+        <translation>显示 IEEE 802.11 无线 LAN 统计。</translation>
+    </message>
+    <message>
+        <source>Add a display filter button.</source>
+        <translation>添加一个显示过滤器按钮。</translation>
+    </message>
+    <message>
+        <source>Firewall ACL Rules</source>
+        <translation>防火墙 ACL 规则</translation>
+    </message>
+    <message>
+        <source>Create firewall ACL rules</source>
+        <translation>创建防火墙 ACL 规则</translation>
+    </message>
+    <message>
+        <source>&amp;Full Screen</source>
+        <translation>全屏(&amp;F)</translation>
+    </message>
+    <message>
+        <source>Credentials</source>
+        <translation>凭据</translation>
+    </message>
+    <message>
+        <source>MAC Address Blocks</source>
+        <translation>MAC 地址块</translation>
+    </message>
+    <message>
+        <source>&amp;Options…</source>
+        <translation>选项(&amp;O)…</translation>
+    </message>
+    <message>
+        <source>Main Window</source>
+        <translation>主窗口</translation>
+    </message>
+    <message>
+        <source>Allows jumping to a specific packet by its number.</source>
+        <translation>按编号跳转到指定数据包。</translation>
+    </message>
+    <message>
+        <source>Search packet</source>
+        <translation>搜索数据包</translation>
+    </message>
+    <message>
+        <source>Allows searching for packets based on different criteria like display filters or text.</source>
+        <translation>按显示过滤器或文本等不同条件搜索数据包。</translation>
+    </message>
+    <message>
+        <source>Edit Address</source>
+        <translation>编辑地址</translation>
+    </message>
+    <message>
+        <source>Allows editing address resolution information for the current capture.</source>
+        <translation>编辑当前捕获的地址解析信息。</translation>
+    </message>
+    <message>
+        <source>Edit Column</source>
+        <translation>编辑列</translation>
+    </message>
+    <message>
+        <source>Allows adding, removing, or modifying columns in the packet list.</source>
+        <translation>添加、移除或修改数据包列表中的列。</translation>
+    </message>
+    <message>
+        <source>Edit Preference</source>
+        <translation>编辑首选项</translation>
+    </message>
+    <message>
+        <source>Allows changing protocol or application preferences.</source>
+        <translation>更改协议或应用程序首选项。</translation>
+    </message>
+    <message>
+        <source>Edit Filter Expression</source>
+        <translation>编辑过滤表达式</translation>
+    </message>
+    <message>
+        <source>Allows creating or editing display filter buttons.</source>
+        <translation>创建或编辑显示过滤器按钮。</translation>
+    </message>
+    <message>
+        <source>Main View</source>
+        <translation>主视图</translation>
+    </message>
+    <message>
+        <source>Main Menu</source>
+        <translation>主菜单</translation>
+    </message>
+    <message>
+        <source>&amp;3GPP Uu</source>
+        <translation>3GPP Uu(&amp;3)</translation>
+    </message>
+    <message>
+        <source>&amp;Wireless</source>
+        <translation>无线(&amp;W)</translation>
+    </message>
+    <message>
+        <source>Contains buttons for common actions like starting a capture or opening a file.</source>
+        <translation>包含开始捕获、打开文件等常用操作的按钮。</translation>
+    </message>
+    <message>
+        <source>Status Bar</source>
+        <translation>状态栏</translation>
+    </message>
+    <message>
+        <source>Shows information about the current capture file and application state.</source>
+        <translation>显示当前捕获文件和应用程序状态的信息。</translation>
+    </message>
+    <message>
+        <source>Contains the display filter edit box and expression buttons.</source>
+        <translation>包含显示过滤器输入框和表达式按钮。</translation>
+    </message>
+    <message>
+        <source>&amp;User&apos;s Guide</source>
+        <translation>用户指南(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Wireshark User&apos;s Guide</source>
+        <translation>Wireshark 用户指南</translation>
+    </message>
+    <message>
+        <source>Display Filters</source>
+        <translation>显示过滤器</translation>
+    </message>
+    <message>
+        <source>Display Filter Reference</source>
+        <translation>显示过滤器参考</translation>
+    </message>
+    <message>
+        <source>Discord</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>First Packet in Conversation</source>
+        <translation>会话中的首个数据包</translation>
+    </message>
+    <message>
+        <source>Go to the first packet in this conversation</source>
+        <translation>跳转到此会话中的首个数据包</translation>
+    </message>
+    <message>
+        <source>Last Packet in Conversation</source>
+        <translation>会话中的最后一个数据包</translation>
+    </message>
+    <message>
+        <source>Go to the last packet in this conversation</source>
+        <translation>跳转到此会话中的最后一个数据包</translation>
+    </message>
+    <message>
+        <source>Redissect Packets</source>
+        <translation>重新解析数据包</translation>
+    </message>
+    <message>
+        <source>Capture &amp;Filters…</source>
+        <translation>捕获过滤器(&amp;F)…</translation>
+    </message>
+    <message>
+        <source>As Plain &amp;Text…</source>
+        <translation>为纯文本(&amp;T)…</translation>
+    </message>
+    <message>
+        <source>As Plain &amp;Text</source>
+        <translation>为纯文本(&amp;T)</translation>
+    </message>
+    <message>
+        <source>As &amp;CSV</source>
+        <translation>为 CSV(&amp;C)</translation>
+    </message>
+    <message>
+        <source>As &amp;YAML</source>
+        <translation>为 YAML(&amp;Y)</translation>
+    </message>
+    <message>
+        <source>As &amp;HTML</source>
+        <translation>为 HTML(&amp;H)</translation>
+    </message>
+    <message>
+        <source>All Visible Items</source>
+        <translation>所有可见项目</translation>
+    </message>
+    <message>
+        <source>All Visible Selected Tree Items</source>
+        <translation>选中树的所有可见项目</translation>
+    </message>
+    <message>
+        <source>Display Filter &amp;Macros…</source>
+        <translation>显示过滤器宏(&amp;M)…</translation>
+    </message>
+    <message>
+        <source>&amp;Find Packet…</source>
+        <translation>查找分组(&amp;F)…</translation>
+    </message>
+    <message>
+        <source>Find Ne&amp;xt</source>
+        <translation>查找下一个(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Find Pre&amp;vious</source>
+        <translation>查找上一个(&amp;v)</translation>
+    </message>
+    <message>
+        <source>&amp;Mark/Unmark Selected</source>
+        <translation>标记/取消标记所选数据包(&amp;M)</translation>
+    </message>
+    <message>
+        <source>Mark or unmark each selected packet</source>
+        <translation>标记或取消标记每个所选数据包</translation>
+    </message>
+    <message>
+        <source>&amp;Ignore/Unignore Selected</source>
+        <translation>忽略/取消忽略所选数据包(&amp;I)</translation>
+    </message>
+    <message>
+        <source>Ignore or unignore each selected packet</source>
+        <translation>忽略或取消忽略每个所选数据包</translation>
+    </message>
+    <message>
+        <source>U&amp;nignore All Displayed</source>
+        <translation>取消忽略所有显示的分组(&amp;n)</translation>
+    </message>
+    <message>
+        <source>Unignore all displayed packets</source>
+        <translation>取消忽略所有已显示的数据包</translation>
+    </message>
+    <message>
+        <source>Time Shift…</source>
+        <translation>时间平移…</translation>
+    </message>
+    <message>
+        <source>Inject TLS Secrets</source>
+        <translation>注入 TLS 密钥</translation>
+    </message>
+    <message>
+        <source>Embed used TLS secrets in the capture file</source>
+        <translation>将使用的 TLS 密钥嵌入捕获文件</translation>
+    </message>
+    <message>
+        <source>Inject ESP Secrets</source>
+        <translation>注入 ESP 密钥</translation>
+    </message>
+    <message>
+        <source>Embed used ESP secrets in the capture file</source>
+        <translation>将使用的 ESP 密钥嵌入捕获文件</translation>
+    </message>
+    <message>
+        <source>Discard All Secrets</source>
+        <translation>丢弃所有密钥</translation>
+    </message>
+    <message>
+        <source>Discard all decryption secrets in the capture file</source>
+        <translation>丢弃捕获文件中的所有解密密钥</translation>
+    </message>
+    <message>
+        <source>&amp;Preferences…</source>
+        <translation>首选项(&amp;P)…</translation>
+    </message>
+    <message>
+        <source>TCP throughput</source>
+        <translation>TCP 吞吐量</translation>
+    </message>
+    <message>
+        <source>Duplication Table</source>
+        <translation>重复数据包表</translation>
+    </message>
+    <message>
+        <source>TCP capture-level duplicate packet table</source>
+        <translation>TCP 捕获级重复数据包表</translation>
+    </message>
+    <message>
+        <source>Distribution</source>
+        <translation>分布</translation>
+    </message>
+    <message>
+        <source>Distribution statistics</source>
+        <translation>分布统计</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>常规</translation>
+    </message>
+    <message>
+        <source>Query-Response</source>
+        <translation>查询-响应</translation>
+    </message>
+    <message>
+        <source>DNS Query-Response Statistics</source>
+        <translation>DNS 查询-响应统计</translation>
+    </message>
+    <message>
+        <source>Request Sequences</source>
+        <translation>请求序列</translation>
+    </message>
+    <message>
+        <source>HTTP Request Sequences</source>
+        <translation>HTTP 请求序列</translation>
+    </message>
+    <message>
+        <source>&amp;BPv7</source>
+        <translation>BPv7(&amp;B)</translation>
+    </message>
+    <message>
+        <source>BPv7 PDU and block statistics</source>
+        <translation>BPv7 PDU 与块统计</translation>
+    </message>
+    <message>
+        <source>E2AP</source>
+        <translation>E2AP</translation>
+    </message>
+    <message>
+        <source>E2AP Messages</source>
+        <translation>E2AP 消息</translation>
+    </message>
+    <message>
+        <source>Decode &amp;As…</source>
+        <translation>解码为(&amp;A)…</translation>
+    </message>
+    <message>
+        <source>Export PDUs to File…</source>
+        <translation>导出 PDU 到文件…</translation>
+    </message>
+    <message>
+        <source>Create graphs based on display filter fields</source>
+        <translation>基于显示过滤器字段创建图形</translation>
+    </message>
+    <message>
+        <source>Plots</source>
+        <translation>曲线</translation>
+    </message>
+    <message>
+        <source>Plot display filter fields over time</source>
+        <translation>绘制显示过滤器字段随时间变化的图表</translation>
+    </message>
+    <message>
+        <source>&amp;Main Toolbar</source>
+        <translation>主工具栏(&amp;M)</translation>
+    </message>
+    <message>
+        <source>Show or hide the main toolbar</source>
+        <translation>显示或隐藏主工具栏</translation>
+    </message>
+    <message>
+        <source>&amp;Filter Toolbar</source>
+        <translation>过滤器工具栏(&amp;F)</translation>
+    </message>
+    <message>
+        <source>Show or hide the display filter toolbar</source>
+        <translation>显示或隐藏显示过滤器工具栏</translation>
+    </message>
+    <message>
+        <source>Conversations at different protocol levels</source>
+        <translation>对话在不同的协议层</translation>
+    </message>
+    <message>
+        <source>Endpoints at different protocol levels</source>
+        <translation>端点在不同的协议层</translation>
+    </message>
+    <message>
+        <source>Colorize Packet List</source>
+        <translation>着色分组列表</translation>
+    </message>
+    <message>
+        <source>Draw packets using your coloring rules</source>
+        <translation>使用您的着色规则来绘制分组</translation>
+    </message>
+    <message>
+        <source>&amp;Zoom In</source>
+        <translation>放大(&amp;Z)</translation>
+    </message>
+    <message>
+        <source>Enlarge the main window text</source>
+        <translation>放大主窗口文本</translation>
+    </message>
+    <message>
+        <source>Zoom Out</source>
+        <translation>缩小</translation>
+    </message>
+    <message>
+        <source>Normal Size</source>
+        <translation>普通大小</translation>
+    </message>
+    <message>
+        <source>Pin Selected Rows</source>
+        <translation>固定所选行</translation>
+    </message>
+    <message>
+        <source>Keep the selected packets at the top of the packet list, or unpin them if they are all pinned</source>
+        <translation>将所选数据包固定在数据包列表顶部；若已全部固定，则取消固定</translation>
+    </message>
+    <message>
+        <source>Unpin All Rows</source>
+        <translation>取消固定所有行</translation>
+    </message>
+    <message>
+        <source>Unpin all of the packets pinned to the top of the packet list</source>
+        <translation>取消固定所有位于数据包列表顶部的数据包</translation>
+    </message>
+    <message>
+        <source>Reset layout to default size</source>
+        <translation>将布局重置为默认大小</translation>
+    </message>
+    <message>
+        <source>Resize Columns</source>
+        <translation>调整列宽</translation>
+    </message>
+    <message>
+        <source>Resize packet list columns to fit contents</source>
+        <translation>调整分组列表列以适应内容</translation>
+    </message>
+    <message>
+        <source>Date and Time of Day (1970-01-01 01:02:03.123456)</source>
+        <translation>日期和时间 (1970-01-01 01:02:03.123456)</translation>
+    </message>
+    <message>
+        <source>Show packet times as the date and time of day.</source>
+        <translation>使用日期和时间来显示分组时间。</translation>
+    </message>
+    <message>
+        <source>Year, Day of Year, and Time of Day (1970/001 01:02:03.123456)</source>
+        <translation>年、年积日、时间 (1970/001 01:02:03.123456)</translation>
+    </message>
+    <message>
+        <source>Show packet times as the year, day of the year and time of day.</source>
+        <translation>使用年、年积日和时间来显示分组时间。</translation>
+    </message>
+    <message>
+        <source>Time of Day (01:02:03.123456)</source>
+        <translation>时间 (01:02:03.123456)</translation>
+    </message>
+    <message>
+        <source>Seconds Since 1970-01-01</source>
+        <translation>自1970-01-01经过的秒数</translation>
+    </message>
+    <message>
+        <source>Show packet times as the seconds since the UNIX / POSIX epoch (1970-01-01).</source>
+        <translation>使用自 UNIX / POSIX 时间戳 (1970-01-01) 以来的秒数来显示分组时间。</translation>
+    </message>
+    <message>
+        <source>Seconds Since Capture Start</source>
+        <translation>自捕获开始起的秒数</translation>
+    </message>
+    <message>
+        <source>Show packet times as seconds since the start of the capture file.</source>
+        <translation>将数据包时间显示为自捕获文件开始起的秒数。</translation>
+    </message>
+    <message>
+        <source>Seconds Since Previous Captured Packet</source>
+        <translation>自上一个捕获分组经过的秒数</translation>
+    </message>
+    <message>
+        <source>Show packet times as the seconds since the previous captured packet.</source>
+        <translation>使用自上一个被捕获分组的秒数来显示分组时间。</translation>
+    </message>
+    <message>
+        <source>Seconds Since Previous Displayed Packet</source>
+        <translation>自上一个显示分组经过的秒数</translation>
+    </message>
+    <message>
+        <source>Show packet times as the seconds since the previous displayed packet.</source>
+        <translation>使用自上一个被显示分组的秒数来显示分组时间。</translation>
+    </message>
+    <message>
+        <source>Show packet times as the UTC date and time of day.</source>
+        <translation>使用 UTC 日期和时间来显示分组时间。</translation>
+    </message>
+    <message>
+        <source>Show packet times as the UTC year, day of the year and time of day.</source>
+        <translation>使用 UTC 年、年积日和时间来显示分组时间。</translation>
+    </message>
+    <message>
+        <source>Show packet times as the UTC time of day.</source>
+        <translation>使用 UTC 时间来显示分组时间。</translation>
+    </message>
+    <message>
+        <source>Automatic (from capture file)</source>
+        <translation>自动 (根据捕获文件)</translation>
+    </message>
+    <message>
+        <source>Use the time precision indicated in the capture file.</source>
+        <translation>使用捕获文件中指示的时间精度。</translation>
+    </message>
+    <message>
+        <source>Seconds</source>
+        <translation>秒</translation>
+    </message>
+    <message>
+        <source>Tenths of a second</source>
+        <translation>十分之一秒</translation>
+    </message>
+    <message>
+        <source>Hundredths of a second</source>
+        <translation>百分之一秒</translation>
+    </message>
+    <message>
+        <source>Milliseconds</source>
+        <translation>毫秒</translation>
+    </message>
+    <message>
+        <source>Microseconds</source>
+        <translation>微秒</translation>
+    </message>
+    <message>
+        <source>Nanoseconds</source>
+        <translation>纳秒</translation>
+    </message>
+    <message>
+        <source>Display Seconds With Hours and Minutes</source>
+        <translation>显示小时、分钟和秒</translation>
+    </message>
+    <message>
+        <source>Display seconds with hours and minutes</source>
+        <translation>显示小时、分钟、秒</translation>
+    </message>
+    <message>
+        <source>Resolve &amp;Physical Addresses</source>
+        <translation>解析物理地址(&amp;P)</translation>
+    </message>
+    <message>
+        <source>Show names for known MAC addresses. Lookups use a local database.</source>
+        <translation>显示已知 MAC 地址的名称。使用本地数据库查询。</translation>
+    </message>
+    <message>
+        <source>Resolve &amp;Network Addresses</source>
+        <translation>解析网络地址(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Show names for known IPv4, IPv6, and IPX addresses. Lookups can generate network traffic.</source>
+        <translation>显示已知的IPv4、IPv6和IPX地址的名称。查找会产生网络流量。</translation>
+    </message>
+    <message>
+        <source>Resolve &amp;Transport Addresses</source>
+        <translation>解析传输层地址(&amp;T)</translation>
+    </message>
+    <message>
+        <source>Show names for known TCP, UDP, and SCTP services. Lookups can generate traffic on some systems.</source>
+        <translation>显示已知的 TCP、UDP 和 SCTP 服务的名称。在一些系统中，查找会产生流量。</translation>
+    </message>
+    <message>
+        <source>Wire&amp;less Toolbar</source>
+        <translation>无线工具栏(&amp;l)</translation>
+    </message>
+    <message>
+        <source>Show or hide the wireless toolbar</source>
+        <translation>显示或隐藏无线工具栏</translation>
+    </message>
+    <message>
+        <source>&amp;Status Bar</source>
+        <translation>状态栏(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Show or hide the status bar</source>
+        <translation>显示或隐藏状态栏</translation>
+    </message>
+    <message>
+        <source>Packet &amp;List</source>
+        <translation>分组列表(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Show or hide the packet list</source>
+        <translation>显示或隐藏分组列表</translation>
+    </message>
+    <message>
+        <source>Packet &amp;Details</source>
+        <translation>分组详情(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Show or hide the packet details</source>
+        <translation>显示或隐藏分组详情</translation>
+    </message>
+    <message>
+        <source>Packet &amp;Bytes</source>
+        <translation>分组字节流(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Show or hide the packet bytes</source>
+        <translation>显示或隐藏分组字节流</translation>
+    </message>
+    <message>
+        <source>&amp;Conversation Hash Tables</source>
+        <translation>会话哈希表(&amp;C)</translation>
+    </message>
+    <message>
+        <source>&amp;Dissector Tables</source>
+        <translation>解析器表(&amp;D)</translation>
+    </message>
+    <message>
+        <source>&amp;Supported Protocols</source>
+        <translation>支持的协议(&amp;S)</translation>
+    </message>
+    <message>
+        <source>&amp;Keyboard Shortcuts</source>
+        <translation>键盘快捷键(&amp;K)</translation>
+    </message>
+    <message>
+        <source>Show the current keyboard shortcuts</source>
+        <translation>显示当前键盘快捷键</translation>
+    </message>
+    <message>
+        <source>&amp;Theme Debug</source>
+        <translation>主题调试(&amp;T)</translation>
+    </message>
+    <message>
+        <source>Show the active theme, main window geometry, and live widget info</source>
+        <translation>显示当前主题、主窗口尺寸位置及实时控件信息</translation>
+    </message>
+    <message>
+        <source>Theme D&amp;esigner…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create, copy, edit, import and export personal themes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>MAP Summary</source>
+        <translation>MAP 摘要</translation>
+    </message>
+    <message>
+        <source>GSM MAP summary statistics</source>
+        <translation>GSM MAP 摘要统计</translation>
+    </message>
+    <message>
+        <source>RLC &amp;Graph</source>
+        <translation>RLC 图表(&amp;G)</translation>
+    </message>
+    <message>
+        <source>&amp;Coloring Rules…</source>
+        <translation>着色规则(&amp;C)…</translation>
+    </message>
+    <message>
+        <source>&amp;Tagging Rules…</source>
+        <translation>标签规则(&amp;T)…</translation>
+    </message>
+    <message>
+        <source>Edit the packet tagging rules.</source>
+        <translation>编辑数据包标签规则。</translation>
+    </message>
+    <message>
+        <source>Show Linked Packet in New Window</source>
+        <translation>在新窗口中显示已链接的分组</translation>
+    </message>
+    <message>
+        <source>New Coloring Rule…</source>
+        <oldsource>New Conversation Rule…</oldsource>
+        <translation>新建着色规则…</translation>
+    </message>
+    <message>
+        <source>RTP Stream Analysis for selected stream. Press CTRL key for adding reverse stream too.</source>
+        <translation>分析所选 RTP 流。按住 Ctrl 可同时添加反向流。</translation>
+    </message>
+    <message>
+        <source>RTP Player</source>
+        <translation>RTP 播放器</translation>
+    </message>
+    <message>
+        <source>Play selected stream. Press CTRL key for playing reverse stream too.</source>
+        <translation>播放所选流。按住 Ctrl 可同时播放反向流。</translation>
+    </message>
+    <message>
+        <source>IA&amp;X2 Stream Analysis</source>
+        <translation>IAX2 流分析(&amp;X)</translation>
+    </message>
+    <message>
+        <source>Enabled Protocols…</source>
+        <oldsource>Enable Protocols…</oldsource>
+        <translation>启用的协议…</translation>
+    </message>
+    <message>
+        <source>Wiki Protocol Page</source>
+        <translation>Wiki 协议页面</translation>
+    </message>
+    <message>
+        <source>Open the Wireshark wiki page for this protocol.</source>
+        <translation>打开针对此协议的 Wireshark Wiki 页面。</translation>
+    </message>
+    <message>
+        <source>Filter Field Reference</source>
+        <translation>过滤器字段参考</translation>
+    </message>
+    <message>
+        <source>Open the display filter reference page for this filter field.</source>
+        <translation>打开此过滤器字段的显示过滤器参考。</translation>
+    </message>
+    <message>
+        <source>Go to the packet referenced by the selected field.</source>
+        <translation>转至选定字段引用的分组。</translation>
+    </message>
+    <message>
+        <source>Appearance Mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Switch between the System, Light and Dark appearance modes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>TLS Keylog Launcher</source>
+        <translation>TLS 密钥日志启动器</translation>
+    </message>
+    <message>
+        <source>Release Notes</source>
+        <translation>发行说明</translation>
+    </message>
+    <message>
+        <source>Personal Themes Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open the folder that holds your own theme files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;VoIP Calls</source>
+        <translation>&amp;VoIP 通话</translation>
+    </message>
+    <message>
+        <source>Open &amp;Recent</source>
+        <translation>打开最近的文件(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Name Resol&amp;ution</source>
+        <translation>名称解析(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Service &amp;Response Time</source>
+        <translation>服务响应时间(&amp;R)</translation>
+    </message>
+    <message>
+        <source>&amp;RTP</source>
+        <translation>RTP(&amp;R)</translation>
+    </message>
+    <message>
+        <source>S&amp;CTP</source>
+        <translation>SCTP(&amp;C)</translation>
+    </message>
+    <message>
+        <source>&amp;ANSI</source>
+        <translation>ANSI(&amp;A)</translation>
+    </message>
+    <message>
+        <source>&amp;GSM</source>
+        <translation>GSM(&amp;G)</translation>
+    </message>
+    <message>
+        <source>&amp;MTP3</source>
+        <translation>MTP3(&amp;M)</translation>
+    </message>
+    <message>
+        <source>&amp;Open</source>
+        <translation>打开(&amp;O)</translation>
+    </message>
+    <message>
+        <source>&amp;Quit</source>
+        <translation>退出(&amp;Q)</translation>
+    </message>
+    <message>
+        <source>&amp;Close</source>
+        <translation>关闭(&amp;C)</translation>
+    </message>
+    <message>
+        <source>Display &amp;Filters…</source>
+        <translation>显示过滤器(&amp;F)…</translation>
+    </message>
+    <message>
+        <source>&amp;Unmark All Displayed</source>
+        <translation>取消标记所有显示的分组(&amp;U)</translation>
+    </message>
+    <message>
+        <source>UTC Date and Time of Day (1970-01-01 01:02:03.123456Z)</source>
+        <translation>UTC 日期和当天时间（1970-01-01 01:02:03.123456Z）</translation>
+    </message>
+    <message>
+        <source>UTC Year, Day of Year, and Time of Day (1970/001 01:02:03.123456Z)</source>
+        <translation>UTC 年份、年内天数和当天时间（1970/001 01:02:03.123456Z）</translation>
+    </message>
+    <message>
+        <source>UTC Time of Day (01:02:03.123456Z)</source>
+        <translation>UTC 当天时间（01:02:03.123456Z）</translation>
+    </message>
+    <message>
+        <source>All VoIP Calls</source>
+        <translation>全部VoIP呼叫</translation>
+    </message>
+    <message>
+        <source>SIP &amp;Flows</source>
+        <translation>SIP 流(&amp;F)</translation>
+    </message>
+    <message>
+        <source>SIP Flows</source>
+        <translation>SIP流</translation>
+    </message>
+    <message>
+        <source>RTP Streams</source>
+        <translation>RTP 流</translation>
+    </message>
+    <message>
+        <source>Edit the packet list coloring rules.</source>
+        <translation>编辑分组列表着色规则。</translation>
+    </message>
+    <message>
+        <source>Bluetooth ATT Server Attributes</source>
+        <oldsource>ATT Server Attributes</oldsource>
+        <translation>蓝牙 ATT 服务器属性</translation>
+    </message>
+    <message>
+        <source>Show Packet in New &amp;Window</source>
+        <translation>在新窗口显示分组(&amp;W)</translation>
+    </message>
+    <message>
+        <source>Show this packet in a separate window.</source>
+        <translation>在单独窗口中显示此分组。</translation>
+    </message>
+    <message>
+        <source>Show the linked packet in a separate window.</source>
+        <translation>在独立窗口中显示链接分组。</translation>
+    </message>
+    <message>
+        <source>Auto Scroll in Li&amp;ve Capture</source>
+        <translation>实时捕获时自动滚动(&amp;V)</translation>
+    </message>
+    <message>
+        <source>Automatically scroll to the last packet during a live capture.</source>
+        <translation>在实时捕获时，自动滚动屏幕到最新的分组。</translation>
+    </message>
+    <message>
+        <source>Aggregate Packets</source>
+        <translation>聚合数据包</translation>
+    </message>
+    <message>
+        <source>Expert Information</source>
+        <translation>专家信息</translation>
+    </message>
+    <message>
+        <source>Show expert notifications</source>
+        <translation>显示专家通知</translation>
+    </message>
+    <message>
+        <source>Add an expression to the display filter.</source>
+        <translation>添加一个表达式到显示过滤器。</translation>
+    </message>
+    <message>
+        <source>REGISTER_STAT_GROUP_UNSORTED</source>
+        <translation>REGISTER_STAT_GROUP_UNSORTED</translation>
+    </message>
+    <message>
+        <source>Start of &quot;REGISTER_STAT_GROUP_UNSORTED&quot;</source>
+        <translation>&quot;REGISTER_STAT_GROUP_UNSORTED&quot; 的启动</translation>
+    </message>
+    <message>
+        <source>No ANSI statistics registered</source>
+        <oldsource>No tools registered</oldsource>
+        <translation>没有 ANSI 统计已注册</translation>
+    </message>
+    <message>
+        <source>Resolved Addresses</source>
+        <translation>已解析的地址</translation>
+    </message>
+    <message>
+        <source>Show each table of resolved addresses as copyable text.</source>
+        <translation>将每个已解析地址的表格表示为可复制的文本。</translation>
+    </message>
+    <message>
+        <source>Color &amp;1</source>
+        <translation>颜色 &amp;1</translation>
+    </message>
+    <message>
+        <source>Mark the current conversation with its own color.</source>
+        <oldsource>Mark the current coversation with its own color.</oldsource>
+        <translation>让当前的对话使用自己的颜色。</translation>
+    </message>
+    <message>
+        <source>Color &amp;2</source>
+        <translation>颜色 &amp;2</translation>
+    </message>
+    <message>
+        <source>Color &amp;3</source>
+        <translation>颜色 &amp;3</translation>
+    </message>
+    <message>
+        <source>Color &amp;4</source>
+        <translation>颜色 &amp;4</translation>
+    </message>
+    <message>
+        <source>Color &amp;5</source>
+        <translation>颜色 &amp;5</translation>
+    </message>
+    <message>
+        <source>Color &amp;6</source>
+        <translation>颜色 &amp;6</translation>
+    </message>
+    <message>
+        <source>Color &amp;7</source>
+        <translation>颜色 &amp;7</translation>
+    </message>
+    <message>
+        <source>Color &amp;8</source>
+        <translation>颜色 &amp;8</translation>
+    </message>
+    <message>
+        <source>Color &amp;9</source>
+        <translation>颜色 &amp;9</translation>
+    </message>
+    <message>
+        <source>Color 1&amp;0</source>
+        <translation>颜色 1&amp;0</translation>
+    </message>
+    <message>
+        <source>Create a new coloring rule based on this field.</source>
+        <oldsource>Create a new coloring rule based on this conversation.</oldsource>
+        <translation>基于此栏创建一个新的着色规则。</translation>
+    </message>
+    <message>
+        <source>Reset Colorization</source>
+        <translation>重置着色</translation>
+    </message>
+    <message>
+        <source>Reset colorized conversations.</source>
+        <translation>重置着色的对话。</translation>
+    </message>
+    <message>
+        <source>RTP Stream Analysis</source>
+        <translation>RTP 流分析</translation>
+    </message>
+    <message>
+        <source>Edit Resolved Name</source>
+        <translation>编辑解析的名称</translation>
+    </message>
+    <message>
+        <source>Manually edit a name resolution entry.</source>
+        <translation>手动编辑一个名称解析项。</translation>
+    </message>
+    <message>
+        <source>Enable and disable specific protocols</source>
+        <translation>启用和禁用特定的协议</translation>
+    </message>
+    <message>
+        <source> before quitting</source>
+        <translation>在退出前</translation>
+    </message>
+    <message>
+        <source>Save packets before merging?</source>
+        <translation>是否在合并之前保存分组？</translation>
+    </message>
+    <message>
+        <source>A temporary capture file can&apos;t be merged.</source>
+        <translation>无法合并临时捕获文件。</translation>
+    </message>
+    <message>
+        <source>Save changes in &quot;%1&quot; before merging?</source>
+        <translation>是否在合并前保存对“%1”的更改？</translation>
+    </message>
+    <message>
+        <source>Changes must be saved before the files can be merged.</source>
+        <translation>在文件合并之前，其更改必须先保存。</translation>
+    </message>
+    <message>
+        <source>Invalid Read Filter</source>
+        <translation>无效读取过滤器</translation>
+    </message>
+    <message>
+        <source> before importing a capture</source>
+        <oldsource> before importing a new capture</oldsource>
+        <translation> 导入新捕获前</translation>
+    </message>
+    <message>
+        <source>Unable to export to &quot;%1&quot;.</source>
+        <translation>无法导出“%1”。</translation>
+    </message>
+    <message>
+        <source>You cannot export packets to the current capture file.</source>
+        <translation>您不能将分组导出到当前捕获文件。</translation>
+    </message>
+    <message>
+        <source>Display frames grouped by your configured aggregation fields.</source>
+        <translation>按配置的聚合字段对帧分组显示。</translation>
+    </message>
+    <message>
+        <source>Display frames grouped by your configured aggregation fields. To activate, go to Preferences → Aggregation.</source>
+        <translation>按配置的聚合字段对帧分组显示。请前往“首选项 → 聚合”启用。</translation>
+    </message>
+    <message>
+        <source>Do you want to save the changes you&apos;ve made%1?</source>
+        <oldsource>Do you want to save the captured packets</oldsource>
+        <translation>您是否要保存已做出的更改%1？</translation>
+    </message>
+    <message>
+        <source>Your captured packets will be lost if you don&apos;t save them.</source>
+        <translation>若不保存，您已经捕获的分组将会丢失。</translation>
+    </message>
+    <message>
+        <source>Do you want to save the changes you&apos;ve made to the capture file &quot;%1&quot;%2?</source>
+        <translation>是否希望保存对捕获文件“%1”%2 的更改？</translation>
+    </message>
+    <message>
+        <source>Your changes will be lost if you don&apos;t save them.</source>
+        <translation>若不保存，您的更改将会丢失。</translation>
+    </message>
+    <message>
+        <source>Check for Updates…</source>
+        <translation>检查更新...</translation>
+    </message>
+    <message>
+        <source>Main View Splitter</source>
+        <translation>主视图分隔器</translation>
+    </message>
+    <message>
+        <source>Contains the packet list, protocol tree, and packet bytes.</source>
+        <translation>包含数据包列表、协议树和数据包字节。</translation>
+    </message>
+    <message>
+        <source>Extra View Splitter</source>
+        <translation>附加视图分隔器</translation>
+    </message>
+    <message>
+        <source>Contains packet extras and bytes views.</source>
+        <translation>包含数据包附加信息和字节视图。</translation>
+    </message>
+    <message>
+        <source>Unable to drop files during capture.</source>
+        <translation>无法在捕获时拖放文件。</translation>
+    </message>
+    <message>
+        <source>The filter expression &quot;%1&quot; isn&apos;t a valid read filter.
+(%2).</source>
+        <translation>过滤表达式“%1”不是有效的读取过滤器。
+（%2）。</translation>
+    </message>
+    <message>
+        <source>Unknown file type returned by merge dialog.</source>
+        <translation>合并对话框返回了未知的文件类型。</translation>
+    </message>
+    <message>
+        <source>Please report this as a Wireshark issue at https://gitlab.com/wireshark/wireshark/-/issues.</source>
+        <translation>请前往 https://gitlab.com/wireshark/wireshark/-/issues 报告此 Wireshark 问题。</translation>
+    </message>
+    <message>
+        <source>Unknown file type returned by export dialog.</source>
+        <translation>导出对话框返回了未知的文件类型。</translation>
+    </message>
+    <message>
+        <source>Unsaved packets…</source>
+        <translation>未保存的数据包…</translation>
+    </message>
+    <message>
+        <source>Do you want to stop the capture and save the captured packets%1?</source>
+        <translation>您是否要停止捕获，并保存已捕获的分组%1？</translation>
+    </message>
+    <message>
+        <source>Do you want to save the captured packets%1?</source>
+        <translation>您是否要保存已捕获的分组%1？</translation>
+    </message>
+    <message>
+        <source>Save before Continue</source>
+        <translation>继续前保存</translation>
+    </message>
+    <message>
+        <source>Stop and Save</source>
+        <translation>停止并保存</translation>
+    </message>
+    <message>
+        <source>Stop and Quit &amp;without Saving</source>
+        <oldsource>Stop and Quit without Saving</oldsource>
+        <translation>停止并退出，不保存(&amp;W)</translation>
+    </message>
+    <message>
+        <source>Quit &amp;without Saving</source>
+        <oldsource>Quit without Saving</oldsource>
+        <translation>直接退出，不保存(&amp;W)</translation>
+    </message>
+    <message>
+        <source>Appearance mode: Light. Click to switch to Dark.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Appearance mode: Dark. Click to switch to System.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Appearance mode: System. Click to switch to Light.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>USB CDC Data</source>
+        <translation>USB CDC 数据</translation>
+    </message>
+    <message>
+        <source>There is no &quot;rtp.ssrc&quot; field in this version of Wireshark.</source>
+        <translation>此版本 Wireshark 中没有“rtp.ssrc”字段。</translation>
+    </message>
+    <message>
+        <source>Please select an RTPv2 packet with an SSRC value</source>
+        <translation>请选择具有 SSRC 值的 RTPv2 数据包</translation>
+    </message>
+    <message>
+        <source>SSRC value not found.</source>
+        <translation>未找到 SSRC 值。</translation>
+    </message>
+    <message>
+        <source>Show or hide the toolbar</source>
+        <translation>显示或隐藏该工具栏</translation>
+    </message>
+    <message>
+        <source>DIS Streams</source>
+        <translation>DIS 流</translation>
+    </message>
+    <message>
+        <source>Show and analyze DIS radio streams</source>
+        <translation>显示并分析 DIS 无线电流</translation>
+    </message>
+    <message>
+        <source>IMSI List</source>
+        <translation>IMSI 列表</translation>
+    </message>
+    <message>
+        <source>Show all IMSIs in the capture</source>
+        <translation>显示捕获中的所有 IMSI</translation>
+    </message>
+    <message>
+        <source>Lua Debugger</source>
+        <translation>Lua 调试器</translation>
+    </message>
+    <message>
+        <source>Software update checking is not available on this platform.</source>
+        <translation>此平台不支持检查软件更新。</translation>
+    </message>
+    <message>
+        <source>Continue &amp;without Saving</source>
+        <oldsource>Continue without Saving</oldsource>
+        <translation>继续，不保存(&amp;W)</translation>
+    </message>
+    <message>
+        <source>Stop and Continue &amp;without Saving</source>
+        <oldsource>Stop and Continue without Saving</oldsource>
+        <translation>停止并继续，不保存(&amp;W)</translation>
+    </message>
+    <message>
+        <source> before opening another file</source>
+        <translation>打开另一个文件前</translation>
+    </message>
+    <message>
+        <source>Merging files.</source>
+        <translation>正在合并文件。</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source> before closing the file</source>
+        <translation>关闭文件前</translation>
+    </message>
+    <message>
+        <source>Export Selected Packet Bytes</source>
+        <translation>导出选择分组字节流</translation>
+    </message>
+    <message>
+        <source>No Keys</source>
+        <translation>无密钥</translation>
+    </message>
+    <message>
+        <source>Raw data (*.bin *.dat *.raw);;All Files (</source>
+        <translation>原始数据 (*.bin *.dat *.raw);;所有文件 (</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t copy text. Try another item.</source>
+        <translation>无法复制文本。请尝试其他对象。</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to remove all packet comments?</source>
+        <translation>确实要删除所有分组注释吗？</translation>
+    </message>
+    <message>
+        <source>No %1 Secrets</source>
+        <translation>无 %1 密钥</translation>
+    </message>
+    <message>
+        <source>There are no available secrets used to decrypt %1 traffic in the capture file.  Would you like to view information about how to decrypt %2 traffic on the wiki?</source>
+        <translation>捕获文件中没有用于解密 %1 流量的可用密钥。是否前往 Wiki 查看如何解密 %2 流量？</translation>
+    </message>
+    <message>
+        <source>Unable to build conversation filter.</source>
+        <translation>无法建立对话过滤器。</translation>
+    </message>
+    <message>
+        <source> before reloading the file</source>
+        <translation>重新载入文件前</translation>
+    </message>
+    <message>
+        <source>Error compiling filter for this conversation.</source>
+        <translation>为此对话编译过滤器时出错。</translation>
+    </message>
+    <message>
+        <source>No previous/next packet in conversation.</source>
+        <translation>此对话中没有上一个/下一个分组。</translation>
+    </message>
+    <message>
+        <source>No interface selected.</source>
+        <translation>未选择接口。</translation>
+    </message>
+    <message>
+        <source>Saving %1…</source>
+        <translation>正在保存 %1…</translation>
+    </message>
+    <message>
+        <source>Configure all extcaps before start of capture.</source>
+        <translation>开始捕获前请配置所有 extcap。</translation>
+    </message>
+    <message>
+        <source>Invalid capture filter.</source>
+        <translation>无效的捕获过滤器。</translation>
+    </message>
+    <message>
+        <source>(empty comment)</source>
+        <comment>placeholder for empty comment</comment>
+        <translation>（空注释）</translation>
+    </message>
+    <message>
+        <source>Add New Comment…</source>
+        <translation>添加新注释…</translation>
+    </message>
+    <message>
+        <source>Edit &quot;%1&quot;</source>
+        <comment>edit packet comment</comment>
+        <translation>编辑“%1”</translation>
+    </message>
+    <message>
+        <source>Delete &quot;%1&quot;</source>
+        <comment>delete packet comment</comment>
+        <translation>删除“%1”</translation>
+    </message>
+    <message>
+        <source>Delete packet comments</source>
+        <translation>删除数据包注释</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete comments from %Ln packet(s)</source>
+        <translation><numerusform>删除 %Ln 个数据包的注释</numerusform></translation>
+    </message>
+    <message>
+        <source> before starting a new capture</source>
+        <translation>在开始新捕获前</translation>
+    </message>
+    <message>
+        <source> before reloading Lua plugins</source>
+        <translation> 重新加载 Lua 插件前</translation>
+    </message>
+    <message>
+        <source>Please wait while Wireshark is initializing…</source>
+        <translation>Wireshark 正在初始化，请稍候…</translation>
+    </message>
+    <message>
+        <source> before exporting PDUs</source>
+        <translation> 导出 PDU 前</translation>
+    </message>
+    <message>
+        <source> before stripping headers</source>
+        <translation> 剥离头部前</translation>
+    </message>
+    <message>
+        <source>There are no TLS Session Keys to save.</source>
+        <translation>没有要保存的 TLS 会话密钥。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Export TLS Session Keys (%Ln key(s))</source>
+        <translation>
+            <numerusform>导出 TLS 会话密钥（%Ln 个密钥）</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>TLS Session Keys (*.keys *.txt);;All Files (</source>
+        <translation>TLS 会话密钥 (*.keys *.txt);;所有文件(</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to discard all decryption secrets?</source>
+        <translation>确定要丢弃所有解密密钥吗？</translation>
+    </message>
+    <message>
+        <source>No filter available. Try another %1.</source>
+        <translation>无可用过滤器。请尝试其他%1。</translation>
+    </message>
+    <message>
+        <source>column</source>
+        <translation>列</translation>
+    </message>
+    <message>
+        <source>item</source>
+        <translation>项目</translation>
+    </message>
+    <message>
+        <source>The &quot;%1&quot; column already exists.</source>
+        <translation>“%1”列已存在。</translation>
+    </message>
+    <message>
+        <source>The &quot;%1&quot; column already exists as &quot;%2&quot;.</source>
+        <translation>“%1”列已存在，名称为“%2”。</translation>
+    </message>
+    <message>
+        <source>RTP packet search failed</source>
+        <translation>RTP 数据包搜索失败</translation>
+    </message>
+    <message>
+        <source>No Interface Selected.</source>
+        <translation>未选择接口。</translation>
+    </message>
+    <message>
+        <source> before restarting the capture</source>
+        <translation>重新开始捕获前</translation>
+    </message>
+    <message>
+        <source>Wiki Page for %1</source>
+        <translation>%1 的 Wiki 页面</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Wireshark Wiki 由社区进行维护。&lt;/p&gt;&lt;p&gt;您即将加载的页面可能是良好的、不完整的、有错误的，甚至不存在的。&lt;/p&gt;&lt;p&gt;继续访问该 Wiki？&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Loading</source>
+        <translation>正在载入</translation>
+    </message>
+    <message>
+        <source>Reloading</source>
+        <translation>正在重新加载</translation>
+    </message>
+    <message>
+        <source>Rescanning</source>
+        <translation>正在重新扫描</translation>
+    </message>
+    <message>
+        <source>Compare Selected Packets…</source>
+        <translation>比较选中的两个包…</translation>
+    </message>
+    <message>
+        <source>Select exactly two packets to compare their protocol fields and bytes</source>
+        <translation>选择恰好两个包，比较协议字段和字节</translation>
+    </message>
+    <message>
+        <source>Set as Comparison Baseline</source>
+        <translation>设为对比基准包</translation>
+    </message>
+    <message>
+        <source>Compare with Baseline…</source>
+        <translation>与基准包比较…</translation>
+    </message>
+    <message>
+        <source>Clear Comparison Baseline</source>
+        <translation>清除对比基准包</translation>
+    </message>
+    <message>
+        <source>Compare with Baseline #%1…</source>
+        <translation>与基准包 #%1 比较…</translation>
+    </message>
+    <message>
+        <source>Compare Packets</source>
+        <translation>比较数据包</translation>
+    </message>
+    <message>
+        <source>Roaming Analyzer</source>
+        <translation>漫游分析器</translation>
+    </message>
+    <message>
+        <source>Wireless Health</source>
+        <translation>无线健康面板</translation>
+    </message>
+</context>
+<context>
+    <name>WlanStatisticsDialog</name>
+    <message>
+        <source>Wireless LAN Statistics</source>
+        <translation>无线 LAN 统计</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>信道</translation>
+    </message>
+    <message>
+        <source>SSID</source>
+        <translation>SSID</translation>
+    </message>
+    <message>
+        <source>Percent Packets</source>
+        <translation>按分组百分比</translation>
+    </message>
+    <message>
+        <source>Percent Retry</source>
+        <translation>重试百分比</translation>
+    </message>
+    <message>
+        <source>Probe Reqs</source>
+        <translation>Probe 请求</translation>
+    </message>
+    <message>
+        <source>Probe Resp</source>
+        <translation>Probe 响应</translation>
+    </message>
+    <message>
+        <source>Auths</source>
+        <translation>验证</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>重试</translation>
+    </message>
+    <message>
+        <source>Deauths</source>
+        <translation>反验证</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>其他</translation>
+    </message>
+</context>
+<context>
+    <name>CaptureFilterSyntaxWorker</name>
+    <message>
+        <source>Unable to check capture filter</source>
+        <translation>无法检查捕获过滤器</translation>
+    </message>
+    <message>
+        <source>Unable to check capture filter (BPF extensions require a live handle)</source>
+        <translation>无法检查捕获过滤器（BPF 扩展需要活动句柄）</translation>
     </message>
 </context>
 <context>
@@ -13028,10076 +25084,6 @@ Shift+单击：在空行添加禁用的断点；
     <message>
         <source>Z flag</source>
         <translation>Z 标志位</translation>
-    </message>
-</context>
-<context>
-    <name>PacketFormatBlankGroupBox</name>
-    <message>
-        <source>The selected format has no options</source>
-        <translation>所选格式没有选项</translation>
-    </message>
-</context>
-<context>
-    <name>PacketFormatCArraysGroupBox</name>
-    <message>
-        <source>GroupBox</source>
-        <translation>分组框</translation>
-    </message>
-    <message>
-        <source>Packet Format</source>
-        <translation>数据包格式</translation>
-    </message>
-    <message>
-        <source>Include secondary data sources</source>
-        <translation>包含次级数据源</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Generate arrays for secondary data sources like reassembled or decrypted buffers in addition to the frame&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;除原始帧外，还为重组或解密缓冲区等次级数据源生成数组。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Include an array to index into the list of frames&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;包含用于索引帧列表的数组。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Include index</source>
-        <translation>包含索引</translation>
-    </message>
-</context>
-<context>
-    <name>PacketFormatCSVGroupBox</name>
-    <message>
-        <source>GroupBox</source>
-        <translation>分组框</translation>
-    </message>
-    <message>
-        <source>Packet Format</source>
-        <translation>数据包格式</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Escape non-ASCII and whitespace characters&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;转义非 ASCII 字符和空白字符。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>ASCII</source>
-        <translation>ASCII</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export as a UTF-8 CSV&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;导出为 UTF-8 CSV。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>UTF-8</source>
-        <translation>UTF-8</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Include a Byte Order Mark at the beginning of the file, for Windows&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在文件开头包含供 Windows 使用的字节顺序标记。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Include Byte Order Mark</source>
-        <translation>包含字节顺序标记</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Prefix values that a spreadsheet would evaluate as a formula (those starting with &quot;=&quot;, &quot;+&quot;, &quot;-&quot; or &quot;@&quot;) with an apostrophe, so that packet data cannot inject a formula into the exported file&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在电子表格会视为公式的值（以“=”、“+”、“-”或“@”开头）前添加单引号，防止数据包数据向导出文件注入公式。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Escape spreadsheet formulas</source>
-        <translation>转义电子表格公式</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Replace whitespace characters (tabs, newlines, etc.) with C-style escapes&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;将空白字符（制表符、换行符等）替换为 C 风格转义序列。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Escape whitespace</source>
-        <translation>转义空白字符</translation>
-    </message>
-</context>
-<context>
-    <name>PacketFormatJSONGroupBox</name>
-    <message>
-        <source>GroupBox</source>
-        <translation>分组框</translation>
-    </message>
-    <message>
-        <source>Packet Format</source>
-        <translation>数据包格式</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Avoid duplicate keys in the JSON by using a list for sibling fields with the same key&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;对于具有相同键的同级字段使用列表，避免 JSON 中出现重复的键。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>No duplicate keys</source>
-        <translation>不使用重复键</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Output compact JSON without indentation (significantly faster and smaller)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;输出不带缩进的紧凑 JSON（明显更快且更小）。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Compact (no indentation)</source>
-        <translation>紧凑格式（无缩进）</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export a name/value pair for each field with the field value&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;为每个字段导出包含字段值的名称/值对。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Values</source>
-        <translation>数值</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export a name/value pair for each field with the hex bytes of its packet data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;为每个字段导出包含数据包十六进制字节的名称/值对。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Raw Bytes</source>
-        <translation>原始字节</translation>
-    </message>
-</context>
-<context>
-    <name>PacketFormatTextGroupBox</name>
-    <message>
-        <source>GroupBox</source>
-        <translation>分组框</translation>
-    </message>
-    <message>
-        <source>Packet Format</source>
-        <translation>数据包格式</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Packet summary lines similar to the packet list&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;与数据包列表类似的数据包摘要行。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Summary line</source>
-        <translation>摘要行</translation>
-    </message>
-    <message>
-        <source>Include column headings</source>
-        <translation>包含列标题</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Packet details similar to the protocol tree&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;与协议树类似的数据包详情。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Details:</source>
-        <translation>详情：</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export only top-level packet detail items&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;仅导出顶层数据包详情项。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>All co&amp;llapsed</source>
-        <translation>全部折叠(&amp;L)</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Expand and collapse packet details as they are currently displayed.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;按当前显示状态展开和折叠数据包详情。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>As displa&amp;yed</source>
-        <translation>按当前显示(&amp;Y)</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export all packet detail items&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;导出所有数据包详情项。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>All e&amp;xpanded</source>
-        <translation>全部展开(&amp;X)</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export a hexdump of the packet data similar to the packet bytes view&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;导出与数据包字节视图类似的数据包十六进制转储。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Bytes</source>
-        <translation>Bytes</translation>
-    </message>
-    <message>
-        <source>Include secondary data sources</source>
-        <translation>包含次级数据源</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Generate hexdumps for secondary data sources like reassembled or decrypted buffers in addition to the frame&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;除原始帧外，还为重组或解密缓冲区等次级数据源生成十六进制转储。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Include timestamp preamble</source>
-        <translation>包含时间戳前缀</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Include each frame timestamp immediately before its hex dump, using the current time display format.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在每帧的十六进制转储之前，按当前时间显示格式添加该帧的时间戳。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-</context>
-<context>
-    <name>PacketList</name>
-    <message>
-        <source>Go to Packet</source>
-        <translation>跳转到数据包</translation>
-    </message>
-    <message>
-        <source>Tag Links</source>
-        <translation>标签链接</translation>
-    </message>
-    <message>
-        <source>Summary as Text</source>
-        <translation>摘要为文本</translation>
-    </message>
-    <message>
-        <source>…as CSV</source>
-        <translation>…为 CSV</translation>
-    </message>
-    <message>
-        <source>…as YAML</source>
-        <translation>…为 YAML</translation>
-    </message>
-    <message>
-        <source>…as HTML</source>
-        <translation>…为 HTML</translation>
-    </message>
-    <message>
-        <source>Decode As…</source>
-        <translation>解码为…</translation>
-    </message>
-    <message>
-        <source>Frame %1: %2
-
-</source>
-        <translation>分组 %1: %2
-</translation>
-    </message>
-    <message>
-        <source>[ Comment text exceeds %1. Stopping. ]</source>
-        <translation>[ 注释文本超过 %1。正在停止。 ]</translation>
-    </message>
-    <message>
-        <source>Unpin Selected Rows</source>
-        <translation>取消固定所选行</translation>
-    </message>
-    <message numerus="yes">
-        <source>Pin Selected Rows (max %Ln)</source>
-        <translation><numerusform>固定所选行（最多 %Ln 行）</numerusform></translation>
-    </message>
-    <message>
-        <source>Pin Selected Rows</source>
-        <translation>固定所选行</translation>
-    </message>
-    <message numerus="yes">
-        <source>At most %Ln rows can be pinned.</source>
-        <translation><numerusform>最多可固定 %Ln 行。</numerusform></translation>
-    </message>
-    <message>
-        <source>Dynamic Decode Column</source>
-        <translation>动态解码列</translation>
-    </message>
-    <message>
-        <source>Enable</source>
-        <translation>启用</translation>
-    </message>
-    <message>
-        <source>Pause Following</source>
-        <translation>暂停跟随</translation>
-    </message>
-    <message>
-        <source>Convert to Regular Column</source>
-        <translation>转换为普通列</translation>
-    </message>
-    <message>
-        <source>Sort another column before resuming following.</source>
-        <translation>恢复跟随前，请先按其他列排序。</translation>
-    </message>
-    <message>
-        <source> (paused)</source>
-        <translation> （已暂停）</translation>
-    </message>
-</context>
-<context>
-    <name>PacketListHeader</name>
-    <message>
-        <source>Align Left</source>
-        <translation>左对齐</translation>
-    </message>
-    <message>
-        <source>Align Center</source>
-        <translation>居中对齐</translation>
-    </message>
-    <message>
-        <source>Align Right</source>
-        <translation>右对齐</translation>
-    </message>
-    <message>
-        <source>Edit Column</source>
-        <translation>编辑列</translation>
-    </message>
-    <message>
-        <source>Resize to Contents</source>
-        <translation>根据内容调整大小</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;Values will show the raw values for fields.&lt;p&gt;Strings will show human-readable strings instead of raw values for fields. Only applicable to custom columns with fields that have value strings and custom columns which can be resolved to strings.&lt;p&gt;Details will show the values using the same format as in Packet Details. Only applicable to custom columns.&lt;/html&gt;</source>
-        <translation>&lt;html&gt;“数值”显示字段的原始值。&lt;p&gt;“字符串”显示便于阅读的字符串，代替字段原始值。仅适用于具有值字符串的自定义字段列，以及可解析为字符串的自定义列。&lt;p&gt;“详情”使用与数据包详情相同的格式显示值，仅适用于自定义列。&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Display as Values</source>
-        <translation>显示为数值</translation>
-    </message>
-    <message>
-        <source>Display as Strings</source>
-        <translation>显示为字符串</translation>
-    </message>
-    <message>
-        <source>Column Preferences…</source>
-        <translation>列首选项...</translation>
-    </message>
-    <message>
-        <source>Resize Column to Width…</source>
-        <translation>调整列宽…</translation>
-    </message>
-    <message>
-        <source>Unfreeze Columns</source>
-        <translation>取消冻结列</translation>
-    </message>
-    <message>
-        <source>Freeze Column</source>
-        <translation>冻结列</translation>
-    </message>
-    <message>
-        <source>Display as Packet Details</source>
-        <translation>显示为数据包详情</translation>
-    </message>
-    <message>
-        <source>Remove this Column</source>
-        <translation>移除此列</translation>
-    </message>
-    <message>
-        <source>Column %1</source>
-        <translation>列 %1</translation>
-    </message>
-    <message>
-        <source>Width:</source>
-        <translation>宽度：</translation>
-    </message>
-</context>
-<context>
-    <name>PacketListModel</name>
-    <message>
-        <source>Marked</source>
-        <translation>已标记</translation>
-    </message>
-    <message>
-        <source>Ignored</source>
-        <translation>已忽略</translation>
-    </message>
-    <message>
-        <source>Reference Time</source>
-        <translation>参考时间</translation>
-    </message>
-    <message>
-        <source>Modified</source>
-        <translation>已修改</translation>
-    </message>
-    <message>
-        <source>Follows the selected Packet Details field.
-Field: %1
-Occurrence: %2 (0 = all)
-Pause following before sorting, or convert to a regular column.</source>
-        <translation>跟随所选的数据包详情字段。
-字段：%1
-出现位置：%2（0 = 全部）
-排序前请暂停跟随，或转换为普通列。</translation>
-    </message>
-</context>
-<context>
-    <name>PacketListProxyModel</name>
-    <message>
-        <source>Column</source>
-        <translation>列</translation>
-    </message>
-    <message>
-        <source>%1 can only be sorted with %2 or fewer visible rows; increase cache size in Layout preferences</source>
-        <translation>%1 仅支持在可见行数不超过 %2 时排序；请在布局首选项中增大缓存</translation>
-    </message>
-    <message>
-        <source>Sorting &quot;%1&quot;…</source>
-        <translation>正在排序“%1”…</translation>
-    </message>
-    <message>
-        <source>Sorting …</source>
-        <translation>正在排序…</translation>
-    </message>
-    <message>
-        <source>Pause the Dynamic Decode column before sorting it.</source>
-        <translation>排序前请暂停动态解码列。</translation>
-    </message>
-</context>
-<context>
-    <name>PacketRangeGroupBox</name>
-    <message>
-        <source>Form</source>
-        <translation>表单</translation>
-    </message>
-    <message>
-        <source>Packet Range</source>
-        <translation>分组范围</translation>
-    </message>
-    <message>
-        <source>-</source>
-        <translation>-</translation>
-    </message>
-    <message>
-        <source>Displayed</source>
-        <translation>已显示</translation>
-    </message>
-    <message>
-        <source>&amp;Marked packets only</source>
-        <translation>仅已标记分组(&amp;M)</translation>
-    </message>
-    <message>
-        <source>&amp;Range:</source>
-        <translation>范围(&amp;R):</translation>
-    </message>
-    <message>
-        <source>Remove &amp;ignored packets</source>
-        <translation>移除已忽略分组(&amp;I)</translation>
-    </message>
-    <message>
-        <source>Include &amp;depended upon packets</source>
-        <translation>包含依赖的数据包(&amp;D)</translation>
-    </message>
-    <message>
-        <source>Also include packets depended upon, such as those used to reassemble displayed packets</source>
-        <translation>同时包含被依赖的数据包，例如用于重组已显示数据包的数据包</translation>
-    </message>
-    <message>
-        <source>First &amp;to last marked</source>
-        <translation>第一个到标记的最后一个(&amp;T)</translation>
-    </message>
-    <message>
-        <source>&amp;All packets</source>
-        <translation>所有分组(&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Selected packets only</source>
-        <translation>仅选中分组(&amp;S)</translation>
-    </message>
-    <message>
-        <source>Captured</source>
-        <translation>已捕获</translation>
-    </message>
-</context>
-<context>
-    <name>PathSelectionDelegate</name>
-    <message>
-        <source>Open a pipe</source>
-        <translation>打开管道</translation>
-    </message>
-</context>
-<context>
-    <name>PathSelectionEdit</name>
-    <message>
-        <source>Browse</source>
-        <translation>浏览</translation>
-    </message>
-    <message>
-        <source>Select a path</source>
-        <translation>选择路径</translation>
-    </message>
-</context>
-<context>
-    <name>PinnedRowsModel</name>
-    <message>
-        <source>This packet is pinned but doesn&apos;t match the display filter.</source>
-        <translation>此数据包已固定，但不匹配显示过滤器。</translation>
-    </message>
-    <message>
-        <source>This packet is pinned but has been aggregated into a later row with the same key.</source>
-        <translation>此数据包已固定，但已聚合到具有相同键的后续行中。</translation>
-    </message>
-</context>
-<context>
-    <name>Plot</name>
-    <message>
-        <source>Field cannot be empty.</source>
-        <translation>字段不能为空。</translation>
-    </message>
-</context>
-<context>
-    <name>PlotAction</name>
-    <message>
-        <source>Plot %1 with current filter</source>
-        <translation>使用当前过滤器绘制 %1</translation>
-    </message>
-    <message>
-        <source>Plot %1</source>
-        <translation>绘制 %1</translation>
-    </message>
-</context>
-<context>
-    <name>PlotDialog</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
-
-&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
-&lt;table&gt;&lt;tbody&gt;
-
-&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zoom in&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Zoom out&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;Zoom in X axis&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;Zoom out X axis&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;Zoom in Y axis&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;Zoom out Y axis&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset plot to its initial state&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 100 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 100 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 100 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 100 pixels&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;Toggle time origin&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;Toggle crosshairs&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;a&lt;/th&gt;&lt;td&gt;Toggle top axis&lt;/td&gt;&lt;/th&gt;
-
-&lt;/tbody&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
-
-&lt;h3&gt;实用省时的键盘快捷键&lt;/h3&gt;
-&lt;table&gt;&lt;tbody&gt;
-
-&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;放大&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;缩小&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;放大 X 轴&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;缩小 X 轴&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;放大 Y 轴&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;缩小 Y 轴&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;将图表重置为初始状态&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;右移 10 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;左移 10 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;上移 10 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;下移 10 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;右移 1 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;左移 1 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;上移 1 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;下移 1 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;右移 100 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;左移 100 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;上移 100 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Alt+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;下移 100 像素&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;跳转到光标下的数据包&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;切换时间起点&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;切换十字光标&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;a&lt;/th&gt;&lt;td&gt;切换顶部坐标轴&lt;/td&gt;&lt;/th&gt;
-
-&lt;/tbody&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Add a new plot.</source>
-        <translation>添加新曲线。</translation>
-    </message>
-    <message>
-        <source>Remove the selected plots.</source>
-        <translation>移除所选曲线。</translation>
-    </message>
-    <message>
-        <source>Duplicate the selected plots.</source>
-        <translation>复制所选曲线。</translation>
-    </message>
-    <message>
-        <source>Move the selected plots upwards.</source>
-        <translation>上移所选曲线。</translation>
-    </message>
-    <message>
-        <source>Move the selected plots downwards.</source>
-        <translation>下移所选曲线。</translation>
-    </message>
-    <message>
-        <source>Clear all plots.</source>
-        <translation>清除所有曲线。</translation>
-    </message>
-    <message>
-        <source>Automatic update</source>
-        <translation>自动更新</translation>
-    </message>
-    <message>
-        <source>Reset Plot</source>
-        <translation>重置图表</translation>
-    </message>
-    <message>
-        <source>Reset the plot to its initial state.</source>
-        <translation>将图表重置为初始状态。</translation>
-    </message>
-    <message>
-        <source>0</source>
-        <translation>0</translation>
-    </message>
-    <message>
-        <source>Zoom In</source>
-        <translation>放大</translation>
-    </message>
-    <message>
-        <source>+</source>
-        <translation>+</translation>
-    </message>
-    <message>
-        <source>Zoom Out</source>
-        <translation>缩小</translation>
-    </message>
-    <message>
-        <source>-</source>
-        <translation>-</translation>
-    </message>
-    <message>
-        <source>Move Up 10 Pixels</source>
-        <translation>上移 10 像素</translation>
-    </message>
-    <message>
-        <source>Up</source>
-        <translation>Up</translation>
-    </message>
-    <message>
-        <source>Move Left 10 Pixels</source>
-        <translation>左移 10 像素</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>Left</translation>
-    </message>
-    <message>
-        <source>Move Right 10 Pixels</source>
-        <translation>右移 10 像素</translation>
-    </message>
-    <message>
-        <source>Right</source>
-        <translation>Right</translation>
-    </message>
-    <message>
-        <source>Move Down 10 Pixels</source>
-        <translation>下移 10 像素</translation>
-    </message>
-    <message>
-        <source>Down</source>
-        <translation>Down</translation>
-    </message>
-    <message>
-        <source>Move Up 1 Pixel</source>
-        <translation>上移 1 像素</translation>
-    </message>
-    <message>
-        <source>Shift+Up</source>
-        <translation>Shift+Up</translation>
-    </message>
-    <message>
-        <source>Move Left 1 Pixel</source>
-        <translation>左移 1 像素</translation>
-    </message>
-    <message>
-        <source>Shift+Left</source>
-        <translation>Shift+Left</translation>
-    </message>
-    <message>
-        <source>Move Right 1 Pixel</source>
-        <translation>右移 1 像素</translation>
-    </message>
-    <message>
-        <source>Shift+Right</source>
-        <translation>Shift+Right</translation>
-    </message>
-    <message>
-        <source>Move Down 1 Pixel</source>
-        <translation>下移 1 像素</translation>
-    </message>
-    <message>
-        <source>Move down 1 Pixel</source>
-        <translation>下移 1 像素</translation>
-    </message>
-    <message>
-        <source>Shift+Down</source>
-        <translation>Shift+Down</translation>
-    </message>
-    <message>
-        <source>Move Up 100 Pixels</source>
-        <translation>上移 100 像素</translation>
-    </message>
-    <message>
-        <source>Alt+Up</source>
-        <translation>Alt+Up</translation>
-    </message>
-    <message>
-        <source>Move Left 100 Pixels</source>
-        <translation>左移 100 像素</translation>
-    </message>
-    <message>
-        <source>Alt+Left</source>
-        <translation>Alt+Left</translation>
-    </message>
-    <message>
-        <source>Move Right 100 Pixels</source>
-        <translation>右移 100 像素</translation>
-    </message>
-    <message>
-        <source>Alt+Right</source>
-        <translation>Alt+Right</translation>
-    </message>
-    <message>
-        <source>Move Down 100 Pixels</source>
-        <translation>下移 100 像素</translation>
-    </message>
-    <message>
-        <source>Alt+Down</source>
-        <translation>Alt+Down</translation>
-    </message>
-    <message>
-        <source>Go To Packet Under Cursor</source>
-        <translation>跳转到光标下的数据包</translation>
-    </message>
-    <message>
-        <source>Go to packet currently under the cursor</source>
-        <translation>跳转到当前光标下的数据包</translation>
-    </message>
-    <message>
-        <source>G</source>
-        <translation>G</translation>
-    </message>
-    <message>
-        <source>Time origin</source>
-        <translation>时间起点</translation>
-    </message>
-    <message>
-        <source>Toggle between time relative to first data point and time relative to capture start</source>
-        <translation>在相对于首个数据点和相对于捕获开始的时间之间切换</translation>
-    </message>
-    <message>
-        <source>T</source>
-        <translation>T</translation>
-    </message>
-    <message>
-        <source>Log scale</source>
-        <translation>对数刻度</translation>
-    </message>
-    <message>
-        <source>Toggle Y-axis between logarithmic and linear scale</source>
-        <translation>在对数刻度与线性刻度之间切换 Y 轴</translation>
-    </message>
-    <message>
-        <source>Crosshairs</source>
-        <translation>十字光标</translation>
-    </message>
-    <message>
-        <source>Toggle crosshairs</source>
-        <translation>切换十字光标</translation>
-    </message>
-    <message>
-        <source>Space</source>
-        <translation>Space</translation>
-    </message>
-    <message>
-        <source>Top axis</source>
-        <translation>顶部坐标轴</translation>
-    </message>
-    <message>
-        <source>Toggle top axis on and off</source>
-        <translation>显示或隐藏顶部坐标轴</translation>
-    </message>
-    <message>
-        <source>A</source>
-        <translation>A</translation>
-    </message>
-    <message>
-        <source>Legend</source>
-        <translation>图例</translation>
-    </message>
-    <message>
-        <source>Toggle legend</source>
-        <translation>切换图例</translation>
-    </message>
-    <message>
-        <source>Zoom In X Axis</source>
-        <translation>放大 X 轴</translation>
-    </message>
-    <message>
-        <source>X</source>
-        <translation>X</translation>
-    </message>
-    <message>
-        <source>Zoom Out X Axis</source>
-        <translation>缩小 X 轴</translation>
-    </message>
-    <message>
-        <source>Shift+X</source>
-        <translation>Shift+X</translation>
-    </message>
-    <message>
-        <source>Zoom In Y Axis</source>
-        <translation>放大 Y 轴</translation>
-    </message>
-    <message>
-        <source>Y</source>
-        <translation>Y</translation>
-    </message>
-    <message>
-        <source>Zoom Out Y Axis</source>
-        <translation>缩小 Y 轴</translation>
-    </message>
-    <message>
-        <source>Shift+Y</source>
-        <translation>Shift+Y</translation>
-    </message>
-    <message>
-        <source>Add Marker</source>
-        <translation>添加标记</translation>
-    </message>
-    <message>
-        <source>Move Marker</source>
-        <translation>移动标记</translation>
-    </message>
-    <message>
-        <source>Show Pos Marker</source>
-        <translation>显示位置标记</translation>
-    </message>
-    <message>
-        <source>Show Markers Difference</source>
-        <translation>显示标记差值</translation>
-    </message>
-    <message>
-        <source>Delete Marker</source>
-        <translation>删除标记</translation>
-    </message>
-    <message>
-        <source>Delete All</source>
-        <translation>全部删除</translation>
-    </message>
-    <message>
-        <source>Show Markers DataPoints</source>
-        <translation>显示标记数据点</translation>
-    </message>
-    <message>
-        <source>Auto Scroll</source>
-        <translation>自动滚动</translation>
-    </message>
-    <message>
-        <source>Multiple Value Axes</source>
-        <translation>多个数值轴</translation>
-    </message>
-    <message>
-        <source>Plots</source>
-        <translation>曲线</translation>
-    </message>
-    <message>
-        <source>Save As…</source>
-        <translation>另存为…</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>复制</translation>
-    </message>
-    <message>
-        <source>Copy plots from another profile.</source>
-        <translation>从其他配置文件复制曲线。</translation>
-    </message>
-    <message>
-        <source>Markers</source>
-        <translation>标记</translation>
-    </message>
-    <message>
-        <source>Filtered packets</source>
-        <translation>过滤后的数据包</translation>
-    </message>
-    <message>
-        <source>All packets</source>
-        <translation>所有数据包</translation>
-    </message>
-    <message>
-        <source>Seq. num.</source>
-        <translation>Seq. num.</translation>
-    </message>
-    <message>
-        <source>Frame num.</source>
-        <translation>Frame num.</translation>
-    </message>
-    <message>
-        <source>Release to zoom, x = %1 to %2, y = %3 to %4</source>
-        <translation>松开以缩放，x = %1 至 %2，y = %3 至 %4</translation>
-    </message>
-    <message>
-        <source>Unable to select range.</source>
-        <translation>无法选择范围。</translation>
-    </message>
-    <message>
-        <source>Select a plot for details.</source>
-        <translation>选择曲线以查看详情。</translation>
-    </message>
-    <message>
-        <source>Click to select packet</source>
-        <translation>单击以选择数据包</translation>
-    </message>
-    <message>
-        <source>%1 Plots: %2</source>
-        <translation>%1 曲线：%2</translation>
-    </message>
-    <message>
-        <source>Packet</source>
-        <translation>数据包</translation>
-    </message>
-    <message>
-        <source>%1 (%2s%3).</source>
-        <translation>%1（%2秒%3）。</translation>
-    </message>
-    <message>
-        <source>Move to top left</source>
-        <translation>移至左上角</translation>
-    </message>
-    <message>
-        <source>Move to top center</source>
-        <translation>移至顶部居中</translation>
-    </message>
-    <message>
-        <source>Move to top right</source>
-        <translation>移至右上角</translation>
-    </message>
-    <message>
-        <source>Move to bottom left</source>
-        <translation>移至左下角</translation>
-    </message>
-    <message>
-        <source>Move to bottom center</source>
-        <translation>移至底部居中</translation>
-    </message>
-    <message>
-        <source>Move to bottom right</source>
-        <translation>移至右下角</translation>
-    </message>
-    <message>
-        <source>Time (s)</source>
-        <translation>Time (s)</translation>
-    </message>
-    <message>
-        <source>relative to capture start</source>
-        <translation>相对于捕获开始</translation>
-    </message>
-    <message>
-        <source>relative to first data point</source>
-        <translation>相对于首个数据点</translation>
-    </message>
-    <message>
-        <source>Portable Document Format (*.pdf)</source>
-        <translation>PDF 文档 (*.pdf)</translation>
-    </message>
-    <message>
-        <source>Portable Network Graphics (*.png)</source>
-        <translation>PNG 图像 (*.png)</translation>
-    </message>
-    <message>
-        <source>Windows Bitmap (*.bmp)</source>
-        <translation>Windows 位图 (*.bmp)</translation>
-    </message>
-    <message>
-        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
-        <translation>JPEG 图像 (*.jpeg *.jpg)</translation>
-    </message>
-    <message>
-        <source>Save Graph As…</source>
-        <translation>图表另存为…</translation>
-    </message>
-</context>
-<context>
-    <name>PluginListModel</name>
-    <message>
-        <source>Name</source>
-        <translation>名称</translation>
-    </message>
-    <message>
-        <source>Version</source>
-        <translation>版本</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation>类型</translation>
-    </message>
-    <message>
-        <source>Path</source>
-        <translation>路径</translation>
-    </message>
-</context>
-<context>
-    <name>PortsModel</name>
-    <message>
-        <source>All entries</source>
-        <translation>所有条目</translation>
-    </message>
-    <message>
-        <source>tcp</source>
-        <translation>tcp</translation>
-    </message>
-    <message>
-        <source>udp</source>
-        <translation>udp</translation>
-    </message>
-    <message>
-        <source>sctp</source>
-        <translation>sctp</translation>
-    </message>
-    <message>
-        <source>dccp</source>
-        <translation>dccp</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>名称</translation>
-    </message>
-    <message>
-        <source>Port</source>
-        <translation>Port</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation>类型</translation>
-    </message>
-</context>
-<context>
-    <name>PreferenceEditorFrame</name>
-    <message>
-        <source>Frame</source>
-        <translation>Frame</translation>
-    </message>
-    <message>
-        <source>…</source>
-        <translation>…</translation>
-    </message>
-    <message>
-        <source>a preference</source>
-        <translation>一个首选项</translation>
-    </message>
-    <message>
-        <source>Browse…</source>
-        <translation>浏览…</translation>
-    </message>
-    <message>
-        <source>Open %1 preferences…</source>
-        <translation>打开 %1 首选项…</translation>
-    </message>
-    <message>
-        <source>Invalid value.</source>
-        <translation>无效值。</translation>
-    </message>
-</context>
-<context>
-    <name>PreferencesDialog</name>
-    <message>
-        <source>Preference pages</source>
-        <translation>首选项页面</translation>
-    </message>
-    <message>
-        <source>Show the list of preference pages</source>
-        <translation>显示首选项页面列表</translation>
-    </message>
-    <message>
-        <source>Show preference pages</source>
-        <translation>显示首选项页面</translation>
-    </message>
-    <message>
-        <source>Pages</source>
-        <translation>页面</translation>
-    </message>
-    <message>
-        <source>Current preference page</source>
-        <translation>当前首选项页面</translation>
-    </message>
-    <message>
-        <source>Search:</source>
-        <translation>搜索:</translation>
-    </message>
-    <message>
-        <source>Checking this will show only changed preferences.</source>
-        <translation>勾选后仅显示已更改的首选项。</translation>
-    </message>
-    <message>
-        <source>Show changed values</source>
-        <translation>显示已更改的值</translation>
-    </message>
-    <message>
-        <source>Preferences</source>
-        <translation>首选项</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>复制</translation>
-    </message>
-    <message numerus="yes">
-        <source>Copy Row(s)</source>
-        <translation><numerusform>复制 %n 行</numerusform></translation>
-    </message>
-</context>
-<context>
-    <name>PrefsModel</name>
-    <message>
-        <source>Advanced</source>
-        <translation>高级</translation>
-    </message>
-    <message>
-        <source>Appearance</source>
-        <translation>外观</translation>
-    </message>
-    <message>
-        <source>Layout</source>
-        <translation>布局</translation>
-    </message>
-    <message>
-        <source>Columns</source>
-        <translation>列</translation>
-    </message>
-    <message>
-        <source>Theme and Font</source>
-        <translation>主题与字体</translation>
-    </message>
-    <message>
-        <source>Welcome Page</source>
-        <translation>欢迎页面</translation>
-    </message>
-    <message>
-        <source>Capture</source>
-        <translation>捕获</translation>
-    </message>
-    <message>
-        <source>Expert</source>
-        <translation>专家</translation>
-    </message>
-    <message>
-        <source>Filter Buttons</source>
-        <translation>过滤器按钮</translation>
-    </message>
-    <message>
-        <source>RSA Keys</source>
-        <translation>RSA 密钥</translation>
-    </message>
-    <message>
-        <source>Aggregation</source>
-        <translation>聚合</translation>
-    </message>
-</context>
-<context>
-    <name>PrintDialog</name>
-    <message>
-        <source>Packet Format</source>
-        <translation>分组格式</translation>
-    </message>
-    <message>
-        <source>Print each packet on a new page</source>
-        <translation>每个分组另起一页打印</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Print capture file information on each page&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在每页打印捕获文件信息。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Capture information header</source>
-        <translation>捕获信息页眉</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Use the &amp;quot;+&amp;quot; and &amp;quot;-&amp;quot; keys to zoom the preview in and out. Use the &amp;quot;0&amp;quot; key to reset the zoom level.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;使用“+”和“-”键可放大与缩小预览。用“0”键可重置缩放级别。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;+ and - zoom, 0 resets&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;+ 与 - 缩放,0 重置&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Packet Range</source>
-        <translation>分组范围</translation>
-    </message>
-    <message>
-        <source>Print</source>
-        <translation>打印</translation>
-    </message>
-    <message>
-        <source>&amp;Print…</source>
-        <translation>打印(&amp;P)…</translation>
-    </message>
-    <message>
-        <source>Page &amp;Setup…</source>
-        <translation>页面设置(&amp;S)…</translation>
-    </message>
-    <message>
-        <source>%1 %2 total packets, %3 shown</source>
-        <translation>%1 %2 总分组数,%3 已显示</translation>
-    </message>
-    <message>
-        <source>Print Error</source>
-        <translation>打印错误</translation>
-    </message>
-    <message>
-        <source>Unable to print to %1.</source>
-        <translation>无法打印至 %1。</translation>
-    </message>
-</context>
-<context>
-    <name>ProfileDialog</name>
-    <message>
-        <source>Search for profile …</source>
-        <translation>搜索配置文件…</translation>
-    </message>
-    <message>
-        <source>Create a new profile using default settings.</source>
-        <translation>用默认设置创建新的配置文件。</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Remove this profile. System provided profiles cannot be removed. The default profile will be reset upon deletion.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;移除此配置文件。系统提供的配置文件无法移除。删除默认配置文件会将其重置。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Copy this profile.</source>
-        <translation>复制该配置文件。</translation>
-    </message>
-    <message>
-        <source>The number of packets or events to check for automatic profile switching.</source>
-        <translation>自动切换配置文件时要检查的数据包或事件数量。</translation>
-    </message>
-    <message>
-        <source>Auto switch packet limit</source>
-        <translation>自动切换数据包上限</translation>
-    </message>
-    <message>
-        <source>Configuration Profiles</source>
-        <translation>配置文件</translation>
-    </message>
-    <message>
-        <source>Import</source>
-        <comment>noun</comment>
-        <translation>导入</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <comment>noun</comment>
-        <translation>导出</translation>
-    </message>
-    <message>
-        <source>From Zip File…</source>
-        <oldsource>From Zip File...</oldsource>
-        <translation>从 Zip 文件…</translation>
-    </message>
-    <message>
-        <source>From Directory…</source>
-        <oldsource>From Directory...</oldsource>
-        <translation>从目录…</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln Selected Personal Profile(s)…</source>
-        <oldsource>%Ln Selected Personal Profile(s)...</oldsource>
-        <translation><numerusform>%Ln 个所选个人配置文件…</numerusform></translation>
-    </message>
-    <message>
-        <source>All Personal Profiles…</source>
-        <oldsource>All Personal Profiles...</oldsource>
-        <translation>所有个人配置文件…</translation>
-    </message>
-    <message>
-        <source>New profile</source>
-        <translation>新建配置文件</translation>
-    </message>
-    <message>
-        <source>Exporting profiles</source>
-        <translation>正在导出配置文件</translation>
-    </message>
-    <message>
-        <source>No profiles found for export</source>
-        <translation>未找到可导出的配置文件</translation>
-    </message>
-    <message>
-        <source>Select zip file for export</source>
-        <translation>选择导出 Zip 文件</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln profile(s) exported</source>
-        <translation><numerusform>已导出 %Ln 个配置文件</numerusform></translation>
-    </message>
-    <message>
-        <source>Select zip file for import</source>
-        <translation>选择要导入的 Zip 文件</translation>
-    </message>
-    <message>
-        <source>Select directory for import</source>
-        <translation>选择要导入的目录</translation>
-    </message>
-    <message>
-        <source>Zip File (*.zip)</source>
-        <translation>Zip 文件 (*.zip)</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation>错误</translation>
-    </message>
-    <message>
-        <source>An error has occurred while exporting profiles</source>
-        <translation>导出配置文件时发生错误</translation>
-    </message>
-    <message>
-        <source>No profiles found for import in %1</source>
-        <translation>在 %1 中未找到可导入的配置文件</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln profile(s) imported</source>
-        <translation><numerusform>已导入 %Ln 个配置文件</numerusform></translation>
-    </message>
-    <message numerus="yes">
-        <source>, %Ln profile(s) skipped</source>
-        <translation><numerusform>，已跳过 %Ln 个配置文件</numerusform></translation>
-    </message>
-    <message>
-        <source>Importing profiles</source>
-        <translation>正在导入配置文件</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln profile(s) selected</source>
-        <translation type="obsolete">
-            <numerusform>%Ln profile selected</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>ProfileModel</name>
-    <message>
-        <source>Resetting to default</source>
-        <translation>重置为默认值</translation>
-    </message>
-    <message>
-        <source>Imported profile</source>
-        <translation>已导入的配置文件</translation>
-    </message>
-    <message>
-        <source>This is a system provided profile</source>
-        <translation>这是系统提供的配置文件</translation>
-    </message>
-    <message>
-        <source>A profile already exists with this name</source>
-        <translation>已存在同名配置文件</translation>
-    </message>
-    <message>
-        <source>Duplicate profile name (%1)</source>
-        <translation>配置文件名重复（%1）</translation>
-    </message>
-    <message>
-        <source>A profile change for this name is pending (See: %1)</source>
-        <translation>此名称的配置文件更改尚未应用（参见：%1）</translation>
-    </message>
-    <message>
-        <source>%1 (originally %2)</source>
-        <translation>%1（原为 %2）</translation>
-    </message>
-    <message>
-        <source>The %1 profile is being deleted</source>
-        <translation>正在删除配置文件 %1</translation>
-    </message>
-    <message>
-        <source>Created from default settings</source>
-        <translation>基于默认设置创建</translation>
-    </message>
-    <message>
-        <source>system provided</source>
-        <translation>系统提供</translation>
-    </message>
-    <message>
-        <source>deleted</source>
-        <translation>已删除</translation>
-    </message>
-    <message>
-        <source>Auto Switch Filter</source>
-        <translation>自动切换过滤器</translation>
-    </message>
-    <message>
-        <source>copy</source>
-        <comment>noun</comment>
-        <translation>副本</translation>
-    </message>
-    <message>
-        <source>No profiles found to export</source>
-        <translation>未找到可导出的配置文件</translation>
-    </message>
-    <message>
-        <source>A profile name cannot contain the following characters: %1</source>
-        <translation>配置文件名不能包含以下字符：%1</translation>
-    </message>
-    <message>
-        <source>A profile name cannot contain the &apos;/&apos; character</source>
-        <translation>配置文件名不能包含“/”字符</translation>
-    </message>
-    <message>
-        <source>A profile cannot start or end with a period (.)</source>
-        <translation>配置文件名不能以句点（.）开头或结尾</translation>
-    </message>
-    <message>
-        <source>Renamed from: %1</source>
-        <translation>重命名自：%1</translation>
-    </message>
-    <message>
-        <source>Copied from: %1</source>
-        <translation>复制自：%1</translation>
-    </message>
-    <message>
-        <source>renamed to %1</source>
-        <translation>已重命名为 %1</translation>
-    </message>
-    <message>
-        <source>Profile</source>
-        <translation>配置文件</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation>类型</translation>
-    </message>
-</context>
-<context>
-    <name>ProfileSortModel</name>
-    <message>
-        <source>All profiles</source>
-        <translation>所有配置文件</translation>
-    </message>
-    <message>
-        <source>Personal profiles</source>
-        <translation>个人配置文件</translation>
-    </message>
-    <message>
-        <source>Global profiles</source>
-        <translation>全局配置文件</translation>
-    </message>
-</context>
-<context>
-    <name>ProgressFrame</name>
-    <message>
-        <source>Frame</source>
-        <translation>Frame</translation>
-    </message>
-    <message>
-        <source>Loading</source>
-        <translation>正在加载</translation>
-    </message>
-    <message>
-        <source>Task progress</source>
-        <translation>任务进度</translation>
-    </message>
-    <message>
-        <source>Shows the progress of the current background task.</source>
-        <translation>显示当前后台任务的进度。</translation>
-    </message>
-    <message>
-        <source>Progress bar</source>
-        <translation>进度条</translation>
-    </message>
-    <message>
-        <source>Shows the percentage of the task that has been completed.</source>
-        <translation>显示任务已完成的百分比。</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>停止</translation>
-    </message>
-    <message>
-        <source>Stops the current background task.</source>
-        <translation>停止当前后台任务。</translation>
-    </message>
-</context>
-<context>
-    <name>ProtoTree</name>
-    <message>
-        <source>Not a field or protocol</source>
-        <translation>不是字段或协议</translation>
-    </message>
-    <message>
-        <source>No field reference available for text labels.</source>
-        <translation>文本标签没有可用的字段参考。</translation>
-    </message>
-    <message>
-        <source>Expand Subtrees</source>
-        <translation>展开子树</translation>
-    </message>
-    <message>
-        <source>Collapse Subtrees</source>
-        <translation>折叠子树</translation>
-    </message>
-    <message>
-        <source>Expand All</source>
-        <translation>全部展开</translation>
-    </message>
-    <message>
-        <source>Collapse All</source>
-        <translation>全部折叠</translation>
-    </message>
-    <message>
-        <source>Distribution…</source>
-        <translation>分布…</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>复制</translation>
-    </message>
-    <message>
-        <source>All Visible Items</source>
-        <translation>所有可见项</translation>
-    </message>
-    <message>
-        <source>All Visible Selected Tree Items</source>
-        <translation>所有可见的已选树项目</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>描述</translation>
-    </message>
-    <message>
-        <source>Field Name</source>
-        <translation>字段名称</translation>
-    </message>
-    <message>
-        <source>Value</source>
-        <translation>值</translation>
-    </message>
-    <message>
-        <source>As Filter</source>
-        <translation>作为过滤器</translation>
-    </message>
-    <message>
-        <source>Wiki Protocol Page</source>
-        <translation>协议 Wiki 页面</translation>
-    </message>
-    <message>
-        <source>Filter Field Reference</source>
-        <translation>过滤器字段参考</translation>
-    </message>
-    <message>
-        <source>Tagging Rules...</source>
-        <translation>标签规则…</translation>
-    </message>
-    <message>
-        <source>Tag Links</source>
-        <translation>标签链接</translation>
-    </message>
-    <message>
-        <source>Coloring Rule Preferences...</source>
-        <translation>着色规则首选项…</translation>
-    </message>
-    <message>
-        <source>Coloring Rules...</source>
-        <translation>着色规则…</translation>
-    </message>
-    <message>
-        <source>Resume Coloring Rule</source>
-        <translation>恢复着色规则</translation>
-    </message>
-    <message>
-        <source>Pause Coloring Rule</source>
-        <translation>暂停着色规则</translation>
-    </message>
-    <message>
-        <source>Resume All Coloring Rules</source>
-        <translation>恢复所有着色规则</translation>
-    </message>
-    <message>
-        <source>Copied %1</source>
-        <translation>已复制 %1</translation>
-    </message>
-    <message>
-        <source>Wiki Page for %1</source>
-        <translation>%1 的 Wiki 页面</translation>
-    </message>
-    <message>
-        <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Wireshark Wiki 由社区维护。&lt;/p&gt;&lt;p&gt;即将打开的页面可能很有用，也可能不完整、有误或尚不存在。&lt;/p&gt;&lt;p&gt;是否继续访问 Wiki？&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>Colorize with Filter</source>
-        <translation>用过滤器着色</translation>
-    </message>
-</context>
-<context>
-    <name>ProtoTreeModel</name>
-    <message>
-        <source>Comment</source>
-        <translation>注释</translation>
-    </message>
-    <message>
-        <source>Chat</source>
-        <translation>会话</translation>
-    </message>
-    <message>
-        <source>Note</source>
-        <translation>提示</translation>
-    </message>
-    <message>
-        <source>Warning</source>
-        <translation>警告</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation>错误</translation>
-    </message>
-</context>
-<context>
-    <name>ProtocolHierarchyDialog</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>Protocol</source>
-        <translation>Protocol</translation>
-    </message>
-    <message>
-        <source>Percent Packets</source>
-        <translation>按分组百分比</translation>
-    </message>
-    <message>
-        <source>Packets</source>
-        <translation>Packets</translation>
-    </message>
-    <message>
-        <source>Percent Bytes</source>
-        <translation>按字节百分比</translation>
-    </message>
-    <message>
-        <source>Bytes</source>
-        <translation>Bytes</translation>
-    </message>
-    <message>
-        <source>Bits/s</source>
-        <translation>比特/秒</translation>
-    </message>
-    <message>
-        <source>End Packets</source>
-        <translation>结束 分组</translation>
-    </message>
-    <message>
-        <source>End Bytes</source>
-        <translation>结束 字节</translation>
-    </message>
-    <message>
-        <source>End Bits/s</source>
-        <translation>结束 位/秒</translation>
-    </message>
-    <message>
-        <source>PDUs</source>
-        <translation>PDU</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;A hint.&lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;提示&lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>Copy as CSV</source>
-        <translation>复制为 CSV</translation>
-    </message>
-    <message>
-        <source>Copy stream list as CSV.</source>
-        <translation>复制流列表为 CSV。</translation>
-    </message>
-    <message>
-        <source>Copy as YAML</source>
-        <translation>复制为YAML</translation>
-    </message>
-    <message>
-        <source>Copy stream list as YAML.</source>
-        <translation>复制流列表为YAML。</translation>
-    </message>
-    <message>
-        <source>Copy short names</source>
-        <translation>复制简称</translation>
-    </message>
-    <message>
-        <source>Copy short protocol names in use.</source>
-        <translation>复制正在使用的协议简称。</translation>
-    </message>
-    <message>
-        <source>Disable unused protocols</source>
-        <translation>禁用未使用的协议</translation>
-    </message>
-    <message>
-        <source>Disable all protocols but those listed.</source>
-        <translation>禁用所列协议之外的所有协议。</translation>
-    </message>
-    <message>
-        <source>Re-enable unused protocols</source>
-        <translation>重新启用未使用的协议</translation>
-    </message>
-    <message>
-        <source>Re-enable protocols that were disabled in this dialog.</source>
-        <translation>重新启用在此对话框中禁用的协议。</translation>
-    </message>
-    <message>
-        <source>Protocol Hierarchy Statistics</source>
-        <translation>协议分级统计</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>复制</translation>
-    </message>
-    <message>
-        <source>as CSV</source>
-        <translation>作为 CSV</translation>
-    </message>
-    <message>
-        <source>as YAML</source>
-        <translation>作为YAML</translation>
-    </message>
-    <message>
-        <source>protocol short names</source>
-        <translation>协议简称</translation>
-    </message>
-    <message>
-        <source>Protocols</source>
-        <translation>协议</translation>
-    </message>
-    <message>
-        <source>Disable unused</source>
-        <translation>禁用未使用项</translation>
-    </message>
-    <message>
-        <source>Revert changes</source>
-        <translation>撤销更改</translation>
-    </message>
-    <message>
-        <source>No display filter.</source>
-        <translation>无显示过滤器。</translation>
-    </message>
-    <message>
-        <source>Display filter: %1</source>
-        <translation>显示过滤器: %1</translation>
-    </message>
-    <message>
-        <source>Unused protocols have been disabled.</source>
-        <translation>已禁用未使用的协议。</translation>
-    </message>
-    <message>
-        <source>Protocol changes have been reverted.</source>
-        <translation>已撤销协议更改。</translation>
-    </message>
-</context>
-<context>
-    <name>ProtocolPreferencesMenu</name>
-    <message>
-        <source>Protocol Preferences</source>
-        <translation>协议首选项</translation>
-    </message>
-    <message>
-        <source>No protocol preferences available</source>
-        <translation>没有可用的协议首选项</translation>
-    </message>
-    <message>
-        <source>Disable %1</source>
-        <translation>禁用 %1</translation>
-    </message>
-    <message>
-        <source>%1 has no preferences</source>
-        <translation>%1 没有首选项</translation>
-    </message>
-    <message>
-        <source>Open %1 preferences…</source>
-        <translation>打开 %1 首选项…</translation>
-    </message>
-</context>
-<context>
-    <name>QObject</name>
-    <message>
-        <source>[no capture file]</source>
-        <translation>[无捕获文件]</translation>
-    </message>
-    <message>
-        <source>Conversation</source>
-        <translation>对话</translation>
-    </message>
-    <message>
-        <source>Bars show the relative timeline for each conversation.</source>
-        <translation>条形图显示每个对话的相对时间线。</translation>
-    </message>
-    <message>
-        <source>Endpoint</source>
-        <translation>端点</translation>
-    </message>
-    <message>
-        <source>Apply as Filter</source>
-        <translation>作为过滤器应用</translation>
-    </message>
-    <message>
-        <source>Prepare as Filter</source>
-        <translation>准备作为过滤器</translation>
-    </message>
-    <message>
-        <source>Find</source>
-        <translation>查找</translation>
-    </message>
-    <message>
-        <source>Colorize</source>
-        <translation>着色</translation>
-    </message>
-    <message>
-        <source>Look Up</source>
-        <translation>查找</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>复制</translation>
-    </message>
-    <message>
-        <source>UNKNOWN</source>
-        <translation>未知</translation>
-    </message>
-    <message>
-        <source>Selected</source>
-        <translation>选中</translation>
-    </message>
-    <message>
-        <source>Not Selected</source>
-        <translation>非选中</translation>
-    </message>
-    <message>
-        <source>…and Selected</source>
-        <translation>...且选中</translation>
-    </message>
-    <message>
-        <source>…or Selected</source>
-        <translation>...或选中</translation>
-    </message>
-    <message>
-        <source>…and not Selected</source>
-        <translation>...且不选中</translation>
-    </message>
-    <message>
-        <source>…or not Selected</source>
-        <translation>...或不选中</translation>
-    </message>
-    <message>
-        <source>A </source>
-        <translation>A</translation>
-    </message>
-    <message>
-        <source>B </source>
-        <translation>B</translation>
-    </message>
-    <message>
-        <source>Any </source>
-        <translation>任何</translation>
-    </message>
-    <message>
-        <source>Don&apos;t show this message again.</source>
-        <translation>不再显示此消息。</translation>
-    </message>
-    <message>
-        <source>Multiple problems found</source>
-        <translation>发现多个问题</translation>
-    </message>
-    <message>
-        <source>%1 (%L2%)</source>
-        <translation>%1 (%L2%)</translation>
-    </message>
-    <message>
-        <source>No entries.</source>
-        <translation>没有项目。</translation>
-    </message>
-    <message>
-        <source>%1 entries.</source>
-        <translation>%1 项。</translation>
-    </message>
-    <message>
-        <source>Base station</source>
-        <translation>基础设施</translation>
-    </message>
-    <message>
-        <source>&lt;Broadcast&gt;</source>
-        <translation>&lt;广播&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;Hidden&gt;</source>
-        <translation>&lt;隐藏&gt;</translation>
-    </message>
-    <message>
-        <source>BSSID</source>
-        <translation>BSSID</translation>
-    </message>
-    <message>
-        <source>Beacons</source>
-        <translation>信标</translation>
-    </message>
-    <message>
-        <source>Data Pkts</source>
-        <translation>数据分组</translation>
-    </message>
-    <message>
-        <source>Protection</source>
-        <translation>保护</translation>
-    </message>
-    <message>
-        <source>Address</source>
-        <translation>Address</translation>
-    </message>
-    <message>
-        <source>Pkts Sent</source>
-        <translation>已发分组</translation>
-    </message>
-    <message>
-        <source>Pkts Received</source>
-        <translation>已收分组</translation>
-    </message>
-    <message>
-        <source>Comment</source>
-        <translation>注释</translation>
-    </message>
-    <message>
-        <source>Wrong sequence number</source>
-        <translation>错误的序列号</translation>
-    </message>
-    <message>
-        <source>Payload changed to PT=%1</source>
-        <translation>载荷更改为 PT=%1</translation>
-    </message>
-    <message>
-        <source>Incorrect timestamp</source>
-        <translation>不正确的时间戳</translation>
-    </message>
-    <message>
-        <source>Marker missing?</source>
-        <translation>标记缺失？</translation>
-    </message>
-    <message>
-        <source>LTE</source>
-        <translation>LTE</translation>
-    </message>
-    <message>
-        <source>NR</source>
-        <translation>NR</translation>
-    </message>
-    <message>
-        <source>C-RNTI</source>
-        <translation>C-RNTI</translation>
-    </message>
-    <message>
-        <source>SPS-RNTI</source>
-        <translation>SPS-RNTI</translation>
-    </message>
-    <message>
-        <source>RNTI</source>
-        <translation>RNTI</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation>类型</translation>
-    </message>
-    <message>
-        <source>UEId</source>
-        <translation>UEId</translation>
-    </message>
-    <message>
-        <source>RAT</source>
-        <translation>RAT</translation>
-    </message>
-    <message>
-        <source>UL Frames</source>
-        <translation>UL 帧</translation>
-    </message>
-    <message>
-        <source>UL Bytes</source>
-        <translation>UL 字节</translation>
-    </message>
-    <message>
-        <source>UL MB/s</source>
-        <translation>UL MB/s</translation>
-    </message>
-    <message>
-        <source>UL Padding %</source>
-        <translation>UL 填充 %</translation>
-    </message>
-    <message>
-        <source>UL Re TX</source>
-        <translation>UL Re TX</translation>
-    </message>
-    <message>
-        <source>DL Frames</source>
-        <translation>DL 帧</translation>
-    </message>
-    <message>
-        <source>DL Bytes</source>
-        <translation>DL 字节</translation>
-    </message>
-    <message>
-        <source>DL MB/s</source>
-        <translation>DL MB/s</translation>
-    </message>
-    <message>
-        <source>DL Padding %</source>
-        <translation>DL 填充 %</translation>
-    </message>
-    <message>
-        <source>DL CRC Failed</source>
-        <translation>DL CRC 失败</translation>
-    </message>
-    <message>
-        <source>DL ReTX</source>
-        <translation>DL ReTX</translation>
-    </message>
-    <message>
-        <source>LCID 1</source>
-        <translation>LCID 1</translation>
-    </message>
-    <message>
-        <source>LCID 2</source>
-        <translation>LCID 2</translation>
-    </message>
-    <message>
-        <source>LCID 3</source>
-        <translation>LCID 3</translation>
-    </message>
-    <message>
-        <source>LCID 4</source>
-        <translation>LCID 4</translation>
-    </message>
-    <message>
-        <source>LCID 5</source>
-        <translation>LCID 5</translation>
-    </message>
-    <message>
-        <source>LCID 6</source>
-        <translation>LCID 6</translation>
-    </message>
-    <message>
-        <source>LCID 7</source>
-        <translation>LCID 7</translation>
-    </message>
-    <message>
-        <source>LCID 8</source>
-        <translation>LCID 8</translation>
-    </message>
-    <message>
-        <source>LCID 9</source>
-        <translation>LCID 9</translation>
-    </message>
-    <message>
-        <source>LCID 10</source>
-        <translation>LCID 10</translation>
-    </message>
-    <message>
-        <source>LCID 32</source>
-        <translation>LCID 32</translation>
-    </message>
-    <message>
-        <source>LCID 33</source>
-        <translation>LCID 33</translation>
-    </message>
-    <message>
-        <source>LCID 34</source>
-        <translation>LCID 34</translation>
-    </message>
-    <message>
-        <source>LCID 35</source>
-        <translation>LCID 35</translation>
-    </message>
-    <message>
-        <source>LCID 36</source>
-        <translation>LCID 36</translation>
-    </message>
-    <message>
-        <source>LCID 37</source>
-        <translation>LCID 37</translation>
-    </message>
-    <message>
-        <source>LCID 38</source>
-        <translation>LCID 38</translation>
-    </message>
-    <message>
-        <source>TM</source>
-        <translation>TM</translation>
-    </message>
-    <message>
-        <source>UM</source>
-        <translation>UM</translation>
-    </message>
-    <message>
-        <source>AM</source>
-        <translation>AM</translation>
-    </message>
-    <message>
-        <source>Predef</source>
-        <translation>预定义</translation>
-    </message>
-    <message>
-        <source>Unknown (%1)</source>
-        <translation>未知 (%1)</translation>
-    </message>
-    <message>
-        <source>CCCH</source>
-        <translation>CCCH</translation>
-    </message>
-    <message>
-        <source>SRB-%1</source>
-        <translation>SRB-%1</translation>
-    </message>
-    <message>
-        <source>DRB-%1</source>
-        <translation>DRB-%1</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>左对齐</translation>
-    </message>
-    <message>
-        <source>Center</source>
-        <translation>居中</translation>
-    </message>
-    <message>
-        <source>Right</source>
-        <translation>右对齐</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>未知</translation>
-    </message>
-    <message>
-        <source>Values</source>
-        <translation>数值</translation>
-    </message>
-    <message>
-        <source>Strings</source>
-        <translation>字符串</translation>
-    </message>
-    <message>
-        <source>Details</source>
-        <translation>详情</translation>
-    </message>
-    <message>
-        <source>UE Id</source>
-        <translation>UE ID</translation>
-    </message>
-    <message>
-        <source></source>
-        <translation></translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>名称</translation>
-    </message>
-    <message>
-        <source>Mode</source>
-        <translation>模式</translation>
-    </message>
-    <message>
-        <source>Priority</source>
-        <translation>优先级</translation>
-    </message>
-    <message>
-        <source>default</source>
-        <translation>默认</translation>
-    </message>
-    <message>
-        <source>DLT %1</source>
-        <translation>DLT %1</translation>
-    </message>
-    <message>
-        <source>Invalid Display Filter</source>
-        <translation>无效显示过滤器</translation>
-    </message>
-    <message>
-        <source>The filter expression &quot;%1&quot; isn&apos;t a valid display filter.
-(%2).</source>
-        <translation>过滤表达式“%1”不是有效的显示过滤器。
-（%2）。</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation>错误</translation>
-    </message>
-    <message>
-        <source>No remote interfaces found.</source>
-        <translation>找不到远程接口。</translation>
-    </message>
-    <message>
-        <source>PCAP not found</source>
-        <translation>找不到 PCAP</translation>
-    </message>
-    <message>
-        <source>Unknown error</source>
-        <translation>未知错误</translation>
-    </message>
-    <message>
-        <source>Default</source>
-        <translation>默认</translation>
-    </message>
-    <message>
-        <source>Changed</source>
-        <translation>已更改</translation>
-    </message>
-    <message>
-        <source>Has this preference been changed?</source>
-        <translation>此首选项是否已更改？</translation>
-    </message>
-    <message>
-        <source>Default value is empty</source>
-        <translation>默认值为空</translation>
-    </message>
-    <message>
-        <source>Gap in dissection</source>
-        <translation>解析间隙</translation>
-    </message>
-    <message>
-        <source>Edit…</source>
-        <translation>编辑…</translation>
-    </message>
-    <message>
-        <source>Browse…</source>
-        <translation>浏览…</translation>
-    </message>
-    <message>
-        <source>PACKETS</source>
-        <translation>数据包</translation>
-    </message>
-    <message>
-        <source>EVENTS</source>
-        <translation>事件</translation>
-    </message>
-    <message>
-        <source>BYTES</source>
-        <translation>字节</translation>
-    </message>
-    <message>
-        <source>BITS</source>
-        <translation>比特</translation>
-    </message>
-    <message>
-        <source>COUNT FRAMES</source>
-        <translation>帧计数</translation>
-    </message>
-    <message>
-        <source>COUNT FIELDS</source>
-        <translation>字段计数</translation>
-    </message>
-    <message>
-        <source>SUM</source>
-        <translation>总和</translation>
-    </message>
-    <message>
-        <source>MAX</source>
-        <translation>最大值</translation>
-    </message>
-    <message>
-        <source>MIN</source>
-        <translation>最小值</translation>
-    </message>
-    <message>
-        <source>AVERAGE</source>
-        <translation>平均值</translation>
-    </message>
-    <message>
-        <source>THROUGHPUT</source>
-        <translation>吞吐量</translation>
-    </message>
-    <message>
-        <source>LOAD</source>
-        <translation>负载</translation>
-    </message>
-    <message>
-        <source>Average Throughput</source>
-        <translation>平均吞吐量</translation>
-    </message>
-    <message>
-        <source>Round Trip Time</source>
-        <translation>往返时间</translation>
-    </message>
-    <message>
-        <source>Segment Length</source>
-        <translation>分段长度</translation>
-    </message>
-    <message>
-        <source>Sequence Number</source>
-        <translation>Sequence Number</translation>
-    </message>
-    <message>
-        <source>Time</source>
-        <translation>Time</translation>
-    </message>
-    <message>
-        <source>Window Size</source>
-        <translation>窗口大小</translation>
-    </message>
-    <message>
-        <source>Unacked (Outstanding) Bytes</source>
-        <translation>未确认（未完成）字节</translation>
-    </message>
-    <message>
-        <source>Dissector</source>
-        <translation>解析器</translation>
-    </message>
-    <message>
-        <source>File Type</source>
-        <translation>文件类型</translation>
-    </message>
-    <message>
-        <source>Codec</source>
-        <translation>编解码器</translation>
-    </message>
-    <message>
-        <source>Analysis</source>
-        <translation>分析</translation>
-    </message>
-    <message>
-        <source>Tap Listener</source>
-        <translation>Tap 监听器</translation>
-    </message>
-    <message>
-        <source>Display Filter</source>
-        <translation>显示过滤器</translation>
-    </message>
-    <message>
-        <source>User Interface</source>
-        <translation>用户界面</translation>
-    </message>
-    <message>
-        <source>not found</source>
-        <translation>未找到</translation>
-    </message>
-    <message>
-        <source>Global</source>
-        <translation>全局</translation>
-    </message>
-    <message>
-        <source>Personal</source>
-        <translation>个人</translation>
-    </message>
-    <message>
-        <source>Type: %1</source>
-        <translation>类型：%1</translation>
-    </message>
-    <message>
-        <source>%1 = %2</source>
-        <translation>%1 = %2</translation>
-    </message>
-    <message>
-        <source>Copy Name</source>
-        <translation>复制名称</translation>
-    </message>
-    <message>
-        <source>Copy Value</source>
-        <translation>复制值</translation>
-    </message>
-    <message>
-        <source>Copy Path</source>
-        <translation>复制路径</translation>
-    </message>
-    <message>
-        <source>Copy Name &amp;&amp; Value</source>
-        <translation>复制名称和值</translation>
-    </message>
-    <message>
-        <source>Add Watch: &quot;%1&quot;</source>
-        <translation>添加监视：“%1”</translation>
-    </message>
-    <message>
-        <source>Reload Lua Plugins</source>
-        <translation>重新加载 Lua 插件</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to reload all Lua plugins?
-
-This will restart all Lua scripts and may affect capture analysis.</source>
-        <translation>确定要重新加载所有 Lua 插件吗？
-
-这会重新启动所有 Lua 脚本，并可能影响捕获分析。</translation>
-    </message>
-    <message>
-        <source>Evaluation available when debugger is paused</source>
-        <translation>调试器暂停时可求值</translation>
-    </message>
-    <message>
-        <source>Enter Lua expression</source>
-        <translation>输入 Lua 表达式</translation>
-    </message>
-    <message>
-        <source>Error: %1</source>
-        <translation>错误：%1</translation>
-    </message>
-    <message>
-        <source>Error: Unknown error</source>
-        <translation>错误：未知错误</translation>
-    </message>
-    <message>
-        <source>Open Source</source>
-        <translation>打开源代码</translation>
-    </message>
-    <message>
-        <source>Copy Location</source>
-        <translation>复制位置</translation>
-    </message>
-    <message>
-        <source>Show in Finder</source>
-        <translation>在 Finder 中显示</translation>
-    </message>
-    <message>
-        <source>Show in Folder</source>
-        <translation>在文件夹中显示</translation>
-    </message>
-    <message>
-        <source>Add Watch</source>
-        <translation>添加监视</translation>
-    </message>
-    <message>
-        <source>Remove All Watches</source>
-        <translation>移除所有监视</translation>
-    </message>
-    <message>
-        <source>Duplicate Watch</source>
-        <translation>复制监视</translation>
-    </message>
-    <message>
-        <source>Edit Watch</source>
-        <translation>编辑监视</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>移除</translation>
-    </message>
-    <message>
-        <source>Clear All Watches</source>
-        <translation>清除所有监视</translation>
-    </message>
-    <message numerus="yes">
-        <source>Are you sure you want to remove %Ln watch(es)?</source>
-        <translation><numerusform>确定要移除 %Ln 个监视项吗？</numerusform></translation>
-    </message>
-    <message>
-        <source>Maximum watch depth reached</source>
-        <translation>已达到最大监视深度</translation>
-    </message>
-    <message>
-        <source>Maximum watch depth reached.</source>
-        <translation>已达到最大监视深度。</translation>
-    </message>
-    <message>
-        <source>Location</source>
-        <translation>位置</translation>
-    </message>
-    <message>
-        <source>&lt;p&gt;&lt;b&gt;Hit-count summary&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;code&gt;≥N&lt;/code&gt; &amp;mdash; &lt;i&gt;from&lt;/i&gt; mode: pause from hit &lt;i&gt;N&lt;/i&gt; onwards.&lt;br/&gt;&lt;code&gt;×N&lt;/code&gt; &amp;mdash; &lt;i&gt;every&lt;/i&gt; mode: pause on hits &lt;i&gt;N&lt;/i&gt;, &lt;i&gt;2N&lt;/i&gt;, &lt;i&gt;3N&lt;/i&gt;, &amp;hellip;&lt;br/&gt;&lt;code&gt;@N&lt;/code&gt; &amp;mdash; &lt;i&gt;once&lt;/i&gt; mode: pause once on the &lt;i&gt;N&lt;/i&gt;th hit, then deactivate.&lt;/p&gt;&lt;p&gt;The cell starts with the running hit counter; if a gate is set it follows in parentheses, e.g. &lt;code&gt;3 (≥10)&lt;/code&gt;. With no hit gate the cell is just the counter.&lt;/p&gt;&lt;p&gt;Edit the &lt;i&gt;Location&lt;/i&gt; cell to set or change the gate (see the breakpoint-extras section).&lt;/p&gt;</source>
-        <translation>&lt;p&gt;&lt;b&gt;命中次数说明&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;code&gt;≥N&lt;/code&gt; &amp;mdash; &lt;i&gt;起始&lt;/i&gt;模式：从第 &lt;i&gt;N&lt;/i&gt; 次命中起暂停。&lt;br/&gt;&lt;code&gt;×N&lt;/code&gt; &amp;mdash; &lt;i&gt;每隔&lt;/i&gt;模式：在第 &lt;i&gt;N&lt;/i&gt;、&lt;i&gt;2N&lt;/i&gt;、&lt;i&gt;3N&lt;/i&gt;……次命中时暂停。&lt;br/&gt;&lt;code&gt;@N&lt;/code&gt; &amp;mdash; &lt;i&gt;仅一次&lt;/i&gt;模式：在第 &lt;i&gt;N&lt;/i&gt; 次命中时暂停一次，随后停用。&lt;/p&gt;&lt;p&gt;单元格先显示当前命中计数；若设置了条件，括号中会显示该条件，例如 &lt;code&gt;3 (≥10)&lt;/code&gt;。未设置命中条件时仅显示计数。&lt;/p&gt;&lt;p&gt;编辑&lt;i&gt;位置&lt;/i&gt;单元格可设置或更改条件（参见断点附加条件部分）。&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>Edit...</source>
-        <translation>编辑…</translation>
-    </message>
-    <message>
-        <source>Reset Hit Count</source>
-        <translation>重置命中次数</translation>
-    </message>
-    <message>
-        <source>Reset All Hit Counts</source>
-        <translation>重置所有命中次数</translation>
-    </message>
-    <message>
-        <source>Remove All Breakpoints</source>
-        <translation>移除所有断点</translation>
-    </message>
-    <message>
-        <source>Clear All Breakpoints</source>
-        <translation>清除所有断点</translation>
-    </message>
-    <message numerus="yes">
-        <source>Are you sure you want to remove %Ln breakpoint(s)?</source>
-        <translation><numerusform>确定要移除 %Ln 个断点吗？</numerusform></translation>
-    </message>
-    <message>
-        <source>Location: %1:%2</source>
-        <translation>位置：%1:%2</translation>
-    </message>
-    <message>
-        <source>Condition: %1</source>
-        <translation>条件：%1</translation>
-    </message>
-    <message>
-        <source>pauses on hits %1, 2×%1, 3×%1, …</source>
-        <translation>在第 %1、2×%1、3×%1……次命中时暂停</translation>
-    </message>
-    <message>
-        <source>pauses once on hit %1, then deactivates the breakpoint</source>
-        <translation>在第 %1 次命中时暂停一次，随后停用断点</translation>
-    </message>
-    <message>
-        <source>pauses on every hit from %1 onwards</source>
-        <translation>从第 %1 次命中起每次均暂停</translation>
-    </message>
-    <message>
-        <source>Hit Count: %1 / %2 (%3)</source>
-        <translation>命中次数：%1 / %2（%3）</translation>
-    </message>
-    <message>
-        <source>Hits: %1</source>
-        <translation>命中次数：%1</translation>
-    </message>
-    <message>
-        <source>Log: %1</source>
-        <translation>日志：%1</translation>
-    </message>
-    <message>
-        <source>(logpoint — also pauses)</source>
-        <translation>（日志点 — 同时暂停）</translation>
-    </message>
-    <message>
-        <source>(logpoint — does not pause)</source>
-        <translation>（日志点 — 不暂停）</translation>
-    </message>
-    <message>
-        <source>Condition error on last evaluation — treated as false (silent). Edit or reset the breakpoint to clear.</source>
-        <translation>上次求值发生条件错误 — 按假处理（不输出）。编辑或重置断点可清除。</translation>
-    </message>
-    <message>
-        <source>Condition error: %1</source>
-        <translation>条件错误：%1</translation>
-    </message>
-    <message>
-        <source>File not found: %1</source>
-        <translation>未找到文件：%1</translation>
-    </message>
-    <message>
-        <source>&amp;Edit...</source>
-        <translation>编辑(&amp;E)…</translation>
-    </message>
-    <message>
-        <source>&amp;Disable</source>
-        <translation>禁用(&amp;D)</translation>
-    </message>
-    <message>
-        <source>&amp;Enable</source>
-        <translation>启用(&amp;E)</translation>
-    </message>
-    <message>
-        <source>&amp;Remove</source>
-        <translation>移除(&amp;R)</translation>
-    </message>
-    <message>
-        <source>No breakpoints
-%1: add or remove breakpoint on the current line in the editor</source>
-        <translation>无断点
-%1：在编辑器当前行添加或移除断点</translation>
-    </message>
-    <message>
-        <source>All breakpoints are inactive — click to activate all
-%1: add or remove on the current line in the editor</source>
-        <translation>所有断点均未启用 — 单击以全部启用
-%1：在编辑器当前行添加或移除断点</translation>
-    </message>
-    <message>
-        <source>Click to deactivate all breakpoints
-%1: add or remove on the current line in the editor</source>
-        <translation>单击以停用所有断点
-%1：在编辑器当前行添加或移除断点</translation>
-    </message>
-    <message>
-        <source>Analysis file exceeds 16 MiB.</source>
-        <translation>分析现场文件超过 16 MiB。</translation>
-    </message>
-    <message>
-        <source>Bookmarks are being saved by another window. Try again.</source>
-        <translation>另一个窗口正在保存书签，请重试。</translation>
-    </message>
-    <message>
-        <source>Cannot create the bookmark storage directory.</source>
-        <translation>无法创建书签存储目录。</translation>
-    </message>
-    <message>
-        <source>Cannot read capture file: %1</source>
-        <translation>无法读取抓包文件：%1</translation>
-    </message>
-    <message>
-        <source>Could not read analysis file safely.</source>
-        <translation>无法完整读取分析现场文件。</translation>
-    </message>
-    <message>
-        <source>Invalid analysis file: %1</source>
-        <translation>分析现场文件无效：%1</translation>
-    </message>
-    <message>
-        <source>Invalid column layout data.</source>
-        <translation>列布局数据无效。</translation>
-    </message>
-    <message>
-        <source>Invalid or oversized analysis data. No state was restored.</source>
-        <translation>分析数据无效或超出限制，未恢复任何状态。</translation>
-    </message>
-    <message>
-        <source>Saved bookmarks belong to a different capture or read filter.</source>
-        <translation>已保存的书签属于其他抓包或读取过滤器。</translation>
-    </message>
-    <message>
-        <source>The capture file changed while its identity was being checked. Reload it and try again.</source>
-        <translation>校验期间抓包文件发生了变化，请重新加载后重试。</translation>
-    </message>
-    <message>
-        <source>Unsupported analysis file format or version.</source>
-        <translation>不支持此分析现场文件的格式或版本。</translation>
-    </message>
-</context>
-<context>
-    <name>RecentCaptureFilesListModel</name>
-    <message>
-        <source>%1 (file no longer found at path)</source>
-        <translation>%1（原路径下已找不到文件）</translation>
-    </message>
-</context>
-<context>
-    <name>RemoteCaptureDialog</name>
-    <message>
-        <source>Remote Interface</source>
-        <translation>远程接口</translation>
-    </message>
-    <message>
-        <source>Host:</source>
-        <translation>主机:</translation>
-    </message>
-    <message>
-        <source>Port:</source>
-        <translation>端口:</translation>
-    </message>
-    <message>
-        <source>Authentication</source>
-        <translation>认证</translation>
-    </message>
-    <message>
-        <source>Null authentication</source>
-        <translation>无认证</translation>
-    </message>
-    <message>
-        <source>Password authentication</source>
-        <translation>密码认证</translation>
-    </message>
-    <message>
-        <source>Username:</source>
-        <translation>用户名:</translation>
-    </message>
-    <message>
-        <source>Password:</source>
-        <translation>密码:</translation>
-    </message>
-    <message>
-        <source>Clear list</source>
-        <translation>清除列表</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation>错误</translation>
-    </message>
-    <message>
-        <source>No remote interfaces found.</source>
-        <translation>远程接口没有发现。</translation>
-    </message>
-    <message>
-        <source>PCAP not found</source>
-        <translation>PCAP没有发现</translation>
-    </message>
-</context>
-<context>
-    <name>RemoteSettingsDialog</name>
-    <message>
-        <source>Remote Capture Settings</source>
-        <translation>远程捕获设置</translation>
-    </message>
-    <message>
-        <source>Capture Options</source>
-        <translation>捕获选项</translation>
-    </message>
-    <message>
-        <source>Do not capture own RPCAP traffic</source>
-        <translation>不捕获自身的RPCAP流量</translation>
-    </message>
-    <message>
-        <source>Use UDP for data transfer</source>
-        <translation>使用 UDP 进行数据传输</translation>
-    </message>
-    <message>
-        <source>Sampling Options</source>
-        <translation>采样选项</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation>无</translation>
-    </message>
-    <message>
-        <source>1 of</source>
-        <translation>1 共</translation>
-    </message>
-    <message>
-        <source>packets</source>
-        <translation>分组</translation>
-    </message>
-    <message>
-        <source>1 every </source>
-        <translation>1 每</translation>
-    </message>
-    <message>
-        <source>milliseconds</source>
-        <translation>毫秒</translation>
-    </message>
-</context>
-<context>
-    <name>ResizeHeaderView</name>
-    <message>
-        <source>Resize all %1 to contents</source>
-        <translation>根据内容调整所有 %1 的大小</translation>
-    </message>
-</context>
-<context>
-    <name>ResolvedAddressesDialog</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>Hosts</source>
-        <translation>主机</translation>
-    </message>
-    <message>
-        <source>Search for entry (min 3 characters)</source>
-        <translation>搜索条目（至少 3 个字符）</translation>
-    </message>
-    <message>
-        <source>Ports</source>
-        <translation>端口</translation>
-    </message>
-    <message>
-        <source>Search for port or name</source>
-        <translation>搜索端口或名称</translation>
-    </message>
-    <message>
-        <source>Capture File Comments</source>
-        <translation>捕获文件注释</translation>
-    </message>
-    <message>
-        <source>Comment</source>
-        <translation>注释</translation>
-    </message>
-    <message>
-        <source>Show the comment.</source>
-        <translation>显示注释。</translation>
-    </message>
-    <message>
-        <source>IPv4 Hash Table</source>
-        <translation>IPv4 哈希表</translation>
-    </message>
-    <message>
-        <source>Show the IPv4 hash table entries.</source>
-        <translation>显示 IPv4 哈希表项目。</translation>
-    </message>
-    <message>
-        <source>IPv6 Hash Table</source>
-        <translation>IPv6 哈希表</translation>
-    </message>
-    <message>
-        <source>Show the IPv6 hash table entries.</source>
-        <translation>显示 IPv6 哈希表项目。</translation>
-    </message>
-    <message>
-        <source>Show All</source>
-        <translation>显示全部</translation>
-    </message>
-    <message>
-        <source>Show all address types.</source>
-        <translation>显示全部地址类型。</translation>
-    </message>
-    <message>
-        <source>Hide All</source>
-        <translation>隐藏全部</translation>
-    </message>
-    <message>
-        <source>Hide all address types.</source>
-        <translation>隐藏全部地址类型。</translation>
-    </message>
-    <message>
-        <source>IPv4 and IPv6 Addresses (hosts)</source>
-        <translation>IPv4 和 IPv6 地址簿 (hosts)</translation>
-    </message>
-    <message>
-        <source>Show resolved IPv4 and IPv6 host names in &quot;hosts&quot; format.</source>
-        <translation>在 &quot;hosts&quot; 格式下显示解析后的 IPv4 和 IPv6 主机名。</translation>
-    </message>
-    <message>
-        <source>Port names (services)</source>
-        <translation>端口名 (服务)</translation>
-    </message>
-    <message>
-        <source>Show resolved port names in &quot;services&quot; format.</source>
-        <oldsource>Show resolved port names names in &quot;servies&quot; format.</oldsource>
-        <translation>在“服务”格式下显示解析后的端口名称。</translation>
-    </message>
-    <message>
-        <source>Ethernet Addresses</source>
-        <translation>以太网地址簿</translation>
-    </message>
-    <message>
-        <source>Show resolved Ethernet addresses in &quot;ethers&quot; format.</source>
-        <translation>在 &quot;ethers&quot; 格式下显示解析后的以太网地址簿。</translation>
-    </message>
-    <message>
-        <source>Ethernet Well-Known Addresses</source>
-        <translation>以太网著名地址簿</translation>
-    </message>
-    <message>
-        <source>Show well-known Ethernet addresses in &quot;ethers&quot; format.</source>
-        <translation>在 &quot;ethers&quot; 格式下显示的著名以太网地址地址簿。</translation>
-    </message>
-    <message>
-        <source>Ethernet Manufacturers</source>
-        <translation>以太网制造商</translation>
-    </message>
-    <message>
-        <source>Show Ethernet manufacturers in &quot;ethers&quot; format.</source>
-        <translation>在 &quot;ethers&quot; 格式下显示以太网制造商。</translation>
-    </message>
-    <message>
-        <source>[no file]</source>
-        <translation>[无文件]</translation>
-    </message>
-    <message>
-        <source>Resolved Addresses</source>
-        <translation>解析后的地址</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>复制</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>另存为…</translation>
-    </message>
-    <message>
-        <source># Resolved addresses found in %1</source>
-        <translation># 在 %1 中找到的解析后的地址</translation>
-    </message>
-    <message>
-        <source># Comments
-#
-# </source>
-        <translation># 注释
-#
-# </translation>
-    </message>
-</context>
-<context>
-    <name>ResolvedAddressesView</name>
-    <message>
-        <source>as Plain Text</source>
-        <translation>为纯文本</translation>
-    </message>
-    <message>
-        <source>Copy selected rows</source>
-        <translation>复制所选行</translation>
-    </message>
-    <message>
-        <source>Copy table</source>
-        <translation>复制表格</translation>
-    </message>
-    <message>
-        <source>as CSV</source>
-        <translation>为 CSV</translation>
-    </message>
-    <message>
-        <source>as JSON</source>
-        <translation>为 JSON</translation>
-    </message>
-    <message>
-        <source>Save selected rows as…</source>
-        <translation>所选行另存为…</translation>
-    </message>
-    <message>
-        <source>Save table as…</source>
-        <translation>表格另存为…</translation>
-    </message>
-    <message>
-        <source>Save Resolved Addresses As…</source>
-        <translation>已解析地址另存为…</translation>
-    </message>
-    <message>
-        <source>Plain text (*.txt)</source>
-        <translation>纯文本 (*.txt)</translation>
-    </message>
-    <message>
-        <source>CSV Document (*.csv)</source>
-        <translation>CSV 文档 (*.csv)</translation>
-    </message>
-    <message>
-        <source>JSON Document (*.json)</source>
-        <translation>JSON 文档 (*.json)</translation>
-    </message>
-    <message>
-        <source>Warning</source>
-        <translation>警告</translation>
-    </message>
-    <message>
-        <source>Unable to save %1: %2</source>
-        <translation>无法保存 %1：%2</translation>
-    </message>
-</context>
-<context>
-    <name>ResponseTimeDelayDialog</name>
-    <message>
-        <source>%1 Response Time Delay Statistics</source>
-        <translation>%1 响应时间延迟统计</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation>类型</translation>
-    </message>
-    <message>
-        <source>Messages</source>
-        <translation>消息</translation>
-    </message>
-    <message>
-        <source>Min SRT</source>
-        <translation>最小 SRT</translation>
-    </message>
-    <message>
-        <source>Max SRT</source>
-        <translation>最大 SRT</translation>
-    </message>
-    <message>
-        <source>Avg SRT</source>
-        <translation>平均 SRT</translation>
-    </message>
-    <message>
-        <source>Min in Frame</source>
-        <translation>帧中最小</translation>
-    </message>
-    <message>
-        <source>Max in Frame</source>
-        <translation>帧中最大</translation>
-    </message>
-    <message>
-        <source>Open Requests</source>
-        <translation>打开请求</translation>
-    </message>
-    <message>
-        <source>Discarded Responses</source>
-        <translation>已废弃响应</translation>
-    </message>
-    <message>
-        <source>Repeated Requests</source>
-        <translation>重发的请求</translation>
-    </message>
-    <message>
-        <source>Repeated Responses</source>
-        <translation>重发的响应</translation>
-    </message>
-</context>
-<context>
-    <name>RpcServiceResponseTimeDialog</name>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;Select a program and version and enter a filter if desired, then press Apply.&lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;请选择一个程序和版本，并输入一个过滤器（如有必要），然后按“应用”。&lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>Version:</source>
-        <translation>版本:</translation>
-    </message>
-    <message>
-        <source>Program:</source>
-        <translation>程序:</translation>
-    </message>
-    <message>
-        <source>DCE-RPC Service Response Times</source>
-        <translation>DCE-RPC 服务响应时间</translation>
-    </message>
-    <message>
-        <source>ONC-RPC Service Response Times</source>
-        <translation>ONC-RPC 服务响应时间</translation>
-    </message>
-</context>
-<context>
-    <name>RsaKeysFrame</name>
-    <message>
-        <source>RSA Keys</source>
-        <translation>RSA 密钥</translation>
-    </message>
-    <message>
-        <source>RSA private keys are loaded from a file or PKCS #11 token.</source>
-        <translation>RSA 私钥从文件或 PKCS #11 令牌加载。</translation>
-    </message>
-    <message>
-        <source>Add new keyfile…</source>
-        <translation>添加密钥文件…</translation>
-    </message>
-    <message>
-        <source>Add new token…</source>
-        <translation>添加令牌…</translation>
-    </message>
-    <message>
-        <source>Remove key</source>
-        <translation>移除密钥</translation>
-    </message>
-    <message>
-        <source>PKCS #11 provider libraries.</source>
-        <translation>PKCS #11 提供程序库。</translation>
-    </message>
-    <message>
-        <source>Add new provider…</source>
-        <translation>添加提供程序…</translation>
-    </message>
-    <message>
-        <source>Remove provider</source>
-        <translation>移除提供程序</translation>
-    </message>
-    <message>
-        <source>Add PKCS #11 token or key</source>
-        <translation>添加 PKCS #11 令牌或密钥</translation>
-    </message>
-    <message>
-        <source>No new PKCS #11 tokens or keys found, consider adding a PKCS #11 provider.</source>
-        <translation>未找到新的 PKCS #11 令牌或密钥，请考虑添加 PKCS #11 提供程序。</translation>
-    </message>
-    <message>
-        <source>Select a new PKCS #11 token or key</source>
-        <translation>选择一个新的 PKCS #11 令牌或密钥</translation>
-    </message>
-    <message>
-        <source>PKCS #11 token or key</source>
-        <translation>PKCS #11 令牌或密钥</translation>
-    </message>
-    <message>
-        <source>Enter PIN or password for %1 (it will be stored unencrypted)</source>
-        <translation>输入 %1 的 PIN 或密码（将以明文存储）</translation>
-    </message>
-    <message>
-        <source>Enter PIN or password for key</source>
-        <translation>输入密钥的 PIN 或密码</translation>
-    </message>
-    <message>
-        <source>Key could not be added: %1</source>
-        <translation>密钥未能添加：%1</translation>
-    </message>
-    <message>
-        <source>RSA private key (*.pem *.p12 *.pfx *.key);;All Files (</source>
-        <translation>RSA 私钥 (*.pem *.p12 *.pfx *.key);;所有文件 (</translation>
-    </message>
-    <message>
-        <source>Select RSA private key file</source>
-        <translation>选择 RSA 私钥文件</translation>
-    </message>
-    <message>
-        <source>Libraries (*.dll)</source>
-        <translation>程序库 (*.dll)</translation>
-    </message>
-    <message>
-        <source>Libraries (*.so)</source>
-        <translation>程序库 (*.so)</translation>
-    </message>
-    <message>
-        <source>Select PKCS #11 Provider Library</source>
-        <translation>选择 PKCS #11 提供程序库</translation>
-    </message>
-    <message>
-        <source>Changes will apply after a restart</source>
-        <translation>更改将在软件重启后应用</translation>
-    </message>
-    <message>
-        <source>PKCS #11 provider %1 will be removed after the next restart.</source>
-        <translation>PKCS #11 提供程序 %1 将在下次重启后移除。</translation>
-    </message>
-</context>
-<context>
-    <name>RtpAnalysisDialog</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>Packet</source>
-        <translation>分组</translation>
-    </message>
-    <message>
-        <source>Sequence</source>
-        <translation>序列</translation>
-    </message>
-    <message>
-        <source>Delta (ms)</source>
-        <translation>Delta (ms)</translation>
-    </message>
-    <message>
-        <source>Jitter (ms)</source>
-        <oldsource>Jitter</oldsource>
-        <translation>Jitter (ms)</translation>
-    </message>
-    <message>
-        <source>Skew</source>
-        <translation>扭曲</translation>
-    </message>
-    <message>
-        <source>Bandwidth</source>
-        <translation>带宽</translation>
-    </message>
-    <message>
-        <source>Marker</source>
-        <translation>标记</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>状态</translation>
-    </message>
-    <message>
-        <source>Stream %1</source>
-        <translation>流 %1</translation>
-    </message>
-    <message>
-        <source>Stream %1 Jitter</source>
-        <translation>流 %1 抖动</translation>
-    </message>
-    <message>
-        <source>Stream %1 Difference</source>
-        <translation>流 %1 差值</translation>
-    </message>
-    <message>
-        <source>Stream %1 Delta</source>
-        <translation>流 %1 时间差</translation>
-    </message>
-    <message numerus="yes">
-        <source> %Ln stream(s), </source>
-        <translation><numerusform> %Ln 个流， </numerusform></translation>
-    </message>
-    <message>
-        <source>Save one stream CSV</source>
-        <translation>保存单个流的 CSV</translation>
-    </message>
-    <message>
-        <source>Save all stream&apos;s CSV</source>
-        <translation>保存所有流的 CSV</translation>
-    </message>
-    <message>
-        <source>&amp;Analyze</source>
-        <translation>分析(&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Set List</source>
-        <translation>设置列表(&amp;S)</translation>
-    </message>
-    <message>
-        <source>&amp;Add to List</source>
-        <translation>添加到列表(&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Remove from List</source>
-        <translation>从列表移除(&amp;R)</translation>
-    </message>
-    <message>
-        <source>Replace existing list in RTP Analysis Dialog with new one</source>
-        <translation>用新列表替换 RTP 分析对话框中的现有列表</translation>
-    </message>
-    <message>
-        <source>Open the analysis window for the selected stream(s)</source>
-        <translation>打开所选流的分析窗口</translation>
-    </message>
-    <message>
-        <source>Add new set to existing list in RTP Analysis Dialog</source>
-        <translation>将新集合添加到 RTP 分析对话框中的现有列表</translation>
-    </message>
-    <message>
-        <source>Remove selected streams from list in RTP Analysis Dialog</source>
-        <translation>从 RTP 分析对话框的列表中移除所选流</translation>
-    </message>
-    <message>
-        <source>Graph</source>
-        <translation>图形</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;A hint.&lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;提示&lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>&amp;Export</source>
-        <translation>导出(&amp;E)</translation>
-    </message>
-    <message>
-        <source>Open export menu</source>
-        <translation>打开导出菜单</translation>
-    </message>
-    <message>
-        <source>CSV</source>
-        <translation>CSV</translation>
-    </message>
-    <message>
-        <source>Save tables as CSV.</source>
-        <translation>将表格保存为 CSV。</translation>
-    </message>
-    <message>
-        <source>Current Tab Stream CSV</source>
-        <translation>当前标签页的流 CSV</translation>
-    </message>
-    <message>
-        <source>Save the table on the current tab as CSV.</source>
-        <translation>将当前标签页中的表格保存为 CSV。</translation>
-    </message>
-    <message>
-        <source>All Tab Streams CSV</source>
-        <translation>所有标签页的流 CSV</translation>
-    </message>
-    <message>
-        <source>Save the table from all tabs as CSV.</source>
-        <translation>将所有标签页中的表格保存为 CSV。</translation>
-    </message>
-    <message>
-        <source>Save Graph</source>
-        <translation>保存图表</translation>
-    </message>
-    <message>
-        <source>Save the graph image.</source>
-        <translation>保存图表图像。</translation>
-    </message>
-    <message>
-        <source>Go to Packet</source>
-        <translation>转至分组</translation>
-    </message>
-    <message>
-        <source>Select the corresponding packet in the packet list.</source>
-        <translation>选择分组列表中对应的分组。</translation>
-    </message>
-    <message>
-        <source>G</source>
-        <translation>G</translation>
-    </message>
-    <message>
-        <source>Next Problem Packet</source>
-        <translation>下一个问题分组</translation>
-    </message>
-    <message>
-        <source>Go to the next problem packet</source>
-        <translation>转至下一个问题分组</translation>
-    </message>
-    <message>
-        <source>N</source>
-        <translation>N</translation>
-    </message>
-    <message>
-        <source>Prepare &amp;Filter</source>
-        <translation>准备过滤器(&amp;F)</translation>
-    </message>
-    <message>
-        <source>Prepare a filter matching the selected streams.</source>
-        <translation>准备匹配所选流的过滤器。</translation>
-    </message>
-    <message>
-        <source>&amp;Current Tab</source>
-        <translation>当前标签页(&amp;C)</translation>
-    </message>
-    <message>
-        <source>Prepare a filter matching current tab.</source>
-        <translation>准备匹配当前标签页的过滤器。</translation>
-    </message>
-    <message>
-        <source>&amp;All Tabs</source>
-        <translation>所有标签页(&amp;A)</translation>
-    </message>
-    <message>
-        <source>Prepare a filter matching all tabs.</source>
-        <translation>准备匹配所有标签页的过滤器。</translation>
-    </message>
-    <message>
-        <source>RTP Stream Analysis</source>
-        <translation>RTP 流分析</translation>
-    </message>
-    <message>
-        <source>Save Graph As…</source>
-        <translation>图表另存为…</translation>
-    </message>
-    <message>
-        <source> G: Go to packet, N: Next problem packet</source>
-        <translation>G: 转到分组，N: 转到问题分组</translation>
-    </message>
-    <message>
-        <source>Portable Document Format (*.pdf)</source>
-        <translation>便携式文档格式 (*.pdf)</translation>
-    </message>
-    <message>
-        <source>Portable Network Graphics (*.png)</source>
-        <translation>便携式网络图形格式 (*.png)</translation>
-    </message>
-    <message>
-        <source>Windows Bitmap (*.bmp)</source>
-        <translation>Windows 位图 (*.bmp)</translation>
-    </message>
-    <message>
-        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
-        <translation>JPEG 文件交换格式 (*.jpeg *.jpg)</translation>
-    </message>
-    <message>
-        <source>Comma-separated values (*.csv)</source>
-        <translation>逗号分隔值 (*.csv)</translation>
-    </message>
-</context>
-<context>
-    <name>RtpAudioStream</name>
-    <message>
-        <source>%1 does not support PCM at %2. Preferred format is %3</source>
-        <translation>%1 不支持 %2 上的 PCM。首选格式为 %3</translation>
-    </message>
-</context>
-<context>
-    <name>RtpPlayerDialog</name>
-    <message>
-        <source>RTP Player</source>
-        <translation>RTP 播放器</translation>
-    </message>
-    <message>
-        <source>Play</source>
-        <translation>播放</translation>
-    </message>
-    <message>
-        <source>Source Address</source>
-        <translation>Source Address</translation>
-    </message>
-    <message>
-        <source>Source Port</source>
-        <translation>Source Port</translation>
-    </message>
-    <message>
-        <source>Destination Address</source>
-        <translation>Destination Address</translation>
-    </message>
-    <message>
-        <source>Destination Port</source>
-        <translation>Destination Port</translation>
-    </message>
-    <message>
-        <source>SSRC</source>
-        <translation>SSRC</translation>
-    </message>
-    <message>
-        <source>Setup Frame</source>
-        <translation>设置帧</translation>
-    </message>
-    <message>
-        <source>Packets</source>
-        <translation>Packets</translation>
-    </message>
-    <message>
-        <source>Time Span (s)</source>
-        <translation>时间跨度 (s)</translation>
-    </message>
-    <message>
-        <source>Payloads</source>
-        <translation>载荷</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;No audio&lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;无音频&lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>Start playback of all unmuted streams</source>
-        <translation>开始播放所有未静音的流</translation>
-    </message>
-    <message>
-        <source>Pause/unpause playback</source>
-        <translation>暂停或恢复播放</translation>
-    </message>
-    <message>
-        <source>Stop playback</source>
-        <translation>停止播放</translation>
-    </message>
-    <message>
-        <source>Enable/disable skipping of silence during playback</source>
-        <translation>启用或禁用播放时跳过静音</translation>
-    </message>
-    <message>
-        <source>Min silence:</source>
-        <translation>最短静音：</translation>
-    </message>
-    <message>
-        <source>Minimum silence duration to skip in seconds</source>
-        <translation>要跳过的最短静音时长（秒）</translation>
-    </message>
-    <message>
-        <source>Output Device:</source>
-        <translation>输出设备：</translation>
-    </message>
-    <message>
-        <source>Output Audio Rate:</source>
-        <translation>输出音频采样率：</translation>
-    </message>
-    <message>
-        <source>Jitter Buffer:</source>
-        <translation>抖动缓冲区：</translation>
-    </message>
-    <message>
-        <source>The simulated jitter buffer in milliseconds.</source>
-        <translation>以毫秒为单位的模拟的抖动缓冲区。</translation>
-    </message>
-    <message>
-        <source>Playback Timing:</source>
-        <translation>播放时间：</translation>
-    </message>
-    <message>
-        <source>&lt;strong&gt;Jitter Buffer&lt;/strong&gt;: Use jitter buffer to simulate the RTP stream as heard by the end user.
-&lt;br/&gt;
-&lt;strong&gt;RTP Timestamp&lt;/strong&gt;: Use RTP Timestamp instead of the arriving packet time. This will not reproduce the RTP stream as the user heard it, but is useful when the RTP is being tunneled and the original packet timing is missing.
-&lt;br/&gt;
-&lt;strong&gt;Uninterrupted Mode&lt;/strong&gt;: Ignore the RTP Timestamp. Play the stream as it is completed. This is useful when the RTP timestamp is missing.</source>
-        <oldsource>&lt;strong&gt;Jitter Buffer&lt;/strong&gt;: Use jitter buffer to simulate the RTP stream as heard by the end user.
-&lt;br/&gt;
-&lt;strong&gt;RTP Timestamp&lt;/strong&gt;: Use RTP Timestamp instead of the arriving packet time. This will not reproduce the RTP stream as the user heard it, but is useful when the RTP is being tunneled and the original packet timing is missing.
-&lt;br/&gt;
-&lt;strong&gt;Uniterrupted Mode&lt;/strong&gt;: Ignore the RTP Timestamp. Play the stream as it is completed. This is useful when the RTP timestamp is missing.</oldsource>
-        <translation>&lt;strong&gt;Jitter Buffer&lt;/strong&gt;: 使用 jitter buffer 模拟终端用户收听 RTP 流。
-&lt;br/&gt;
-&lt;strong&gt;RTP 时间戳&lt;/strong&gt;: 使用 RTP 时间戳而不是到达的分组的时间。当用户收听时不能重新生成 RTP 流，但是当 RTP 经过隧道并且原始的分组时序缺失时非常有用。
-&lt;br/&gt;
-&lt;strong&gt;不间断模式&lt;/strong&gt;: 忽略 RTP 时间戳。播放流认为它是完整的。 这在 RTP 时间戳缺失时非常有用。</translation>
-    </message>
-    <message>
-        <source>Jitter Buffer</source>
-        <translation>抖动缓冲区</translation>
-    </message>
-    <message>
-        <source>RTP Timestamp</source>
-        <translation>RTP 时间戳</translation>
-    </message>
-    <message>
-        <source>Uninterrupted Mode</source>
-        <translation>不间断模式</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;View the timestamps as time of day (checked) or seconds since beginning of capture (unchecked).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;以当天时间形式查看时间戳（选中状态）或者以自捕捉以来的秒数（未选中状态）&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Time of Day</source>
-        <translation>当天时间</translation>
-    </message>
-    <message>
-        <source>Visual Sample Rate:</source>
-        <translation>波形采样率：</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Adjust the sampling rate used for the waveform display. Higher values display higher frequency harmonics but take additional processing time. Values between 1 kHz and 48 kHz are supported.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;调整波形显示所用的采样率。较高的值可显示更高频率的谐波，但需要额外处理时间。支持 1 kHz 至 48 kHz。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source> Hz</source>
-        <translation> Hz</translation>
-    </message>
-    <message>
-        <source>&amp;Export</source>
-        <translation>导出(&amp;E)</translation>
-    </message>
-    <message>
-        <source>Export audio of all unmuted selected channels or export payload of one channel.</source>
-        <translation>导出所有未静音的所选声道音频，或导出单个声道的载荷。</translation>
-    </message>
-    <message>
-        <source>From &amp;cursor</source>
-        <translation>从光标位置(&amp;C)</translation>
-    </message>
-    <message>
-        <source>Save audio data started at the cursor</source>
-        <translation>从光标位置开始保存音频数据</translation>
-    </message>
-    <message>
-        <source>&amp;Stream Synchronized Audio</source>
-        <translation>与流同步的音频(&amp;S)</translation>
-    </message>
-    <message>
-        <source>Save audio data synchronized to start of the earliest stream.</source>
-        <translation>保存与最早的流起点同步的音频数据。</translation>
-    </message>
-    <message>
-        <source>&amp;File Synchronized Audio</source>
-        <translation>与文件同步的音频(&amp;F)</translation>
-    </message>
-    <message>
-        <source>Save audio data synchronized to start of the capture file.</source>
-        <translation>保存与捕获文件起点同步的音频数据。</translation>
-    </message>
-    <message>
-        <source>&amp;Payload</source>
-        <translation>载荷(&amp;P)</translation>
-    </message>
-    <message>
-        <source>Save RTP payload of selected stream.</source>
-        <translation>保存所选流的 RTP 载荷。</translation>
-    </message>
-    <message>
-        <source>Reset Graph</source>
-        <translation>复位图形</translation>
-    </message>
-    <message>
-        <source>Reset the graph to its initial state.</source>
-        <translation>复位图形到初始状态。</translation>
-    </message>
-    <message>
-        <source>Go To Setup Packet</source>
-        <translation>跳转到建立数据包</translation>
-    </message>
-    <message>
-        <source>Go to setup packet of stream currently under the cursor</source>
-        <translation>跳转到当前光标下的流的建立数据包</translation>
-    </message>
-    <message>
-        <source>Mute</source>
-        <translation>静音</translation>
-    </message>
-    <message>
-        <source>Mute selected streams</source>
-        <translation>将所选流静音</translation>
-    </message>
-    <message>
-        <source>Unmute</source>
-        <translation>取消静音</translation>
-    </message>
-    <message>
-        <source>Unmute selected streams</source>
-        <translation>取消所选流的静音</translation>
-    </message>
-    <message>
-        <source>Invert muting of selected streams</source>
-        <translation>反转所选流的静音状态</translation>
-    </message>
-    <message>
-        <source>Solo</source>
-        <translation>独奏</translation>
-    </message>
-    <message>
-        <source>Unmute selected streams and mute all other streams</source>
-        <translation>取消所选流的静音，并将其他所有流静音</translation>
-    </message>
-    <message>
-        <source>Route audio to left channel of selected streams</source>
-        <translation>将所选流的音频输出到左声道</translation>
-    </message>
-    <message>
-        <source>Route audio to left and right channel of selected streams</source>
-        <translation>将所选流的音频输出到左右声道</translation>
-    </message>
-    <message>
-        <source>Route audio to right channel of selected streams</source>
-        <translation>将所选流的音频输出到右声道</translation>
-    </message>
-    <message>
-        <source>Remove Streams</source>
-        <translation>移除流</translation>
-    </message>
-    <message>
-        <source>Remove selected streams from the list</source>
-        <translation>从列表中移除所选流</translation>
-    </message>
-    <message>
-        <source>All</source>
-        <translation>全部</translation>
-    </message>
-    <message>
-        <source>Select all</source>
-        <translation>全选</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation>无</translation>
-    </message>
-    <message>
-        <source>Clear selection</source>
-        <translation>清除选择</translation>
-    </message>
-    <message>
-        <source>Invert</source>
-        <translation>反转</translation>
-    </message>
-    <message>
-        <source>Invert selection</source>
-        <translation>反转选择</translation>
-    </message>
-    <message>
-        <source>Play/Pause</source>
-        <translation>播放/暂停</translation>
-    </message>
-    <message>
-        <source>Start playing or pause playing</source>
-        <translation>开始播放或暂停播放</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>停止</translation>
-    </message>
-    <message>
-        <source>Stop playing</source>
-        <translation>停止播放</translation>
-    </message>
-    <message>
-        <source>I&amp;naudible streams</source>
-        <translation>不可听流(&amp;N)</translation>
-    </message>
-    <message>
-        <source>Select/Deselect inaudible streams</source>
-        <translation>选择或取消选择不可听流</translation>
-    </message>
-    <message>
-        <source>Inaudible streams</source>
-        <translation>不可听流</translation>
-    </message>
-    <message>
-        <source>&amp;Select</source>
-        <translation>选择(&amp;S)</translation>
-    </message>
-    <message>
-        <source>Select inaudible streams</source>
-        <translation>选择不可听流</translation>
-    </message>
-    <message>
-        <source>&amp;Deselect</source>
-        <translation>取消选择(&amp;D)</translation>
-    </message>
-    <message>
-        <source>Deselect inaudible streams</source>
-        <translation>取消选择不可听流</translation>
-    </message>
-    <message>
-        <source>Prepare &amp;Filter</source>
-        <translation>准备过滤器(&amp;F)</translation>
-    </message>
-    <message>
-        <source>Prepare a filter matching the selected streams.</source>
-        <translation>准备匹配所选流的过滤器。</translation>
-    </message>
-    <message>
-        <source>R&amp;efresh streams</source>
-        <translation>刷新流(&amp;E)</translation>
-    </message>
-    <message>
-        <source>Read captured packets from capture in progress to player</source>
-        <translation>从正在进行的捕获中读取已捕获的数据包到播放器</translation>
-    </message>
-    <message>
-        <source>Zoom In</source>
-        <translation>放大</translation>
-    </message>
-    <message>
-        <source>SR (Hz)</source>
-        <translation>采样率（Hz）</translation>
-    </message>
-    <message>
-        <source>Sample rate of codec</source>
-        <translation>编解码器的采样率</translation>
-    </message>
-    <message>
-        <source>PR (Hz)</source>
-        <translation>播放采样率（Hz）</translation>
-    </message>
-    <message>
-        <source>Play rate of decoded audio (depends e. g. on selected sound card)</source>
-        <translation>解码后音频的播放采样率（取决于所选声卡等）</translation>
-    </message>
-    <message>
-        <source>Zoom Out</source>
-        <translation>缩小</translation>
-    </message>
-    <message>
-        <source>Move Left 10 Pixels</source>
-        <translation>左移10像素</translation>
-    </message>
-    <message>
-        <source>Move Right 10 Pixels</source>
-        <translation>右移10像素</translation>
-    </message>
-    <message>
-        <source>Move Left 1 Pixels</source>
-        <translation>左移10像素 {1 ?}</translation>
-    </message>
-    <message>
-        <source>Move Right 1 Pixels</source>
-        <translation>右移1像素</translation>
-    </message>
-    <message>
-        <source>Go To Packet Under Cursor</source>
-        <translation>跳转到光标所在的分组</translation>
-    </message>
-    <message>
-        <source>Go to packet currently under the cursor</source>
-        <translation>跳转到当前光标所在的分组</translation>
-    </message>
-    <message>
-        <source>Play the stream</source>
-        <translation>播放流</translation>
-    </message>
-    <message>
-        <source>To Left</source>
-        <translation>输出到左声道</translation>
-    </message>
-    <message>
-        <source>Left + Right</source>
-        <translation>左 + 右</translation>
-    </message>
-    <message>
-        <source>To Right</source>
-        <translation>输出到右声道</translation>
-    </message>
-    <message>
-        <source>Invert Muting</source>
-        <translation>反转静音</translation>
-    </message>
-    <message>
-        <source>No devices available</source>
-        <translation>无可用设备</translation>
-    </message>
-    <message>
-        <source>Select</source>
-        <translation>选择</translation>
-    </message>
-    <message>
-        <source>Audio Routing</source>
-        <translation>音频路由</translation>
-    </message>
-    <message>
-        <source>&amp;Play Streams</source>
-        <translation>播放流(&amp;P)</translation>
-    </message>
-    <message>
-        <source>Open RTP player dialog</source>
-        <translation>打开 RTP 播放器对话框</translation>
-    </message>
-    <message>
-        <source>&amp;Set playlist</source>
-        <translation>设置播放列表(&amp;S)</translation>
-    </message>
-    <message>
-        <source>Replace existing playlist in RTP Player with new one</source>
-        <translation>用新列表替换 RTP 播放器中的现有播放列表</translation>
-    </message>
-    <message>
-        <source>&amp;Add to playlist</source>
-        <translation>添加到播放列表(&amp;A)</translation>
-    </message>
-    <message>
-        <source>Add new set to existing playlist in RTP Player</source>
-        <translation>将新集合添加到 RTP 播放器的现有播放列表</translation>
-    </message>
-    <message>
-        <source>&amp;Remove from playlist</source>
-        <translation>从播放列表移除(&amp;R)</translation>
-    </message>
-    <message>
-        <source>Remove selected streams from playlist in RTP Player</source>
-        <translation>从 RTP 播放器的播放列表中移除所选流</translation>
-    </message>
-    <message>
-        <source>No Audio</source>
-        <translation>无音频</translation>
-    </message>
-    <message>
-        <source>Decoding streams…</source>
-        <oldsource>Decoding streams...</oldsource>
-        <translation>正在解码流…</translation>
-    </message>
-    <message>
-        <source>Out of Sequence</source>
-        <translation>乱序</translation>
-    </message>
-    <message>
-        <source>Jitter Drops</source>
-        <translation>抖动过滤</translation>
-    </message>
-    <message>
-        <source>Wrong Timestamps</source>
-        <translation>错误的时间戳</translation>
-    </message>
-    <message>
-        <source>Inserted Silence</source>
-        <translation>插入的静默</translation>
-    </message>
-    <message>
-        <source>Double click on cell to change audio routing</source>
-        <translation>双击单元格以更改音频路由</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln stream(s)</source>
-        <translation><numerusform>%Ln 个流</numerusform></translation>
-    </message>
-    <message>
-        <source>, %1 selected</source>
-        <translation>，已选择 %1 个</translation>
-    </message>
-    <message>
-        <source>, %1 not muted</source>
-        <translation>，%1 个未静音</translation>
-    </message>
-    <message>
-        <source>, start: %1. Double click on graph to set start of playback.</source>
-        <translation>，起点：%1。双击图表以设置播放起点。</translation>
-    </message>
-    <message>
-        <source>, start: %1, cursor: %2. Press &quot;G&quot; to go to packet %3. Double click on graph to set start of playback.</source>
-        <translation>，起点：%1，光标：%2。按“G”跳转到数据包 %3。双击图表以设置播放起点。</translation>
-    </message>
-    <message>
-        <source>Playback of stream %1 failed.</source>
-        <translation>流 %1 播放失败。</translation>
-    </message>
-    <message>
-        <source>Save failed.</source>
-        <translation>保存失败。</translation>
-    </message>
-    <message>
-        <source>Automatic</source>
-        <translation>自动</translation>
-    </message>
-    <message>
-        <source>Resampling waveform…</source>
-        <oldsource>Resampling waveform...</oldsource>
-        <translation>正在重新采样波形…</translation>
-    </message>
-    <message>
-        <source>WAV (*.wav)</source>
-        <translation>WAV (*.wav)</translation>
-    </message>
-    <message>
-        <source>Sun Audio (*.au)</source>
-        <translation>Sun Audio (*.au)</translation>
-    </message>
-    <message>
-        <source>Save audio</source>
-        <translation>保存音频</translation>
-    </message>
-    <message>
-        <source>Raw (*.raw)</source>
-        <translation>原始数据 (*.raw)</translation>
-    </message>
-    <message>
-        <source>Save payload</source>
-        <translation>保存载荷</translation>
-    </message>
-    <message>
-        <source>Warning</source>
-        <translation>警告</translation>
-    </message>
-    <message>
-        <source>No stream selected or none of selected streams provide audio</source>
-        <translation>未选择流，或所选流均不提供音频</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation>错误</translation>
-    </message>
-    <message>
-        <source>All selected streams must use same play rate. Manual set of Output Audio Rate might help.</source>
-        <translation>所选流必须使用相同的播放采样率。请尝试手动设置输出音频采样率。</translation>
-    </message>
-    <message>
-        <source>No streams are suitable for save</source>
-        <translation>没有适合保存的流</translation>
-    </message>
-    <message>
-        <source>Can&apos;t write header of AU file</source>
-        <translation>无法写入 AU 文件头</translation>
-    </message>
-    <message>
-        <source>Can&apos;t write header of WAV file</source>
-        <translation>无法写入 WAV 文件头</translation>
-    </message>
-    <message>
-        <source>Payload save works with just one audio stream.</source>
-        <translation>保存载荷仅支持单个音频流。</translation>
-    </message>
-    <message>
-        <source>Double click to change audio routing</source>
-        <translation>双击以更改音频路由</translation>
-    </message>
-    <message>
-        <source>Preparing to play…</source>
-        <oldsource>Preparing to play...</oldsource>
-        <translation>正在准备播放…</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>未知</translation>
-    </message>
-</context>
-<context>
-    <name>RtpStreamDialog</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>Source Address</source>
-        <translation>Source Address</translation>
-    </message>
-    <message>
-        <source>Source Port</source>
-        <translation>Source Port</translation>
-    </message>
-    <message>
-        <source>Destination Address</source>
-        <translation>Destination Address</translation>
-    </message>
-    <message>
-        <source>Destination Port</source>
-        <translation>Destination Port</translation>
-    </message>
-    <message>
-        <source>SSRC</source>
-        <translation>SSRC</translation>
-    </message>
-    <message>
-        <source>Start Time</source>
-        <translation>开始时间</translation>
-    </message>
-    <message>
-        <source>Duration</source>
-        <translation>持续时间</translation>
-    </message>
-    <message>
-        <source>Payload</source>
-        <translation>载荷</translation>
-    </message>
-    <message>
-        <source>Packets</source>
-        <translation>Packets</translation>
-    </message>
-    <message>
-        <source>Lost</source>
-        <translation>丢弃</translation>
-    </message>
-    <message>
-        <source>Max Delta (ms)</source>
-        <translation>Max Delta (ms)</translation>
-    </message>
-    <message>
-        <source>Max Jitter</source>
-        <translation>最大抖动</translation>
-    </message>
-    <message>
-        <source>Mean Jitter</source>
-        <translation>平均抖动</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>状态</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;A hint.&lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;提示&lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Only show conversations matching the current display filter&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;仅显示匹配当前显示过滤器的会话。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Limit to display filter</source>
-        <translation>限制为显示过滤器</translation>
-    </message>
-    <message>
-        <source>Time of Day</source>
-        <translation>当天时间</translation>
-    </message>
-    <message>
-        <source>Find &amp;Reverse</source>
-        <translation>查找反向流(&amp;R)</translation>
-    </message>
-    <message>
-        <source>Prepare &amp;Filter</source>
-        <translation>准备过滤器(&amp;F)</translation>
-    </message>
-    <message>
-        <source>&amp;Export</source>
-        <translation>导出(&amp;E)</translation>
-    </message>
-    <message>
-        <source>&amp;Analyze</source>
-        <translation>分析(&amp;A)</translation>
-    </message>
-    <message>
-        <source>Open the analysis window for the selected streams and add it to it</source>
-        <translation>打开所选流的分析窗口并添加这些流</translation>
-    </message>
-    <message>
-        <source>Find the reverse stream matching the selected forward stream.</source>
-        <translation>查找与所选正向流匹配的反向流。</translation>
-    </message>
-    <message>
-        <source>Min Delta (ms)</source>
-        <translation>Min Delta (ms)</translation>
-    </message>
-    <message>
-        <source>Mean Delta (ms)</source>
-        <translation>Mean Delta (ms)</translation>
-    </message>
-    <message>
-        <source>Min Jitter</source>
-        <translation>Min Jitter</translation>
-    </message>
-    <message>
-        <source>All forward/reverse stream actions</source>
-        <translation>所有正向/反向流操作</translation>
-    </message>
-    <message>
-        <source>R</source>
-        <translation>R</translation>
-    </message>
-    <message>
-        <source>Find All &amp;Pairs</source>
-        <translation>查找所有配对流(&amp;P)</translation>
-    </message>
-    <message>
-        <source>Select all streams which are paired in forward/reverse relation</source>
-        <translation>选择所有正向与反向配对的流</translation>
-    </message>
-    <message>
-        <source>Shift+R</source>
-        <translation>Shift+R</translation>
-    </message>
-    <message>
-        <source>Find Only &amp;Singles</source>
-        <translation>仅查找未配对流(&amp;S)</translation>
-    </message>
-    <message>
-        <source>Find all streams which don&apos;t have paired reverse stream</source>
-        <translation>查找所有没有反向配对流的流</translation>
-    </message>
-    <message>
-        <source>Ctrl+R</source>
-        <translation>Ctrl+R</translation>
-    </message>
-    <message>
-        <source>Mark Packets</source>
-        <translation>标记分组</translation>
-    </message>
-    <message>
-        <source>Mark the packets of the selected streams.</source>
-        <translation>标记所选流的数据包。</translation>
-    </message>
-    <message>
-        <source>M</source>
-        <translation>M</translation>
-    </message>
-    <message>
-        <source>All</source>
-        <translation>全部</translation>
-    </message>
-    <message>
-        <source>Select all</source>
-        <translation>全选</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation>无</translation>
-    </message>
-    <message>
-        <source>Clear selection</source>
-        <translation>清除选择</translation>
-    </message>
-    <message>
-        <source>Invert</source>
-        <translation>反转</translation>
-    </message>
-    <message>
-        <source>Invert selection</source>
-        <translation>反转选择</translation>
-    </message>
-    <message>
-        <source>Go To Setup</source>
-        <translation>跳转到Setup</translation>
-    </message>
-    <message>
-        <source>Go to the setup packet for this stream.</source>
-        <translation>跳转到这条流的设置分组。</translation>
-    </message>
-    <message>
-        <source>G</source>
-        <translation>G</translation>
-    </message>
-    <message>
-        <source>Prepare a filter matching the selected streams.</source>
-        <translation>准备匹配所选流的过滤器。</translation>
-    </message>
-    <message>
-        <source>P</source>
-        <translation>P</translation>
-    </message>
-    <message>
-        <source>Export the stream payload as rtpdump</source>
-        <translation>导出流载荷为 rtpdump</translation>
-    </message>
-    <message>
-        <source>E</source>
-        <translation>E</translation>
-    </message>
-    <message>
-        <source>A</source>
-        <translation>A</translation>
-    </message>
-    <message>
-        <source>Cop&amp;y</source>
-        <translation>复制(&amp;Y)</translation>
-    </message>
-    <message>
-        <source>Open copy menu</source>
-        <translation>打开复制菜单</translation>
-    </message>
-    <message>
-        <source>Copy as CSV</source>
-        <translation>复制为 CSV</translation>
-    </message>
-    <message>
-        <source>Copy stream list as CSV.</source>
-        <translation>复制流列表为 CSV。</translation>
-    </message>
-    <message>
-        <source>Copy as YAML</source>
-        <translation>复制为YAML</translation>
-    </message>
-    <message>
-        <source>Copy stream list as YAML.</source>
-        <translation>复制流列表为YAML。</translation>
-    </message>
-    <message>
-        <source>RTP Streams</source>
-        <translation>RTP 流</translation>
-    </message>
-    <message>
-        <source>Select</source>
-        <translation>选择</translation>
-    </message>
-    <message>
-        <source>as CSV</source>
-        <translation>作为 CSV</translation>
-    </message>
-    <message>
-        <source>as YAML</source>
-        <translation>作为YAML</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln stream(s)</source>
-        <translation><numerusform>%Ln 个流</numerusform></translation>
-    </message>
-    <message numerus="yes">
-        <source>, %1 selected, %Ln total packet(s)</source>
-        <translation><numerusform>，已选择 %1 个，共 %Ln 个数据包</numerusform></translation>
-    </message>
-    <message>
-        <source>Save RTPDump As…</source>
-        <translation>RTPDump 另存为…</translation>
-    </message>
-</context>
-<context>
-    <name>SCTPAllAssocsDialog</name>
-    <message>
-        <source>Wireshark - SCTP Associations</source>
-        <translation>Wireshark - SCTP 分析助手</translation>
-    </message>
-    <message>
-        <source>ID</source>
-        <translation>ID</translation>
-    </message>
-    <message>
-        <source>Port 1</source>
-        <translation>端口1</translation>
-    </message>
-    <message>
-        <source>Port 2</source>
-        <translation>端口2</translation>
-    </message>
-    <message>
-        <source>Number of Packets</source>
-        <translation>分组数量</translation>
-    </message>
-    <message>
-        <source>Number of DATA Chunks</source>
-        <translation>数据块的数量</translation>
-    </message>
-    <message>
-        <source>Number of Bytes</source>
-        <translation>分组数量</translation>
-    </message>
-    <message>
-        <source>Filter Selected Association</source>
-        <translation>过滤选择的助手</translation>
-    </message>
-    <message>
-        <source>Analyze</source>
-        <translation>分析</translation>
-    </message>
-</context>
-<context>
-    <name>SCTPAssocAnalyseDialog</name>
-    <message>
-        <source>Wireshark - Analyse Association</source>
-        <translation>Wireshark - 分析助手</translation>
-    </message>
-    <message>
-        <source>TabWidget</source>
-        <translation>选项卡</translation>
-    </message>
-    <message>
-        <source>Statistics</source>
-        <translation>统计</translation>
-    </message>
-    <message>
-        <source>Chunk Statistics</source>
-        <translation>块统计</translation>
-    </message>
-    <message>
-        <source>Filter Association</source>
-        <translation>过滤器关联</translation>
-    </message>
-    <message>
-        <source>Number of Data Chunks from EP2 to EP1: </source>
-        <translation>从端点2到端点1的数据块数量:</translation>
-    </message>
-    <message>
-        <source>Checksum Type:</source>
-        <translation>校验类型:</translation>
-    </message>
-    <message>
-        <source>Number of Data Chunks from EP1 to EP2: </source>
-        <translation>从端点1到端点2的数据块数量:</translation>
-    </message>
-    <message>
-        <source>Number of Data Bytes from EP1 to EP2:</source>
-        <translation>从端点1到端点2的数据字节数量:</translation>
-    </message>
-    <message>
-        <source>Number of Data Bytes from EP2 to EP1: </source>
-        <translation>从端点2到端点1的数据字节数量:</translation>
-    </message>
-    <message>
-        <source>Endpoint 1</source>
-        <translation>端点1</translation>
-    </message>
-    <message>
-        <source>Graph TSN</source>
-        <translation>TSN图</translation>
-    </message>
-    <message>
-        <source>Graph Bytes</source>
-        <translation>字节图</translation>
-    </message>
-    <message>
-        <source>Requested Number of Inbound Streams:</source>
-        <translation>输入流的请求数量:</translation>
-    </message>
-    <message>
-        <source>Port:</source>
-        <translation>端口:</translation>
-    </message>
-    <message>
-        <source>Sent Verification Tag:</source>
-        <translation>发送验证标签：</translation>
-    </message>
-    <message>
-        <source>Minimum Number of Inbound Streams:</source>
-        <translation>输入流的最小数量:</translation>
-    </message>
-    <message>
-        <source>-</source>
-        <translation>-</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;For complete analysis check SCTP preference Enable Association indexing&lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;要进行完整分析，请在 SCTP 首选项中启用关联索引&lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>Complete List of IP addresses from INIT Chunk:</source>
-        <translation>INIT 块中的完整 IP 地址列表：</translation>
-    </message>
-    <message>
-        <source>Minimum Number of Outbound Streams:</source>
-        <translation>输出流的最小数量:</translation>
-    </message>
-    <message>
-        <source>Graph Arwnd</source>
-        <translation>Arwnd图</translation>
-    </message>
-    <message>
-        <source>Endpoint 2</source>
-        <translation>端点2</translation>
-    </message>
-    <message>
-        <source>Complete List of IP addresses from INIT_ACK Chunk:</source>
-        <translation>INIT_ACK 块中的完整 IP 地址列表：</translation>
-    </message>
-    <message>
-        <source>Provided Number of Outbound Streams:</source>
-        <translation>输出流的提供数量:</translation>
-    </message>
-    <message>
-        <source>SCTP Analyse Association: %1 Port1 %2 Port2 %3</source>
-        <translation>SCTP分析助手：%1 端口1 %2 端口2 %3</translation>
-    </message>
-    <message>
-        <source>No Association found for this packet.</source>
-        <translation>没找到该分组的助手。</translation>
-    </message>
-    <message>
-        <source>Warning</source>
-        <translation>警告</translation>
-    </message>
-    <message>
-        <source>Could not find SCTP Association with id: %1</source>
-        <translation>找不到 ID 为 %1 的 SCTP 关联</translation>
-    </message>
-    <message>
-        <source>Complete list of IP addresses from INIT Chunk:</source>
-        <translation>INIT 块中的完整 IP 地址列表：</translation>
-    </message>
-    <message>
-        <source>Complete list of IP addresses from INIT_ACK Chunk:</source>
-        <translation>INIT_ACK 块中的完整 IP 地址列表：</translation>
-    </message>
-    <message>
-        <source>List of Used IP Addresses</source>
-        <translation>已使用的 IP 地址列表</translation>
-    </message>
-    <message>
-        <source>Used Number of Inbound Streams:</source>
-        <translation>输入流的使用数量:</translation>
-    </message>
-    <message>
-        <source>Used Number of Outbound Streams:</source>
-        <translation>输出流的使用数量:</translation>
-    </message>
-</context>
-<context>
-    <name>SCTPChunkStatisticsDialog</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>Association</source>
-        <translation>关联</translation>
-    </message>
-    <message>
-        <source>Endpoint 1</source>
-        <translation>端点1</translation>
-    </message>
-    <message>
-        <source>Endpoint 2</source>
-        <translation>端点2</translation>
-    </message>
-    <message>
-        <source>Save Chunk Type Order</source>
-        <translation>保存块类型顺序</translation>
-    </message>
-    <message>
-        <source>Hide Chunk Type</source>
-        <translation>隐藏块类型</translation>
-    </message>
-    <message>
-        <source>Remove the chunk type from the table</source>
-        <translation>从表中删除块类型</translation>
-    </message>
-    <message>
-        <source>Chunk Type Preferences</source>
-        <translation>块类型首选项</translation>
-    </message>
-    <message>
-        <source>Go to the chunk type preferences dialog to show or hide other chunk types</source>
-        <translation>跳转到块类型首选项对话框来设置显示或隐藏其他的块类型</translation>
-    </message>
-    <message>
-        <source>Show All Registered Chunk Types</source>
-        <translation>显示所有注册的块类型</translation>
-    </message>
-    <message>
-        <source>Show all chunk types with defined names</source>
-        <translation>显示所有的定义名称的块类型</translation>
-    </message>
-    <message>
-        <source>SCTP Chunk Statistics: %1 Port1 %2 Port2 %3</source>
-        <translation>SCTP 数据统计：%1 端口1 %2 端口2 %3</translation>
-    </message>
-</context>
-<context>
-    <name>SCTPGraphArwndDialog</name>
-    <message>
-        <source>SCTP Graph</source>
-        <translation>SCTP图</translation>
-    </message>
-    <message>
-        <source>Reset to full size</source>
-        <translation>复位为完整尺寸</translation>
-    </message>
-    <message>
-        <source>Save Graph</source>
-        <translation>保存图形</translation>
-    </message>
-    <message>
-        <source>goToPacket</source>
-        <translation>转到分组</translation>
-    </message>
-    <message>
-        <source>Go to Packet</source>
-        <translation>跳转到分组</translation>
-    </message>
-    <message>
-        <source>SCTP Data and Adv. Rec. Window over Time: %1 Port1 %2 Port2 %3</source>
-        <translation>SCTP数据和通告接收窗口经过时间：%1 端口1 %2 端口2 %3</translation>
-    </message>
-    <message>
-        <source>No Data Chunks sent</source>
-        <translation>无数据块发送</translation>
-    </message>
-    <message>
-        <source>Arwnd</source>
-        <translation>Arwnd</translation>
-    </message>
-    <message>
-        <source>time [secs]</source>
-        <translation>时间 [秒]</translation>
-    </message>
-    <message>
-        <source>Advertised Receiver Window [Bytes]</source>
-        <translation>通告的接受窗口 [字节]</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;Graph %1: a_rwnd=%2 Time=%3 secs &lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;图 %1: a_rwnd=%2 时间=%3 秒 &lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-</context>
-<context>
-    <name>SCTPGraphByteDialog</name>
-    <message>
-        <source>SCTP Graph</source>
-        <translation>SCTP图形</translation>
-    </message>
-    <message>
-        <source>Reset to full size</source>
-        <translation>复位为完整尺寸</translation>
-    </message>
-    <message>
-        <source>Save Graph</source>
-        <translation>保存图形</translation>
-    </message>
-    <message>
-        <source>goToPacket</source>
-        <translation>跳转到分组</translation>
-    </message>
-    <message>
-        <source>Go to Packet</source>
-        <translation>跳转到分组</translation>
-    </message>
-    <message>
-        <source>SCTP Data and Adv. Rec. Window over Time: %1 Port1 %2 Port2 %3</source>
-        <translation>SCTP 数据和通告接收端口经过时间： %1 端口1 %2 端口2 %3</translation>
-    </message>
-    <message>
-        <source>No Data Chunks sent</source>
-        <translation>无数据块发送</translation>
-    </message>
-    <message>
-        <source>Bytes</source>
-        <translation>Bytes</translation>
-    </message>
-    <message>
-        <source>time [secs]</source>
-        <translation>时间 [秒]</translation>
-    </message>
-    <message>
-        <source>Received Bytes</source>
-        <translation>收到字节</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;Graph %1: Received bytes=%2 Time=%3 secs &lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;图 %1: 收到字节=%2 时间=%3 秒 &lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-</context>
-<context>
-    <name>SCTPGraphDialog</name>
-    <message>
-        <source>SCTP Graph</source>
-        <translation>SCTP 图</translation>
-    </message>
-    <message>
-        <source>Relative TSNs</source>
-        <translation>相对 TSN</translation>
-    </message>
-    <message>
-        <source>Only SACKs</source>
-        <translation>只有SACK</translation>
-    </message>
-    <message>
-        <source>Only TSNs</source>
-        <translation>只有TSN</translation>
-    </message>
-    <message>
-        <source>Show both</source>
-        <translation>都显示</translation>
-    </message>
-    <message>
-        <source>Reset to full size</source>
-        <translation>复位为完整尺寸</translation>
-    </message>
-    <message>
-        <source>Save Graph</source>
-        <translation>保存图形</translation>
-    </message>
-    <message>
-        <source>goToPacket</source>
-        <translation>跳转到分组</translation>
-    </message>
-    <message>
-        <source>Go to Packet</source>
-        <translation>跳转到分组</translation>
-    </message>
-    <message>
-        <source>SCTP TSNs and SACKs over Time: %1 Port1 %2 Port2 %3</source>
-        <translation>SCTP TSN和SACK经过时间： %1 端口1 %2 端口2 %3</translation>
-    </message>
-    <message>
-        <source>No Data Chunks sent</source>
-        <translation>无数据</translation>
-    </message>
-    <message>
-        <source>CumTSNAck</source>
-        <translation>CumTSNAck</translation>
-    </message>
-    <message>
-        <source>Gap Ack</source>
-        <translation>Gap 确认</translation>
-    </message>
-    <message>
-        <source>NR Gap Ack</source>
-        <translation>NR Gap确认</translation>
-    </message>
-    <message>
-        <source>Duplicate Ack</source>
-        <translation>重复ACK</translation>
-    </message>
-    <message>
-        <source>TSN</source>
-        <translation>TSN</translation>
-    </message>
-    <message>
-        <source>time [secs]</source>
-        <translation>时间 [秒]</translation>
-    </message>
-    <message>
-        <source>TSNs</source>
-        <translation>TSNs</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;%1: %2 Time: %3 secs &lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;%1: %2 时间: %3 秒 &lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>Portable Document Format (*.pdf)</source>
-        <translation>便携式文档格式 (*.pdf)</translation>
-    </message>
-    <message>
-        <source>Portable Network Graphics (*.png)</source>
-        <translation>便携式网络图形格式 (*.png)</translation>
-    </message>
-    <message>
-        <source>Windows Bitmap (*.bmp)</source>
-        <translation>Windows 位图 (*.bmp)</translation>
-    </message>
-    <message>
-        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
-        <translation>JPEG文件交换格式 (*.jpeg *.jpg)</translation>
-    </message>
-    <message>
-        <source>Save Graph As…</source>
-        <translation>图表另存为…</translation>
-    </message>
-</context>
-<context>
-    <name>ScsiServiceResponseTimeDialog</name>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;Select a command and enter a filter if desired, then press Apply.&lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;选择一个命令并根据需要输入过滤器，然后按 应用。&lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>Command:</source>
-        <translation>命令：</translation>
-    </message>
-    <message>
-        <source>SCSI Service Response Times</source>
-        <translation>SCSI 服务响应时间</translation>
-    </message>
-</context>
-<context>
-    <name>SearchFrame</name>
-    <message>
-        <source>Frame</source>
-        <translation>Frame</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search the Info column of the packet list (summary pane), decoded packet display labels (tree view pane) or the ASCII-converted packet data (hex view pane).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;搜索分组列表 (概要窗格) 的“信息”列、解码分组显示标签 (树形视图窗格) 或转换为 ASCII 字符的分组数据 (十六进制视图窗格)。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Packet list</source>
-        <translation>分组列表</translation>
-    </message>
-    <message>
-        <source>Packet details</source>
-        <translation>分组详情</translation>
-    </message>
-    <message>
-        <source>Packet bytes</source>
-        <translation>分组字节流</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;Options:&lt;/b&gt;</source>
-        <translation>&lt;b&gt;选项：&lt;/b&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search for strings containing narrow (UTF-8 and ASCII) or wide (UTF-16) characters.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;搜索包含窄字符集 (UTF-8 与 ASCII) 或宽字符集 (UTF-16) 的字符串。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Narrow &amp; Wide</source>
-        <translation>宽窄</translation>
-    </message>
-    <message>
-        <source>Narrow (UTF-8 / ASCII)</source>
-        <translation>窄 (UTF-8 / ASCII)</translation>
-    </message>
-    <message>
-        <source>Wide (UTF-16)</source>
-        <translation>宽 (UTF-16)</translation>
-    </message>
-    <message>
-        <source>Case sensitive</source>
-        <translation>区分大小写</translation>
-    </message>
-    <message>
-        <source>Backwards</source>
-        <translation>向后</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search for a subsequent occurrence in the current packet before advancing to the next packet.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在前进到下一个数据包之前，先在当前数据包中搜索后续出现的匹配项。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Multiple occurrences</source>
-        <translation>多次出现</translation>
-    </message>
-    <message>
-        <source>Search the selected packet details tree</source>
-        <translation>搜索所选数据包的详情树</translation>
-    </message>
-    <message>
-        <source>Find in selected Packet</source>
-        <translation>在所选数据包中查找</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search for data using display filter syntax (e.g. ip.addr==10.1.1.1), a hexadecimal string (e.g. fffffda5), a plain string (e.g. My String) or a regular expression (e.g. colou?r).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <oldsource>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search for data using display filter syntax (e.g. ip.addr==10.1.1.1), a hexadecimal string (e.g. fffffda5) or a plain string (e.g. My String).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</oldsource>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;以“显示过滤器”语法 (如 ip.addr==10.1.1.1)、十六进制字符串 (如 fffffda5) 或纯字符串 (如 My String) 搜索数据。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Display filter</source>
-        <translation>显示过滤器</translation>
-    </message>
-    <message>
-        <source>Hex value</source>
-        <translation>十六进制值</translation>
-    </message>
-    <message>
-        <source>String</source>
-        <translation>字符串</translation>
-    </message>
-    <message>
-        <source>Regular Expression</source>
-        <translation>正则表达式</translation>
-    </message>
-    <message>
-        <source>Find</source>
-        <translation>查找</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
-        <source>No valid search type selected. Please report this to the development team.</source>
-        <translation>未选择有效的搜索类型。请将此问题报告给开发团队。</translation>
-    </message>
-    <message>
-        <source>Invalid filter.</source>
-        <translation>无效过滤器。</translation>
-    </message>
-    <message>
-        <source>Search for a plain text string in the current packet details tree (e.g. My String).</source>
-        <translation>在当前数据包详情树中搜索纯文本字符串（例如 My String）。</translation>
-    </message>
-    <message>
-        <source>Search using a regular expression in the current packet details tree (e.g. colou?r).</source>
-        <translation>在当前数据包详情树中使用正则表达式搜索（例如 colou?r）。</translation>
-    </message>
-    <message>
-        <source>That filter doesn&apos;t test anything.</source>
-        <translation>该过滤器未测试任何项目。</translation>
-    </message>
-    <message>
-        <source>That&apos;s not a valid hex string.</source>
-        <translation>不是有效的十六进制字符串。</translation>
-    </message>
-    <message>
-        <source>You didn&apos;t specify any text for which to search.</source>
-        <translation>您未指定任何要搜索的文本。</translation>
-    </message>
-    <message>
-        <source>No valid character set selected. Please report this to the development team.</source>
-        <translation>未选择有效的字符集。请将此问题报告给开发团队。</translation>
-    </message>
-    <message>
-        <source>No valid search area selected. Please report this to the development team.</source>
-        <translation>未选择有效的搜索范围。请将此问题报告给开发团队。</translation>
-    </message>
-    <message>
-        <source>Searching for %1…</source>
-        <translation>正在搜索 %1…</translation>
-    </message>
-    <message>
-        <source>No packet contained those bytes.</source>
-        <translation>无分组包含这些字节流。</translation>
-    </message>
-    <message>
-        <source>No packet contained that string in its Info column.</source>
-        <translation>无分组的“信息”列包含该字符串。</translation>
-    </message>
-    <message>
-        <source>No packet contained that string in its dissected display.</source>
-        <translation>无分组的解析视图包含该字符串。</translation>
-    </message>
-    <message>
-        <source>No packet contained that string in its converted data.</source>
-        <translation>无分组转换后的分组含该字符串。</translation>
-    </message>
-    <message>
-        <source>No packet matched that filter.</source>
-        <translation>无分组与该过滤器匹配。</translation>
-    </message>
-    <message>
-        <source>Find in Packet supports string and regular expression search only.</source>
-        <translation>数据包内查找仅支持字符串和正则表达式搜索。</translation>
-    </message>
-    <message>
-        <source>[no matches] %1</source>
-        <translation>[无匹配项] %1</translation>
-    </message>
-    <message>
-        <source>No %1 found.</source>
-        <translation>未找到 %1。</translation>
-    </message>
-    <message>
-        <source>[%1 of %2]</source>
-        <translation>[第 %1 项，共 %2 项]</translation>
-    </message>
-    <message>
-        <source>Search for a plain text string/char in the current packet details tree (e.g. &apos;flag&apos; or &apos;f&apos;).</source>
-        <translation>在当前数据包详情树中搜索纯文本字符串或字符（例如 'flag' 或 'f'）。</translation>
-    </message>
-    <message>
-        <source>Search using a regular expression in the current packet details tree (e.g. &apos;d&apos;).</source>
-        <translation>在当前数据包详情树中使用正则表达式搜索（例如 'd'）。</translation>
-    </message>
-</context>
-<context>
-    <name>SequenceDialog</name>
-    <message>
-        <source>Call Flow</source>
-        <translation>呼叫流</translation>
-    </message>
-    <message>
-        <source>Time</source>
-        <translation>Time</translation>
-    </message>
-    <message>
-        <source>Comment</source>
-        <translation>注释</translation>
-    </message>
-    <message>
-        <source>No data</source>
-        <translation>无数据</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln node(s)</source>
-        <translation>
-            <numerusform>%Ln 节点</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln item(s)</source>
-        <translation>
-            <numerusform>%Ln 项目</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Portable Document Format (*.pdf)</source>
-        <translation>便携式文档格式 (*.pdf)</translation>
-    </message>
-    <message>
-        <source>Portable Network Graphics (*.png)</source>
-        <translation>便携式网络图形格式 (*.png)</translation>
-    </message>
-    <message>
-        <source>Windows Bitmap (*.bmp)</source>
-        <translation>Windows 位图 (*.bmp)</translation>
-    </message>
-    <message>
-        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
-        <translation>JPEG 文件交换格式 (*.jpeg *.jpg)</translation>
-    </message>
-    <message>
-        <source>ASCII (*.txt)</source>
-        <translation>ASCII (*.txt)</translation>
-    </message>
-    <message>
-        <source>Save Graph As…</source>
-        <translation>图表另存为…</translation>
-    </message>
-    <message>
-        <source>Flow</source>
-        <translation>流</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
-
-&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
-&lt;table&gt;&lt;tbody&gt;
-
-&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zoom in&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Zoom out&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;n&lt;/th&gt;&lt;td&gt;Go to the next packet&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;p&lt;/th&gt;&lt;td&gt;Go to the previous packet&lt;/td&gt;&lt;/th&gt;
-
-&lt;/tbody&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</source>
-        <oldsource>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
-
-&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
-&lt;table&gt;&lt;tbody&gt;
-
-&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;n&lt;/th&gt;&lt;td&gt;Go to the next packet&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;p&lt;/th&gt;&lt;td&gt;Go to the previous packet&lt;/td&gt;&lt;/th&gt;
-
-&lt;/tbody&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</oldsource>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
-
-&lt;h3&gt;有价值的和惊人的时间节省键盘快捷方式&lt;/h3&gt;
-&lt;table&gt;&lt;tbody&gt;
-
-&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;图形重置为初始状态&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;右移 10 个像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;左移 10 个像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;上移 10 个像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;下移 10 个像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;右移 1 个像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;左移 1 个像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;上移 1 个像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;下移 1 个像素&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;转到光标下的分组&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;n&lt;/th&gt;&lt;td&gt;转到下一个分组&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;p&lt;/th&gt;&lt;td&gt;转到上一个分组&lt;/td&gt;&lt;/th&gt;
-
-&lt;/tbody&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;
-&lt;/tbody&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;A hint&lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;提示&lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Only show flows matching the current display filter&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;仅显示与当前显示筛选器匹配的流&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Limit to display filter</source>
-        <translation>限制显示过滤器</translation>
-    </message>
-    <message>
-        <source>Flow type:</source>
-        <translation>流类型:</translation>
-    </message>
-    <message>
-        <source>Addresses:</source>
-        <translation>地址:</translation>
-    </message>
-    <message>
-        <source>Any</source>
-        <translation>任何</translation>
-    </message>
-    <message>
-        <source>Network</source>
-        <translation>网络</translation>
-    </message>
-    <message>
-        <source>Reset Diagram</source>
-        <translation>复位图表</translation>
-    </message>
-    <message>
-        <source>Reset &amp;Diagram</source>
-        <translation>重置图示(&amp;D)</translation>
-    </message>
-    <message>
-        <source>Reset the diagram to its initial state.</source>
-        <translation>复位图表到初始状态。</translation>
-    </message>
-    <message>
-        <source>0</source>
-        <translation>0</translation>
-    </message>
-    <message>
-        <source>&amp;Reset Diagram</source>
-        <translation>重置图示(&amp;R)</translation>
-    </message>
-    <message>
-        <source>Reset the diagram to its initial state</source>
-        <translation>将图示重置为初始状态</translation>
-    </message>
-    <message>
-        <source>&amp;Export</source>
-        <translation>导出(&amp;E)</translation>
-    </message>
-    <message>
-        <source>Export diagram</source>
-        <translation>导出图示</translation>
-    </message>
-    <message>
-        <source>Zoom In</source>
-        <translation>放大</translation>
-    </message>
-    <message>
-        <source>+</source>
-        <translation>+</translation>
-    </message>
-    <message>
-        <source>Zoom Out</source>
-        <translation>缩小</translation>
-    </message>
-    <message>
-        <source>-</source>
-        <translation>-</translation>
-    </message>
-    <message>
-        <source>Move Up 10 Pixels</source>
-        <translation>上移10像素</translation>
-    </message>
-    <message>
-        <source>Up</source>
-        <translation>上键</translation>
-    </message>
-    <message>
-        <source>Move Left 10 Pixels</source>
-        <translation>左移10像素</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>左键</translation>
-    </message>
-    <message>
-        <source>Move Right 10 Pixels</source>
-        <translation>右移10像素</translation>
-    </message>
-    <message>
-        <source>Right</source>
-        <translation>右键</translation>
-    </message>
-    <message>
-        <source>Move Down 10 Pixels</source>
-        <translation>下移10像素</translation>
-    </message>
-    <message>
-        <source>Down</source>
-        <translation>下键</translation>
-    </message>
-    <message>
-        <source>Move Up 1 Pixel</source>
-        <translation>上移1像素</translation>
-    </message>
-    <message>
-        <source>Shift+Up</source>
-        <translation>Shift+上键</translation>
-    </message>
-    <message>
-        <source>Move Left 1 Pixel</source>
-        <translation>左移1像素</translation>
-    </message>
-    <message>
-        <source>Shift+Left</source>
-        <translation>Shift+右键</translation>
-    </message>
-    <message>
-        <source>Move Right 1 Pixel</source>
-        <translation>右移1像素</translation>
-    </message>
-    <message>
-        <source>Shift+Right</source>
-        <translation>Shift+右键</translation>
-    </message>
-    <message>
-        <source>Move Down 1 Pixel</source>
-        <translation>下移1像素</translation>
-    </message>
-    <message>
-        <source>Shift+Down</source>
-        <translation>Shift+下键</translation>
-    </message>
-    <message>
-        <source>Go To Packet Under Cursor</source>
-        <translation>跳转到光标所在的分组</translation>
-    </message>
-    <message>
-        <source>Go to packet currently under the cursor</source>
-        <translation>跳转到当前光标所在的分组</translation>
-    </message>
-    <message>
-        <source>G</source>
-        <translation>G</translation>
-    </message>
-    <message>
-        <source>All Flows</source>
-        <translation>所有流</translation>
-    </message>
-    <message>
-        <source>Show flows for all packets</source>
-        <translation>显示所有分组</translation>
-    </message>
-    <message>
-        <source>1</source>
-        <translation>1</translation>
-    </message>
-    <message>
-        <source>TCP Flows</source>
-        <translation>TCP流</translation>
-    </message>
-    <message>
-        <source>Show only TCP flow information</source>
-        <translation>只显示 TCP 流的信息</translation>
-    </message>
-    <message>
-        <source>Go To Next Packet</source>
-        <translation>转到下一分组</translation>
-    </message>
-    <message>
-        <source>Go to the next packet</source>
-        <translation>转到下一分组</translation>
-    </message>
-    <message>
-        <source>N</source>
-        <translation>N</translation>
-    </message>
-    <message>
-        <source>Go To Previous Packet</source>
-        <translation>转到上一分组</translation>
-    </message>
-    <message>
-        <source>Go to the previous packet</source>
-        <translation>转到上一分组</translation>
-    </message>
-    <message>
-        <source>P</source>
-        <translation>P</translation>
-    </message>
-    <message>
-        <source>Select RTP Stream</source>
-        <translation>选择 RTP 流</translation>
-    </message>
-    <message>
-        <source>Select RTP stream in RTP Streams dialog</source>
-        <translation>在 RTP 流对话框中选择 RTP 流</translation>
-    </message>
-    <message>
-        <source>S</source>
-        <translation>S</translation>
-    </message>
-    <message>
-        <source>Deselect RTP Stream</source>
-        <translation>取消选择 RTP 流</translation>
-    </message>
-    <message>
-        <source>Deselect RTP stream in RTP Streams dialog</source>
-        <translation>在 RTP 流对话框中取消选择 RTP 流</translation>
-    </message>
-    <message>
-        <source>D</source>
-        <translation>D</translation>
-    </message>
-</context>
-<context>
-    <name>ShortcutListModel</name>
-    <message>
-        <source>Display Filter Input</source>
-        <translation>显示过滤器输入框</translation>
-    </message>
-    <message>
-        <source>Jump to display filter input box</source>
-        <translation>跳转到显示过滤器输入框</translation>
-    </message>
-    <message>
-        <source>Shortcut</source>
-        <translation>快捷方式</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>名称</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>描述</translation>
-    </message>
-</context>
-<context>
-    <name>ShowPacketBytesDialog</name>
-    <message>
-        <source>Show Packet Bytes</source>
-        <translation>显示分组字节</translation>
-    </message>
-    <message>
-        <source>Hint.</source>
-        <translation>提示。</translation>
-    </message>
-    <message>
-        <source>Decode as</source>
-        <translation>解码为</translation>
-    </message>
-    <message>
-        <source>Show as</source>
-        <translation>显示为</translation>
-    </message>
-    <message>
-        <source>Start</source>
-        <translation>开始</translation>
-    </message>
-    <message>
-        <source>End</source>
-        <translation>结束</translation>
-    </message>
-    <message>
-        <source>Find:</source>
-        <translation>查找:</translation>
-    </message>
-    <message>
-        <source>Case sensitive</source>
-        <translation>区分大小写</translation>
-    </message>
-    <message>
-        <source>Find &amp;Next</source>
-        <translation>查找下一个(&amp;N)</translation>
-    </message>
-    <message numerus="yes">
-        <source>Frame %1, %2, %Ln byte(s).</source>
-        <translation>
-            <numerusform>帧 %1, %2, %Ln 字节。</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation>无</translation>
-    </message>
-    <message>
-        <source>Base64</source>
-        <translation>Base64</translation>
-    </message>
-    <message>
-        <source>Compressed</source>
-        <translation>压缩</translation>
-    </message>
-    <message>
-        <source>Hex Digits</source>
-        <translation>十六进制数字</translation>
-    </message>
-    <message>
-        <source>Percent-Encoding</source>
-        <translation>百分号编码</translation>
-    </message>
-    <message>
-        <source>Quoted-Printable</source>
-        <translation>可打印引用</translation>
-    </message>
-    <message>
-        <source>ROT13</source>
-        <translation>ROT13</translation>
-    </message>
-    <message>
-        <source>ASCII</source>
-        <translation>ASCII</translation>
-    </message>
-    <message>
-        <source>ASCII &amp; Control</source>
-        <translation>ASCII与控制符</translation>
-    </message>
-    <message>
-        <source>C Array</source>
-        <translation>C 数组</translation>
-    </message>
-    <message>
-        <source>EBCDIC</source>
-        <translation>EBCDIC</translation>
-    </message>
-    <message>
-        <source>Hex Dump</source>
-        <translation>Hex 转储</translation>
-    </message>
-    <message>
-        <source>HTML</source>
-        <translation>HTML</translation>
-    </message>
-    <message>
-        <source>Image</source>
-        <translation>图像</translation>
-    </message>
-    <message>
-        <source>Raw</source>
-        <translation>原始数据</translation>
-    </message>
-    <message>
-        <source>Rust Array</source>
-        <translation>Rust 数组</translation>
-    </message>
-    <message>
-        <source>UTF-8</source>
-        <translation>UTF-8</translation>
-    </message>
-    <message>
-        <source>UTF-8 Unescaped</source>
-        <translation>UTF-8 不转义</translation>
-    </message>
-    <message>
-        <source>YAML</source>
-        <translation>YAML</translation>
-    </message>
-    <message>
-        <source>Print</source>
-        <translation>打印</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>复制</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>另存为…</translation>
-    </message>
-    <message>
-        <source>Decoded as %1.</source>
-        <translation>解码为 %1。</translation>
-    </message>
-    <message>
-        <source>Save Selected Packet Bytes As…</source>
-        <translation>所选数据包字节另存为…</translation>
-    </message>
-    <message>
-        <source>compressed %1</source>
-        <translation>已压缩 %1</translation>
-    </message>
-    <message numerus="yes">
-        <source>Using %Ln byte(s).</source>
-        <translation><numerusform>使用 %Ln 字节。</numerusform></translation>
-    </message>
-    <message>
-        <source>JSON</source>
-        <translation>JSON</translation>
-    </message>
-    <message>
-        <source>Regex Find:</source>
-        <translation>正则表达式查找：</translation>
-    </message>
-</context>
-<context>
-    <name>ShowPacketBytesTextEdit</name>
-    <message>
-        <source>&lt;html&gt;Mouse byte selection is enabled when&lt;p&gt;&quot;Decode as&quot; = None&lt;p&gt;AND&lt;p&gt;&quot;Show as&quot; = ASCII, ASCII &amp; Control, EBCDIC or Raw&lt;/html&gt;</source>
-        <translation>&lt;html&gt;满足以下条件时可使用鼠标选择字节：&lt;p&gt;“解码为” = 无&lt;p&gt;且&lt;p&gt;“显示为” = ASCII、ASCII 与控制字符、EBCDIC 或原始数据&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Show Selected</source>
-        <translation>显示选中</translation>
-    </message>
-    <message>
-        <source>Show All</source>
-        <translation>显示全部</translation>
-    </message>
-</context>
-<context>
-    <name>SplashOverlay</name>
-    <message>
-        <source>Initializing dissectors</source>
-        <translation>正在初始化解析器</translation>
-    </message>
-    <message>
-        <source>Initializing tap listeners</source>
-        <translation>正在初始化 tap 监听器</translation>
-    </message>
-    <message>
-        <source>Initializing external capture plugins</source>
-        <translation>初始化外部捕获插件</translation>
-    </message>
-    <message>
-        <source>Registering dissectors</source>
-        <translation>注册解析器</translation>
-    </message>
-    <message>
-        <source>Registering plugins</source>
-        <oldsource>Registering dissector</oldsource>
-        <translation>正在注册插件</translation>
-    </message>
-    <message>
-        <source>Handing off dissectors</source>
-        <translation>正在卸载解析器</translation>
-    </message>
-    <message>
-        <source>Handing off plugins</source>
-        <translation>正在卸载插件</translation>
-    </message>
-    <message>
-        <source>Loading Lua plugins</source>
-        <translation>正在加载 Lua 插件</translation>
-    </message>
-    <message>
-        <source>Removing Lua plugins</source>
-        <translation>移除 Lua 插件</translation>
-    </message>
-    <message>
-        <source>Loading module preferences</source>
-        <translation>正在加载模块首选项</translation>
-    </message>
-    <message>
-        <source>Finding local interfaces</source>
-        <translation>正在查找本地接口</translation>
-    </message>
-    <message>
-        <source>Applying changed preferences</source>
-        <translation>正在应用已更改的首选项</translation>
-    </message>
-    <message>
-        <source>(Unknown action)</source>
-        <translation>(未知操作)</translation>
-    </message>
-</context>
-<context>
-    <name>StatsTreeDialog</name>
-    <message>
-        <source>Configuration not found</source>
-        <translation>配置未找到</translation>
-    </message>
-    <message>
-        <source>Unable to find configuration for %1.</source>
-        <translation>不能为 %1找到配置。</translation>
-    </message>
-</context>
-<context>
-    <name>StripHeadersDialog</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>Display filter:</source>
-        <translation>显示过滤器：</translation>
-    </message>
-    <message>
-        <source>Strip Headers</source>
-        <translation>剥离头部</translation>
-    </message>
-</context>
-<context>
-    <name>SupportedProtocolsDialog</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search the list of field names.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;搜索字段名称列表。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Search:</source>
-        <translation>搜索：</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;Gathering protocol information…&lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;正在汇聚协议信息…&lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>Supported Protocols</source>
-        <translation>支持的协议</translation>
-    </message>
-    <message>
-        <source>%1 protocols, %2 fields.</source>
-        <translation>%1 个协议，%2 个字段。</translation>
-    </message>
-</context>
-<context>
-    <name>SupportedProtocolsModel</name>
-    <message>
-        <source>Name</source>
-        <translation>名称</translation>
-    </message>
-    <message>
-        <source>Filter</source>
-        <translation>过滤器</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation>类型</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>描述</translation>
-    </message>
-</context>
-<context>
-    <name>SyntaxLineEdit</name>
-    <message>
-        <source>Invalid filter: %1</source>
-        <translation>无效的过滤器：%1</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is deprecated in favour of &quot;%2&quot;. See Help section 6.4.8 for details.</source>
-        <translation>“%1”已弃用，请改用“%2”。详情请参阅帮助第 6.4.8 节。</translation>
-    </message>
-    <message>
-        <source>%1</source>
-        <translation>%1</translation>
-    </message>
-</context>
-<context>
-    <name>TCPStreamDialog</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;Mouse over for shortcuts&lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;鼠标悬停显示快捷键&lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation>类型</translation>
-    </message>
-    <message>
-        <source>MA Window (s)</source>
-        <translation>MA 窗口</translation>
-    </message>
-    <message>
-        <source>Allow SACK segments as well as data packets to be selected by clicking on the graph</source>
-        <translation>允许通过点击图表来选择 SACK 段及分组</translation>
-    </message>
-    <message>
-        <source>Select SACKs</source>
-        <oldsource>select SACKs</oldsource>
-        <translation>选择 SACKs</translation>
-    </message>
-    <message>
-        <source>Stream</source>
-        <translation>流</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Switch the direction of the connection (view the opposite flow).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;切换连接的方向（查看反向流）。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Switch Direction</source>
-        <translation>切换方向</translation>
-    </message>
-    <message>
-        <source>Mouse</source>
-        <translation>鼠标</translation>
-    </message>
-    <message>
-        <source>Drag using the mouse button.</source>
-        <translation>使用鼠标按键进行拖拽。</translation>
-    </message>
-    <message>
-        <source>drags</source>
-        <translation>拖拽</translation>
-    </message>
-    <message>
-        <source>Select using the mouse button.</source>
-        <translation>使用鼠标按键进行选择。</translation>
-    </message>
-    <message>
-        <source>zooms</source>
-        <translation>缩放</translation>
-    </message>
-    <message>
-        <source>Sampling Method</source>
-        <translation>采样方式</translation>
-    </message>
-    <message>
-        <source>Select which packets and how the RTT sampling is done</source>
-        <translation>选择数据包及 RTT 采样方式</translation>
-    </message>
-    <message>
-        <source>Display Round Trip Time vs Sequence Number</source>
-        <translation>显示往返时间与序列号</translation>
-    </message>
-    <message>
-        <source>RTT By Sequence Number</source>
-        <translation>RTT 按序列号</translation>
-    </message>
-    <message>
-        <source>Display graph of Segment Length vs Time</source>
-        <translation>显示段长度与时间的图表</translation>
-    </message>
-    <message>
-        <source>Segment Length</source>
-        <translation>段长度</translation>
-    </message>
-    <message>
-        <source>Display graph of Mean Transmitted Bytes vs Time</source>
-        <translation>显示平均传输字节与时间的图表</translation>
-    </message>
-    <message>
-        <source>Display graph of Mean ACKed Bytes vs Time</source>
-        <translation>显示平均确认字节与时间的图表</translation>
-    </message>
-    <message>
-        <source>Goodput</source>
-        <translation>实际吞吐量</translation>
-    </message>
-    <message>
-        <source>Display graph of Receive Window Size vs Time</source>
-        <translation>显示接收窗口大小与时间的图表</translation>
-    </message>
-    <message>
-        <source>Rcv Win</source>
-        <translation>接收窗口</translation>
-    </message>
-    <message>
-        <source>Display graph of Outstanding Bytes vs Time</source>
-        <translation>显示未完成字节与时间的图表</translation>
-    </message>
-    <message>
-        <source>Bytes Out</source>
-        <translation>发出字节</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Reset the graph to its initial state.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;复位图形到初始状态。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Reset</source>
-        <translation>复位</translation>
-    </message>
-    <message>
-        <source>Reset Graph</source>
-        <translation>复位图形</translation>
-    </message>
-    <message>
-        <source>Reset the graph to its initial state.</source>
-        <translation>复位图形到初始状态。</translation>
-    </message>
-    <message>
-        <source>0</source>
-        <translation>0</translation>
-    </message>
-    <message>
-        <source>Zoom In</source>
-        <translation>放大</translation>
-    </message>
-    <message>
-        <source>+</source>
-        <translation>+</translation>
-    </message>
-    <message>
-        <source>Zoom Out</source>
-        <translation>缩小</translation>
-    </message>
-    <message>
-        <source>-</source>
-        <translation>-</translation>
-    </message>
-    <message>
-        <source>Move Up 10 Pixels</source>
-        <translation>上移10像素</translation>
-    </message>
-    <message>
-        <source>Up</source>
-        <translation>上键</translation>
-    </message>
-    <message>
-        <source>Move Left 10 Pixels</source>
-        <translation>左移10像素</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>左键</translation>
-    </message>
-    <message>
-        <source>Move Right 10 Pixels</source>
-        <translation>右移10像素</translation>
-    </message>
-    <message>
-        <source>Right</source>
-        <translation>右键</translation>
-    </message>
-    <message>
-        <source>Move Down 10 Pixels</source>
-        <translation>下移10像素</translation>
-    </message>
-    <message>
-        <source>Down</source>
-        <translation>下键</translation>
-    </message>
-    <message>
-        <source>Move Up 1 Pixel</source>
-        <translation>上移1像素</translation>
-    </message>
-    <message>
-        <source>Shift+Up</source>
-        <translation>Shift+上键</translation>
-    </message>
-    <message>
-        <source>Move Left 1 Pixel</source>
-        <translation>左移1像素</translation>
-    </message>
-    <message>
-        <source>Shift+Left</source>
-        <translation>Shift+右键</translation>
-    </message>
-    <message>
-        <source>Move Right 1 Pixel</source>
-        <translation>右移1像素</translation>
-    </message>
-    <message>
-        <source>Shift+Right</source>
-        <translation>Shift+右键</translation>
-    </message>
-    <message>
-        <source>Move Down 1 Pixel</source>
-        <translation>下移1像素</translation>
-    </message>
-    <message>
-        <source>Shift+Down</source>
-        <translation>Shift+下键</translation>
-    </message>
-    <message>
-        <source>Next Stream</source>
-        <translation>下一条流</translation>
-    </message>
-    <message>
-        <source>Go to the next stream in the capture</source>
-        <translation>跳转到捕获的下一条流</translation>
-    </message>
-    <message>
-        <source>PgUp</source>
-        <translation>PgUp</translation>
-    </message>
-    <message>
-        <source>Previous Stream</source>
-        <translation>前一条流</translation>
-    </message>
-    <message>
-        <source>Go to the previous stream in the capture</source>
-        <translation>跳转到捕获的前一条流</translation>
-    </message>
-    <message>
-        <source>PgDown</source>
-        <translation>PgDown</translation>
-    </message>
-    <message>
-        <source>Switch direction (swap TCP endpoints)</source>
-        <translation>切换方向（交换TCP端点）</translation>
-    </message>
-    <message>
-        <source>D</source>
-        <translation>D</translation>
-    </message>
-    <message>
-        <source>Go To Packet Under Cursor</source>
-        <translation>跳转到光标所在的分组</translation>
-    </message>
-    <message>
-        <source>Go to packet currently under the cursor</source>
-        <translation>跳转到当前光标所在的分组</translation>
-    </message>
-    <message>
-        <source>G</source>
-        <translation>G</translation>
-    </message>
-    <message>
-        <source>Drag / Zoom</source>
-        <translation>拖拽/缩放</translation>
-    </message>
-    <message>
-        <source>Toggle mouse drag / zoom behavior</source>
-        <translation>触发鼠标拖拽/缩放行为</translation>
-    </message>
-    <message>
-        <source>Z</source>
-        <translation>Z</translation>
-    </message>
-    <message>
-        <source>Legend</source>
-        <translation>图例</translation>
-    </message>
-    <message>
-        <source>Toggle legend</source>
-        <translation>切换图例</translation>
-    </message>
-    <message>
-        <source>Relative / Absolute Sequence Numbers</source>
-        <translation>相对/绝对 序列号</translation>
-    </message>
-    <message>
-        <source>Toggle relative / absolute sequence numbers</source>
-        <translation>触发相对/绝对序列号</translation>
-    </message>
-    <message>
-        <source>S</source>
-        <translation>S</translation>
-    </message>
-    <message>
-        <source>Capture / Session Time Origin</source>
-        <translation>捕获/会话时间起源</translation>
-    </message>
-    <message>
-        <source>Toggle capture / session time origin</source>
-        <translation>触发捕获/会话时间起源</translation>
-    </message>
-    <message>
-        <source>T</source>
-        <translation>T</translation>
-    </message>
-    <message>
-        <source>Axis SI Units</source>
-        <translation>坐标轴 SI 单位</translation>
-    </message>
-    <message>
-        <source>Toggle axis SI units</source>
-        <translation>切换坐标轴 SI 单位</translation>
-    </message>
-    <message>
-        <source>U</source>
-        <translation>U</translation>
-    </message>
-    <message>
-        <source>Crosshairs</source>
-        <translation>十字线</translation>
-    </message>
-    <message>
-        <source>Toggle crosshairs</source>
-        <translation>切换十字线</translation>
-    </message>
-    <message>
-        <source>Space</source>
-        <translation>空格键</translation>
-    </message>
-    <message>
-        <source>Round Trip Time</source>
-        <translation>往返时间</translation>
-    </message>
-    <message>
-        <source>Switch to the Round Trip Time graph</source>
-        <translation>切换到往返时间图</translation>
-    </message>
-    <message>
-        <source>1</source>
-        <translation>1</translation>
-    </message>
-    <message>
-        <source>Throughput</source>
-        <translation>吞吐量</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
-
-&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
-&lt;table&gt;&lt;tbody&gt;
-
-&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zoom in&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Zoom out&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;Zoom in X axis&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;Zoom out X axis&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;Zoom in Y axis&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;Zoom out Y axis&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Pg Up&lt;/i&gt;&lt;/th&gt;&lt;td&gt;Next stream&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Pg Dn&lt;/i&gt;&lt;/th&gt;&lt;td&gt;Previous stream&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;d&lt;/th&gt;&lt;td&gt;Switch direction (swap TCP endpoints)&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;Toggle mouse drag / zoom&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;s&lt;/th&gt;&lt;td&gt;Toggle relative / absolute sequence numbers&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;Toggle capture / session time origin&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;u&lt;/th&gt;&lt;td&gt;Toggle axis SI units&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;Toggle crosshairs&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;1&lt;/th&gt;&lt;td&gt;Round Trip Time graph&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;2&lt;/th&gt;&lt;td&gt;Throughput graph&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;3&lt;/th&gt;&lt;td&gt;Stevens-style Time / Sequence graph&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;4&lt;/th&gt;&lt;td&gt;tcptrace-style Time / Sequence graph&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;5&lt;/th&gt;&lt;td&gt;Window Scaling graph&lt;/td&gt;&lt;/th&gt;
-
-&lt;/tbody&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
-
-&lt;h3&gt;实用省时的键盘快捷键&lt;/h3&gt;
-&lt;table&gt;&lt;tbody&gt;
-
-&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;放大&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;缩小&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;放大 X 轴&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;缩小 X 轴&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;放大 Y 轴&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;缩小 Y 轴&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;将图表重置为初始状态&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;右移 10 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;左移 10 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;上移 10 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;下移 10 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;右移 1 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;左移 1 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;上移 1 像素&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;下移 1 像素&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Pg Up&lt;/i&gt;&lt;/th&gt;&lt;td&gt;下一个流&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Pg Dn&lt;/i&gt;&lt;/th&gt;&lt;td&gt;上一个流&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;d&lt;/th&gt;&lt;td&gt;切换方向（交换 TCP 端点）&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;跳转到光标下的数据包&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;切换鼠标拖动/缩放&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;s&lt;/th&gt;&lt;td&gt;切换相对/绝对序列号&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;切换捕获/会话时间起点&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;u&lt;/th&gt;&lt;td&gt;切换坐标轴 SI 单位&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;切换十字光标&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;1&lt;/th&gt;&lt;td&gt;往返时间图&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;2&lt;/th&gt;&lt;td&gt;吞吐量图&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;3&lt;/th&gt;&lt;td&gt;Stevens 风格时间/序列图&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;4&lt;/th&gt;&lt;td&gt;tcptrace 风格时间/序列图&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;5&lt;/th&gt;&lt;td&gt;窗口缩放图&lt;/td&gt;&lt;/th&gt;
-
-&lt;/tbody&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Switch to the Throughput graph</source>
-        <translation>切换到吞吐量图</translation>
-    </message>
-    <message>
-        <source>2</source>
-        <translation>2</translation>
-    </message>
-    <message>
-        <source>Time / Sequence (Stevens)</source>
-        <translation>时间/序列 (Stevens)</translation>
-    </message>
-    <message>
-        <source>Switch to the Stevens-style Time / Sequence graph</source>
-        <translation>切换到Stevens样式的时间/序列图</translation>
-    </message>
-    <message>
-        <source>3</source>
-        <translation>3</translation>
-    </message>
-    <message>
-        <source>Window Scaling</source>
-        <translation>窗口尺寸</translation>
-    </message>
-    <message>
-        <source>Switch to the Window Scaling graph</source>
-        <translation>切换到窗口尺寸图</translation>
-    </message>
-    <message>
-        <source>5</source>
-        <translation>5</translation>
-    </message>
-    <message>
-        <source>Time / Sequence (tcptrace)</source>
-        <translation>时间/序列 (tcptrace)</translation>
-    </message>
-    <message>
-        <source>Switch to the tcptrace-style Time / Sequence graph</source>
-        <translation>切换到tcptrace样式的时间/序列图</translation>
-    </message>
-    <message>
-        <source>4</source>
-        <translation>4</translation>
-    </message>
-    <message>
-        <source>All Data Packets</source>
-        <translation>所有数据包</translation>
-    </message>
-    <message>
-        <source>Sampling from all data packets</source>
-        <translation>从所有数据包采样</translation>
-    </message>
-    <message>
-        <source>All Data Packets w/ SACK</source>
-        <translation>所有含 SACK 的数据包</translation>
-    </message>
-    <message>
-        <source>Sampling from all data packets w/ SACK</source>
-        <translation>从所有含 SACK 的数据包采样</translation>
-    </message>
-    <message>
-        <source>Data Packets matching RTT</source>
-        <translation>匹配 RTT 的数据包</translation>
-    </message>
-    <message>
-        <source>Sampling from RTT packets</source>
-        <translation>从 RTT 数据包采样</translation>
-    </message>
-    <message>
-        <source>Data Packets matching Karn RTT</source>
-        <translation>匹配 Karn RTT 的数据包</translation>
-    </message>
-    <message>
-        <source>Sampling from Karn RTT packets</source>
-        <translation>从 Karn RTT 数据包采样</translation>
-    </message>
-    <message>
-        <source>Zoom In X Axis</source>
-        <translation>放大 X 轴</translation>
-    </message>
-    <message>
-        <source>X</source>
-        <translation>X</translation>
-    </message>
-    <message>
-        <source>Zoom Out X Axis</source>
-        <translation>缩小 X 轴</translation>
-    </message>
-    <message>
-        <source>Shift+X</source>
-        <translation>Shift+X</translation>
-    </message>
-    <message>
-        <source>Zoom In Y Axis</source>
-        <translation>放大 Y 轴</translation>
-    </message>
-    <message>
-        <source>Y</source>
-        <translation>Y</translation>
-    </message>
-    <message>
-        <source>Zoom Out Y Axis</source>
-        <translation>缩小 Y 轴</translation>
-    </message>
-    <message>
-        <source>Shift+Y</source>
-        <translation>Shift+Y</translation>
-    </message>
-    <message>
-        <source>Segments</source>
-        <translation>分段</translation>
-    </message>
-    <message>
-        <source>ACK</source>
-        <translation>ACK</translation>
-    </message>
-    <message>
-        <source>Dup ACKs</source>
-        <translation>重复 ACK</translation>
-    </message>
-    <message>
-        <source>SACK</source>
-        <translation>SACK</translation>
-    </message>
-    <message>
-        <source>Most recent SACK</source>
-        <translation>最近的 SACK</translation>
-    </message>
-    <message>
-        <source>SACK 2</source>
-        <translation>SACK 2</translation>
-    </message>
-    <message>
-        <source>Subsequent SACKs</source>
-        <translation>后续 SACK</translation>
-    </message>
-    <message>
-        <source>Receive Window</source>
-        <translation>接收窗口</translation>
-    </message>
-    <message>
-        <source>Zero Window</source>
-        <translation>零窗口</translation>
-    </message>
-    <message>
-        <source>Save As…</source>
-        <translation>另存为…</translation>
-    </message>
-    <message>
-        <source>No Capture Data</source>
-        <translation>无捕获数据</translation>
-    </message>
-    <message>
-        <source>%1 %2 pkts, %3 %4 %5 pkts, %6 </source>
-        <translation>%1 %2 分组, %3 %4 %5 分组, %6</translation>
-    </message>
-    <message>
-        <source>Sequence Numbers (Stevens)</source>
-        <translation>序列号 (Stevens)</translation>
-    </message>
-    <message>
-        <source>Sequence Numbers (tcptrace)</source>
-        <translation>序列号 (tcptrace)</translation>
-    </message>
-    <message>
-        <source> (MA)</source>
-        <translation> (MA)</translation>
-    </message>
-    <message>
-        <source> (%1 Segment MA)</source>
-        <translation> （%1 分段移动平均）</translation>
-    </message>
-    <message>
-        <source> [not enough data]</source>
-        <translation> [没有足够数据]</translation>
-    </message>
-    <message>
-        <source> for %1:%2 %3 %4:%5</source>
-        <translation>对于 %1:%2 %3 %4:%5</translation>
-    </message>
-    <message>
-        <source>Move to top left</source>
-        <translation>移至左上角</translation>
-    </message>
-    <message>
-        <source>Move to top center</source>
-        <translation>移至顶部居中</translation>
-    </message>
-    <message>
-        <source>Move to top right</source>
-        <translation>移至右上角</translation>
-    </message>
-    <message>
-        <source>Move to bottom left</source>
-        <translation>移至左下角</translation>
-    </message>
-    <message>
-        <source>Move to bottom center</source>
-        <translation>移至底部居中</translation>
-    </message>
-    <message>
-        <source>Move to bottom right</source>
-        <translation>移至右下角</translation>
-    </message>
-    <message>
-        <source>%1 %2 (%3s len %4 seq %5 ack %6 win %7)</source>
-        <translation>%1 %2 (%3s len %4 seq %5 ack %6 win %7)</translation>
-    </message>
-    <message>
-        <source>Click to select packet</source>
-        <translation>点击选取分组</translation>
-    </message>
-    <message>
-        <source>Packet</source>
-        <translation>分组</translation>
-    </message>
-    <message>
-        <source>Release to zoom, x = %1 to %2, y = %3 to %4</source>
-        <translation>松开以缩放，x = %1 至 %2，y = %3 至 %4</translation>
-    </message>
-    <message>
-        <source>Unable to select range.</source>
-        <translation>无法选择范围。</translation>
-    </message>
-    <message>
-        <source>Click to select a portion of the graph.</source>
-        <translation>点击选择图形的一部分。</translation>
-    </message>
-    <message>
-        <source>Portable Document Format (*.pdf)</source>
-        <translation>便携式文档格式 (*.pdf)</translation>
-    </message>
-    <message>
-        <source>Portable Network Graphics (*.png)</source>
-        <translation>便携式网络图形格式 (*.png)</translation>
-    </message>
-    <message>
-        <source>Windows Bitmap (*.bmp)</source>
-        <translation>Windows 位图 (*.bmp)</translation>
-    </message>
-    <message>
-        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
-        <translation>JPEG 文件交换格式 (*.jpeg *.jpg)</translation>
-    </message>
-    <message>
-        <source>Save Graph As…</source>
-        <translation>图表另存为…</translation>
-    </message>
-</context>
-<context>
-    <name>TLSKeylogDialog</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>Browse…</source>
-        <translation>浏览…</translation>
-    </message>
-    <message>
-        <source>Command line</source>
-        <translation>命令行</translation>
-    </message>
-    <message>
-        <source>Run an application with the SSLKEYLOGFILE environment variable set to the file specified by the TLS key log filename preference. This enables TLS decryption in Wireshark. Set the key log file and start the capture before launching the application to ensure that the initial TLS handshakes are captured.</source>
-        <translation>运行应用程序，并将 SSLKEYLOGFILE 环境变量设为 TLS 密钥日志文件名首选项所指定的文件，以便 Wireshark 解密 TLS。请先设置密钥日志文件并开始捕获，再启动应用程序，确保捕获初始 TLS 握手。</translation>
-    </message>
-    <message>
-        <source>&lt;span style=&quot; font-size:small;&quot;&gt;Firefox and Chrome are known to work. If your desired browser is currently running, close it first before launching it below. Command line options are supported.&lt;/span&gt;</source>
-        <translation>&lt;span style=" font-size:small;"&gt;已知 Firefox 和 Chrome 可用。如果目标浏览器正在运行，请先关闭，再从下方启动。支持命令行选项。&lt;/span&gt;</translation>
-    </message>
-    <message>
-        <source>TLS (Pre)-Master-Secret log file path (tls.keylog_file)</source>
-        <translation>TLS（预）主密钥日志文件路径（tls.keylog_file）</translation>
-    </message>
-    <message>
-        <source>&lt;span style=&quot; font-size:small;&quot;&gt;TLS session secrets will be logged to this file. If you change this field, hit the Save button to update the TLS protocol preferences.&lt;/span&gt;</source>
-        <translation>&lt;span style=" font-size:small;"&gt;TLS 会话密钥将记录到此文件。修改此字段后，请点击“保存”更新 TLS 协议首选项。&lt;/span&gt;</translation>
-    </message>
-    <message>
-        <source>Launch application with SSLKEYLOGFILE</source>
-        <translation>设置 SSLKEYLOGFILE 并启动应用程序</translation>
-    </message>
-    <message>
-        <source>Launch</source>
-        <translation>启动</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>保存</translation>
-    </message>
-    <message>
-        <source>TLS Keylog file</source>
-        <translation>TLS 密钥日志文件</translation>
-    </message>
-    <message>
-        <source>Program to start with SSLKEYLOGFILE</source>
-        <translation>设置 SSLKEYLOGFILE 后启动的程序</translation>
-    </message>
-</context>
-<context>
-    <name>TaggingRulesDialog</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>Follow Link:</source>
-        <translation>打开链接：</translation>
-    </message>
-    <message>
-        <source>How to open a tag link in the packet list.</source>
-        <translation>在数据包列表中打开标签链接的方式。</translation>
-    </message>
-    <message>
-        <source>Ctrl+Shift+Click</source>
-        <translation>Ctrl+Shift+单击</translation>
-    </message>
-    <message>
-        <source>Click</source>
-        <translation>单击</translation>
-    </message>
-    <message>
-        <source>Right-click only</source>
-        <translation>仅右键单击</translation>
-    </message>
-    <message>
-        <source>Emoji Size:</source>
-        <translation>表情符号大小：</translation>
-    </message>
-    <message>
-        <source>Emoji size as a percentage of the row height. Does not affect text tag labels or the separator character.</source>
-        <translation>表情符号大小占行高的百分比。不影响文本标签或分隔字符。</translation>
-    </message>
-    <message>
-        <source>100%</source>
-        <translation>100%</translation>
-    </message>
-    <message>
-        <source>90%</source>
-        <translation>90%</translation>
-    </message>
-    <message>
-        <source>80%</source>
-        <translation>80%</translation>
-    </message>
-    <message>
-        <source>70%</source>
-        <translation>70%</translation>
-    </message>
-    <message>
-        <source>60%</source>
-        <translation>60%</translation>
-    </message>
-    <message>
-        <source>50%</source>
-        <translation>50%</translation>
-    </message>
-    <message>
-        <source>Separator:</source>
-        <translation>分隔符：</translation>
-    </message>
-    <message>
-        <source>Single character shown between tags when more than one rule matches. Leave empty for none.</source>
-        <translation>多条规则匹配时，在标签之间显示的单个字符。留空则不显示。</translation>
-    </message>
-    <message>
-        <source>Save these tagging rules and open the Coloring Rules dialog with this rule&apos;s filter and name pre-filled.</source>
-        <translation>保存这些标签规则，并打开着色规则对话框，预填此规则的过滤器和名称。</translation>
-    </message>
-    <message>
-        <source>Copy to Coloring Rule</source>
-        <translation>复制到着色规则</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;A hint.&lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;提示。&lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>Add a new tagging rule.</source>
-        <translation>添加新标签规则。</translation>
-    </message>
-    <message>
-        <source>Delete this tagging rule.</source>
-        <translation>删除此标签规则。</translation>
-    </message>
-    <message>
-        <source>Duplicate this tagging rule.</source>
-        <translation>复制此标签规则。</translation>
-    </message>
-    <message>
-        <source>Clear all tagging rules.</source>
-        <translation>清除所有标签规则。</translation>
-    </message>
-    <message>
-        <source>Tagging Rules %1</source>
-        <translation>标签规则 %1</translation>
-    </message>
-    <message>
-        <source>Shift+Command+Click</source>
-        <translation>Shift+Command+单击</translation>
-    </message>
-    <message>
-        <source>Import…</source>
-        <translation>导入…</translation>
-    </message>
-    <message>
-        <source>Select a file and add its rules to the end of the list.</source>
-        <translation>选择文件并将其中的规则添加到列表末尾。</translation>
-    </message>
-    <message>
-        <source>Export…</source>
-        <translation>导出…</translation>
-    </message>
-    <message>
-        <source>Save rules to a file.</source>
-        <translation>将规则保存到文件。</translation>
-    </message>
-    <message>
-        <source>Copy tagging rules from another profile.</source>
-        <translation>从其他配置文件复制标签规则。</translation>
-    </message>
-    <message>
-        <source>Open </source>
-        <translation>打开 </translation>
-    </message>
-    <message>
-        <source>(no tagrules.jsonc file yet — will be created on save)</source>
-        <oldsource>(no tagrules file yet — will be created on save)</oldsource>
-        <translation>（尚无 tagrules.jsonc 文件 — 将在保存时创建）</translation>
-    </message>
-    <message>
-        <source>Click to edit. Drag to move. Sample Emojis &lt;a href=&quot;https://emojipedia.org&quot;&gt;here&lt;/a&gt;. All matching rules are applied.</source>
-        <translation>单击以编辑，拖动以移动。表情符号示例见&lt;a href="https://emojipedia.org"&gt;此处&lt;/a&gt;。将应用所有匹配的规则。</translation>
-    </message>
-    <message>
-        <source>Import Tagging Rules</source>
-        <translation>导入标签规则</translation>
-    </message>
-    <message>
-        <source>Export %1 Tagging Rules</source>
-        <translation>导出 %1 标签规则</translation>
-    </message>
-</context>
-<context>
-    <name>TaggingRulesModel</name>
-    <message>
-        <source>Name</source>
-        <translation>名称</translation>
-    </message>
-    <message>
-        <source>Filter</source>
-        <translation>过滤器</translation>
-    </message>
-    <message>
-        <source>Tag</source>
-        <translation>标签</translation>
-    </message>
-    <message>
-        <source>Link</source>
-        <translation>链接</translation>
-    </message>
-    <message>
-        <source>Comment</source>
-        <translation>注释</translation>
-    </message>
-    <message>
-        <source>New tagging rule</source>
-        <translation>新建标签规则</translation>
-    </message>
-</context>
-<context>
-    <name>TapParameterDialog</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>Item</source>
-        <translation>项目</translation>
-    </message>
-    <message>
-        <source>&lt;small&gt;&lt;i&gt;A hint.&lt;/i&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;i&gt;一个提示。&lt;/i&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>Display filter:</source>
-        <translation>显示过滤器:</translation>
-    </message>
-    <message>
-        <source>Regenerate statistics using this display filter</source>
-        <translation>使用此显示过滤器重新生成统计</translation>
-    </message>
-    <message>
-        <source>Apply</source>
-        <translation>应用</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>复制</translation>
-    </message>
-    <message>
-        <source>Copy a text representation of the tree to the clipboard</source>
-        <translation>复制表示树的文本到剪贴板</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <oldsource>Save as...</oldsource>
-        <translation>另存为…</translation>
-    </message>
-    <message>
-        <source>Save the displayed data in various formats</source>
-        <translation>使用不同的格式保存显示的数据</translation>
-    </message>
-    <message>
-        <source>Collapse All</source>
-        <translation>全部折叠</translation>
-    </message>
-    <message>
-        <source>Expand All</source>
-        <translation>全部展开</translation>
-    </message>
-    <message>
-        <source>Save Statistics As…</source>
-        <translation>统计信息另存为…</translation>
-    </message>
-    <message>
-        <source>Plain text file (*.txt);;Comma separated values (*.csv);;XML document (*.xml);;YAML document (*.yaml)</source>
-        <translation>纯文本文件 (*.txt);;逗号分隔值 (*.csv);;XML 文档 (*.xml);;YAML 文档 (*.yaml)</translation>
-    </message>
-    <message>
-        <source>Plain text file (*.txt)</source>
-        <translation>纯文本文件 (*.txt)</translation>
-    </message>
-    <message>
-        <source>Error saving file %1</source>
-        <translation>保存文件 %1 时出错</translation>
-    </message>
-</context>
-<context>
-    <name>TcpDedupDialog</name>
-    <message>
-        <source>TCP Duplication Table</source>
-        <translation>TCP 重复数据包表</translation>
-    </message>
-    <message>
-        <source>The &quot;Detect duplication (capture-level) packets&quot; preference must be enabled in
-Preferences → Protocols → TCP to use this table.</source>
-        <translation>要使用此表，必须在“首选项 → 协议 → TCP”中
-启用“检测捕获级重复数据包”首选项。</translation>
-    </message>
-    <message>
-        <source>Time</source>
-        <translation>Time</translation>
-    </message>
-    <message>
-        <source>Delta</source>
-        <translation>Delta</translation>
-    </message>
-    <message>
-        <source>Frame Number</source>
-        <translation>Frame Number</translation>
-    </message>
-    <message>
-        <source>Duplication Total</source>
-        <translation>重复总数</translation>
-    </message>
-    <message>
-        <source>Frame List</source>
-        <translation>帧列表</translation>
-    </message>
-    <message>
-        <source>Info</source>
-        <translation>Info</translation>
-    </message>
-    <message>
-        <source>Stream:</source>
-        <translation>流：</translation>
-    </message>
-</context>
-<context>
-    <name>ThemeDebugDialog</name>
-    <message>
-        <source>Theme Debug</source>
-        <translation>主题调试</translation>
-    </message>
-    <message>
-        <source>Name:</source>
-        <translation>名称：</translation>
-    </message>
-    <message>
-        <source>Internal:</source>
-        <translation>内部名称：</translation>
-    </message>
-    <message>
-        <source>Version:</source>
-        <translation>版本：</translation>
-    </message>
-    <message>
-        <source>Author:</source>
-        <translation>作者：</translation>
-    </message>
-    <message>
-        <source>Description:</source>
-        <translation>描述：</translation>
-    </message>
-    <message>
-        <source>Mode:</source>
-        <translation>模式：</translation>
-    </message>
-    <message>
-        <source>Dark mode:</source>
-        <translation>深色模式：</translation>
-    </message>
-    <message>
-        <source>Theme</source>
-        <translation>主题</translation>
-    </message>
-    <message>
-        <source>Geometry:</source>
-        <translation>窗口尺寸与位置：</translation>
-    </message>
-    <message>
-        <source>Frame geometry:</source>
-        <translation>窗口框架尺寸与位置：</translation>
-    </message>
-    <message>
-        <source>Screen:</source>
-        <translation>屏幕：</translation>
-    </message>
-    <message>
-        <source>DPI / DPR:</source>
-        <translation>DPI / DPR：</translation>
-    </message>
-    <message>
-        <source>Window state:</source>
-        <translation>窗口状态：</translation>
-    </message>
-    <message>
-        <source>These values refresh live while the dialog is open.</source>
-        <translation>对话框打开时，这些值会实时刷新。</translation>
-    </message>
-    <message>
-        <source>Main Window</source>
-        <translation>主窗口</translation>
-    </message>
-    <message>
-        <source>Track widget under mouse</source>
-        <translation>跟踪鼠标下的控件</translation>
-    </message>
-    <message>
-        <source>The inspector reports any widget in this application under the cursor — including child dialogs. Widgets that belong to this debug window are skipped so the last hovered target stays pinned. Hold Alt+Shift and click any widget to pin it: this turns off tracking and locks the readout onto that widget (re-check the box above to resume). Note: on macOS, tool windows are hidden whenever another application has focus, so tracking pauses until Wireshark is frontmost again.</source>
-        <translation>检查器显示此应用程序中光标下的任意控件信息，包括子对话框。此调试窗口中的控件会被跳过，以保留上次悬停目标。按住 Alt+Shift 并单击控件可将其固定：这会关闭跟踪并锁定该控件的读数（重新勾选上方复选框可恢复）。注意：在 macOS 上，其他应用程序获得焦点时工具窗口会隐藏，跟踪将暂停，直到 Wireshark 再次位于前台。</translation>
-    </message>
-    <message>
-        <source>Cursor (global):</source>
-        <translation>光标（全局）：</translation>
-    </message>
-    <message>
-        <source>Class:</source>
-        <translation>类：</translation>
-    </message>
-    <message>
-        <source>Object name:</source>
-        <translation>对象名称：</translation>
-    </message>
-    <message>
-        <source>Font:</source>
-        <translation>字体：</translation>
-    </message>
-    <message>
-        <source>Global rect:</source>
-        <translation>全局矩形：</translation>
-    </message>
-    <message>
-        <source>Parent chain:</source>
-        <translation>父级链：</translation>
-    </message>
-    <message>
-        <source>Palette (Active group):</source>
-        <translation>调色板（活动组）：</translation>
-    </message>
-    <message>
-        <source>Role</source>
-        <translation>角色</translation>
-    </message>
-    <message>
-        <source>Color</source>
-        <translation>颜色</translation>
-    </message>
-    <message>
-        <source>ThemeManager token</source>
-        <translation>ThemeManager 令牌</translation>
-    </message>
-    <message>
-        <source>Swatch</source>
-        <translation>色样</translation>
-    </message>
-    <message>
-        <source>Stylesheet:</source>
-        <translation>样式表：</translation>
-    </message>
-    <message>
-        <source>(no stylesheet)</source>
-        <translation>（无样式表）</translation>
-    </message>
-    <message>
-        <source>Widget Inspector</source>
-        <translation>控件检查器</translation>
-    </message>
-    <message>
-        <source>Token</source>
-        <translation>令牌</translation>
-    </message>
-    <message>
-        <source>Hex</source>
-        <translation>十六进制</translation>
-    </message>
-    <message>
-        <source>Tokens</source>
-        <translation>令牌</translation>
-    </message>
-    <message>
-        <source>Refresh</source>
-        <translation>刷新</translation>
-    </message>
-    <message>
-        <source>yes</source>
-        <translation>是</translation>
-    </message>
-    <message>
-        <source>no</source>
-        <translation>否</translation>
-    </message>
-    <message>
-        <source>(no main window)</source>
-        <translation>（无主窗口）</translation>
-    </message>
-    <message>
-        <source>(unknown)</source>
-        <translation>（未知）</translation>
-    </message>
-    <message>
-        <source>maximized</source>
-        <translation>已最大化</translation>
-    </message>
-    <message>
-        <source>minimized</source>
-        <translation>已最小化</translation>
-    </message>
-    <message>
-        <source>fullscreen</source>
-        <translation>全屏</translation>
-    </message>
-    <message>
-        <source>active</source>
-        <translation>活动</translation>
-    </message>
-    <message>
-        <source>normal</source>
-        <translation>正常</translation>
-    </message>
-    <message>
-        <source>(unset)</source>
-        <translation>（未设置）</translation>
-    </message>
-    <message>
-        <source>(none)</source>
-        <translation>（无）</translation>
-    </message>
-    <message>
-        <source>(unnamed)</source>
-        <translation>（未命名）</translation>
-    </message>
-</context>
-<context>
-    <name>ThemePreviewWidget</name>
-    <message>
-        <source>No.</source>
-        <translation>No.</translation>
-    </message>
-    <message>
-        <source>Time</source>
-        <translation>Time</translation>
-    </message>
-    <message>
-        <source>Delta</source>
-        <translation>Delta</translation>
-    </message>
-    <message>
-        <source>Source</source>
-        <translation>Source</translation>
-    </message>
-    <message>
-        <source>Destination</source>
-        <translation>Destination</translation>
-    </message>
-    <message>
-        <source>Protocol</source>
-        <translation>Protocol</translation>
-    </message>
-    <message>
-        <source>Length</source>
-        <translation>Length</translation>
-    </message>
-    <message>
-        <source>Show Coloring Rules</source>
-        <translation>显示着色规则</translation>
-    </message>
-    <message>
-        <source>Save Image As…</source>
-        <translation>图像另存为…</translation>
-    </message>
-    <message>
-        <source>Save Theme Preview</source>
-        <translation>保存主题预览</translation>
-    </message>
-    <message>
-        <source>PNG Image (*.png)</source>
-        <translation>PNG 图像 (*.png)</translation>
-    </message>
-    <message>
-        <source>Could not write the image to &quot;%1&quot;.</source>
-        <translation>无法将图像写入“%1”。</translation>
-    </message>
-    <message>
-        <source>Info</source>
-        <translation>Info</translation>
-    </message>
-    <message>
-        <source>Ready</source>
-        <translation>就绪</translation>
-    </message>
-    <message>
-        <source>Profile: Default</source>
-        <translation>配置文件：默认</translation>
-    </message>
-    <message>
-        <source>Packets: %1</source>
-        <translation>数据包：%1</translation>
-    </message>
-    <message>
-        <source>Displayed: %1 (100.0%)</source>
-        <translation>已显示：%1（100.0%）</translation>
-    </message>
-</context>
-<context>
-    <name>TimeShiftDialog</name>
-    <message>
-        <source>Shift all packets by</source>
-        <translation>平移所有分组</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;[-][[hh:]mm:]ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;[-][[hh:]mm:]ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Set the time for packet</source>
-        <translation>设置分组时间</translation>
-    </message>
-    <message>
-        <source>to</source>
-        <translation>为</translation>
-    </message>
-    <message>
-        <source>…then set packet</source>
-        <oldsource>...then set packet</oldsource>
-        <translation>…然后设置分组</translation>
-    </message>
-    <message>
-        <source>and extrapolate the time for all other packets</source>
-        <translation>并推算所有其他分组的时间</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;right&quot;&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;[YYYY-MM-DD] hh:mm:ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;right&quot;&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;[YYYY-MM-DD] hh:mm:ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Undo all shifts</source>
-        <translation>撤销所有平移</translation>
-    </message>
-    <message>
-        <source>Time Shift</source>
-        <translation>时间平移</translation>
-    </message>
-    <message>
-        <source>Frame numbers must be between 1 and %1.</source>
-        <translation>帧序号必须介于 1 与 %1。</translation>
-    </message>
-    <message>
-        <source>Invalid frame number.</source>
-        <translation>帧序号无效。</translation>
-    </message>
-    <message>
-        <source>Time shifting is not available while capturing packets.</source>
-        <translation>捕获数据包期间无法调整时间。</translation>
-    </message>
-</context>
-<context>
-    <name>TrafficTab</name>
-    <message>
-        <source>Map file error</source>
-        <translation>地图文件错误</translation>
-    </message>
-    <message>
-        <source>Could not open base file %1 for reading: %2</source>
-        <translation>无法打开基础文件 %1 进行读取：%2</translation>
-    </message>
-    <message>
-        <source>No endpoints available to map</source>
-        <translation>没有可供映射的端点</translation>
-    </message>
-    <message>
-        <source>Unable to create temporary file</source>
-        <translation>无法创建临时文件</translation>
-    </message>
-</context>
-<context>
-    <name>TrafficTableDialog</name>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show resolved addresses and port names rather than plain values. The corresponding name resolution preference must be enabled.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;显示解析后地址和端口号代替纯文本。对应的名称解析首选项必须先开启。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Name resolution</source>
-        <translation>解析名称</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Display exact numbers instead of rounding with SI prefixes. (Exact numbers always used when sorting.)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;显示精确数值，而非使用 SI 前缀舍入后的值。（排序始终使用精确数值。）&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Display raw data</source>
-        <translation>显示原始数据</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Only show conversations matching the current display filter&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;只显示匹配当前显示过滤器的对话&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Limit to display filter</source>
-        <translation>显示过滤器的限制</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Only show types matching the filter value&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;仅显示匹配过滤值的类型。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Filter list for specific type</source>
-        <translation>按指定类型过滤列表</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show absolute times in the start time column.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在开始时间列中显示绝对时间。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>GroupBox</source>
-        <translation>分组框</translation>
-    </message>
-    <message>
-        <source>Absolute start time</source>
-        <translation>绝对开始时间</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>复制</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>未知</translation>
-    </message>
-</context>
-<context>
-    <name>TrafficTree</name>
-    <message>
-        <source>Resize all columns to content</source>
-        <translation>根据内容调整所有列的大小</translation>
-    </message>
-    <message>
-        <source>Filter on stream id</source>
-        <translation>按流 ID 过滤</translation>
-    </message>
-    <message>
-        <source>Copy %1 table</source>
-        <translation>复制 %1 表格</translation>
-    </message>
-    <message>
-        <source>as CSV</source>
-        <translation>为 CSV</translation>
-    </message>
-    <message>
-        <source>Copy all values of this page to the clipboard in CSV (Comma Separated Values) format.</source>
-        <translation>将此页的所有值以 CSV（逗号分隔值）格式复制到剪贴板。</translation>
-    </message>
-    <message>
-        <source>as YAML</source>
-        <translation>为 YAML</translation>
-    </message>
-    <message>
-        <source>Copy all values of this page to the clipboard in the YAML data serialization format.</source>
-        <translation>将此页的所有值以 YAML 数据序列化格式复制到剪贴板。</translation>
-    </message>
-    <message>
-        <source>as JSON</source>
-        <translation>为 JSON</translation>
-    </message>
-    <message>
-        <source>Copy all values of this page to the clipboard in the JSON data serialization format.</source>
-        <translation>将此页的所有值以 JSON 数据序列化格式复制到剪贴板。</translation>
-    </message>
-    <message>
-        <source>Save data as raw</source>
-        <translation>保存为原始数据</translation>
-    </message>
-    <message>
-        <source>Disable data formatting for export/clipboard and save as raw data</source>
-        <translation>导出或复制到剪贴板时不格式化，保存为原始数据</translation>
-    </message>
-</context>
-<context>
-    <name>TrafficTreeHeaderView</name>
-    <message>
-        <source>Less than</source>
-        <translation>小于</translation>
-    </message>
-    <message>
-        <source>Greater than</source>
-        <translation>大于</translation>
-    </message>
-    <message>
-        <source>Equal</source>
-        <translation>等于</translation>
-    </message>
-    <message>
-        <source>Columns to display</source>
-        <translation>要显示的列</translation>
-    </message>
-    <message>
-        <source>Filter %1 by</source>
-        <translation>按以下条件过滤 %1</translation>
-    </message>
-    <message>
-        <source>Enter filter value</source>
-        <translation>输入过滤值</translation>
-    </message>
-</context>
-<context>
-    <name>TrafficTypesModel</name>
-    <message>
-        <source>Protocol</source>
-        <translation>Protocol</translation>
-    </message>
-</context>
-<context>
-    <name>UatDialog</name>
-    <message>
-        <source>Create a new entry.</source>
-        <translation>创建一个新项。</translation>
-    </message>
-    <message>
-        <source>Remove the selected entry(ies).</source>
-        <translation>移除所选条目。</translation>
-    </message>
-    <message>
-        <source>Copy the selected entry(ies).</source>
-        <translation>复制所选条目。</translation>
-    </message>
-    <message>
-        <source>Move the selected entry(ies) up.</source>
-        <translation>上移所选条目。</translation>
-    </message>
-    <message>
-        <source>Move the selected entry(ies) down.</source>
-        <translation>下移所选条目。</translation>
-    </message>
-    <message>
-        <source>Clear all entries.</source>
-        <translation>清除所有条目。</translation>
-    </message>
-    <message>
-        <source>Unknown User Accessible Table</source>
-        <translation>未知用户可访问表</translation>
-    </message>
-    <message>
-        <source>Open </source>
-        <translation>打开</translation>
-    </message>
-</context>
-<context>
-    <name>UatFrame</name>
-    <message>
-        <source>Frame</source>
-        <translation>Frame</translation>
-    </message>
-    <message>
-        <source>Create a new entry.</source>
-        <translation>创建一个新条目。</translation>
-    </message>
-    <message>
-        <source>Remove the selected entry(ies).</source>
-        <translation>移除所选条目。</translation>
-    </message>
-    <message>
-        <source>Copy the selected entry(ies).</source>
-        <translation>复制所选条目。</translation>
-    </message>
-    <message>
-        <source>Move the selected entry(ies) up.</source>
-        <translation>上移所选条目。</translation>
-    </message>
-    <message>
-        <source>Move the selected entry(ies) down.</source>
-        <translation>下移所选条目。</translation>
-    </message>
-    <message>
-        <source>Clear all entries.</source>
-        <translation>清除所有条目。</translation>
-    </message>
-    <message>
-        <source>Copy entries from another profile.</source>
-        <translation>从其他配置文件复制条目。</translation>
-    </message>
-    <message>
-        <source>Copy from</source>
-        <translation>复制自</translation>
-    </message>
-    <message>
-        <source>Unknown User Accessible Table</source>
-        <translation>未知用户可访问表</translation>
-    </message>
-    <message>
-        <source>Open </source>
-        <translation>打开</translation>
-    </message>
-</context>
-<context>
-    <name>VoipCallsDialog</name>
-    <message>
-        <source>&lt;small&gt;&lt;/small&gt;</source>
-        <translation>&lt;small&gt;&lt;/small&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Only show conversations matching the current display filter&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;仅显示匹配当前显示过滤器的会话。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Limit to display filter</source>
-        <translation>限制为显示过滤器</translation>
-    </message>
-    <message>
-        <source>Time of Day</source>
-        <translation>当天时间</translation>
-    </message>
-    <message>
-        <source>Flow &amp;Sequence</source>
-        <translation>流时序(&amp;S)</translation>
-    </message>
-    <message>
-        <source>Show flow sequence for selected calls.</source>
-        <translation>显示所选呼叫的流时序。</translation>
-    </message>
-    <message>
-        <source>Prepare &amp;Filter</source>
-        <translation>准备过滤器(&amp;F)</translation>
-    </message>
-    <message>
-        <source>Prepare a filter matching the selected calls.</source>
-        <translation>准备匹配所选呼叫的过滤器。</translation>
-    </message>
-    <message>
-        <source>Cop&amp;y</source>
-        <translation>复制(&amp;Y)</translation>
-    </message>
-    <message>
-        <source>Open copy menu</source>
-        <translation>打开复制菜单</translation>
-    </message>
-    <message>
-        <source>All</source>
-        <translation>全部</translation>
-    </message>
-    <message>
-        <source>Select all</source>
-        <translation>全选</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation>无</translation>
-    </message>
-    <message>
-        <source>Invert</source>
-        <translation>反转</translation>
-    </message>
-    <message>
-        <source>Invert selection</source>
-        <translation>反转选择</translation>
-    </message>
-    <message>
-        <source>Select related RTP streams</source>
-        <translation>选择相关 RTP 流</translation>
-    </message>
-    <message>
-        <source>Select RTP streams related to selected calls in RTP Streams dialog</source>
-        <translation>在 RTP 流对话框中选择与所选呼叫相关的 RTP 流</translation>
-    </message>
-    <message>
-        <source>S</source>
-        <translation>S</translation>
-    </message>
-    <message>
-        <source>Deselect related RTP Streams</source>
-        <translation>取消选择相关 RTP 流</translation>
-    </message>
-    <message>
-        <source>D</source>
-        <translation>D</translation>
-    </message>
-    <message>
-        <source>Clear selection</source>
-        <translation>清除选择</translation>
-    </message>
-    <message>
-        <source>Display time as time of day</source>
-        <translation>将时间显示为当天时间</translation>
-    </message>
-    <message>
-        <source>Copy as CSV</source>
-        <translation>复制为 CSV</translation>
-    </message>
-    <message>
-        <source>Copy stream list as CSV.</source>
-        <translation>复制流列表为 CSV。</translation>
-    </message>
-    <message>
-        <source>Copy as YAML</source>
-        <translation>复制为 YAML</translation>
-    </message>
-    <message>
-        <source>Copy stream list as YAML.</source>
-        <translation>复制流列表为 YAML。</translation>
-    </message>
-    <message>
-        <source>SIP Flows</source>
-        <translation>SIP流</translation>
-    </message>
-    <message>
-        <source>VoIP Calls</source>
-        <translation>VoIP 呼叫</translation>
-    </message>
-    <message>
-        <source>as CSV</source>
-        <translation>作为 CSV</translation>
-    </message>
-    <message>
-        <source>as YAML</source>
-        <translation>作为YAML</translation>
-    </message>
-    <message>
-        <source>Select</source>
-        <translation>选择</translation>
-    </message>
-</context>
-<context>
-    <name>VoipCallsInfoModel</name>
-    <message>
-        <source>On</source>
-        <translation>开</translation>
-    </message>
-    <message>
-        <source>Off</source>
-        <translation>关</translation>
-    </message>
-    <message>
-        <source>Tunneling: %1  Fast Start: %2</source>
-        <translation>隧道：%1 快速启动：%2</translation>
-    </message>
-    <message>
-        <source>Start Time</source>
-        <translation>开始时间</translation>
-    </message>
-    <message>
-        <source>Stop Time</source>
-        <translation>停止时间</translation>
-    </message>
-    <message>
-        <source>Initial Speaker</source>
-        <translation>初始化扬声器</translation>
-    </message>
-    <message>
-        <source>From</source>
-        <translation>从</translation>
-    </message>
-    <message>
-        <source>To</source>
-        <translation>到</translation>
-    </message>
-    <message>
-        <source>Protocol</source>
-        <translation>Protocol</translation>
-    </message>
-    <message>
-        <source>Duration</source>
-        <translation>持续时间</translation>
-    </message>
-    <message>
-        <source>Packets</source>
-        <translation>Packets</translation>
-    </message>
-    <message>
-        <source>State</source>
-        <translation>状态</translation>
-    </message>
-    <message>
-        <source>Comments</source>
-        <translation>注释</translation>
-    </message>
-</context>
-<context>
-    <name>WelcomeHeaderWidget</name>
-    <message>
-        <source>Form</source>
-        <translation>窗体</translation>
-    </message>
-    <message>
-        <source>Application Name</source>
-        <translation>应用程序名称</translation>
-    </message>
-    <message>
-        <source>Application name</source>
-        <translation>应用程序名称</translation>
-    </message>
-    <message>
-        <source>Wireshark</source>
-        <translation>Wireshark</translation>
-    </message>
-    <message>
-        <source>Version information</source>
-        <translation>版本信息</translation>
-    </message>
-    <message>
-        <source>Version of the application currently running</source>
-        <translation>当前运行的应用程序版本</translation>
-    </message>
-    <message>
-        <source>Variant of the application running</source>
-        <translation>当前应用程序变体</translation>
-    </message>
-    <message>
-        <source>Build variant of the application currently running</source>
-        <translation>当前运行的应用程序构建变体</translation>
-    </message>
-    <message>
-        <source>Development Build</source>
-        <translation>开发版本</translation>
-    </message>
-    <message>
-        <source>Update Available</source>
-        <translation>有可用更新</translation>
-    </message>
-    <message>
-        <source>Graphical indicator that an update is available</source>
-        <translation>表示有可用更新的图形标志</translation>
-    </message>
-    <message>
-        <source>.</source>
-        <translation>.</translation>
-    </message>
-    <message>
-        <source>Update available</source>
-        <translation>有可用更新</translation>
-    </message>
-    <message>
-        <source>A new update is available</source>
-        <translation>有新更新可用</translation>
-    </message>
-    <message>
-        <source>Update available: %1</source>
-        <translation>可用更新：%1</translation>
-    </message>
-    <message>
-        <source>Release Notes</source>
-        <translation>发行说明</translation>
-    </message>
-    <message>
-        <source>Opens a browser to show the release notes for the available update</source>
-        <translation>打开浏览器以显示可用更新的发行说明</translation>
-    </message>
-    <message>
-        <source>Download Update</source>
-        <translation>下载更新</translation>
-    </message>
-    <message>
-        <source>Starts the download process for the currently available update</source>
-        <translation>开始下载当前可用的更新</translation>
-    </message>
-    <message>
-        <source>Dismiss update notification</source>
-        <translation>忽略更新通知</translation>
-    </message>
-    <message>
-        <source>Dismiss the update notification and show the information about an update again on either next application start or when a new update is available</source>
-        <translation>忽略更新通知，直到下次启动应用程序或有新更新时再次显示</translation>
-    </message>
-    <message>
-        <source>Update %1 is available</source>
-        <translation>更新 %1 已可用</translation>
-    </message>
-    <message>
-        <source>A new update for version %1 is available (current version is %2)</source>
-        <translation>有版本 %1 的新更新可用（当前版本为 %2）</translation>
-    </message>
-    <message>
-        <source>Release Notes for update %1</source>
-        <translation>更新 %1 的发行说明</translation>
-    </message>
-    <message>
-        <source>Opens a browser to show the release notes for %1</source>
-        <translation>打开浏览器以显示 %1 的发行说明</translation>
-    </message>
-    <message>
-        <source>Download update %1</source>
-        <translation>下载更新 %1</translation>
-    </message>
-    <message>
-        <source>Starts the download process for update %1</source>
-        <translation>开始下载更新 %1</translation>
-    </message>
-</context>
-<context>
-    <name>WelcomePage</name>
-    <message>
-        <source>Form</source>
-        <translation>表单</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <translation>打开</translation>
-    </message>
-    <message>
-        <source>List of recently opened files. Files that can no longer be found on disk are shown in italics.</source>
-        <translation>最近打开的文件列表。磁盘上已找不到的文件以斜体显示。</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open a file on your file system&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;打开在您的文件系统上的文件&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;Open&lt;/h2&gt;</source>
-        <translation>&lt;h2&gt;打开&lt;/h2&gt;</translation>
-    </message>
-    <message>
-        <source>Recent capture files</source>
-        <translation>最近的捕获文件</translation>
-    </message>
-    <message>
-        <source>Capture files that have been opened previously</source>
-        <translation>不久前打开过的捕获文件</translation>
-    </message>
-    <message>
-        <source>Tips and announcements</source>
-        <translation>提示与公告</translation>
-    </message>
-    <message>
-        <source>Rotating tips, sponsor acknowledgements, and announcements for Wireshark and Stratoshark conferences.</source>
-        <translation>轮播提示、赞助致谢，以及 Wireshark 和 Stratoshark 会议公告。</translation>
-    </message>
-    <message>
-        <source>Learn</source>
-        <translation>学习</translation>
-    </message>
-    <message>
-        <source>Links to documentation, wiki, and community resources.</source>
-        <translation>文档、Wiki 和社区资源链接。</translation>
-    </message>
-    <message>
-        <source>Show in Finder</source>
-        <translation>在 Finder 中显示</translation>
-    </message>
-    <message>
-        <source>Show in Folder</source>
-        <translation>在 Finder 中显示</translation>
-    </message>
-    <message>
-        <source>Welcome page</source>
-        <translation>欢迎页面</translation>
-    </message>
-    <message>
-        <source>The %1 welcome page provides access to recent files, capture interfaces, and learning resources.</source>
-        <translation>%1 欢迎页面提供最近文件、捕获接口和学习资源入口。</translation>
-    </message>
-    <message>
-        <source>List of recently opened capture files. Double-click or press Enter to open.</source>
-        <translation>最近打开的捕获文件列表。双击或按 Enter 打开。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n interface(s) shown, %1 hidden</source>
-        <translation type="obsolete">
-            <numerusform>%n interface shown, %1 hidden</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Copy file path</source>
-        <translation>复制文件路径</translation>
-    </message>
-    <message>
-        <source>Remove from list</source>
-        <translation>从列表中移除</translation>
-    </message>
-</context>
-<context>
-    <name>WelcomePagePreferencesFrame</name>
-    <message>
-        <source>Frame</source>
-        <translation>Frame</translation>
-    </message>
-    <message>
-        <source>Show the Open and Capture sections next to each other when the window is wide enough, otherwise stacked.</source>
-        <translation>窗口足够宽时并排显示“打开”和“捕获”区域，否则上下排列。</translation>
-    </message>
-    <message>
-        <source>Prefer Open and Capture sections side-by-side</source>
-        <translation>优先并排显示“打开”和“捕获”区域</translation>
-    </message>
-    <message>
-        <source>Tips Section</source>
-        <translation>提示区域</translation>
-    </message>
-    <message>
-        <source>Show Tips section in sidebar</source>
-        <translation>在侧边栏显示提示区域</translation>
-    </message>
-    <message>
-        <source>Show slides</source>
-        <translation>显示幻灯片</translation>
-    </message>
-    <message>
-        <source>Event Notifications (e.g. SharkFest)</source>
-        <translation>活动通知（例如 SharkFest）</translation>
-    </message>
-    <message>
-        <source>Sponsorship and Donor information</source>
-        <translation>赞助与捐赠信息</translation>
-    </message>
-    <message>
-        <source>Tip of the Day</source>
-        <translation>每日提示</translation>
-    </message>
-    <message>
-        <source>Auto advance slides</source>
-        <translation>自动切换幻灯片</translation>
-    </message>
-    <message>
-        <source>Slide display interval</source>
-        <translation>幻灯片显示间隔</translation>
-    </message>
-    <message>
-        <source> s</source>
-        <translation> 秒</translation>
-    </message>
-    <message>
-        <source>Learn Section</source>
-        <translation>学习区域</translation>
-    </message>
-    <message>
-        <source>Show Learn section in sidebar</source>
-        <translation>在侧边栏显示学习区域</translation>
-    </message>
-</context>
-<context>
-    <name>WirelessFrame</name>
-    <message>
-        <source>Frame</source>
-        <translation>Frame</translation>
-    </message>
-    <message>
-        <source>Interface</source>
-        <translation>接口</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set the 802.11 band.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;设置 802.11 频段。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Band</source>
-        <translation>频段</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set the 802.11 channel.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;设置 802.11 信道。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Channel</source>
-        <translation>信道</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When capturing, show all frames, ones that have a valid frame check sequence (FCS), or ones with an invalid FCS.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在捕捉时，显示所有具有有效的帧校验序列（FCS）的帧，或者也显示具有无效的 FCS 的帧。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>FCS Filter</source>
-        <translation>FCS 过滤器</translation>
-    </message>
-    <message>
-        <source>All Frames</source>
-        <translation>所有帧</translation>
-    </message>
-    <message>
-        <source>Valid Frames</source>
-        <translation>有效帧</translation>
-    </message>
-    <message>
-        <source>Invalid Frames</source>
-        <translation>无效帧</translation>
-    </message>
-    <message>
-        <source>Wireless controls are not supported in this version of Wireshark.</source>
-        <translation>此版本的 Wireshark 不支持无线控件。</translation>
-    </message>
-    <message>
-        <source>External Helper</source>
-        <translation>外部助手</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show the IEEE 802.11 preferences, including decryption keys.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;显示 IEEE 802.11 首选项。包括解密密钥。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>802.11 Preferences</source>
-        <translation>802.11 首选项</translation>
-    </message>
-    <message>
-        <source>Unable to set channel or offset.</source>
-        <translation>无法设置信道或偏移。</translation>
-    </message>
-    <message>
-        <source>Unable to set FCS validation behavior.</source>
-        <translation>无法设置 FCS 验证行为。</translation>
-    </message>
-</context>
-<context>
-    <name>WirelessTimeline</name>
-    <message>
-        <source>Packet number %1 does not include TSF timestamp, not showing timeline.</source>
-        <translation>数据包 %1 不包含 TSF 时间戳，无法显示时间线。</translation>
-    </message>
-    <message>
-        <source>Packet number %u has large negative jump in TSF, not showing timeline. Perhaps TSF reference point is set wrong?</source>
-        <translation>数据包 %u 的 TSF 出现大幅负向跳变，无法显示时间线。TSF 参考点是否设置有误？</translation>
-    </message>
-</context>
-<context>
-    <name>WiresharkDialog</name>
-    <message>
-        <source>Failed to attach to tap &quot;%1&quot;</source>
-        <translation>附加到 Tap “%1” 失败</translation>
-    </message>
-</context>
-<context>
-    <name>WiresharkMainWindow</name>
-    <message>
-        <source>Wireshark</source>
-        <translation>Wireshark</translation>
-    </message>
-    <message>
-        <source>Go to packet</source>
-        <translation>转到分组</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
-        <source>File Set</source>
-        <translation>文件集合</translation>
-    </message>
-    <message>
-        <source>Export Packet Dissections</source>
-        <translation>导出分组解析结果</translation>
-    </message>
-    <message>
-        <source>Export Objects</source>
-        <translation>导出对象</translation>
-    </message>
-    <message>
-        <source>&amp;Zoom</source>
-        <translation>缩放(&amp;Z)</translation>
-    </message>
-    <message>
-        <source>&amp;Time Display Format</source>
-        <translation>时间显示格式(&amp;T)</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>复制</translation>
-    </message>
-    <message>
-        <source>Manual pages</source>
-        <translation>说明文档</translation>
-    </message>
-    <message>
-        <source>Apply as Filter</source>
-        <translation>作为过滤器应用</translation>
-    </message>
-    <message>
-        <source>Prepare as Filter</source>
-        <translation>准备作为过滤器</translation>
-    </message>
-    <message>
-        <source>SCTP</source>
-        <translation>SCTP</translation>
-    </message>
-    <message>
-        <source>TCP Stream Graphs</source>
-        <translation>TCP 流图形</translation>
-    </message>
-    <message>
-        <source>BACnet</source>
-        <translation>BACnet</translation>
-    </message>
-    <message>
-        <source>HTTP</source>
-        <translation>HTTP</translation>
-    </message>
-    <message>
-        <source>&amp;File</source>
-        <translation>文件(&amp;F)</translation>
-    </message>
-    <message>
-        <source>&amp;Capture</source>
-        <translation>捕获(&amp;C)</translation>
-    </message>
-    <message>
-        <source>&amp;Help</source>
-        <translation>帮助(&amp;H)</translation>
-    </message>
-    <message>
-        <source>&amp;Go</source>
-        <translation>跳转(&amp;G)</translation>
-    </message>
-    <message>
-        <source>&amp;View</source>
-        <translation>视图(&amp;V)</translation>
-    </message>
-    <message>
-        <source>&amp;Analyze</source>
-        <translation>分析(&amp;A)</translation>
-    </message>
-    <message>
-        <source>Follow</source>
-        <translation>追踪流</translation>
-    </message>
-    <message>
-        <source>&amp;Statistics</source>
-        <translation>统计(&amp;S)</translation>
-    </message>
-    <message>
-        <source>29West</source>
-        <translation>29West</translation>
-    </message>
-    <message>
-        <source>Topics</source>
-        <translation>主题</translation>
-    </message>
-    <message>
-        <source>Queues</source>
-        <translation>队列</translation>
-    </message>
-    <message>
-        <source>UIM</source>
-        <translation>UIM</translation>
-    </message>
-    <message>
-        <source>Telephon&amp;y</source>
-        <translation>电话(&amp;Y)</translation>
-    </message>
-    <message>
-        <source>RTSP</source>
-        <translation>RTSP</translation>
-    </message>
-    <message>
-        <source>&amp;Edit</source>
-        <translation>编辑(&amp;E)</translation>
-    </message>
-    <message>
-        <source>Packet Comments</source>
-        <translation>数据包注释</translation>
-    </message>
-    <message>
-        <source>Main Toolbar</source>
-        <translation>主工具栏</translation>
-    </message>
-    <message>
-        <source>Display Filter Toolbar</source>
-        <translation>显示过滤器工具栏</translation>
-    </message>
-    <message>
-        <source>Open a capture file</source>
-        <translation>打开已保存的捕获文件</translation>
-    </message>
-    <message>
-        <source>Quit Wireshark</source>
-        <translation>退出 Wireshark</translation>
-    </message>
-    <message>
-        <source>&amp;Start</source>
-        <translation>开始(&amp;S)</translation>
-    </message>
-    <message>
-        <source>Start capturing packets</source>
-        <translation>开始捕获分组</translation>
-    </message>
-    <message>
-        <source>S&amp;top</source>
-        <translation>停止(&amp;T)</translation>
-    </message>
-    <message>
-        <source>Stop capturing packets</source>
-        <translation>停止捕获分组</translation>
-    </message>
-    <message>
-        <source>No files found</source>
-        <translation>未找到文件</translation>
-    </message>
-    <message>
-        <source>TShark</source>
-        <translation>TShark</translation>
-    </message>
-    <message>
-        <source>Rawshark</source>
-        <translation>Rawshark</translation>
-    </message>
-    <message>
-        <source>Dumpcap</source>
-        <translation>Dumpcap</translation>
-    </message>
-    <message>
-        <source>Mergecap</source>
-        <translation>Mergecap</translation>
-    </message>
-    <message>
-        <source>Editcap</source>
-        <translation>Editcap</translation>
-    </message>
-    <message>
-        <source>Text2pcap</source>
-        <translation>Text2pcap</translation>
-    </message>
-    <message>
-        <source>Website</source>
-        <translation>网站</translation>
-    </message>
-    <message>
-        <source>Downloads</source>
-        <translation>下载</translation>
-    </message>
-    <message>
-        <source>Wiki</source>
-        <translation>Wiki</translation>
-    </message>
-    <message>
-        <source>Sample Captures</source>
-        <translation>捕获示例</translation>
-    </message>
-    <message>
-        <source>&amp;About Wireshark</source>
-        <translation>关于 Wireshark (&amp;A)</translation>
-    </message>
-    <message>
-        <source>Ask (Q&amp;&amp;A)</source>
-        <translation>提问 (问答平台)</translation>
-    </message>
-    <message>
-        <source>Next Packet</source>
-        <translation>下一分组</translation>
-    </message>
-    <message>
-        <source>Go to the next packet</source>
-        <translation>转到下一分组</translation>
-    </message>
-    <message>
-        <source>Previous Packet</source>
-        <translation>前一分组</translation>
-    </message>
-    <message>
-        <source>Go to the previous packet</source>
-        <translation>转到前一分组</translation>
-    </message>
-    <message>
-        <source>First Packet</source>
-        <translation>首个分组</translation>
-    </message>
-    <message>
-        <source>Go to the first packet</source>
-        <translation>转到首个分组</translation>
-    </message>
-    <message>
-        <source>Last Packet</source>
-        <translation>最新分组</translation>
-    </message>
-    <message>
-        <source>Go to the last packet</source>
-        <translation>转到最新分组</translation>
-    </message>
-    <message>
-        <source>E&amp;xpand Subtrees</source>
-        <translation>展开子树(&amp;X)</translation>
-    </message>
-    <message>
-        <source>Expand the current packet detail</source>
-        <translation>展开当前分组详情</translation>
-    </message>
-    <message>
-        <source>&amp;Expand All</source>
-        <translation>展开全部(&amp;E)</translation>
-    </message>
-    <message>
-        <source>Expand packet details</source>
-        <translation>展开分组详情</translation>
-    </message>
-    <message>
-        <source>Collapse &amp;All</source>
-        <translation>收起全部(&amp;A)</translation>
-    </message>
-    <message>
-        <source>Collapse all packet details</source>
-        <translation>收起所有分组详情</translation>
-    </message>
-    <message>
-        <source>Go to specified packet</source>
-        <translation>转到特定分组</translation>
-    </message>
-    <message>
-        <source>Merge one or more files</source>
-        <translation>合并一或多个文件</translation>
-    </message>
-    <message>
-        <source>Import a file</source>
-        <translation>导入文件</translation>
-    </message>
-    <message>
-        <source>&amp;Save</source>
-        <translation>保存(&amp;S)</translation>
-    </message>
-    <message>
-        <source>Save as a different file</source>
-        <translation>另存为不同的文件</translation>
-    </message>
-    <message>
-        <source>Export specified packets</source>
-        <translation>导出指定分组</translation>
-    </message>
-    <message>
-        <source>Export TLS Session Keys…</source>
-        <translation>导出 TLS 会话密钥…</translation>
-    </message>
-    <message>
-        <source>List Files</source>
-        <translation>列出文件</translation>
-    </message>
-    <message>
-        <source>Next File</source>
-        <translation>下一文件</translation>
-    </message>
-    <message>
-        <source>Previous File</source>
-        <translation>上一文件</translation>
-    </message>
-    <message>
-        <source>&amp;Reload</source>
-        <translation>重新加载(&amp;R)</translation>
-    </message>
-    <message>
-        <source>Options</source>
-        <translation>选项</translation>
-    </message>
-    <message>
-        <source>Capture options</source>
-        <translation>捕获选项</translation>
-    </message>
-    <message>
-        <source>Capture filters</source>
-        <translation>捕获过滤器</translation>
-    </message>
-    <message>
-        <source>Refresh Interfaces</source>
-        <translation>刷新接口列表</translation>
-    </message>
-    <message>
-        <source>Refresh interfaces</source>
-        <translation>刷新接口列表</translation>
-    </message>
-    <message>
-        <source>&amp;Restart</source>
-        <translation>重新开始(&amp;R)</translation>
-    </message>
-    <message>
-        <source>Restart current capture</source>
-        <translation>重新开始当前捕获</translation>
-    </message>
-    <message>
-        <source>As &amp;CSV…</source>
-        <translation>为 CSV(&amp;C)…</translation>
-    </message>
-    <message>
-        <source>As &quot;C&quot; &amp;Arrays…</source>
-        <translation>为 C 数组(&amp;A)…</translation>
-    </message>
-    <message>
-        <source>As P&amp;SML XML…</source>
-        <translation>为 PSML XML(&amp;S)…</translation>
-    </message>
-    <message>
-        <source>As P&amp;DML XML…</source>
-        <translation>为 PDML XML(&amp;D)…</translation>
-    </message>
-    <message>
-        <source>As &amp;JSON…</source>
-        <translation>为 JSON(&amp;J)…</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>描述</translation>
-    </message>
-    <message>
-        <source>Field Name</source>
-        <translation>字段名称</translation>
-    </message>
-    <message>
-        <source>Value</source>
-        <translation>值</translation>
-    </message>
-    <message>
-        <source>As Filter</source>
-        <translation>作为过滤器</translation>
-    </message>
-    <message>
-        <source>Close this capture file</source>
-        <translation>关闭捕获文件</translation>
-    </message>
-    <message>
-        <source>Packet:</source>
-        <translation>分组:</translation>
-    </message>
-    <message>
-        <source>Interface Toolbars</source>
-        <translation>接口工具栏</translation>
-    </message>
-    <message>
-        <source>Colorize Conversation</source>
-        <translation>对话着色</translation>
-    </message>
-    <message>
-        <source>Internals</source>
-        <translation>内部</translation>
-    </message>
-    <message>
-        <source>Additional Toolbars</source>
-        <translation>额外工具栏</translation>
-    </message>
-    <message>
-        <source>Conversation Filter</source>
-        <translation>对话过滤器</translation>
-    </message>
-    <message>
-        <source>Reliable Server Pooling (RSerPool)</source>
-        <translation>可靠服务器池（RSerPool）</translation>
-    </message>
-    <message>
-        <source>SOME/IP</source>
-        <translation>SOME/IP</translation>
-    </message>
-    <message>
-        <source>&amp;DTN</source>
-        <translation>DTN(&amp;D)</translation>
-    </message>
-    <message>
-        <source>Osmux</source>
-        <translation>Osmux</translation>
-    </message>
-    <message>
-        <source>&amp;Tools</source>
-        <oldsource>Tools</oldsource>
-        <translation>工具(&amp;T)</translation>
-    </message>
-    <message>
-        <source>Wireless Toolbar</source>
-        <translation>无线工具栏</translation>
-    </message>
-    <message>
-        <source>FAQs</source>
-        <translation>常见问题</translation>
-    </message>
-    <message>
-        <source>Next Packet in Conversation</source>
-        <translation>对话中的下一个分组</translation>
-    </message>
-    <message>
-        <source>Go to the next packet in this conversation</source>
-        <translation>转至此对话中的下一个分组</translation>
-    </message>
-    <message>
-        <source>Previous Packet in Conversation</source>
-        <translation>对话中的上一个分组</translation>
-    </message>
-    <message>
-        <source>Go to the previous packet in this conversation</source>
-        <translation>转至此对话中的上一个分组</translation>
-    </message>
-    <message>
-        <source>Next Packet In History</source>
-        <translation>历史中的下一个分组</translation>
-    </message>
-    <message>
-        <source>Go to the next packet in your selection history</source>
-        <translation>转至您的选定历史中的下一个分组</translation>
-    </message>
-    <message>
-        <source>Previous Packet In History</source>
-        <translation>历史中的上一个分组</translation>
-    </message>
-    <message>
-        <source>Go to the previous packet in your selection history</source>
-        <translation>转至您的选定历史中的上一个分组</translation>
-    </message>
-    <message>
-        <source>Collapse Subtrees</source>
-        <translation>折叠子树</translation>
-    </message>
-    <message>
-        <source>Collapse the current packet detail</source>
-        <translation>折叠当前分组详细信息</translation>
-    </message>
-    <message>
-        <source>Go to Packet…</source>
-        <translation>转至分组…</translation>
-    </message>
-    <message>
-        <source>&amp;Merge…</source>
-        <translation>合并(&amp;M)…</translation>
-    </message>
-    <message>
-        <source>&amp;Import from Hex Dump…</source>
-        <translation>从 Hex 转储导入(&amp;I)…</translation>
-    </message>
-    <message>
-        <source>Save this capture file</source>
-        <translation>保存捕获文件</translation>
-    </message>
-    <message>
-        <source>Save &amp;As…</source>
-        <translation>另存为(&amp;A)…</translation>
-    </message>
-    <message>
-        <source>Export Specified Packets…</source>
-        <translation>导出特定分组…</translation>
-    </message>
-    <message>
-        <source>Export Packet &amp;Bytes…</source>
-        <translation>导出分组字节流(&amp;B)…</translation>
-    </message>
-    <message>
-        <source>&amp;Print…</source>
-        <translation>打印(&amp;P)…</translation>
-    </message>
-    <message>
-        <source>Reload this file</source>
-        <translation>重新加载文件</translation>
-    </message>
-    <message>
-        <source>Reload as File Format/Capture</source>
-        <translation>重新载入为文件格式/捕获</translation>
-    </message>
-    <message>
-        <source>Copy this item&apos;s description</source>
-        <translation>复制此项的描述</translation>
-    </message>
-    <message>
-        <source>Copy this item&apos;s field name</source>
-        <translation>复制此项的字段名称</translation>
-    </message>
-    <message>
-        <source>Copy this item&apos;s value</source>
-        <translation>复制此项的值</translation>
-    </message>
-    <message>
-        <source>Copy this item as a display filter</source>
-        <translation>复制此项为显示过滤器</translation>
-    </message>
-    <message>
-        <source>Apply as Column</source>
-        <translation>应用为列</translation>
-    </message>
-    <message>
-        <source>Create a packet list column from the selected field.</source>
-        <translation>从选择的字段创建分组列表列。</translation>
-    </message>
-    <message>
-        <source>Find a packet</source>
-        <translation>查找一个分组</translation>
-    </message>
-    <message>
-        <source>Find the next packet</source>
-        <translation>查找下一分组</translation>
-    </message>
-    <message>
-        <source>Find the previous packet</source>
-        <translation>查找上一分组</translation>
-    </message>
-    <message>
-        <source>Mark All Displayed</source>
-        <translation>标记所有显示的分组</translation>
-    </message>
-    <message>
-        <source>Mark all displayed packets</source>
-        <translation>标记所有已经显示的分组</translation>
-    </message>
-    <message>
-        <source>Unmark all displayed packets</source>
-        <translation>取消标记所有已经显示的分组</translation>
-    </message>
-    <message>
-        <source>Next Mark</source>
-        <translation>下一标记</translation>
-    </message>
-    <message>
-        <source>Go to the next marked packet</source>
-        <translation>转到下一个已标记的分组</translation>
-    </message>
-    <message>
-        <source>Previous Mark</source>
-        <translation>前一标记</translation>
-    </message>
-    <message>
-        <source>Go to the previous marked packet</source>
-        <translation>转到前一个已标记的分组</translation>
-    </message>
-    <message>
-        <source>Ignore All Displayed</source>
-        <translation>忽略所有显示的分组</translation>
-    </message>
-    <message>
-        <source>Ignore all displayed packets</source>
-        <translation>忽略所有已经显示的分组</translation>
-    </message>
-    <message>
-        <source>Set/Unset Time Reference</source>
-        <translation>设置/取消设置 时间参考</translation>
-    </message>
-    <message>
-        <source>Set or unset a time reference for this packet</source>
-        <translation>设置或取消设置该分组的时间参考</translation>
-    </message>
-    <message>
-        <source>Unset All Time References</source>
-        <translation>取消设置所有时间参考</translation>
-    </message>
-    <message>
-        <source>Remove all time references</source>
-        <translation>移除所有时间参考</translation>
-    </message>
-    <message>
-        <source>Next Time Reference</source>
-        <translation>下一时间参考</translation>
-    </message>
-    <message>
-        <source>Go to the next time reference</source>
-        <translation>转到下一个时间参考</translation>
-    </message>
-    <message>
-        <source>Previous Time Reference</source>
-        <translation>前一时间参考</translation>
-    </message>
-    <message>
-        <source>Go to the previous time reference</source>
-        <translation>转到前一时间参考</translation>
-    </message>
-    <message>
-        <source>Shift or change packet timestamps</source>
-        <translation>平移或更改分组时间戳</translation>
-    </message>
-    <message>
-        <source>Delete All Packet Comments</source>
-        <translation>删除所有分组注释</translation>
-    </message>
-    <message>
-        <source>Remove all packet comments in the capture file</source>
-        <translation>删除捕获文件中的所有分组注释</translation>
-    </message>
-    <message>
-        <source>&amp;Configuration Profiles…</source>
-        <translation>配置文件(&amp;C)…</translation>
-    </message>
-    <message>
-        <source>Configuration profiles</source>
-        <translation>配置文件</translation>
-    </message>
-    <message>
-        <source>Manage your configuration profiles</source>
-        <translation>管理配置文件</translation>
-    </message>
-    <message>
-        <source>Manage Wireshark&apos;s preferences</source>
-        <translation>管理 Wireshark 的首选项设置</translation>
-    </message>
-    <message>
-        <source>Capture File Properties</source>
-        <translation>捕获文件属性</translation>
-    </message>
-    <message>
-        <source>Capture file properties</source>
-        <translation>捕获文件属性</translation>
-    </message>
-    <message>
-        <source>&amp;Protocol Hierarchy</source>
-        <translation>协议分级(&amp;P)</translation>
-    </message>
-    <message>
-        <source>Show a summary of protocols present in the capture file.</source>
-        <translation>显示捕获文件中存在协议的概要。</translation>
-    </message>
-    <message>
-        <source>Capinfos</source>
-        <translation>捕获信息</translation>
-    </message>
-    <message>
-        <source>Reordercap</source>
-        <translation>Reordercap</translation>
-    </message>
-    <message>
-        <source>Time Sequence (Stevens)</source>
-        <translation>时间序列 (Stevens)</translation>
-    </message>
-    <message>
-        <source>TCP time sequence graph (Stevens)</source>
-        <translation>TCP 时间序列图 (Stevens)</translation>
-    </message>
-    <message>
-        <source>Throughput</source>
-        <translation>吞吐量</translation>
-    </message>
-    <message>
-        <source>Round Trip Time</source>
-        <translation>往返时间</translation>
-    </message>
-    <message>
-        <source>TCP round trip time</source>
-        <translation>TCP 往返时间</translation>
-    </message>
-    <message>
-        <source>Window Scaling</source>
-        <translation>窗口尺寸</translation>
-    </message>
-    <message>
-        <source>TCP window scaling</source>
-        <translation>TCP 窗口尺寸</translation>
-    </message>
-    <message>
-        <source>HTTP/2 Stream</source>
-        <translation>HTTP/2 流</translation>
-    </message>
-    <message>
-        <source>SIP Call</source>
-        <translation>SIP 呼叫</translation>
-    </message>
-    <message>
-        <source>Time Sequence (tcptrace)</source>
-        <translation>时间序列 (tcptrace)</translation>
-    </message>
-    <message>
-        <source>TCP time sequence graph (tcptrace)</source>
-        <translation>TCP 时间序列图 (tcptrace)</translation>
-    </message>
-    <message>
-        <source>Analyse this Association</source>
-        <translation>分析关联</translation>
-    </message>
-    <message>
-        <source>Show All Associations</source>
-        <translation>显示所有助手</translation>
-    </message>
-    <message>
-        <source>Flow Graph</source>
-        <translation>流量图</translation>
-    </message>
-    <message>
-        <source>Flow sequence diagram</source>
-        <translation>流序列图</translation>
-    </message>
-    <message>
-        <source>ANCP</source>
-        <translation>ANCP</translation>
-    </message>
-    <message>
-        <source>ANCP statistics</source>
-        <translation>ANCP统计</translation>
-    </message>
-    <message>
-        <source>Packets sorted by Instance ID</source>
-        <translation>分组按实例ID排序</translation>
-    </message>
-    <message>
-        <source>BACapp statistics sorted by instance ID</source>
-        <translation>BACapp 统计按实例ID排序</translation>
-    </message>
-    <message>
-        <source>Packets sorted by IP</source>
-        <translation>分组按IP排序</translation>
-    </message>
-    <message>
-        <source>BACapp statistics sorted by IP</source>
-        <translation>BACapp 统计按实例IP排序</translation>
-    </message>
-    <message>
-        <source>Packets sorted by object type</source>
-        <translation>分组按对象类型排序</translation>
-    </message>
-    <message>
-        <source>BACapp statistics sorted by object type</source>
-        <translation>BACapp 统计按实例对象类型排序</translation>
-    </message>
-    <message>
-        <source>Packets sorted by service</source>
-        <translation>分组按服务排序</translation>
-    </message>
-    <message>
-        <source>BACapp statistics sorted by service</source>
-        <translation>BACapp 统计按实例服务排序</translation>
-    </message>
-    <message>
-        <source>Collectd</source>
-        <translation>Collectd</translation>
-    </message>
-    <message>
-        <source>Collectd statistics</source>
-        <translation>Collectd协议统计</translation>
-    </message>
-    <message>
-        <source>DNS</source>
-        <translation>DNS</translation>
-    </message>
-    <message>
-        <source>DNS statistics</source>
-        <translation>DNS统计</translation>
-    </message>
-    <message>
-        <source>HART-IP</source>
-        <translation>HART-IP</translation>
-    </message>
-    <message>
-        <source>HART-IP statistics</source>
-        <translation>HART-IP 统计</translation>
-    </message>
-    <message>
-        <source>HPFEEDS</source>
-        <translation>HPFEEDS</translation>
-    </message>
-    <message>
-        <source>hpfeeds statistics</source>
-        <translation>hpfeeds 统计</translation>
-    </message>
-    <message>
-        <source>HTTP2</source>
-        <translation>HTTP2</translation>
-    </message>
-    <message>
-        <source>HTTP2 statistics</source>
-        <translation>HTTP2 统计</translation>
-    </message>
-    <message>
-        <source>Packet Counter</source>
-        <translation>分组计数器</translation>
-    </message>
-    <message>
-        <source>HTTP packet counter</source>
-        <translation>HTTP 分组计数器</translation>
-    </message>
-    <message>
-        <source>Requests</source>
-        <translation>请求</translation>
-    </message>
-    <message>
-        <source>HTTP requests</source>
-        <translation>HTTP 请求</translation>
-    </message>
-    <message>
-        <source>Load Distribution</source>
-        <translation>负载分配</translation>
-    </message>
-    <message>
-        <source>HTTP load distribution</source>
-        <translation>HTTP 负载分配</translation>
-    </message>
-    <message>
-        <source>Packet Lengths</source>
-        <translation>分组长度</translation>
-    </message>
-    <message>
-        <source>Packet length statistics</source>
-        <translation>分组长度统计</translation>
-    </message>
-    <message>
-        <source>Sametime</source>
-        <translation>Sametime</translation>
-    </message>
-    <message>
-        <source>Sametime statistics</source>
-        <translation>Sametime协议统计</translation>
-    </message>
-    <message>
-        <source>SOME/IP Messages</source>
-        <translation>SOME/IP 消息</translation>
-    </message>
-    <message>
-        <source>SOME/IP Message statistics</source>
-        <translation>SOME/IP 消息统计</translation>
-    </message>
-    <message>
-        <source>SOME/IP-SD Entries</source>
-        <translation>SOME/IP-SD 条目</translation>
-    </message>
-    <message>
-        <source>SOME/IP-SD Entries statistics</source>
-        <translation>SOME/IP-SD 条目统计</translation>
-    </message>
-    <message>
-        <source>&amp;LTP</source>
-        <translation>LTP(&amp;L)</translation>
-    </message>
-    <message>
-        <source>LTP segment and block statistics</source>
-        <translation>LTP 分段与块统计</translation>
-    </message>
-    <message>
-        <source>&amp;ISUP Messages</source>
-        <translation>ISUP 消息(&amp;I)</translation>
-    </message>
-    <message>
-        <source>ISUP message statistics</source>
-        <translation>ISUP 消息统计</translation>
-    </message>
-    <message>
-        <source>Osmux packet counts</source>
-        <translation>OSMUX 分组计数</translation>
-    </message>
-    <message>
-        <source>RTSP packet counts</source>
-        <translation>RTSP分组计数</translation>
-    </message>
-    <message>
-        <source>SM&amp;PP Operations</source>
-        <translation>SMPP 操作(&amp;P)</translation>
-    </message>
-    <message>
-        <source>SMPP operation statistics</source>
-        <translation>SMPP操作统计</translation>
-    </message>
-    <message>
-        <source>&amp;UCP Messages</source>
-        <translation>UCP 消息(&amp;U)</translation>
-    </message>
-    <message>
-        <source>UCP message statistics</source>
-        <translation>UCP 消息统计</translation>
-    </message>
-    <message>
-        <source>F1AP</source>
-        <translation>F1AP</translation>
-    </message>
-    <message>
-        <source>F1AP Messages</source>
-        <translation>F1AP 消息</translation>
-    </message>
-    <message>
-        <source>NGAP</source>
-        <translation>NGAP</translation>
-    </message>
-    <message>
-        <source>NGAP Messages</source>
-        <translation>NGAP 消息</translation>
-    </message>
-    <message>
-        <source>Change the way packets are dissected</source>
-        <translation>修改分组解析方式</translation>
-    </message>
-    <message>
-        <source>Reload Lua Plugins</source>
-        <translation>重新载入 Lua 插件</translation>
-    </message>
-    <message>
-        <source>Reload Lua plugins</source>
-        <translation>重新载入 Lua 插件</translation>
-    </message>
-    <message>
-        <source>Advertisements by Topic</source>
-        <translation>根据主题的通告</translation>
-    </message>
-    <message>
-        <source>Advertisements by Source</source>
-        <translation>根据源的通告</translation>
-    </message>
-    <message>
-        <source>Advertisements by Transport</source>
-        <translation>根据传输层的通告</translation>
-    </message>
-    <message>
-        <source>Queries by Topic</source>
-        <translation>根据主题的查询</translation>
-    </message>
-    <message>
-        <source>Queries by Receiver</source>
-        <translation>根据接收者的查询</translation>
-    </message>
-    <message>
-        <source>Wildcard Queries by Pattern</source>
-        <translation>根据模式的通配查询</translation>
-    </message>
-    <message>
-        <source>Wildcard Queries by Receiver</source>
-        <translation>根据接收者的通配查询</translation>
-    </message>
-    <message>
-        <source>Advertisements by Queue</source>
-        <translation>根据队列的通告</translation>
-    </message>
-    <message>
-        <source>Queries by Queue</source>
-        <translation>根据队列的查询</translation>
-    </message>
-    <message>
-        <source>Streams</source>
-        <translation>流</translation>
-    </message>
-    <message>
-        <source>LBT-RM</source>
-        <translation>LBT-RM</translation>
-    </message>
-    <message>
-        <source>LBT-RU</source>
-        <translation>LBT-RU</translation>
-    </message>
-    <message>
-        <source>Filter this Association</source>
-        <translation>过滤该助手</translation>
-    </message>
-    <message>
-        <source>Strip Headers…</source>
-        <translation>剥离头部…</translation>
-    </message>
-    <message>
-        <source>Strip headers and export higher level encapsulations to file</source>
-        <translation>剥离头部并将更高层封装导出到文件</translation>
-    </message>
-    <message>
-        <source>&amp;I/O Graphs</source>
-        <translation>I/O 图表(&amp;I)</translation>
-    </message>
-    <message>
-        <source>&amp;Conversations</source>
-        <translation>会话(&amp;C)</translation>
-    </message>
-    <message>
-        <source>&amp;Endpoints</source>
-        <translation>端点(&amp;E)</translation>
-    </message>
-    <message>
-        <source>Shrink the main window text</source>
-        <translation>收缩主窗口文字</translation>
-    </message>
-    <message>
-        <source>Return the main window text to its normal size</source>
-        <translation>使主窗口文字返回正常大小</translation>
-    </message>
-    <message>
-        <source>Reset Layout</source>
-        <translation>重置布局</translation>
-    </message>
-    <message>
-        <source>Seconds Since First Captured Packet</source>
-        <translation>自首个捕获数据包起的秒数</translation>
-    </message>
-    <message>
-        <source>Show packet times as the seconds since the first captured packet.</source>
-        <translation>将数据包时间显示为自首个捕获数据包起的秒数。</translation>
-    </message>
-    <message>
-        <source>Tenths of a millisecond</source>
-        <translation>十分之一毫秒</translation>
-    </message>
-    <message>
-        <source>Hundredths of a millisecond</source>
-        <translation>百分之一毫秒</translation>
-    </message>
-    <message>
-        <source>Tenths of a microsecond</source>
-        <translation>十分之一微秒</translation>
-    </message>
-    <message>
-        <source>Hundredths of a microsecond</source>
-        <translation>百分之一微秒</translation>
-    </message>
-    <message>
-        <source>Packet &amp;Diagram</source>
-        <translation>分组图(&amp;D)</translation>
-    </message>
-    <message>
-        <source>Show or hide the packet diagram</source>
-        <translation>显示或隐藏数据包图示</translation>
-    </message>
-    <message>
-        <source>Show each conversation hash table</source>
-        <translation>显示每个对话哈希表</translation>
-    </message>
-    <message>
-        <source>Show each dissector table and its entries</source>
-        <translation>显示每个解析器表及其项</translation>
-    </message>
-    <message>
-        <source>Show the currently supported protocols and display filter fields</source>
-        <translation>显示当前支持的协议和显示过滤器字段</translation>
-    </message>
-    <message>
-        <source>MAC Statistics</source>
-        <translation>MAC 统计</translation>
-    </message>
-    <message>
-        <source>LTE MAC statistics</source>
-        <translation>LTE MAC 统计</translation>
-    </message>
-    <message>
-        <source>RLC Statistics</source>
-        <translation>RLC 统计</translation>
-    </message>
-    <message>
-        <source>LTE RLC statistics</source>
-        <translation>LTE RLC 统计</translation>
-    </message>
-    <message>
-        <source>LTE RLC graph</source>
-        <translation>LTE RLC 图表</translation>
-    </message>
-    <message>
-        <source>MTP3 Summary</source>
-        <translation>MTP3 汇总</translation>
-    </message>
-    <message>
-        <source>MTP3 summary statistics</source>
-        <translation>MTP3 汇总统计</translation>
-    </message>
-    <message>
-        <source>Bluetooth Devices</source>
-        <translation>蓝牙设备</translation>
-    </message>
-    <message>
-        <source>Bluetooth HCI Summary</source>
-        <translation>蓝牙 HCI 摘要</translation>
-    </message>
-    <message>
-        <source>Display Filter &amp;Expression…</source>
-        <translation>显示过滤器表达式(&amp;E)...</translation>
-    </message>
-    <message>
-        <source>Display Filter Expression…</source>
-        <translation>显示过滤表达式…</translation>
-    </message>
-    <message>
-        <source>REGISTER_STAT_GROUP_RSERPOOL</source>
-        <translation>REGISTER_STAT_GROUP_RSERPOOL</translation>
-    </message>
-    <message>
-        <source>Start of &quot;REGISTER_STAT_GROUP_RSERPOOL&quot;</source>
-        <translation>“REGISTER_STAT_GROUP_RSERPOOL”的起始位置</translation>
-    </message>
-    <message>
-        <source>No GSM statistics registered</source>
-        <translation>没有已注册的 GSM 统计</translation>
-    </message>
-    <message>
-        <source>No LTE statistics registered</source>
-        <translation>没有 LTE 统计已注册</translation>
-    </message>
-    <message>
-        <source>No MTP3 statistics registered</source>
-        <translation>没有已注册的 MTP3 统计</translation>
-    </message>
-    <message>
-        <source>IAX2 Stream Analysis</source>
-        <translation>IAX2 流分析</translation>
-    </message>
-    <message>
-        <source>Show Packet Bytes…</source>
-        <translation>显示分组字节…</translation>
-    </message>
-    <message>
-        <source>Go to &amp;Linked Packet</source>
-        <translation>转至链接的分组(&amp;L)</translation>
-    </message>
-    <message>
-        <source>UDP Multicast Streams</source>
-        <translation>UDP 多播流</translation>
-    </message>
-    <message>
-        <source>Show UTP multicast stream statistics.</source>
-        <translation>显示 UTP 多播流统计。</translation>
-    </message>
-    <message>
-        <source>WLAN Traffic</source>
-        <translation>WLAN 流量</translation>
-    </message>
-    <message>
-        <source>Show IEEE 802.11 wireless LAN statistics.</source>
-        <translation>显示 IEEE 802.11 无线 LAN 统计。</translation>
-    </message>
-    <message>
-        <source>Add a display filter button.</source>
-        <translation>添加一个显示过滤器按钮。</translation>
-    </message>
-    <message>
-        <source>Firewall ACL Rules</source>
-        <translation>防火墙 ACL 规则</translation>
-    </message>
-    <message>
-        <source>Create firewall ACL rules</source>
-        <translation>创建防火墙 ACL 规则</translation>
-    </message>
-    <message>
-        <source>&amp;Full Screen</source>
-        <translation>全屏(&amp;F)</translation>
-    </message>
-    <message>
-        <source>Credentials</source>
-        <translation>凭据</translation>
-    </message>
-    <message>
-        <source>MAC Address Blocks</source>
-        <translation>MAC 地址块</translation>
-    </message>
-    <message>
-        <source>&amp;Options…</source>
-        <translation>选项(&amp;O)…</translation>
-    </message>
-    <message>
-        <source>Main Window</source>
-        <translation>主窗口</translation>
-    </message>
-    <message>
-        <source>Allows jumping to a specific packet by its number.</source>
-        <translation>按编号跳转到指定数据包。</translation>
-    </message>
-    <message>
-        <source>Search packet</source>
-        <translation>搜索数据包</translation>
-    </message>
-    <message>
-        <source>Allows searching for packets based on different criteria like display filters or text.</source>
-        <translation>按显示过滤器或文本等不同条件搜索数据包。</translation>
-    </message>
-    <message>
-        <source>Edit Address</source>
-        <translation>编辑地址</translation>
-    </message>
-    <message>
-        <source>Allows editing address resolution information for the current capture.</source>
-        <translation>编辑当前捕获的地址解析信息。</translation>
-    </message>
-    <message>
-        <source>Edit Column</source>
-        <translation>编辑列</translation>
-    </message>
-    <message>
-        <source>Allows adding, removing, or modifying columns in the packet list.</source>
-        <translation>添加、移除或修改数据包列表中的列。</translation>
-    </message>
-    <message>
-        <source>Edit Preference</source>
-        <translation>编辑首选项</translation>
-    </message>
-    <message>
-        <source>Allows changing protocol or application preferences.</source>
-        <translation>更改协议或应用程序首选项。</translation>
-    </message>
-    <message>
-        <source>Edit Filter Expression</source>
-        <translation>编辑过滤表达式</translation>
-    </message>
-    <message>
-        <source>Allows creating or editing display filter buttons.</source>
-        <translation>创建或编辑显示过滤器按钮。</translation>
-    </message>
-    <message>
-        <source>Main View</source>
-        <translation>主视图</translation>
-    </message>
-    <message>
-        <source>Main Menu</source>
-        <translation>主菜单</translation>
-    </message>
-    <message>
-        <source>&amp;3GPP Uu</source>
-        <translation>3GPP Uu(&amp;3)</translation>
-    </message>
-    <message>
-        <source>&amp;Wireless</source>
-        <translation>无线(&amp;W)</translation>
-    </message>
-    <message>
-        <source>Contains buttons for common actions like starting a capture or opening a file.</source>
-        <translation>包含开始捕获、打开文件等常用操作的按钮。</translation>
-    </message>
-    <message>
-        <source>Status Bar</source>
-        <translation>状态栏</translation>
-    </message>
-    <message>
-        <source>Shows information about the current capture file and application state.</source>
-        <translation>显示当前捕获文件和应用程序状态的信息。</translation>
-    </message>
-    <message>
-        <source>Contains the display filter edit box and expression buttons.</source>
-        <translation>包含显示过滤器输入框和表达式按钮。</translation>
-    </message>
-    <message>
-        <source>&amp;User&apos;s Guide</source>
-        <translation>用户指南(&amp;U)</translation>
-    </message>
-    <message>
-        <source>Wireshark User&apos;s Guide</source>
-        <translation>Wireshark 用户指南</translation>
-    </message>
-    <message>
-        <source>Display Filters</source>
-        <translation>显示过滤器</translation>
-    </message>
-    <message>
-        <source>Display Filter Reference</source>
-        <translation>显示过滤器参考</translation>
-    </message>
-    <message>
-        <source>First Packet in Conversation</source>
-        <translation>会话中的首个数据包</translation>
-    </message>
-    <message>
-        <source>Go to the first packet in this conversation</source>
-        <translation>跳转到此会话中的首个数据包</translation>
-    </message>
-    <message>
-        <source>Last Packet in Conversation</source>
-        <translation>会话中的最后一个数据包</translation>
-    </message>
-    <message>
-        <source>Go to the last packet in this conversation</source>
-        <translation>跳转到此会话中的最后一个数据包</translation>
-    </message>
-    <message>
-        <source>Redissect Packets</source>
-        <translation>重新解析数据包</translation>
-    </message>
-    <message>
-        <source>Capture &amp;Filters…</source>
-        <translation>捕获过滤器(&amp;F)…</translation>
-    </message>
-    <message>
-        <source>As Plain &amp;Text…</source>
-        <translation>为纯文本(&amp;T)…</translation>
-    </message>
-    <message>
-        <source>As Plain &amp;Text</source>
-        <translation>为纯文本(&amp;T)</translation>
-    </message>
-    <message>
-        <source>As &amp;CSV</source>
-        <translation>为 CSV(&amp;C)</translation>
-    </message>
-    <message>
-        <source>As &amp;YAML</source>
-        <translation>为 YAML(&amp;Y)</translation>
-    </message>
-    <message>
-        <source>As &amp;HTML</source>
-        <translation>为 HTML(&amp;H)</translation>
-    </message>
-    <message>
-        <source>All Visible Items</source>
-        <translation>所有可见项目</translation>
-    </message>
-    <message>
-        <source>All Visible Selected Tree Items</source>
-        <translation>选中树的所有可见项目</translation>
-    </message>
-    <message>
-        <source>Display Filter &amp;Macros…</source>
-        <translation>显示过滤器宏(&amp;M)…</translation>
-    </message>
-    <message>
-        <source>&amp;Find Packet…</source>
-        <translation>查找分组(&amp;F)…</translation>
-    </message>
-    <message>
-        <source>Find Ne&amp;xt</source>
-        <translation>查找下一个(&amp;N)</translation>
-    </message>
-    <message>
-        <source>Find Pre&amp;vious</source>
-        <translation>查找上一个(&amp;v)</translation>
-    </message>
-    <message>
-        <source>&amp;Mark/Unmark Selected</source>
-        <translation>标记/取消标记所选数据包(&amp;M)</translation>
-    </message>
-    <message>
-        <source>Mark or unmark each selected packet</source>
-        <translation>标记或取消标记每个所选数据包</translation>
-    </message>
-    <message>
-        <source>&amp;Ignore/Unignore Selected</source>
-        <translation>忽略/取消忽略所选数据包(&amp;I)</translation>
-    </message>
-    <message>
-        <source>Ignore or unignore each selected packet</source>
-        <translation>忽略或取消忽略每个所选数据包</translation>
-    </message>
-    <message>
-        <source>U&amp;nignore All Displayed</source>
-        <translation>取消忽略所有显示的分组(&amp;n)</translation>
-    </message>
-    <message>
-        <source>Unignore all displayed packets</source>
-        <translation>取消忽略所有已显示的数据包</translation>
-    </message>
-    <message>
-        <source>Time Shift…</source>
-        <translation>时间平移…</translation>
-    </message>
-    <message>
-        <source>Inject TLS Secrets</source>
-        <translation>注入 TLS 密钥</translation>
-    </message>
-    <message>
-        <source>Embed used TLS secrets in the capture file</source>
-        <translation>将使用的 TLS 密钥嵌入捕获文件</translation>
-    </message>
-    <message>
-        <source>Inject ESP Secrets</source>
-        <translation>注入 ESP 密钥</translation>
-    </message>
-    <message>
-        <source>Embed used ESP secrets in the capture file</source>
-        <translation>将使用的 ESP 密钥嵌入捕获文件</translation>
-    </message>
-    <message>
-        <source>Discard All Secrets</source>
-        <translation>丢弃所有密钥</translation>
-    </message>
-    <message>
-        <source>Discard all decryption secrets in the capture file</source>
-        <translation>丢弃捕获文件中的所有解密密钥</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences…</source>
-        <translation>首选项(&amp;P)…</translation>
-    </message>
-    <message>
-        <source>TCP throughput</source>
-        <translation>TCP 吞吐量</translation>
-    </message>
-    <message>
-        <source>Duplication Table</source>
-        <translation>重复数据包表</translation>
-    </message>
-    <message>
-        <source>TCP capture-level duplicate packet table</source>
-        <translation>TCP 捕获级重复数据包表</translation>
-    </message>
-    <message>
-        <source>Distribution</source>
-        <translation>分布</translation>
-    </message>
-    <message>
-        <source>Distribution statistics</source>
-        <translation>分布统计</translation>
-    </message>
-    <message>
-        <source>General</source>
-        <translation>常规</translation>
-    </message>
-    <message>
-        <source>Query-Response</source>
-        <translation>查询-响应</translation>
-    </message>
-    <message>
-        <source>DNS Query-Response Statistics</source>
-        <translation>DNS 查询-响应统计</translation>
-    </message>
-    <message>
-        <source>Request Sequences</source>
-        <translation>请求序列</translation>
-    </message>
-    <message>
-        <source>HTTP Request Sequences</source>
-        <translation>HTTP 请求序列</translation>
-    </message>
-    <message>
-        <source>&amp;BPv7</source>
-        <translation>BPv7(&amp;B)</translation>
-    </message>
-    <message>
-        <source>BPv7 PDU and block statistics</source>
-        <translation>BPv7 PDU 与块统计</translation>
-    </message>
-    <message>
-        <source>E2AP</source>
-        <translation>E2AP</translation>
-    </message>
-    <message>
-        <source>E2AP Messages</source>
-        <translation>E2AP 消息</translation>
-    </message>
-    <message>
-        <source>Decode &amp;As…</source>
-        <translation>解码为(&amp;A)…</translation>
-    </message>
-    <message>
-        <source>Export PDUs to File…</source>
-        <translation>导出 PDU 到文件…</translation>
-    </message>
-    <message>
-        <source>Create graphs based on display filter fields</source>
-        <translation>基于显示过滤器字段创建图形</translation>
-    </message>
-    <message>
-        <source>Plots</source>
-        <translation>曲线</translation>
-    </message>
-    <message>
-        <source>Plot display filter fields over time</source>
-        <translation>绘制显示过滤器字段随时间变化的图表</translation>
-    </message>
-    <message>
-        <source>&amp;Main Toolbar</source>
-        <translation>主工具栏(&amp;M)</translation>
-    </message>
-    <message>
-        <source>Show or hide the main toolbar</source>
-        <translation>显示或隐藏主工具栏</translation>
-    </message>
-    <message>
-        <source>&amp;Filter Toolbar</source>
-        <translation>过滤器工具栏(&amp;F)</translation>
-    </message>
-    <message>
-        <source>Show or hide the display filter toolbar</source>
-        <translation>显示或隐藏显示过滤器工具栏</translation>
-    </message>
-    <message>
-        <source>Conversations at different protocol levels</source>
-        <translation>对话在不同的协议层</translation>
-    </message>
-    <message>
-        <source>Endpoints at different protocol levels</source>
-        <translation>端点在不同的协议层</translation>
-    </message>
-    <message>
-        <source>Colorize Packet List</source>
-        <translation>着色分组列表</translation>
-    </message>
-    <message>
-        <source>Draw packets using your coloring rules</source>
-        <translation>使用您的着色规则来绘制分组</translation>
-    </message>
-    <message>
-        <source>&amp;Zoom In</source>
-        <translation>放大(&amp;Z)</translation>
-    </message>
-    <message>
-        <source>Enlarge the main window text</source>
-        <translation>放大主窗口文本</translation>
-    </message>
-    <message>
-        <source>Zoom Out</source>
-        <translation>缩小</translation>
-    </message>
-    <message>
-        <source>Normal Size</source>
-        <translation>普通大小</translation>
-    </message>
-    <message>
-        <source>Pin Selected Rows</source>
-        <translation>固定所选行</translation>
-    </message>
-    <message>
-        <source>Keep the selected packets at the top of the packet list, or unpin them if they are all pinned</source>
-        <translation>将所选数据包固定在数据包列表顶部；若已全部固定，则取消固定</translation>
-    </message>
-    <message>
-        <source>Unpin All Rows</source>
-        <translation>取消固定所有行</translation>
-    </message>
-    <message>
-        <source>Unpin all of the packets pinned to the top of the packet list</source>
-        <translation>取消固定所有位于数据包列表顶部的数据包</translation>
-    </message>
-    <message>
-        <source>Reset layout to default size</source>
-        <translation>将布局重置为默认大小</translation>
-    </message>
-    <message>
-        <source>Resize Columns</source>
-        <translation>调整列宽</translation>
-    </message>
-    <message>
-        <source>Resize packet list columns to fit contents</source>
-        <translation>调整分组列表列以适应内容</translation>
-    </message>
-    <message>
-        <source>Date and Time of Day (1970-01-01 01:02:03.123456)</source>
-        <translation>日期和时间 (1970-01-01 01:02:03.123456)</translation>
-    </message>
-    <message>
-        <source>Show packet times as the date and time of day.</source>
-        <translation>使用日期和时间来显示分组时间。</translation>
-    </message>
-    <message>
-        <source>Year, Day of Year, and Time of Day (1970/001 01:02:03.123456)</source>
-        <translation>年、年积日、时间 (1970/001 01:02:03.123456)</translation>
-    </message>
-    <message>
-        <source>Show packet times as the year, day of the year and time of day.</source>
-        <translation>使用年、年积日和时间来显示分组时间。</translation>
-    </message>
-    <message>
-        <source>Time of Day (01:02:03.123456)</source>
-        <translation>时间 (01:02:03.123456)</translation>
-    </message>
-    <message>
-        <source>Seconds Since 1970-01-01</source>
-        <translation>自1970-01-01经过的秒数</translation>
-    </message>
-    <message>
-        <source>Show packet times as the seconds since the UNIX / POSIX epoch (1970-01-01).</source>
-        <translation>使用自 UNIX / POSIX 时间戳 (1970-01-01) 以来的秒数来显示分组时间。</translation>
-    </message>
-    <message>
-        <source>Seconds Since Capture Start</source>
-        <translation>自捕获开始起的秒数</translation>
-    </message>
-    <message>
-        <source>Show packet times as seconds since the start of the capture file.</source>
-        <translation>将数据包时间显示为自捕获文件开始起的秒数。</translation>
-    </message>
-    <message>
-        <source>Seconds Since Previous Captured Packet</source>
-        <translation>自上一个捕获分组经过的秒数</translation>
-    </message>
-    <message>
-        <source>Show packet times as the seconds since the previous captured packet.</source>
-        <translation>使用自上一个被捕获分组的秒数来显示分组时间。</translation>
-    </message>
-    <message>
-        <source>Seconds Since Previous Displayed Packet</source>
-        <translation>自上一个显示分组经过的秒数</translation>
-    </message>
-    <message>
-        <source>Show packet times as the seconds since the previous displayed packet.</source>
-        <translation>使用自上一个被显示分组的秒数来显示分组时间。</translation>
-    </message>
-    <message>
-        <source>Show packet times as the UTC date and time of day.</source>
-        <translation>使用 UTC 日期和时间来显示分组时间。</translation>
-    </message>
-    <message>
-        <source>Show packet times as the UTC year, day of the year and time of day.</source>
-        <translation>使用 UTC 年、年积日和时间来显示分组时间。</translation>
-    </message>
-    <message>
-        <source>Show packet times as the UTC time of day.</source>
-        <translation>使用 UTC 时间来显示分组时间。</translation>
-    </message>
-    <message>
-        <source>Automatic (from capture file)</source>
-        <translation>自动 (根据捕获文件)</translation>
-    </message>
-    <message>
-        <source>Use the time precision indicated in the capture file.</source>
-        <translation>使用捕获文件中指示的时间精度。</translation>
-    </message>
-    <message>
-        <source>Seconds</source>
-        <translation>秒</translation>
-    </message>
-    <message>
-        <source>Tenths of a second</source>
-        <translation>十分之一秒</translation>
-    </message>
-    <message>
-        <source>Hundredths of a second</source>
-        <translation>百分之一秒</translation>
-    </message>
-    <message>
-        <source>Milliseconds</source>
-        <translation>毫秒</translation>
-    </message>
-    <message>
-        <source>Microseconds</source>
-        <translation>微秒</translation>
-    </message>
-    <message>
-        <source>Nanoseconds</source>
-        <translation>纳秒</translation>
-    </message>
-    <message>
-        <source>Display Seconds With Hours and Minutes</source>
-        <translation>显示小时、分钟和秒</translation>
-    </message>
-    <message>
-        <source>Display seconds with hours and minutes</source>
-        <translation>显示小时、分钟、秒</translation>
-    </message>
-    <message>
-        <source>Resolve &amp;Physical Addresses</source>
-        <translation>解析物理地址(&amp;P)</translation>
-    </message>
-    <message>
-        <source>Show names for known MAC addresses. Lookups use a local database.</source>
-        <translation>显示已知 MAC 地址的名称。使用本地数据库查询。</translation>
-    </message>
-    <message>
-        <source>Resolve &amp;Network Addresses</source>
-        <translation>解析网络地址(&amp;N)</translation>
-    </message>
-    <message>
-        <source>Show names for known IPv4, IPv6, and IPX addresses. Lookups can generate network traffic.</source>
-        <translation>显示已知的IPv4、IPv6和IPX地址的名称。查找会产生网络流量。</translation>
-    </message>
-    <message>
-        <source>Resolve &amp;Transport Addresses</source>
-        <translation>解析传输层地址(&amp;T)</translation>
-    </message>
-    <message>
-        <source>Show names for known TCP, UDP, and SCTP services. Lookups can generate traffic on some systems.</source>
-        <translation>显示已知的 TCP、UDP 和 SCTP 服务的名称。在一些系统中，查找会产生流量。</translation>
-    </message>
-    <message>
-        <source>Wire&amp;less Toolbar</source>
-        <translation>无线工具栏(&amp;l)</translation>
-    </message>
-    <message>
-        <source>Show or hide the wireless toolbar</source>
-        <translation>显示或隐藏无线工具栏</translation>
-    </message>
-    <message>
-        <source>&amp;Status Bar</source>
-        <translation>状态栏(&amp;S)</translation>
-    </message>
-    <message>
-        <source>Show or hide the status bar</source>
-        <translation>显示或隐藏状态栏</translation>
-    </message>
-    <message>
-        <source>Packet &amp;List</source>
-        <translation>分组列表(&amp;L)</translation>
-    </message>
-    <message>
-        <source>Show or hide the packet list</source>
-        <translation>显示或隐藏分组列表</translation>
-    </message>
-    <message>
-        <source>Packet &amp;Details</source>
-        <translation>分组详情(&amp;D)</translation>
-    </message>
-    <message>
-        <source>Show or hide the packet details</source>
-        <translation>显示或隐藏分组详情</translation>
-    </message>
-    <message>
-        <source>Packet &amp;Bytes</source>
-        <translation>分组字节流(&amp;B)</translation>
-    </message>
-    <message>
-        <source>Show or hide the packet bytes</source>
-        <translation>显示或隐藏分组字节流</translation>
-    </message>
-    <message>
-        <source>&amp;Conversation Hash Tables</source>
-        <translation>会话哈希表(&amp;C)</translation>
-    </message>
-    <message>
-        <source>&amp;Dissector Tables</source>
-        <translation>解析器表(&amp;D)</translation>
-    </message>
-    <message>
-        <source>&amp;Supported Protocols</source>
-        <translation>支持的协议(&amp;S)</translation>
-    </message>
-    <message>
-        <source>&amp;Keyboard Shortcuts</source>
-        <translation>键盘快捷键(&amp;K)</translation>
-    </message>
-    <message>
-        <source>Show the current keyboard shortcuts</source>
-        <translation>显示当前键盘快捷键</translation>
-    </message>
-    <message>
-        <source>&amp;Theme Debug</source>
-        <translation>主题调试(&amp;T)</translation>
-    </message>
-    <message>
-        <source>Show the active theme, main window geometry, and live widget info</source>
-        <translation>显示当前主题、主窗口尺寸位置及实时控件信息</translation>
-    </message>
-    <message>
-        <source>MAP Summary</source>
-        <translation>MAP 摘要</translation>
-    </message>
-    <message>
-        <source>GSM MAP summary statistics</source>
-        <translation>GSM MAP 摘要统计</translation>
-    </message>
-    <message>
-        <source>RLC &amp;Graph</source>
-        <translation>RLC 图表(&amp;G)</translation>
-    </message>
-    <message>
-        <source>&amp;Coloring Rules…</source>
-        <translation>着色规则(&amp;C)…</translation>
-    </message>
-    <message>
-        <source>&amp;Tagging Rules…</source>
-        <translation>标签规则(&amp;T)…</translation>
-    </message>
-    <message>
-        <source>Edit the packet tagging rules.</source>
-        <translation>编辑数据包标签规则。</translation>
-    </message>
-    <message>
-        <source>Show Linked Packet in New Window</source>
-        <translation>在新窗口中显示已链接的分组</translation>
-    </message>
-    <message>
-        <source>New Coloring Rule…</source>
-        <oldsource>New Conversation Rule…</oldsource>
-        <translation>新建着色规则…</translation>
-    </message>
-    <message>
-        <source>RTP Stream Analysis for selected stream. Press CTRL key for adding reverse stream too.</source>
-        <translation>分析所选 RTP 流。按住 Ctrl 可同时添加反向流。</translation>
-    </message>
-    <message>
-        <source>RTP Player</source>
-        <translation>RTP 播放器</translation>
-    </message>
-    <message>
-        <source>Play selected stream. Press CTRL key for playing reverse stream too.</source>
-        <translation>播放所选流。按住 Ctrl 可同时播放反向流。</translation>
-    </message>
-    <message>
-        <source>IA&amp;X2 Stream Analysis</source>
-        <translation>IAX2 流分析(&amp;X)</translation>
-    </message>
-    <message>
-        <source>Enabled Protocols…</source>
-        <oldsource>Enable Protocols…</oldsource>
-        <translation>启用的协议…</translation>
-    </message>
-    <message>
-        <source>Wiki Protocol Page</source>
-        <translation>Wiki 协议页面</translation>
-    </message>
-    <message>
-        <source>Open the Wireshark wiki page for this protocol.</source>
-        <translation>打开针对此协议的 Wireshark Wiki 页面。</translation>
-    </message>
-    <message>
-        <source>Filter Field Reference</source>
-        <translation>过滤器字段参考</translation>
-    </message>
-    <message>
-        <source>Open the display filter reference page for this filter field.</source>
-        <translation>打开此过滤器字段的显示过滤器参考。</translation>
-    </message>
-    <message>
-        <source>Go to the packet referenced by the selected field.</source>
-        <translation>转至选定字段引用的分组。</translation>
-    </message>
-    <message>
-        <source>TLS Keylog Launcher</source>
-        <translation>TLS 密钥日志启动器</translation>
-    </message>
-    <message>
-        <source>Release Notes</source>
-        <translation>发行说明</translation>
-    </message>
-    <message>
-        <source>&amp;VoIP Calls</source>
-        <translation>&amp;VoIP 通话</translation>
-    </message>
-    <message>
-        <source>Open &amp;Recent</source>
-        <translation>打开最近的文件(&amp;R)</translation>
-    </message>
-    <message>
-        <source>Name Resol&amp;ution</source>
-        <translation>名称解析(&amp;U)</translation>
-    </message>
-    <message>
-        <source>Service &amp;Response Time</source>
-        <translation>服务响应时间(&amp;R)</translation>
-    </message>
-    <message>
-        <source>&amp;RTP</source>
-        <translation>RTP(&amp;R)</translation>
-    </message>
-    <message>
-        <source>S&amp;CTP</source>
-        <translation>SCTP(&amp;C)</translation>
-    </message>
-    <message>
-        <source>&amp;ANSI</source>
-        <translation>ANSI(&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;GSM</source>
-        <translation>GSM(&amp;G)</translation>
-    </message>
-    <message>
-        <source>&amp;MTP3</source>
-        <translation>MTP3(&amp;M)</translation>
-    </message>
-    <message>
-        <source>&amp;Open</source>
-        <translation>打开(&amp;O)</translation>
-    </message>
-    <message>
-        <source>&amp;Quit</source>
-        <translation>退出(&amp;Q)</translation>
-    </message>
-    <message>
-        <source>&amp;Close</source>
-        <translation>关闭(&amp;C)</translation>
-    </message>
-    <message>
-        <source>Display &amp;Filters…</source>
-        <translation>显示过滤器(&amp;F)…</translation>
-    </message>
-    <message>
-        <source>&amp;Unmark All Displayed</source>
-        <translation>取消标记所有显示的分组(&amp;U)</translation>
-    </message>
-    <message>
-        <source>UTC Date and Time of Day (1970-01-01 01:02:03.123456Z)</source>
-        <translation>UTC 日期和当天时间（1970-01-01 01:02:03.123456Z）</translation>
-    </message>
-    <message>
-        <source>UTC Year, Day of Year, and Time of Day (1970/001 01:02:03.123456Z)</source>
-        <translation>UTC 年份、年内天数和当天时间（1970/001 01:02:03.123456Z）</translation>
-    </message>
-    <message>
-        <source>UTC Time of Day (01:02:03.123456Z)</source>
-        <translation>UTC 当天时间（01:02:03.123456Z）</translation>
-    </message>
-    <message>
-        <source>All VoIP Calls</source>
-        <translation>全部VoIP呼叫</translation>
-    </message>
-    <message>
-        <source>SIP &amp;Flows</source>
-        <translation>SIP 流(&amp;F)</translation>
-    </message>
-    <message>
-        <source>SIP Flows</source>
-        <translation>SIP流</translation>
-    </message>
-    <message>
-        <source>RTP Streams</source>
-        <translation>RTP 流</translation>
-    </message>
-    <message>
-        <source>Edit the packet list coloring rules.</source>
-        <translation>编辑分组列表着色规则。</translation>
-    </message>
-    <message>
-        <source>Bluetooth ATT Server Attributes</source>
-        <oldsource>ATT Server Attributes</oldsource>
-        <translation>蓝牙 ATT 服务器属性</translation>
-    </message>
-    <message>
-        <source>Show Packet in New &amp;Window</source>
-        <translation>在新窗口显示分组(&amp;W)</translation>
-    </message>
-    <message>
-        <source>Show this packet in a separate window.</source>
-        <translation>在单独窗口中显示此分组。</translation>
-    </message>
-    <message>
-        <source>Show the linked packet in a separate window.</source>
-        <translation>在独立窗口中显示链接分组。</translation>
-    </message>
-    <message>
-        <source>Auto Scroll in Li&amp;ve Capture</source>
-        <translation>实时捕获时自动滚动(&amp;V)</translation>
-    </message>
-    <message>
-        <source>Automatically scroll to the last packet during a live capture.</source>
-        <translation>在实时捕获时，自动滚动屏幕到最新的分组。</translation>
-    </message>
-    <message>
-        <source>Aggregate Packets</source>
-        <translation>聚合数据包</translation>
-    </message>
-    <message>
-        <source>Expert Information</source>
-        <translation>专家信息</translation>
-    </message>
-    <message>
-        <source>Show expert notifications</source>
-        <translation>显示专家通知</translation>
-    </message>
-    <message>
-        <source>Add an expression to the display filter.</source>
-        <translation>添加一个表达式到显示过滤器。</translation>
-    </message>
-    <message>
-        <source>REGISTER_STAT_GROUP_UNSORTED</source>
-        <translation>REGISTER_STAT_GROUP_UNSORTED</translation>
-    </message>
-    <message>
-        <source>Start of &quot;REGISTER_STAT_GROUP_UNSORTED&quot;</source>
-        <translation>&quot;REGISTER_STAT_GROUP_UNSORTED&quot; 的启动</translation>
-    </message>
-    <message>
-        <source>No ANSI statistics registered</source>
-        <oldsource>No tools registered</oldsource>
-        <translation>没有 ANSI 统计已注册</translation>
-    </message>
-    <message>
-        <source>Resolved Addresses</source>
-        <translation>已解析的地址</translation>
-    </message>
-    <message>
-        <source>Show each table of resolved addresses as copyable text.</source>
-        <translation>将每个已解析地址的表格表示为可复制的文本。</translation>
-    </message>
-    <message>
-        <source>Color &amp;1</source>
-        <translation>颜色 &amp;1</translation>
-    </message>
-    <message>
-        <source>Mark the current conversation with its own color.</source>
-        <oldsource>Mark the current coversation with its own color.</oldsource>
-        <translation>让当前的对话使用自己的颜色。</translation>
-    </message>
-    <message>
-        <source>Color &amp;2</source>
-        <translation>颜色 &amp;2</translation>
-    </message>
-    <message>
-        <source>Color &amp;3</source>
-        <translation>颜色 &amp;3</translation>
-    </message>
-    <message>
-        <source>Color &amp;4</source>
-        <translation>颜色 &amp;4</translation>
-    </message>
-    <message>
-        <source>Color &amp;5</source>
-        <translation>颜色 &amp;5</translation>
-    </message>
-    <message>
-        <source>Color &amp;6</source>
-        <translation>颜色 &amp;6</translation>
-    </message>
-    <message>
-        <source>Color &amp;7</source>
-        <translation>颜色 &amp;7</translation>
-    </message>
-    <message>
-        <source>Color &amp;8</source>
-        <translation>颜色 &amp;8</translation>
-    </message>
-    <message>
-        <source>Color &amp;9</source>
-        <translation>颜色 &amp;9</translation>
-    </message>
-    <message>
-        <source>Color 1&amp;0</source>
-        <translation>颜色 1&amp;0</translation>
-    </message>
-    <message>
-        <source>Create a new coloring rule based on this field.</source>
-        <oldsource>Create a new coloring rule based on this conversation.</oldsource>
-        <translation>基于此栏创建一个新的着色规则。</translation>
-    </message>
-    <message>
-        <source>Reset Colorization</source>
-        <translation>重置着色</translation>
-    </message>
-    <message>
-        <source>Reset colorized conversations.</source>
-        <translation>重置着色的对话。</translation>
-    </message>
-    <message>
-        <source>RTP Stream Analysis</source>
-        <translation>RTP 流分析</translation>
-    </message>
-    <message>
-        <source>Edit Resolved Name</source>
-        <translation>编辑解析的名称</translation>
-    </message>
-    <message>
-        <source>Manually edit a name resolution entry.</source>
-        <translation>手动编辑一个名称解析项。</translation>
-    </message>
-    <message>
-        <source>Enable and disable specific protocols</source>
-        <translation>启用和禁用特定的协议</translation>
-    </message>
-    <message>
-        <source> before quitting</source>
-        <translation>在退出前</translation>
-    </message>
-    <message>
-        <source>Save packets before merging?</source>
-        <translation>是否在合并之前保存分组？</translation>
-    </message>
-    <message>
-        <source>A temporary capture file can&apos;t be merged.</source>
-        <translation>无法合并临时捕获文件。</translation>
-    </message>
-    <message>
-        <source>Save changes in &quot;%1&quot; before merging?</source>
-        <translation>是否在合并前保存对“%1”的更改？</translation>
-    </message>
-    <message>
-        <source>Changes must be saved before the files can be merged.</source>
-        <translation>在文件合并之前，其更改必须先保存。</translation>
-    </message>
-    <message>
-        <source>Invalid Read Filter</source>
-        <translation>无效读取过滤器</translation>
-    </message>
-    <message>
-        <source> before importing a capture</source>
-        <oldsource> before importing a new capture</oldsource>
-        <translation> 导入新捕获前</translation>
-    </message>
-    <message>
-        <source>Unable to export to &quot;%1&quot;.</source>
-        <translation>无法导出“%1”。</translation>
-    </message>
-    <message>
-        <source>You cannot export packets to the current capture file.</source>
-        <translation>您不能将分组导出到当前捕获文件。</translation>
-    </message>
-    <message>
-        <source>Display frames grouped by your configured aggregation fields.</source>
-        <translation>按配置的聚合字段对帧分组显示。</translation>
-    </message>
-    <message>
-        <source>Display frames grouped by your configured aggregation fields. To activate, go to Preferences → Aggregation.</source>
-        <translation>按配置的聚合字段对帧分组显示。请前往“首选项 → 聚合”启用。</translation>
-    </message>
-    <message>
-        <source>Do you want to save the changes you&apos;ve made%1?</source>
-        <oldsource>Do you want to save the captured packets</oldsource>
-        <translation>您是否要保存已做出的更改%1？</translation>
-    </message>
-    <message>
-        <source>Your captured packets will be lost if you don&apos;t save them.</source>
-        <translation>若不保存，您已经捕获的分组将会丢失。</translation>
-    </message>
-    <message>
-        <source>Do you want to save the changes you&apos;ve made to the capture file &quot;%1&quot;%2?</source>
-        <translation>是否希望保存对捕获文件“%1”%2 的更改？</translation>
-    </message>
-    <message>
-        <source>Your changes will be lost if you don&apos;t save them.</source>
-        <translation>若不保存，您的更改将会丢失。</translation>
-    </message>
-    <message>
-        <source>Check for Updates…</source>
-        <translation>检查更新...</translation>
-    </message>
-    <message>
-        <source>Main View Splitter</source>
-        <translation>主视图分隔器</translation>
-    </message>
-    <message>
-        <source>Contains the packet list, protocol tree, and packet bytes.</source>
-        <translation>包含数据包列表、协议树和数据包字节。</translation>
-    </message>
-    <message>
-        <source>Extra View Splitter</source>
-        <translation>附加视图分隔器</translation>
-    </message>
-    <message>
-        <source>Contains packet extras and bytes views.</source>
-        <translation>包含数据包附加信息和字节视图。</translation>
-    </message>
-    <message>
-        <source>Unable to drop files during capture.</source>
-        <translation>无法在捕获时拖放文件。</translation>
-    </message>
-    <message>
-        <source>The filter expression &quot;%1&quot; isn&apos;t a valid read filter.
-(%2).</source>
-        <translation>过滤表达式“%1”不是有效的读取过滤器。
-（%2）。</translation>
-    </message>
-    <message>
-        <source>Unknown file type returned by merge dialog.</source>
-        <translation>合并对话框返回了未知的文件类型。</translation>
-    </message>
-    <message>
-        <source>Please report this as a Wireshark issue at https://gitlab.com/wireshark/wireshark/-/issues.</source>
-        <translation>请前往 https://gitlab.com/wireshark/wireshark/-/issues 报告此 Wireshark 问题。</translation>
-    </message>
-    <message>
-        <source>Unknown file type returned by export dialog.</source>
-        <translation>导出对话框返回了未知的文件类型。</translation>
-    </message>
-    <message>
-        <source>Unsaved packets…</source>
-        <translation>未保存的数据包…</translation>
-    </message>
-    <message>
-        <source>Do you want to stop the capture and save the captured packets%1?</source>
-        <translation>您是否要停止捕获，并保存已捕获的分组%1？</translation>
-    </message>
-    <message>
-        <source>Do you want to save the captured packets%1?</source>
-        <translation>您是否要保存已捕获的分组%1？</translation>
-    </message>
-    <message>
-        <source>Save before Continue</source>
-        <translation>继续前保存</translation>
-    </message>
-    <message>
-        <source>Stop and Save</source>
-        <translation>停止并保存</translation>
-    </message>
-    <message>
-        <source>Stop and Quit &amp;without Saving</source>
-        <oldsource>Stop and Quit without Saving</oldsource>
-        <translation>停止并退出，不保存(&amp;W)</translation>
-    </message>
-    <message>
-        <source>Quit &amp;without Saving</source>
-        <oldsource>Quit without Saving</oldsource>
-        <translation>直接退出，不保存(&amp;W)</translation>
-    </message>
-    <message>
-        <source>USB CDC Data</source>
-        <translation>USB CDC 数据</translation>
-    </message>
-    <message>
-        <source>There is no &quot;rtp.ssrc&quot; field in this version of Wireshark.</source>
-        <translation>此版本 Wireshark 中没有“rtp.ssrc”字段。</translation>
-    </message>
-    <message>
-        <source>Please select an RTPv2 packet with an SSRC value</source>
-        <translation>请选择具有 SSRC 值的 RTPv2 数据包</translation>
-    </message>
-    <message>
-        <source>SSRC value not found.</source>
-        <translation>未找到 SSRC 值。</translation>
-    </message>
-    <message>
-        <source>Show or hide the toolbar</source>
-        <translation>显示或隐藏该工具栏</translation>
-    </message>
-    <message>
-        <source>DIS Streams</source>
-        <translation>DIS 流</translation>
-    </message>
-    <message>
-        <source>Show and analyze DIS radio streams</source>
-        <translation>显示并分析 DIS 无线电流</translation>
-    </message>
-    <message>
-        <source>IMSI List</source>
-        <translation>IMSI 列表</translation>
-    </message>
-    <message>
-        <source>Show all IMSIs in the capture</source>
-        <translation>显示捕获中的所有 IMSI</translation>
-    </message>
-    <message>
-        <source>Lua Debugger</source>
-        <translation>Lua 调试器</translation>
-    </message>
-    <message>
-        <source>Software update checking is not available on this platform.</source>
-        <translation>此平台不支持检查软件更新。</translation>
-    </message>
-    <message>
-        <source>Continue &amp;without Saving</source>
-        <oldsource>Continue without Saving</oldsource>
-        <translation>继续，不保存(&amp;W)</translation>
-    </message>
-    <message>
-        <source>Stop and Continue &amp;without Saving</source>
-        <oldsource>Stop and Continue without Saving</oldsource>
-        <translation>停止并继续，不保存(&amp;W)</translation>
-    </message>
-    <message>
-        <source> before opening another file</source>
-        <translation>打开另一个文件前</translation>
-    </message>
-    <message>
-        <source>Merging files.</source>
-        <translation>正在合并文件。</translation>
-    </message>
-    <message>
-        <source>%1: %2</source>
-        <translation>%1: %2</translation>
-    </message>
-    <message>
-        <source> before closing the file</source>
-        <translation>关闭文件前</translation>
-    </message>
-    <message>
-        <source>Export Selected Packet Bytes</source>
-        <translation>导出选择分组字节流</translation>
-    </message>
-    <message>
-        <source>No Keys</source>
-        <translation>无密钥</translation>
-    </message>
-    <message>
-        <source>Raw data (*.bin *.dat *.raw);;All Files (</source>
-        <translation>原始数据 (*.bin *.dat *.raw);;所有文件 (</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t copy text. Try another item.</source>
-        <translation>无法复制文本。请尝试其他对象。</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to remove all packet comments?</source>
-        <translation>确实要删除所有分组注释吗？</translation>
-    </message>
-    <message>
-        <source>No %1 Secrets</source>
-        <translation>无 %1 密钥</translation>
-    </message>
-    <message>
-        <source>There are no available secrets used to decrypt %1 traffic in the capture file.  Would you like to view information about how to decrypt %2 traffic on the wiki?</source>
-        <translation>捕获文件中没有用于解密 %1 流量的可用密钥。是否前往 Wiki 查看如何解密 %2 流量？</translation>
-    </message>
-    <message>
-        <source>Unable to build conversation filter.</source>
-        <translation>无法建立对话过滤器。</translation>
-    </message>
-    <message>
-        <source> before reloading the file</source>
-        <translation>重新载入文件前</translation>
-    </message>
-    <message>
-        <source>Error compiling filter for this conversation.</source>
-        <translation>为此对话编译过滤器时出错。</translation>
-    </message>
-    <message>
-        <source>No previous/next packet in conversation.</source>
-        <translation>此对话中没有上一个/下一个分组。</translation>
-    </message>
-    <message>
-        <source>No interface selected.</source>
-        <translation>未选择接口。</translation>
-    </message>
-    <message>
-        <source>Saving %1…</source>
-        <translation>正在保存 %1…</translation>
-    </message>
-    <message>
-        <source>Configure all extcaps before start of capture.</source>
-        <translation>开始捕获前请配置所有 extcap。</translation>
-    </message>
-    <message>
-        <source>Invalid capture filter.</source>
-        <translation>无效的捕获过滤器。</translation>
-    </message>
-    <message>
-        <source>(empty comment)</source>
-        <comment>placeholder for empty comment</comment>
-        <translation>（空注释）</translation>
-    </message>
-    <message>
-        <source>Add New Comment…</source>
-        <translation>添加新注释…</translation>
-    </message>
-    <message>
-        <source>Edit &quot;%1&quot;</source>
-        <comment>edit packet comment</comment>
-        <translation>编辑“%1”</translation>
-    </message>
-    <message>
-        <source>Delete &quot;%1&quot;</source>
-        <comment>delete packet comment</comment>
-        <translation>删除“%1”</translation>
-    </message>
-    <message>
-        <source>Delete packet comments</source>
-        <translation>删除数据包注释</translation>
-    </message>
-    <message numerus="yes">
-        <source>Delete comments from %Ln packet(s)</source>
-        <translation><numerusform>删除 %Ln 个数据包的注释</numerusform></translation>
-    </message>
-    <message>
-        <source> before starting a new capture</source>
-        <translation>在开始新捕获前</translation>
-    </message>
-    <message>
-        <source> before reloading Lua plugins</source>
-        <translation> 重新加载 Lua 插件前</translation>
-    </message>
-    <message>
-        <source>Please wait while Wireshark is initializing…</source>
-        <translation>Wireshark 正在初始化，请稍候…</translation>
-    </message>
-    <message>
-        <source> before exporting PDUs</source>
-        <translation> 导出 PDU 前</translation>
-    </message>
-    <message>
-        <source> before stripping headers</source>
-        <translation> 剥离头部前</translation>
-    </message>
-    <message>
-        <source>There are no TLS Session Keys to save.</source>
-        <translation>没有要保存的 TLS 会话密钥。</translation>
-    </message>
-    <message numerus="yes">
-        <source>Export TLS Session Keys (%Ln key(s))</source>
-        <translation>
-            <numerusform>导出 TLS 会话密钥（%Ln 个密钥）</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>TLS Session Keys (*.keys *.txt);;All Files (</source>
-        <translation>TLS 会话密钥 (*.keys *.txt);;所有文件(</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to discard all decryption secrets?</source>
-        <translation>确定要丢弃所有解密密钥吗？</translation>
-    </message>
-    <message>
-        <source>No filter available. Try another %1.</source>
-        <translation>无可用过滤器。请尝试其他%1。</translation>
-    </message>
-    <message>
-        <source>column</source>
-        <translation>列</translation>
-    </message>
-    <message>
-        <source>item</source>
-        <translation>项目</translation>
-    </message>
-    <message>
-        <source>The &quot;%1&quot; column already exists.</source>
-        <translation>“%1”列已存在。</translation>
-    </message>
-    <message>
-        <source>The &quot;%1&quot; column already exists as &quot;%2&quot;.</source>
-        <translation>“%1”列已存在，名称为“%2”。</translation>
-    </message>
-    <message>
-        <source>RTP packet search failed</source>
-        <translation>RTP 数据包搜索失败</translation>
-    </message>
-    <message>
-        <source>No Interface Selected.</source>
-        <translation>未选择接口。</translation>
-    </message>
-    <message>
-        <source> before restarting the capture</source>
-        <translation>重新开始捕获前</translation>
-    </message>
-    <message>
-        <source>Wiki Page for %1</source>
-        <translation>%1 的 Wiki 页面</translation>
-    </message>
-    <message>
-        <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Wireshark Wiki 由社区进行维护。&lt;/p&gt;&lt;p&gt;您即将加载的页面可能是良好的、不完整的、有错误的，甚至不存在的。&lt;/p&gt;&lt;p&gt;继续访问该 Wiki？&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>Loading</source>
-        <translation>正在载入</translation>
-    </message>
-    <message>
-        <source>Reloading</source>
-        <translation>正在重新加载</translation>
-    </message>
-    <message>
-        <source>Rescanning</source>
-        <translation>正在重新扫描</translation>
-    </message>
-    <message>
-        <source>Compare Selected Packets…</source>
-        <translation>比较选中的两个包…</translation>
-    </message>
-    <message>
-        <source>Select exactly two packets to compare their protocol fields and bytes</source>
-        <translation>选择恰好两个包，比较协议字段和字节</translation>
-    </message>
-    <message>
-        <source>Set as Comparison Baseline</source>
-        <translation>设为对比基准包</translation>
-    </message>
-    <message>
-        <source>Compare with Baseline…</source>
-        <translation>与基准包比较…</translation>
-    </message>
-    <message>
-        <source>Clear Comparison Baseline</source>
-        <translation>清除对比基准包</translation>
-    </message>
-    <message>
-        <source>Compare with Baseline #%1…</source>
-        <translation>与基准包 #%1 比较…</translation>
-    </message>
-    <message>
-        <source>Compare Packets</source>
-        <translation>比较数据包</translation>
-    </message>
-    <message>
-        <source>Roaming Analyzer</source>
-        <translation>漫游分析器</translation>
-    </message>
-    <message>
-        <source>Wireless Health</source>
-        <translation>无线健康面板</translation>
-    </message>
-</context>
-<context>
-    <name>WlanStatisticsDialog</name>
-    <message>
-        <source>Wireless LAN Statistics</source>
-        <translation>无线 LAN 统计</translation>
-    </message>
-    <message>
-        <source>Channel</source>
-        <translation>信道</translation>
-    </message>
-    <message>
-        <source>SSID</source>
-        <translation>SSID</translation>
-    </message>
-    <message>
-        <source>Percent Packets</source>
-        <translation>按分组百分比</translation>
-    </message>
-    <message>
-        <source>Percent Retry</source>
-        <translation>重试百分比</translation>
-    </message>
-    <message>
-        <source>Probe Reqs</source>
-        <translation>Probe 请求</translation>
-    </message>
-    <message>
-        <source>Probe Resp</source>
-        <translation>Probe 响应</translation>
-    </message>
-    <message>
-        <source>Auths</source>
-        <translation>验证</translation>
-    </message>
-    <message>
-        <source>Retry</source>
-        <translation>重试</translation>
-    </message>
-    <message>
-        <source>Deauths</source>
-        <translation>反验证</translation>
-    </message>
-    <message>
-        <source>Other</source>
-        <translation>其他</translation>
     </message>
 </context>
 <context>

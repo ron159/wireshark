@@ -506,6 +506,7 @@ static int ett_batadv_tvlv_tt_change;
 static int ett_msg_fragment;
 static int ett_msg_fragments;
 
+static expert_field ei_batadv_too_deep;
 static expert_field ei_batadv_tvlv_unknown_version;
 static expert_field ei_batadv_tvlv_tt_vlan_crc;
 static expert_field ei_batadv_tvlv_tt_vlan_empty;
@@ -900,7 +901,7 @@ static void dissect_batadv_tvlv_v15_mcast(tvbuff_t *tvb, packet_info *pinfo _U_,
 static void dissect_batadv_tvlv_v15_gw(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, unsigned offset, uint8_t version);
 static void dissect_batadv_tvlv_v15_roam(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, unsigned offset, uint8_t version);
 static void dissect_batadv_tvlv_v15_tt(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, unsigned offset, uint8_t version);
-static unsigned dissect_batadv_tvlv_v15_tt_vlan(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigned offset, uint8_t tt_flags, int changes_offset);
+static unsigned dissect_batadv_tvlv_v15_tt_vlan(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigned offset, uint8_t tt_flags, wmem_map_t *vid_map);
 static unsigned dissect_batadv_tvlv_v15_tt_change(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, unsigned offset);
 
 
@@ -923,6 +924,12 @@ static int dissect_batadv_plugin(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
 	uint8_t version;
 
 	col_clear(pinfo->cinfo, COL_INFO);
+
+	/* The payload may carry B.A.T.M.A.N. again; stop before the layer limit */
+	if (wmem_list_count(pinfo->layers) + 16 >= prefs.gui_max_tree_depth) {
+		proto_tree_add_expert_remaining(tree, pinfo, &ei_batadv_too_deep, tvb, 0);
+		return tvb_captured_length(tvb);
+	}
 
 	version = tvb_get_uint8(tvb, 1);
 	if (version < 15)
@@ -1664,6 +1671,9 @@ static unsigned dissect_batadv_batman_v14(tvbuff_t *tvb, unsigned offset, packet
 	if (length_remaining > 0) {
 		next_tvb = tvb_new_subset_remaining(tvb, offset);
 		call_data_dissector(next_tvb, pinfo, tree);
+		/* The leftover bytes were handed to the data dissector,
+		 * the caller must not parse them again as an OGM. */
+		offset += length_remaining;
 	}
 
 	return offset;
@@ -2207,7 +2217,7 @@ static void dissect_batadv_icmp_v7(tvbuff_t *tvb, packet_info *pinfo, proto_tree
 	copy_address_shallow(&pinfo->dst, &icmp_packeth->dst);
 
 	icmp_packeth->seqno = tvb_get_ntohs(tvb, 16);
-	icmp_packeth->uid = tvb_get_uint8(tvb, 17);
+	icmp_packeth->uid = tvb_get_uint8(tvb, 18);
 
 	/* Set info column */
 	col_add_fstr(pinfo->cinfo, COL_INFO, "[%s] Seq=%u",
@@ -2287,8 +2297,8 @@ static void dissect_batadv_icmp_v14(tvbuff_t *tvb, packet_info *pinfo, proto_tre
 	copy_address_shallow(&pinfo->dst, &icmp_packeth->dst);
 
 	icmp_packeth->seqno = tvb_get_ntohs(tvb, 16);
-	icmp_packeth->uid = tvb_get_uint8(tvb, 17);
-	icmp_packeth->reserved = tvb_get_uint8(tvb, 18);
+	icmp_packeth->uid = tvb_get_uint8(tvb, 18);
+	icmp_packeth->reserved = tvb_get_uint8(tvb, 19);
 
 	/* Set info column */
 	col_add_fstr(pinfo->cinfo, COL_INFO, "[%s] Seq=%u",
@@ -3118,8 +3128,10 @@ static void dissect_batadv_unicast_frag_v15(tvbuff_t *tvb, packet_info *pinfo,
 
 	frag_no = unicast_frag_packeth->no >> 4;
 	/* only support 2 fragments */
-	if (frag_no > 1)
+	if (frag_no > 1) {
+		pinfo->fragmented = save_fragmented;
 		return;
+	}
 
 	length_remaining = tvb_captured_length_remaining(tvb, offset);
 	if (length_remaining < 0)
@@ -3260,7 +3272,7 @@ static void dissect_batadv_vis_v6(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
 		break;
 	}
 
-	for (i = 0; i < vis_packeth->entries; i++) {
+	for (i = 0; i < vis_packeth->entries && tvb_reported_length_remaining(tvb, offset) >= entry_size; i++) {
 		next_tvb = tvb_new_subset_length(tvb, offset, entry_size);
 
 		if (have_tap_listener(batadv_follow_tap)) {
@@ -3366,7 +3378,7 @@ static void dissect_batadv_vis_v10(tvbuff_t *tvb, packet_info *pinfo, proto_tree
 
 	tap_queue_packet(batadv_tap, pinfo, vis_packeth);
 
-	for (i = 0; i < vis_packeth->entries; i++) {
+	for (i = 0; i < vis_packeth->entries && tvb_reported_length_remaining(tvb, offset) >= VIS_ENTRY_V8_SIZE; i++) {
 		next_tvb = tvb_new_subset_length(tvb, offset, VIS_ENTRY_V8_SIZE);
 
 		if (have_tap_listener(batadv_follow_tap)) {
@@ -3462,7 +3474,7 @@ static void dissect_batadv_vis_v14(tvbuff_t *tvb, packet_info *pinfo, proto_tree
 
 	tap_queue_packet(batadv_tap, pinfo, vis_packeth);
 
-	for (i = 0; i < vis_packeth->entries; i++) {
+	for (i = 0; i < vis_packeth->entries && tvb_reported_length_remaining(tvb, offset) >= VIS_ENTRY_V8_SIZE; i++) {
 		next_tvb = tvb_new_subset_length(tvb, offset, VIS_ENTRY_V8_SIZE);
 
 		if (have_tap_listener(batadv_follow_tap)) {
@@ -4016,7 +4028,7 @@ static unsigned dissect_batadv_ogm2_v15(tvbuff_t *tvb, unsigned offset,
 	ogm2_packeth = wmem_new(pinfo->pool, struct ogm2_packet_v15);
 
 	/* Set tree info */
-	ogm2_packeth->tvlv_len = tvb_get_ntohs(tvb, 16);
+	ogm2_packeth->tvlv_len = tvb_get_ntohs(tvb, offset + 14);
 	ti = proto_tree_add_protocol_format(tree, proto_batadv_plugin,
 					    tvb, offset,
 					    OGM2_PACKET_V15_SIZE + ogm2_packeth->tvlv_len,
@@ -4204,13 +4216,13 @@ static void dissect_batadv_tvlv_v15(tvbuff_t *tvb, packet_info *pinfo,
 				    proto_tree *tree)
 {
 	uint8_t type, version;
-	uint16_t length;
+	unsigned length;
 	unsigned offset = 0;
 	tvbuff_t *next_tvb;
 	proto_tree *batadv_tvlv_tree;
 	proto_item *ti;
 
-	while (offset != 0 && tvb_reported_length_remaining(tvb, offset) >= 4) {
+	while (tvb_reported_length_remaining(tvb, offset) >= 4) {
 
 		type = tvb_get_uint8(tvb, offset + 0);
 		version = tvb_get_uint8(tvb, offset + 1);
@@ -4391,6 +4403,49 @@ static void dissect_batadv_tvlv_v15_roam(tvbuff_t *tvb, packet_info *pinfo,
 			       ett_batadv_tvlv_vid, flags, ENC_BIG_ENDIAN);
 }
 
+typedef struct {
+	uint32_t crc;
+	unsigned int num_entries;
+} batadv_tt_vid_sum_t;
+
+/* One pass over the change entries: crc and entry count per VLAN id. */
+static wmem_map_t *batadv_tvlv_v15_tt_vid_map(tvbuff_t *tvb,
+					      packet_info *pinfo,
+					      int offset)
+{
+	wmem_map_t *map = wmem_map_new(pinfo->pool, g_direct_hash,
+				       g_direct_equal);
+	const uint8_t *buf;
+	uint32_t crc32;
+	uint16_t vid;
+	batadv_tt_vid_sum_t *sum;
+	int length_remaining;
+
+	length_remaining = tvb_reported_length_remaining(tvb, offset);
+	while (length_remaining >= TLVLV_TT_CHANGE_V15_SIZE) {
+		vid = tvb_get_ntohs(tvb, offset + 10);
+		buf = tvb_get_ptr(tvb, offset, TLVLV_TT_CHANGE_V15_SIZE);
+
+		sum = (batadv_tt_vid_sum_t *)wmem_map_lookup(map, GUINT_TO_POINTER(vid));
+		if (sum == NULL) {
+			sum = wmem_new0(pinfo->pool, batadv_tt_vid_sum_t);
+			wmem_map_insert(map, GUINT_TO_POINTER(vid), sum);
+		}
+		sum->num_entries++;
+
+		/* checksum over vid, flags, address */
+		crc32 = 0;
+		crc32 = crc32c_calculate_no_swap(&buf[10], 2, crc32);
+		crc32 = crc32c_calculate_no_swap(buf, 1, crc32);
+		crc32 = crc32c_calculate_no_swap(&buf[4], 6, crc32);
+		sum->crc ^= crc32;
+
+		offset += TLVLV_TT_CHANGE_V15_SIZE;
+		length_remaining = tvb_reported_length_remaining(tvb, offset);
+	}
+	return map;
+}
+
 static void dissect_batadv_tvlv_v15_tt(tvbuff_t *tvb, packet_info *pinfo,
 				       proto_tree *tree, unsigned offset,
 				       uint8_t version)
@@ -4405,6 +4460,7 @@ static void dissect_batadv_tvlv_v15_tt(tvbuff_t *tvb, packet_info *pinfo,
 	};
 	uint8_t tt_flags;
 	int changes_offset;
+	wmem_map_t *vid_map = NULL;
 
 	tt_flags = tvb_get_uint8(tvb, offset);
 
@@ -4430,10 +4486,15 @@ static void dissect_batadv_tvlv_v15_tt(tvbuff_t *tvb, packet_info *pinfo,
 
 	changes_offset = offset + num_vlan * TLVLV_TT_VLAN_V15_SIZE;
 
+	/* Checksums are only verified for full responses. Walk the change
+	 * entries once instead of once per VLAN. */
+	if (tt_flags == (BATADV_TVLVL_TT_RESPONSE | BATADV_TVLVL_TT_FULL_TABLE))
+		vid_map = batadv_tvlv_v15_tt_vid_map(tvb, pinfo, changes_offset);
+
 	for (i = 0; i < num_vlan; i++)
 		offset = dissect_batadv_tvlv_v15_tt_vlan(tvb, pinfo, tree,
 							 offset, tt_flags,
-							 changes_offset);
+							 vid_map);
 
 	length_remaining = tvb_reported_length_remaining(tvb, offset);
 	while (length_remaining > 0) {
@@ -4450,46 +4511,24 @@ static void dissect_batadv_tvlv_v15_tt_vlan_checksum(tvbuff_t *tvb,
 						     uint16_t vlan_id,
 						     int crc_offset,
 						     uint8_t tt_flags,
-						     unsigned offset)
+						     wmem_map_t *vid_map)
 {
-	const uint8_t *buf;
-	uint32_t crc32;
 	uint32_t crc = 0;
-	int length_remaining;
-	uint16_t vid;
 	unsigned int num_entries = 0;
+	const batadv_tt_vid_sum_t *sum;
 	uint8_t full_response = (BATADV_TVLVL_TT_RESPONSE | BATADV_TVLVL_TT_FULL_TABLE);
 
 	/* checksum checks are not possible with non full responses */
-	if (tt_flags != full_response) {
+	if (tt_flags != full_response || vid_map == NULL) {
 		proto_tree_add_item(tree, hf_batadv_tvlv_tt_vlan_crc, tvb,
 				    crc_offset, 4, ENC_BIG_ENDIAN);
 		return;
 	}
 
-	length_remaining = tvb_reported_length_remaining(tvb, offset);
-	while (length_remaining >= TLVLV_TT_CHANGE_V15_SIZE) {
-
-		vid = tvb_get_ntohs(tvb, offset + 10);
-		if (vid != vlan_id)
-			goto skip;
-
-		buf = tvb_get_ptr(tvb, offset, TLVLV_TT_CHANGE_V15_SIZE);
-		if (!buf)
-			goto skip;
-
-		num_entries++;
-
-		/* checksum over vid, flags, address */
-		crc32 = 0;
-		crc32 = crc32c_calculate_no_swap(&buf[10], 2, crc32);
-		crc32 = crc32c_calculate_no_swap(buf, 1, crc32);
-		crc32 = crc32c_calculate_no_swap(&buf[4], 6, crc32);
-		crc ^= crc32;
-
-skip:
-		offset += TLVLV_TT_CHANGE_V15_SIZE;
-		length_remaining = tvb_reported_length_remaining(tvb, offset);
+	sum = (const batadv_tt_vid_sum_t *)wmem_map_lookup(vid_map, GUINT_TO_POINTER(vlan_id));
+	if (sum != NULL) {
+		crc = sum->crc;
+		num_entries = sum->num_entries;
 	}
 
         proto_tree_add_checksum(tree, tvb, crc_offset,
@@ -4506,7 +4545,7 @@ static unsigned dissect_batadv_tvlv_v15_tt_vlan(tvbuff_t *tvb,
 					   packet_info *pinfo,
 					   proto_tree *tree, unsigned offset,
 					   uint8_t tt_flags,
-					   int changes_offset)
+					   wmem_map_t *vid_map)
 {
 	proto_tree *vlan_tree = NULL;
 	uint16_t vid;
@@ -4527,7 +4566,7 @@ static unsigned dissect_batadv_tvlv_v15_tt_vlan(tvbuff_t *tvb,
 
 	dissect_batadv_tvlv_v15_tt_vlan_checksum(tvb, ti, pinfo, vlan_tree, vid,
 						 offset, tt_flags,
-						 changes_offset);
+						 vid_map);
 	offset += 4;
 
 	proto_tree_add_bitmask(vlan_tree, tvb, offset,
@@ -5500,6 +5539,7 @@ void proto_register_batadv(void)
 	};
 
 	static ei_register_info ei[] = {
+		{ &ei_batadv_too_deep, { "batadv.too_deep", PI_UNDECODED, PI_WARN, "Payload nested too deep, not dissected", EXPFILL }},
 		{ &ei_batadv_tvlv_unknown_version, { "batadv.error.tvlv_version_unknown", PI_UNDECODED, PI_ERROR, "BATADV Error: unknown TVLV version", EXPFILL }},
 		{ &ei_batadv_tvlv_tt_vlan_crc, { "batadv.tvlv_tt_crc_bad", PI_UNDECODED, PI_ERROR, "BATADV Error: bad TT VLAN crc", EXPFILL }},
 		{ &ei_batadv_tvlv_tt_vlan_empty, { "batadv.tvlv_tt_vlan_empty", PI_SEQUENCE, PI_WARN, "BATADV Warn: empty VLAN", EXPFILL }},
@@ -5526,8 +5566,8 @@ void proto_register_batadv(void)
 	reassembly_table_register(&msg_reassembly_table,
 			      &addresses_reassembly_table_functions);
 
-	batadv_tap = register_tap("batman");
-	batadv_follow_tap = register_tap("batman_follow");
+	batadv_tap = register_tap("batadv");
+	batadv_follow_tap = register_tap("batadv_follow");
 }
 
 void proto_reg_handoff_batadv(void)

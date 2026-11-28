@@ -84,7 +84,7 @@ static dissector_handle_t tr_handle;
 static dissector_handle_t turbo_handle;
 static dissector_handle_t mesh_handle;
 static dissector_handle_t llc_handle;
-static dissector_handle_t epd_llc_handle;
+//static dissector_handle_t epd_llc_handle;
 
 /*
  * Group/Individual bit, in the DSAP.
@@ -286,6 +286,13 @@ capture_llc(const unsigned char *pd, int offset, int len, capture_packet_info_t 
 	 * uses extended operation, so we don't need to determine
 	 * whether it's basic or extended operation; is that the case?
 	 */
+	/* The control field is at least 1 byte, and 2 for an I or S frame in extended operation */
+	if (!BYTES_ARE_IN_FRAME(offset, len, 3))
+		return false;
+	if ((pd[offset+1] & SSAP_CR_BIT) && (pd[offset+2] & 0x03) != 0x03 &&
+	    !BYTES_ARE_IN_FRAME(offset, len, 4))
+		return false;
+
 	control = get_xdlc_control(pd, offset+2, pd[offset+1] & SSAP_CR_BIT);
 	llc_header_len += XDLC_CONTROL_LEN(control, true);
 	if (!BYTES_ARE_IN_FRAME(offset, len, llc_header_len))
@@ -824,7 +831,7 @@ proto_register_llc(void)
 	register_capture_dissector_table("llc.dsap", "LLC");
 
 	llc_handle = register_dissector("llc", dissect_llc, proto_llc);
-	epd_llc_handle = register_dissector("epd_llc", dissect_epd_llc,
+	/* epd_llc_handle = */ register_dissector("epd_llc", dissect_epd_llc,
 	  proto_llc);
 
 	register_capture_dissector("llc", capture_llc, proto_llc);

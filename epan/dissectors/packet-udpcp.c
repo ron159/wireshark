@@ -104,7 +104,7 @@ static dissector_handle_t udpcp_handle;
 void proto_reg_handoff_udpcp (void);
 
 /* User definable values */
-static range_t *global_udpcp_port_range;
+//static range_t *global_udpcp_port_range;
 
 #define DATA_FORMAT 0x01
 #define ACK_FORMAT  0x02
@@ -404,10 +404,7 @@ dissect_udpcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
         conversation_t *p_conv;
         udpcp_conversation_t *p_conv_data;
 
-        p_conv = find_conversation(pinfo->num, &pinfo->net_dst, &pinfo->net_src,
-                                   conversation_pt_to_conversation_type(pinfo->ptype),
-                                   pinfo->destport, pinfo->srcport,
-                                   0 /* options */);
+        p_conv = find_or_create_conversation(pinfo);
 
         /* Look up data from conversation */
         p_conv_data = (udpcp_conversation_t *)conversation_get_proto_data(p_conv, proto_udpcp);
@@ -418,7 +415,7 @@ dissect_udpcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
 
             /* Set initial values */
             p_conv_data->first_dest_port = pinfo->destport;
-            copy_address(&p_conv_data->first_dest_address, &pinfo->dst);
+            copy_address_wmem(wmem_file_scope(), &p_conv_data->first_dest_address, &pinfo->dst);
             p_conv_data->next_message_id_first = 0;
             p_conv_data->next_message_id_second = 0;
 
@@ -480,10 +477,10 @@ dissect_udpcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
         conversation_t *p_conv;
         udpcp_conversation_t *p_conv_data;
 
-        p_conv = find_conversation(pinfo->num, &pinfo->net_dst, &pinfo->net_src,
-                                   conversation_pt_to_conversation_type(pinfo->ptype),
-                                   pinfo->destport, pinfo->srcport,
-                                   0 /* options */);
+        p_conv = find_conversation_pinfo(pinfo, 0);
+        if (!p_conv) {
+            return offset;
+        }
 
         /* Look up data from conversation */
         p_conv_data = (udpcp_conversation_t *)conversation_get_proto_data(p_conv, proto_udpcp);
@@ -514,7 +511,7 @@ dissect_udpcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
                 proto_tree_add_uint(udpcp_tree,  hf_udpcp_ack_frame, tvb, 0, 0, ack);
             }
             else {
-                expert_add_info_format(pinfo, message_id_ti, &ei_udpcp_no_ack, "No ACK seen for this data frame (message_id=%u",
+                expert_add_info_format(pinfo, message_id_ti, &ei_udpcp_no_ack, "No ACK seen for this data frame (message_id=%u)",
                                        message_id);
 
             }
@@ -528,7 +525,7 @@ dissect_udpcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
                 proto_tree_add_uint(udpcp_tree,  hf_udpcp_sn_frame, tvb, 0, 0, sn_frame);
             }
             else {
-                expert_add_info_format(pinfo, message_id_ti, &ei_udpcp_no_sn_frame, "No SN frame seen corresponding to this ACK (message_id=%u",
+                expert_add_info_format(pinfo, message_id_ti, &ei_udpcp_no_sn_frame, "No SN frame seen corresponding to this ACK (message_id=%u)",
                                        message_id);
             }
         }
@@ -689,7 +686,7 @@ proto_register_udpcp(void)
 static void
 apply_udpcp_prefs(void)
 {
-    global_udpcp_port_range = prefs_get_range_value("udpcp", "udp.port");
+    // global_udpcp_port_range = prefs_get_range_value("udpcp", "udp.port");
 }
 
 void

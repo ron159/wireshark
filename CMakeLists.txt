@@ -20,6 +20,12 @@ cmake_minimum_required(VERSION 3.22)
 if(POLICY CMP0135)
 	cmake_policy(SET CMP0135 NEW)
 endif()
+# Select the MSVC debug information format with
+# CMAKE_MSVC_DEBUG_INFORMATION_FORMAT, which ENABLE_CCACHE uses. The
+# default is still /Zi.
+if(POLICY CMP0141)
+	cmake_policy(SET CMP0141 NEW)
+endif()
 
 if(WIN32 AND NOT DEFINED ENV{MSYSTEM})
 	set(_project_name Wireshark)
@@ -30,6 +36,7 @@ else()
 endif()
 
 project(${_project_name} C CXX)
+string(TOLOWER "${PROJECT_NAME}" PROJECT_NAME_LOWER)
 
 #
 # Make sure the C and C++ compilers support C17 and C++17, and recommend
@@ -39,7 +46,7 @@ if(NOT "c_std_17" IN_LIST CMAKE_C_COMPILE_FEATURES)
 	message(FATAL_ERROR "The C compiler you're using does not support C17, but Wireshark and Stratoshark require it; use GCC or Clang.")
 endif()
 if(NOT "cxx_std_17" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
-	message(FATAL_ERROR "The C++ compiler you're using does not support C17, but Wireshark and Stratoshark require it; use GCC or Clang.")
+	message(FATAL_ERROR "The C++ compiler you're using does not support C++17, but Wireshark and Stratoshark require it; use GCC or Clang.")
 endif()
 
 #
@@ -161,7 +168,7 @@ endif()
 # Updated by tools/make-version.py
 set(PROJECT_MAJOR_VERSION 5)
 set(PROJECT_MINOR_VERSION 1)
-set(PROJECT_PATCH_VERSION 9)
+set(PROJECT_PATCH_VERSION 10)
 set(PROJECT_BUILD_VERSION 0)
 set(PROJECT_VERSION_EXTENSION "")
 
@@ -229,6 +236,11 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 	# Set the possible values of build type for cmake-gui
 	set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS "Debug" "Release" "MinSizeRel" "RelWithDebInfo")
 endif()
+
+# Multi-config generators (Visual Studio, Ninja Multi-Config, Xcode) put the
+# build output in a per-configuration subdirectory, e.g. run/Debug, which
+# build-time paths refer to as $<CONFIG>.
+get_property(GENERATOR_IS_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 
 # Build type is ignored by multi-config generators.
 if (NOT CMAKE_CONFIGURATION_TYPES)
@@ -423,11 +435,15 @@ elseif(CMAKE_SYSTEM_NAME MATCHES "Haiku")
 endif()
 include(GNUInstallDirs)
 
-if (ENABLE_SEPARATE_PROJECT_NAME)
-	set(PROJECT_INSTALL_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME}")
-else()
-	set(PROJECT_INSTALL_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}")
-endif()
+# Always install headers to a package-specific subdirectory,
+# ${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME_LOWER}. This is good namespacing
+# practice and avoids polluting the include directory when the prefix is
+# shared with other packages (e.g. /usr or /usr/local). It is unnecessary
+# when the prefix belongs to this package alone (e.g. /opt/wireshark or
+# C:\Program Files\Wireshark), but detecting that or adding an option for it
+# would complicate the build, and a fixed path is simpler for consumers
+# such as WiresharkConfig.cmake.
+set(PROJECT_INSTALL_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME_LOWER}")
 
 # Make sure our executables can load our libraries if we install into
 # a non-default directory on Unix-like systems other than macOS.
@@ -736,10 +752,7 @@ if( CMAKE_C_COMPILER_ID MATCHES "MSVC")
 		add_definitions("/D_BIND_TO_CURRENT_CRT_VERSION=1")
 	endif()
 
-	# TODO: Re-enable /W3. It was disabled for a year and some warnings crept
-	# in that will fail with /Wx.
 	set(LOCAL_CFLAGS
-		/MP
 		/W3
 
 		# Some of our code requires object files with
@@ -749,8 +762,14 @@ if( CMAKE_C_COMPILER_ID MATCHES "MSVC")
 		# the files, but those are too old anyway.
 		/bigobj
 	)
+	# Compile the sources of each target in parallel. Other generators,
+	# e.g. Ninja, already run a compiler for each source, and ccache
+	# can't cache a compile with more than one source.
+	if(CMAKE_GENERATOR MATCHES "^Visual Studio")
+		list(APPEND LOCAL_CFLAGS /MP)
+	endif()
 
-	set(WS_LINK_FLAGS "/LARGEADDRESSAWARE /MANIFEST:NO /INCREMENTAL:NO /RELEASE")
+	set(WS_LINK_FLAGS "/LARGEADDRESSAWARE /MANIFEST:NO /RELEASE")
 
 	# To do: Add /external:... See https://devblogs.microsoft.com/cppblog/broken-warnings-theory/
 	#
@@ -766,8 +785,11 @@ if( CMAKE_C_COMPILER_ID MATCHES "MSVC")
 	# /Qspectre                         Speculative execution attack mitigation
 	#                                   See https://devblogs.microsoft.com/cppblog/spectre-mitigations-in-msvc/
 	list(APPEND LOCAL_CFLAGS /diagnostics:caret /Zo /utf-8 /guard:cf)
-	set(WS_LINK_FLAGS "${WS_LINK_FLAGS} /guard:cf")
 	set(WS_LINK_FLAGS "${WS_LINK_FLAGS} /STACK:0x800000")
+	# Link every target with Control Flow Guard, including those that don't
+	# use WS_LINK_FLAGS, such as the test programs. CFG turns off incremental
+	# linking, so say so to avoid warning LNK4075.
+	add_link_options(/guard:cf /INCREMENTAL:NO)
 	# /Qspectre depends on the optional "Microsoft.VisualStudio.Component...Spectre" components,
 	# so we need to test for its availability.
 	set(WIRESHARK_COMMON_FLAGS /Qspectre)
@@ -940,23 +962,29 @@ else() # ! MSVC
 	# Note the distribution might use a GCC spec file or Clang configuration
 	# file, which takes place before our options, so we have to undefine it
 	# first too.
-	if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT "${CMAKE_C_FLAGS}" MATCHES "-D_FORTIFY_SOURCE" AND NOT ENABLE_ASAN AND NOT ENABLE_TSAN)
-		# _FORTIFY_SOURCE requires -O1 or higher, and the Debug
-		# build type has no optimization
+	if(NOT "${CMAKE_C_FLAGS}" MATCHES "-D_FORTIFY_SOURCE" AND NOT ENABLE_ASAN AND NOT ENABLE_TSAN)
 		if((CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL "12.0") OR
 		   (CMAKE_C_COMPILER_ID MATCHES "Clang" AND CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL "9.0"))
 			# On some gcc < 12.0, test_compiler_flag will report that
 			# -D_FORTIFY_SOURCE=3 is valid, but actually trying to compile
 			# with it will give a warning that it has the same effect as
 			# -D_FORTIFY_SOURCE=2
-			list(APPEND WIRESHARK_COMMON_FLAGS
-			-U_FORTIFY_SOURCE	# For dist like Ubuntu, U_FORTIFY_SOURCE must be input before D_FORTIFY_SOURCE
-			-D_FORTIFY_SOURCE=3				# Fortify sources with compile- and run-time checks for unsafe libc usage and buffer overflows. Requires -O1 or higher
-			)
+			set(_fortify_source_level 3)
 		elseif(CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
-			list(APPEND WIRESHARK_COMMON_FLAGS
-			-U_FORTIFY_SOURCE	# For dist like Ubuntu, U_FORTIFY_SOURCE must be input before D_FORTIFY_SOURCE
-			-D_FORTIFY_SOURCE=2				# Fortify sources with compile- and run-time checks for unsafe libc usage and buffer overflows. Requires -O1 or higher
+			set(_fortify_source_level 2)
+		endif()
+		if(_fortify_source_level)
+			# Fortify sources with compile- and run-time checks for unsafe
+			# libc usage and buffer overflows. This requires -O1 or higher,
+			# and the Debug configuration has no optimization. Leave it out
+			# of Debug with a generator expression, as CMAKE_BUILD_TYPE is
+			# not set with multi-config generators.
+			# For dist like Ubuntu, -U_FORTIFY_SOURCE must be input before
+			# -D_FORTIFY_SOURCE.
+			set(_fortify_source_condition "$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<NOT:$<CONFIG:Debug>>>")
+			add_compile_options(
+				"$<${_fortify_source_condition}:-U_FORTIFY_SOURCE>"
+				"$<${_fortify_source_condition}:-D_FORTIFY_SOURCE=${_fortify_source_level}>"
 			)
 		endif()
 	endif()
@@ -1466,22 +1494,46 @@ endif()
 #
 # Usage: reset_find_package(<PackageName> [<extra variables to clear>])
 function(reset_find_package _package_name)
+	# All of our _LIBRARY cache variables are uppercase even though for
+	# some the package name passed to FindPackage is mixed case
+	string(TOUPPER "${_package_name}" _package_name)
 	set(variables
 		# find_library / find_package
 		${_package_name}_LIBRARY
+		${_package_name}_LIBRARY_DEBUG
+		${_package_name}_LIBRARY_RELEASE
 		${_package_name}_INCLUDE_DIR
 		# mark_as_advanced
 		${_package_name}_LIBRARIES
 		${_package_name}_INCLUDE_DIRS
 		# Others
 		${_package_name}_DLL_DIR
+		${_package_name}_DLL_DIR_DEBUG
+		${_package_name}_DLL_DIR_RELEASE
 		${_package_name}_DLLS
+		${_package_name}_DLLS_DEBUG
+		${_package_name}_DLLS_RELEASE
 		${_package_name}_DLL
+		${_package_name}_DLL_DEBUG
 		${_package_name}_PDB
+		${_package_name}_PDB_DEBUG
 		${ARGN}
 	)
-	if(NOT ${_package_name}_LIBRARY OR EXISTS ${${_package_name}_LIBRARY})
-		# Cache variable is already missing or cache entry is valid.
+	# FindWSLibrary doesn't create _LIBRARY as a cache variable because
+	# it stores both the release and debug libraries in separate cache
+	# variables
+	if(${_package_name}_LIBRARY)
+		if (EXISTS ${${_package_name}_LIBRARY})
+			# Cache entry is valid
+			return()
+		endif()
+	elseif(${_package_name}_LIBRARY_RELEASE)
+		if (EXISTS ${${_package_name}_LIBRARY_RELEASE})
+			# Cache entry is valid
+			return()
+		endif()
+	else()
+		# Cache variables are missing
 		return()
 	endif()
 	message(STATUS "Package ${_package_name} has changed, clearing cache.")
@@ -1589,15 +1641,17 @@ if(BUILD_wireshark OR BUILD_stratoshark)
 	endif()
 
 	set(QT_FOUND ON)
-	if(WIN32)
-		ws_find_package(WinSparkle ENABLE_WINSPARKLE HAVE_SOFTWARE_UPDATE)
-	endif()
-	if(APPLE)
-		ws_find_package(Sparkle ENABLE_SPARKLE HAVE_SOFTWARE_UPDATE 2)
-	endif()
-	# PackageKit is queried over D-Bus, no library needed
-	if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND Qt6DBus_FOUND)
-		set(HAVE_SOFTWARE_UPDATE 1)
+	if(ENABLE_SOFTWARE_UPDATE)
+		if(WIN32)
+			ws_find_package(WinSparkle ENABLE_SOFTWARE_UPDATE HAVE_SOFTWARE_UPDATE 0.8)
+		endif()
+		if(APPLE)
+			ws_find_package(Sparkle ENABLE_SOFTWARE_UPDATE HAVE_SOFTWARE_UPDATE 2)
+		endif()
+		# PackageKit is queried over D-Bus, no library needed
+		if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND Qt6DBus_FOUND)
+			set(HAVE_SOFTWARE_UPDATE 1)
+		endif()
 	endif()
 	if(NOT DEFINED MOC_OPTIONS)
 		# Squelch moc verbose "nothing to do" output
@@ -1630,6 +1684,10 @@ ws_find_package(ZLIBNG ENABLE_ZLIBNG HAVE_ZLIBNG)
     ws_find_package(ZLIB ENABLE_ZLIB HAVE_ZLIB)
 #endif()
 
+# zstd compression. Find it before minizip-ng, which has its own copy of
+# the zstd DLL in our Windows vcpkg bundle.
+ws_find_package(ZSTD ENABLE_ZSTD HAVE_ZSTD "1.0.0")
+
 # Minizip-ng compression
 ws_find_package(Minizipng ENABLE_MINIZIPNG HAVE_MINIZIPNG)
 
@@ -1646,9 +1704,6 @@ ws_find_package(LZ4 ENABLE_LZ4 HAVE_LZ4 "1.8.0")
 
 # Snappy compression
 ws_find_package(SNAPPY ENABLE_SNAPPY HAVE_SNAPPY)
-
-# zstd compression
-ws_find_package(ZSTD ENABLE_ZSTD HAVE_ZSTD "1.0.0")
 
 # Enhanced HTTP/2 dissection
 ws_find_package(NGHTTP2 ENABLE_NGHTTP2 HAVE_NGHTTP2 "1.11.0")
@@ -1684,6 +1739,9 @@ ws_find_package(OPUS ENABLE_OPUS HAVE_OPUS)
 if (BUILD_stratoshark)
 	# libsinsp+libscap, required for falco-events
 	ws_find_package(Sinsp ENABLE_SINSP HAVE_SINSP "0.17.1")
+	if (NOT SINSP_FOUND)
+		message(FATAL_ERROR "libsinsp is required when BUILD_stratoshark is enabled")
+	endif()
 endif()
 
 # Capabilities to run dumpcap as non-root user.
@@ -1771,8 +1829,11 @@ if (QT_FOUND)
 		# https://doc.qt.io/qt-6.5/supported-platforms.html
 		# https://doc.qt.io/qt-6.8/supported-platforms.html
 		# https://doc-snapshots.qt.io/qt6-6.10/supported-platforms.html
+		# https://doc-snapshots.qt.io/qt6-6.12/supported-platforms.html
 		# https://doc-snapshots.qt.io/qt6-dev/supported-platforms.html
-		if(Qt${qtver}Widgets_VERSION VERSION_GREATER_EQUAL "6.10.0" AND MIN_MACOS_VERSION VERSION_LESS "13.0")
+		if(Qt${qtver}Widgets_VERSION VERSION_GREATER_EQUAL "6.12.0" AND MIN_MACOS_VERSION VERSION_LESS "14.4")
+			set(MIN_MACOS_VERSION 14.4)
+		elseif(Qt${qtver}Widgets_VERSION VERSION_GREATER_EQUAL "6.10.0" AND MIN_MACOS_VERSION VERSION_LESS "13.0")
 			set(MIN_MACOS_VERSION 13.0)
 		elseif(Qt${qtver}Widgets_VERSION VERSION_GREATER_EQUAL "6.8.0" AND MIN_MACOS_VERSION VERSION_LESS "12.0")
 			set(MIN_MACOS_VERSION 12.0)
@@ -1832,17 +1893,34 @@ include(ConfigureChecks.cmake)
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 if(ENABLE_CCACHE)
-	if(NOT (CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID MATCHES "Clang"))
-		# https://ccache.dev/platform-compiler-language-support.html
+	# https://ccache.dev/platform-compiler-language-support.html
+	if(NOT (CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID MATCHES "Clang" OR MSVC))
 		message(WARNING "Ccache is enabled, but your compiler is ${CMAKE_C_COMPILER_ID}."
 		" We wish you the best of luck.")
+	endif()
+	if(CMAKE_GENERATOR MATCHES "^Visual Studio")
+		message(WARNING "Ccache is enabled, but the ${CMAKE_GENERATOR} generator"
+		" doesn't support compiler launchers. Use Ninja instead.")
 	endif()
 	find_program(CCACHE_EXECUTABLE ccache)
 	if(CCACHE_EXECUTABLE)
 		set(CMAKE_C_COMPILER_LAUNCHER "${CCACHE_EXECUTABLE}")
 		set(CMAKE_CXX_COMPILER_LAUNCHER "${CCACHE_EXECUTABLE}")
-		set(CMAKE_C_LINKER_LAUNCHER "${CCACHE_EXECUTABLE}")
-		set(CMAKE_CXX_LINKER_LAUNCHER "${CCACHE_EXECUTABLE}")
+		if(MSVC)
+			# Ccache can cache MSVC compiles only if the debug
+			# information is in each object file (/Z7) instead
+			# of a PDB file shared by the target's objects (/Zi).
+			# The linker still writes the target's PDB file.
+			if(POLICY CMP0141)
+				set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
+			else()
+				message(WARNING "Ccache can't cache MSVC compiles that use /Zi."
+				" Use CMake 3.25 or later, which can select /Z7 instead.")
+			endif()
+		else()
+			set(CMAKE_C_LINKER_LAUNCHER "${CCACHE_EXECUTABLE}")
+			set(CMAKE_CXX_LINKER_LAUNCHER "${CCACHE_EXECUTABLE}")
+		endif()
 	endif()
 endif()
 
@@ -1942,38 +2020,43 @@ add_subdirectory( writecap )
 # application bundle, and on UNIX in general if
 # WIRESHARK_RUN_FROM_BUILD_DIRECTORY is set.
 if(ENABLE_APPLICATION_BUNDLE)
-	if(CMAKE_CFG_INTDIR STREQUAL ".")
+	if(NOT GENERATOR_IS_MULTI_CONFIG)
 		set(_datafile_dir "${CMAKE_BINARY_DIR}/run/Wireshark.app/Contents/Resources/share/wireshark")
 	else()
 		# Xcode
-		set(_datafile_dir "${CMAKE_BINARY_DIR}/run/${CMAKE_CFG_INTDIR}/Wireshark.app/Contents/Resources/share/wireshark")
+		set(_datafile_dir "${CMAKE_BINARY_DIR}/run/$<CONFIG>/Wireshark.app/Contents/Resources/share/wireshark")
 	endif()
-elseif(NOT CMAKE_CFG_INTDIR STREQUAL ".")
-	# Visual Studio, Xcode, etc.
-	set(_datafile_dir "${CMAKE_BINARY_DIR}/run/${CMAKE_CFG_INTDIR}")
+elseif(GENERATOR_IS_MULTI_CONFIG)
+	# Visual Studio, Ninja Multi-Config, Xcode, etc.
+	set(_datafile_dir "${CMAKE_BINARY_DIR}/run/$<CONFIG>")
 else()
 	# Makefile, Ninja, etc.
 	set(_datafile_dir "${CMAKE_BINARY_DIR}/run")
 endif()
 
+# XXX We should probably drop this and use {WIRE,STRATO}SHARK_DATAFILE_DIR instead.
 set(DATAFILE_DIR ${_datafile_dir} CACHE INTERNAL "Build time data file location.")
 
+# Application-specific data files (coloring rules, profiles, protocol
+# dictionaries, etc.). Wireshark and Stratoshark share DATAFILE_DIR on
+# Windows and UN*X, so each application gets its own share/<app> subdirectory
+# there. This matches the layout of the macOS application bundles.
+# XXX This must match get_datafile_dir() in wsutil/filesystem.c.
 if(ENABLE_APPLICATION_BUNDLE)
-	if(CMAKE_CFG_INTDIR STREQUAL ".")
-		set(_stratoshark_datafile_dir "${CMAKE_BINARY_DIR}/run/Stratoshark.app/Contents/Resources/share/stratoshark")
+	if(NOT GENERATOR_IS_MULTI_CONFIG)
+		set(_bundle_run_dir "${CMAKE_BINARY_DIR}/run")
 	else()
 		# Xcode
-		set(_stratoshark_datafile_dir "${CMAKE_BINARY_DIR}/run/${CMAKE_CFG_INTDIR}/Stratoshark.app/Contents/Resources/share/stratoshark")
+		set(_bundle_run_dir "${CMAKE_BINARY_DIR}/run/$<CONFIG>")
 	endif()
-	set(STRATOSHARK_DATAFILE_DIR ${_stratoshark_datafile_dir} CACHE INTERNAL "Build time log analysis data file location.")
-# XXX We need to update wsutil/filesystem.c and packaging/nsis/*stratoshark* to match.
-# elseif(NOT CMAKE_CFG_INTDIR STREQUAL ".")
-# 	# Visual Studio, Xcode, etc.
-# 	set(_stratoshark_datafile_dir "${CMAKE_BINARY_DIR}/run/${CMAKE_CFG_INTDIR}/share/stratoshark")
-# else()
-# 	# Makefile, Ninja, etc.
-# 	set(_stratoshark_datafile_dir "${CMAKE_BINARY_DIR}/run/share/stratoshark")
+	set(_wireshark_datafile_dir "${_bundle_run_dir}/Wireshark.app/Contents/Resources/share/wireshark")
+	set(_stratoshark_datafile_dir "${_bundle_run_dir}/Stratoshark.app/Contents/Resources/share/stratoshark")
+else()
+	set(_wireshark_datafile_dir "${DATAFILE_DIR}/share/wireshark")
+	set(_stratoshark_datafile_dir "${DATAFILE_DIR}/share/stratoshark")
 endif()
+set(WIRESHARK_DATAFILE_DIR ${_wireshark_datafile_dir} CACHE INTERNAL "Build time Wireshark-specific data file location.")
+set(STRATOSHARK_DATAFILE_DIR ${_stratoshark_datafile_dir} CACHE INTERNAL "Build time Stratoshark-specific data file location.")
 
 # wsutil must be added after DATAFILE_DIR is set such that filesystem.c can
 # learn about the directory location.
@@ -2011,7 +2094,7 @@ endif()
 # Windows: $DESTDIR/wireshark/plugins/$VERSION
 # macOS app bundle: Wireshark.app/Contents/PlugIns/wireshark
 if(ENABLE_APPLICATION_BUNDLE)
-	if(CMAKE_CFG_INTDIR STREQUAL ".")
+	if(NOT GENERATOR_IS_MULTI_CONFIG)
 		set(_wireshark_plugin_dir "${CMAKE_BINARY_DIR}/run/Wireshark.app/Contents/PlugIns/wireshark/${PLUGIN_PATH_ID}")
 		set(_stratoshark_plugin_dir "${CMAKE_BINARY_DIR}/run/Stratoshark.app/Contents/PlugIns/stratoshark/${PLUGIN_PATH_ID}")
 	else()
@@ -2019,7 +2102,7 @@ if(ENABLE_APPLICATION_BUNDLE)
 		set(_wireshark_plugin_dir "${CMAKE_BINARY_DIR}/run/$<CONFIG>/Wireshark.app/Contents/PlugIns/wireshark/${PLUGIN_PATH_ID}")
 		set(_stratoshark_plugin_dir "${CMAKE_BINARY_DIR}/run/$<CONFIG>/Stratoshark.app/Contents/PlugIns/stratoshark/${PLUGIN_PATH_ID}")
 	endif()
-elseif(MSVC AND NOT CMAKE_CFG_INTDIR STREQUAL ".")
+elseif(MSVC AND GENERATOR_IS_MULTI_CONFIG)
 	set(_wireshark_plugin_dir "${CMAKE_BINARY_DIR}/run/$<CONFIG>/${WIRESHARK_PLUGIN_VERSION_DIR}")
 	set(_stratoshark_plugin_dir "${CMAKE_BINARY_DIR}/run/$<CONFIG>/${STRATOSHARK_PLUGIN_VERSION_DIR}")
 else()
@@ -2278,6 +2361,7 @@ set(TSHARK_TAP_SRC
 	${CMAKE_SOURCE_DIR}/ui/cli/tap-iostat.c
 	${CMAKE_SOURCE_DIR}/ui/cli/tap-iousers.c
 	${CMAKE_SOURCE_DIR}/ui/cli/tap-macltestat.c
+	${CMAKE_SOURCE_DIR}/ui/cli/tap-mkastat.c
 	${CMAKE_SOURCE_DIR}/ui/cli/tap-oran.c
 	${CMAKE_SOURCE_DIR}/ui/cli/tap-protocolinfo.c
 	${CMAKE_SOURCE_DIR}/ui/cli/tap-protohierstat.c
@@ -2475,222 +2559,33 @@ if(USE_REPOSITORY)
 		)
 	endif()
 
-	# Third party DLLs and PDBs.
-	set (THIRD_PARTY_DLLS)
-	set (THIRD_PARTY_PDBS)
-	list (APPEND THIRD_PARTY_DLLS "${CARES_DLL_DIR}/${CARES_DLL}")
-	list (APPEND THIRD_PARTY_PDBS "${CARES_DLL_DIR}/${CARES_PDB}")
-	# vcpkg's libmaxminddb is static-only for now. This can be uncommented when
-	# https://github.com/maxmind/libmaxminddb/commit/3998f42bdb6678cbaa1a543057e5c81ba1668ac2
-	# percolates up to vcpkg.
-	# if (MAXMINDDB_FOUND)
-	#	list(APPEND THIRD_PARTY_DLLS "$<$<CONFIG:Debug>:${MAXMINDDB_DLL_DIR_DEBUG}/${MAXMINDDB_DLL_DEBUG}")
-	#	list(APPEND THIRD_PARTY_DLLS "$<$<NOT:$<CONFIG:Debug>>:${MAXMINDDB_DLL_DIR_RELEASE}/${MAXMINDDB_DLL_RELEASE}>")
-	# endif(MAXMINDDB_FOUND)
-	if (LIBSSH_FOUND)
-		foreach( _dll ${LIBSSH_DLLS} )
-			list (APPEND THIRD_PARTY_DLLS "${LIBSSH_DLL_DIR}/${_dll}")
-		endforeach(_dll)
-	endif(LIBSSH_FOUND)
-	foreach(_dll ${GLIB2_DLLS_DEBUG})
-		list(APPEND THIRD_PARTY_DLLS "$<$<CONFIG:Debug>:${GLIB2_DLL_DIR_DEBUG}/${_dll}>")
-	endforeach()
-	foreach(_pdb ${GLIB2_PDBS_DEBUG})
-		list(APPEND THIRD_PARTY_PDBS "$<$<CONFIG:Debug>:${GLIB2_DLL_DIR_DEBUG}/${_pdb}>")
-	endforeach()
-	foreach(_dll ${GLIB2_DLLS_RELEASE})
-		list(APPEND THIRD_PARTY_DLLS "$<$<NOT:$<CONFIG:Debug>>:${GLIB2_DLL_DIR_RELEASE}/${_dll}>")
-	endforeach()
-	foreach(_pdb ${GLIB2_PDBS_RELEASE})
-		list(APPEND THIRD_PARTY_PDBS "$<$<NOT:$<CONFIG:Debug>>:${GLIB2_DLL_DIR_RELEASE}/${_pdb}>")
-	endforeach()
-	foreach(_dll ${PCRE2_DEBUG_DLL})
-		list(APPEND THIRD_PARTY_DLLS "$<$<CONFIG:Debug>:${PCRE2_DEBUG_DLL_DIR}/${_dll}>")
-	endforeach()
-	foreach(_pdb ${PCRE2_DEBUG_PDB})
-		list(APPEND THIRD_PARTY_PDBS "$<$<CONFIG:Debug>:${PCRE2_DEBUG_DLL_DIR}/${_pdb}>")
-	endforeach()
-	foreach(_dll ${PCRE2_RELEASE_DLL})
-		list(APPEND THIRD_PARTY_DLLS "$<$<NOT:$<CONFIG:Debug>>:${PCRE2_RELEASE_DLL_DIR}/${_dll}>")
-	endforeach()
-	foreach(_pdb ${PCRE2_RELEASE_PDB})
-		list(APPEND THIRD_PARTY_PDBS "$<$<NOT:$<CONFIG:Debug>>:${PCRE2_RELEASE_DLL_DIR}/${_pdb}>")
-	endforeach()
-	foreach( _dll ${GCRYPT_DLLS} )
-		list (APPEND THIRD_PARTY_DLLS "${GCRYPT_DLL_DIR}/${_dll}")
-	endforeach(_dll)
-	foreach( _dll ${GNUTLS_DLLS} )
-		list (APPEND THIRD_PARTY_DLLS "${GNUTLS_DLL_DIR}/${_dll}")
-	endforeach(_dll)
-	foreach( _dll ${KERBEROS_DLLS} )
-		list (APPEND THIRD_PARTY_DLLS "${KERBEROS_DLL_DIR}/${_dll}")
-	endforeach(_dll)
-	if (LUA_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${LUA_DLL_DIR}/${LUA_DLL}")
-		list (APPEND THIRD_PARTY_PDBS "${LUA_DLL_DIR}/${LUA_PDB}")
-	endif(LUA_FOUND)
-	if (LZ4_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "$<IF:$<CONFIG:Debug>,${LZ4_DLL_DIR_DEBUG}/${LZ4_DLL_DEBUG},${LZ4_DLL_DIR}/${LZ4_DLL}>")
-		list (APPEND THIRD_PARTY_PDBS "$<IF:$<CONFIG:Debug>,${LZ4_DLL_DIR_DEBUG}/${LZ4_PDB_DEBUG},${LZ4_DLL_DIR}/${LZ4_PDB}>")
-	endif(LZ4_FOUND)
-	if (MINIZIP_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${MINIZIP_DLL_DIR}/${MINIZIP_DLL}")
-		list (APPEND THIRD_PARTY_PDBS "${MINIZIP_DLL_DIR}/${MINIZIP_PDB}")
-	endif()
-	if (MINIZIPNG_FOUND)
-		foreach( _dll ${MINIZIPNG_DLLS} )
-			list (APPEND THIRD_PARTY_DLLS "${MINIZIPNG_DLL_DIR}/${_dll}")
-		endforeach(_dll)
-		foreach( _pdb ${MINIZIPNG_PDBS} )
-			list (APPEND THIRD_PARTY_PDBS "${MINIZIPNG_DLL_DIR}/${_pdb}")
-		endforeach(_pdb)
-	endif()
-	if (NGHTTP2_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${NGHTTP2_DLL_DIR}/${NGHTTP2_DLL}")
-		list (APPEND THIRD_PARTY_PDBS "${NGHTTP2_DLL_DIR}/${NGHTTP2_PDB}")
-	endif(NGHTTP2_FOUND)
-	if (NGHTTP3_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${NGHTTP3_DLL_DIR}/${NGHTTP3_DLL}")
-		list (APPEND THIRD_PARTY_PDBS "${NGHTTP3_DLL_DIR}/${NGHTTP3_PDB}")
-	endif(NGHTTP3_FOUND)
-	if (SBC_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${SBC_DLL_DIR}/${SBC_DLL}")
-	endif(SBC_FOUND)
-	if (SPANDSP_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${SPANDSP_DLL_DIR}/${SPANDSP_DLL}")
-	endif(SPANDSP_FOUND)
+	# Transitive dependencies for Falco plugins. Rust plugins will at least
+	# need libunwind.
 	if (SINSP_FOUND AND FALCO_PLUGIN_DIR AND FALCO_PLUGIN_DLLS)
-		foreach(_falco_plugin_dll ${FALCO_PLUGIN_DLLS})
-			list (APPEND THIRD_PARTY_DLLS ${FALCO_PLUGIN_DIR}/${_falco_plugin_dll})
-		endforeach()
+		list(TRANSFORM FALCO_PLUGIN_DLLS PREPEND "${FALCO_PLUGIN_DIR}/" OUTPUT_VARIABLE _falco_plugin_dlls)
+		ws_add_runtime_dlls(${_falco_plugin_dlls} ONLY_FOR stratoshark)
 	endif()
-	if (BCG729_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${BCG729_DLL_DIR}/${BCG729_DLL}")
-	endif(BCG729_FOUND)
-	if (AMRNB_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${AMRNB_DLL_DIR}/${AMRNB_DLL}")
-	endif(AMRNB_FOUND)
-	if (AMRWB_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${AMRWB_DLL_DIR}/${AMRWB_DLL}")
-	endif(AMRWB_FOUND)
-	if (ILBC_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${ILBC_DLL_DIR}/${ILBC_DLL}")
-	endif(ILBC_FOUND)
-	if (OPUS_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${OPUS_DLL_DIR}/${OPUS_DLL}")
-	endif(OPUS_FOUND)
-	foreach( _dll ${LIBXML2_DLLS} )
-		list (APPEND THIRD_PARTY_DLLS "${LIBXML2_DLL_DIR}/${_dll}")
-	endforeach(_dll)
-	foreach( _pdb ${LIBXML2_PDBS} )
-		list (APPEND THIRD_PARTY_PDBS "${LIBXML2_DLL_DIR}/${_pdb}")
-	endforeach(_pdb)
-	if (SMI_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${SMI_DLL_DIR}/${SMI_DLL}")
-		# Wireshark.nsi wants SMI_DIR which is the base SMI directory
-		get_filename_component(SMI_DIR ${SMI_DLL_DIR} DIRECTORY)
 
-		#Make the initial output directory for the SMI MIBs.
-		add_custom_command(TARGET copy_cli_dlls PRE_BUILD
-			COMMAND ${CMAKE_COMMAND} -E make_directory
-				"${_dll_output_dir}/snmp"
+	# Third party DLLs, registered by our Find modules using
+	# ws_add_runtime_dlls(), and their PDBs.
+	get_property(_runtime_dll_targets GLOBAL PROPERTY WS_RUNTIME_DLL_TARGETS)
+	if (_runtime_dll_targets)
+		list(TRANSFORM _runtime_dll_targets REPLACE ".+" "$<TARGET_FILE:\\0>" OUTPUT_VARIABLE _runtime_dlls)
+		set(_runtime_dll_list "${CMAKE_BINARY_DIR}/runtime-dlls-$<CONFIG>.txt")
+		file(GENERATE OUTPUT "${_runtime_dll_list}"
+			CONTENT "$<JOIN:${_runtime_dlls},\n>\n"
 		)
-
-		set(SMI_MIBS)
-
-		#List of the subdirectories in the SMI share directory that contain desired MIBs.
-		set(MIB_DIRS "mibs" "pibs" "yang")
-
-		foreach( _mib_dir ${MIB_DIRS} )
-
-			set(MIBS_FILES "")
-
-			#Make the necessary output directories for the SMI MIBs.
-			add_custom_command(TARGET copy_cli_dlls PRE_BUILD
-				COMMAND ${CMAKE_COMMAND} -E make_directory
-					"${_dll_output_dir}/snmp/${_mib_dir}"
-			)
-
-			#Grab everything in the subdirectory, but only keep the files.
-			file(GLOB_RECURSE POTENTIAL_MIBS_FILES
-				RELATIVE "${SMI_SHARE_DIR}/${_mib_dir}/*"
-				CONFIGURE_DEPENDS "${SMI_SHARE_DIR}/${_mib_dir}/*"
-			)
-			foreach(_path ${POTENTIAL_MIBS_FILES})
-				if(NOT IS_DIRECTORY "${_path}")
-					list(APPEND MIBS_FILES "${_path}")
-				endif()
-			endforeach()
-
-			add_custom_command(TARGET copy_cli_dlls PRE_BUILD
-			COMMAND ${CMAKE_COMMAND} -E copy_directory
-				"${SMI_SHARE_DIR}/${_mib_dir}"
-				"${_dll_output_dir}/snmp/${_mib_dir}"
-			)
-
-			#Keep track of the MIBs for packaging and installation.
-			list (APPEND SMI_MIBS ${MIBS_FILES})
-
-			#Add the MIBs to the list of files to be installed.
-			cmake_path(SET MIBS_INSTALL_DIR NORMALIZE "${CMAKE_INSTALL_BINDIR}/snmp/${_mib_dir}")
-			install(FILES ${SMI_MIBS} DESTINATION "${MIBS_INSTALL_DIR}")
-
-		endforeach()
-
-	endif(SMI_FOUND)
-	if (SNAPPY_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${SNAPPY_DLL_DIR}/${SNAPPY_DLL}")
-	endif(SNAPPY_FOUND)
-	if (WINSPARKLE_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${WINSPARKLE_DLL_DIR}/${WINSPARKLE_DLL}")
-	endif(WINSPARKLE_FOUND)
-	if (XXHASH_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "$<IF:$<CONFIG:Debug>,${XXHASH_DLL_DIR_DEBUG}/${XXHASH_DLL_DEBUG},${XXHASH_DLL_DIR}/${XXHASH_DLL}>")
-		list (APPEND THIRD_PARTY_PDBS "$<IF:$<CONFIG:Debug>,${XXHASH_DLL_DIR_DEBUG}/${XXHASH_PDB_DEBUG},${XXHASH_DLL_DIR}/${XXHASH_PDB}>")
-	endif(XXHASH_FOUND)
-	if (ZLIB_FOUND)
-		foreach(_dll ${ZLIB_DLLS_RELEASE})
-			# list(APPEND THIRD_PARTY_DLLS "$<$<NOT:$<CONFIG:Debug>>:${ZLIB_DLL_DIR_RELEASE}/${_dll}>")
-			list(APPEND THIRD_PARTY_DLLS "${ZLIB_DLL_DIR}/${_dll}")
-		endforeach()
-		list (APPEND THIRD_PARTY_PDBS "${ZLIB_DLL_DIR}/${ZLIB_PDB}")
-	endif(ZLIB_FOUND)
-	if (ZLIBNG_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${ZLIBNG_DLL_DIR}/${ZLIBNG_DLL}")
-		list (APPEND THIRD_PARTY_PDBS "${ZLIBNG_DLL_DIR}/${ZLIBNG_PDB}")
-	endif(ZLIBNG_FOUND)
-	if (BROTLI_FOUND)
-		foreach( _dll ${BROTLI_DLLS} )
-			list (APPEND THIRD_PARTY_DLLS "${BROTLI_DLL_DIR}/${_dll}")
-		endforeach(_dll)
-	endif(BROTLI_FOUND)
-	if (SPEEXDSP_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${SPEEXDSP_DLL_DIR}/${SPEEXDSP_DLL}")
-	endif()
-	if (ZSTD_FOUND)
-		list (APPEND THIRD_PARTY_DLLS "${ZSTD_DLL_DIR}/${ZSTD_DLL}")
-	endif()
-
-	# With libs downloaded to c:/wireshark-x64-libs this currently
-	# (early 2018) expands to about 1900 characters.
-	if (THIRD_PARTY_DLLS)
 		add_custom_command(TARGET copy_cli_dlls PRE_BUILD
-			COMMAND ${CMAKE_COMMAND} -E copy_if_different
-				${THIRD_PARTY_DLLS}
-				"${_dll_output_dir}"
+			COMMAND ${CMAKE_COMMAND}
+				-D "RUNTIME_DLL_LIST=${_runtime_dll_list}"
+				-D "DESTINATION=${_dll_output_dir}"
+				-P ${CMAKE_SOURCE_DIR}/cmake/modules/CopyRuntimeDLLs.cmake
 			VERBATIM
 		)
-		install(FILES ${THIRD_PARTY_DLLS} DESTINATION "${CMAKE_INSTALL_BINDIR}")
-	endif(THIRD_PARTY_DLLS)
-
-	if (THIRD_PARTY_PDBS)
-		add_custom_command(TARGET copy_cli_dlls PRE_BUILD
-			COMMAND ${CMAKE_COMMAND} -E copy_if_different
-				${THIRD_PARTY_PDBS}
-				"${_dll_output_dir}"
-			VERBATIM
+		install(IMPORTED_RUNTIME_ARTIFACTS ${_runtime_dll_targets}
+			RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
 		)
-	endif(THIRD_PARTY_PDBS)
+	endif()
 
 	add_dependencies(epan copy_cli_dlls)
 
@@ -2721,6 +2616,52 @@ if(USE_REPOSITORY)
 	endif()
 endif()
 
+if(WIN32 AND SMI_FOUND)
+	# The NSIS and WiX installers package the SMI modules copied below
+	# if SMI_DIR, the base SMI directory, is set.
+	get_filename_component(SMI_DIR "${SMI_SHARE_DIR}" DIRECTORY)
+
+	# Copy and install the directories of SMI modules (MIBs, PIBs and YANG
+	# modules) that we use, including their subdirectories, such as
+	# mibs/iana and mibs/ietf. This is the same layout as in the NSIS
+	# installer. We search the snmp directory recursively for modules.
+	# Do this for MSYS2 as well: someone installing from an NSIS package
+	# probably won't have the libraries in the same paths as the builder,
+	# and its libsmi was built with a default path that a native Windows
+	# program can't use even if installed into the MSYS2 runtime.
+	# XXX - For the same reason, we might want to install the modules on
+	# macOS if ENABLE_APPLICATION_BUNDLE is true.
+	add_custom_target(copy_smi_modules)
+	set_target_properties(copy_smi_modules PROPERTIES FOLDER "Copy Tasks")
+	# Install them in the data file directory, which is the program
+	# directory on Windows and <prefix>/share/wireshark in the MSYS2
+	# runtime.
+	if (ENABLE_SEPARATE_PROJECT_NAME)
+		cmake_path(SET _snmp_install_dir NORMALIZE "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/snmp")
+	else()
+		cmake_path(SET _snmp_install_dir NORMALIZE "${CMAKE_INSTALL_DATADIR}/snmp")
+	endif()
+	foreach(_mib_dir mibs pibs yang)
+		# Skip directories without modules: MSYS2's libsmi has only
+		# empty subdirectories in pibs. The installers package what is
+		# copied here.
+		file(GLOB_RECURSE _smi_module_files LIST_DIRECTORIES false
+			"${SMI_SHARE_DIR}/${_mib_dir}/*"
+		)
+		if(_smi_module_files)
+			add_custom_command(TARGET copy_smi_modules PRE_BUILD
+				COMMAND ${CMAKE_COMMAND} -E copy_directory
+					"${SMI_SHARE_DIR}/${_mib_dir}"
+					"$<TARGET_FILE_DIR:wsutil>/snmp/${_mib_dir}"
+			)
+			install(DIRECTORY "${SMI_SHARE_DIR}/${_mib_dir}"
+				DESTINATION "${_snmp_install_dir}"
+			)
+		endif()
+	endforeach()
+	add_dependencies(epan copy_smi_modules)
+endif()
+
 # List of extra dependencies for the "copy_data_files" target
 set(copy_data_files_depends)
 
@@ -2741,7 +2682,25 @@ if(WIN32)
 	endforeach()
 endif()
 
-foreach(_install_file ${INSTALL_FILES} ${DOC_FILES})
+# Application data files need to go in each application's data directory. Documentation
+# is looked up relative to the program directory when running from the build directory
+# (see get_docfile_path()), so it stays in DATAFILE_DIR.
+foreach(_install_file ${INSTALL_FILES})
+	get_filename_component(_install_file_src "${_install_file}" ABSOLUTE)
+	get_filename_component(_install_basename "${_install_file}" NAME)
+	set(_output_file "${WIRESHARK_DATAFILE_DIR}/${_install_basename}")
+	add_custom_command(OUTPUT "${_output_file}"
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			"${_install_file_src}"
+			"${_output_file}"
+		DEPENDS
+			docs
+			"${_install_file}"
+	)
+	list(APPEND copy_data_files_depends "${_output_file}")
+endforeach()
+
+foreach(_install_file ${DOC_FILES})
 	get_filename_component(_install_file_src "${_install_file}" ABSOLUTE)
 	get_filename_component(_install_basename "${_install_file}" NAME)
 	set(_output_file "${DATAFILE_DIR}/${_install_basename}")
@@ -2758,187 +2717,216 @@ endforeach()
 
 if (BUILD_stratoshark)
 	if (ENABLE_APPLICATION_BUNDLE)
-		foreach(_install_file ${STRATOSHARK_INSTALL_FILES} ${DOC_FILES})
-			get_filename_component(_install_file_src "${_install_file}" ABSOLUTE)
-			get_filename_component(_install_basename "${_install_file}" NAME)
-			set(_output_file "${STRATOSHARK_DATAFILE_DIR}/${_install_basename}")
-			add_custom_command(OUTPUT "${_output_file}"
-				COMMAND ${CMAKE_COMMAND} -E copy_if_different
-					"${_install_file_src}"
-					"${_output_file}"
-				DEPENDS
-					docs
-					"${_install_file}"
-			)
-			list(APPEND copy_data_files_depends "${_output_file}")
-		endforeach()
+		# The documentation lives in the bundle's share directory.
+		set(_stratoshark_install_files ${STRATOSHARK_INSTALL_FILES} ${DOC_FILES})
 	else()
-		# XXX The default profile (coloring_rules.jsonc, dfilters) is at the
-		# top-level resources directory for both Wireshark and Stratoshark.
+		# DOC_FILES are shared via DATAFILE_DIR. Stratoshark also needs
+		# the data files that its installers pick up in addition to
+		# STRATOSHARK_INSTALL_FILES.
+		set(_stratoshark_install_files ${STRATOSHARK_INSTALL_FILES}
+			resources/share/wireshark/ipmap.html
+			resources/share/wireshark/smi_modules
+			wka
+		)
 	endif()
+	foreach(_install_file ${_stratoshark_install_files})
+		get_filename_component(_install_file_src "${_install_file}" ABSOLUTE)
+		get_filename_component(_install_basename "${_install_file}" NAME)
+		set(_output_file "${STRATOSHARK_DATAFILE_DIR}/${_install_basename}")
+		add_custom_command(OUTPUT "${_output_file}"
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+				"${_install_file_src}"
+				"${_output_file}"
+			DEPENDS
+				docs
+				"${_install_file}"
+		)
+		list(APPEND copy_data_files_depends "${_output_file}")
+	endforeach()
 endif()
 
 set(_protocol_data_dir ${CMAKE_SOURCE_DIR}/resources/protocols)
-# Glob patterns relative to the source directory that should be copied to
-# ${DATAFILE_DIR} (including directory prefixes)
-# TODO shouldn't this use full (relative) paths instead of glob patterns?
-set(DATA_FILES_SRC
-	${_protocol_data_dir}/tpncp/tpncp.dat
-	${_protocol_data_dir}/trdp/iec_61375-2-3.xml
-	${_protocol_data_dir}/wimaxasncp/*.dtd
-	${_protocol_data_dir}/wimaxasncp/*.xml
-)
 
-# Copy all paths from the source tree to the data directory. Directories are
-# automatically created if missing as the filename is given.
-file(GLOB _data_files RELATIVE ${_protocol_data_dir} ${DATA_FILES_SRC})
-foreach(_data_file ${_data_files})
-	add_custom_command(OUTPUT "${DATAFILE_DIR}/${_data_file}"
-		COMMAND ${CMAKE_COMMAND} -E copy_if_different
-			${_protocol_data_dir}/${_data_file}
-			${DATAFILE_DIR}/${_data_file}
-		DEPENDS
-			${_protocol_data_dir}/${_data_file}
+# Copy the protocol data files (dictionaries, DTDs, etc.) to the given data
+# directory.
+function(COPY_PROTOCOL_DATA_FILES _dest)
+	set(_protocol_depends)
+	# Glob patterns relative to the source directory that should be copied to
+	# ${_dest} (including directory prefixes)
+	# TODO shouldn't this use full (relative) paths instead of glob patterns?
+	set(DATA_FILES_SRC
+		${_protocol_data_dir}/tpncp/tpncp.dat
+		${_protocol_data_dir}/trdp/iec_61375-2-3.xml
+		${_protocol_data_dir}/wimaxasncp/*.dtd
+		${_protocol_data_dir}/wimaxasncp/*.xml
 	)
-	list(APPEND copy_data_files_depends ${DATAFILE_DIR}/${_data_file})
-endforeach()
 
-file(GLOB _dtds_src_files RELATIVE ${_protocol_data_dir} ${_protocol_data_dir}/dtds/*.dtd)
+	# Copy all paths from the source tree to the data directory. Directories are
+	# automatically created if missing as the filename is given.
+	file(GLOB _data_files RELATIVE ${_protocol_data_dir} ${DATA_FILES_SRC})
+	foreach(_data_file ${_data_files})
+		add_custom_command(OUTPUT "${_dest}/${_data_file}"
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+				${_protocol_data_dir}/${_data_file}
+				${_dest}/${_data_file}
+			DEPENDS
+				${_protocol_data_dir}/${_data_file}
+		)
+		list(APPEND _protocol_depends ${_dest}/${_data_file})
+	endforeach()
 
-set (_dtds_data_files)
-set (_dtds_dep_files)
-foreach(_data_file ${_dtds_src_files})
-	list(APPEND _dtds_data_files ${DATAFILE_DIR}/${_data_file})
-	list(APPEND _dtds_dep_files ${_protocol_data_dir}/${_data_file})
-endforeach()
+	file(GLOB _dtds_src_files RELATIVE ${_protocol_data_dir} ${_protocol_data_dir}/dtds/*.dtd)
 
-add_custom_command(
-	OUTPUT ${_dtds_data_files}
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${DATAFILE_DIR}/dtds
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different
-		${_dtds_src_files}
-		${DATAFILE_DIR}/dtds
-	VERBATIM
-	DEPENDS ${_dtds_dep_files}
-	WORKING_DIRECTORY ${_protocol_data_dir}
-)
+	set (_dtds_data_files)
+	set (_dtds_dep_files)
+	foreach(_data_file ${_dtds_src_files})
+		list(APPEND _dtds_data_files ${_dest}/${_data_file})
+		list(APPEND _dtds_dep_files ${_protocol_data_dir}/${_data_file})
+	endforeach()
 
-file(GLOB _diameter_src_files RELATIVE ${_protocol_data_dir}
-	${_protocol_data_dir}/diameter/*.dtd
-	${_protocol_data_dir}/diameter/*.ent
-	${_protocol_data_dir}/diameter/*.xml
-)
+	add_custom_command(
+		OUTPUT ${_dtds_data_files}
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${_dest}/dtds
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			${_dtds_src_files}
+			${_dest}/dtds
+		VERBATIM
+		DEPENDS ${_dtds_dep_files}
+		WORKING_DIRECTORY ${_protocol_data_dir}
+	)
 
-set (_diameter_data_files)
-set (_diameter_dep_files)
-foreach(_data_file ${_diameter_src_files})
-	list(APPEND _diameter_data_files ${DATAFILE_DIR}/${_data_file})
-	list(APPEND _diameter_dep_files ${_protocol_data_dir}/${_data_file})
-endforeach()
+	file(GLOB _diameter_src_files RELATIVE ${_protocol_data_dir}
+		${_protocol_data_dir}/diameter/*.dtd
+		${_protocol_data_dir}/diameter/*.ent
+		${_protocol_data_dir}/diameter/*.xml
+	)
 
-add_custom_command(
-	OUTPUT ${_diameter_data_files}
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${DATAFILE_DIR}/diameter
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different
-		${_diameter_src_files}
-		${DATAFILE_DIR}/diameter
-	VERBATIM
-	DEPENDS ${_diameter_dep_files}
-	WORKING_DIRECTORY ${_protocol_data_dir}
-)
+	set (_diameter_data_files)
+	set (_diameter_dep_files)
+	foreach(_data_file ${_diameter_src_files})
+		list(APPEND _diameter_data_files ${_dest}/${_data_file})
+		list(APPEND _diameter_dep_files ${_protocol_data_dir}/${_data_file})
+	endforeach()
 
-file(GLOB _radius_src_files RELATIVE ${_protocol_data_dir}
-	CONFIGURE_DEPENDS
-	${_protocol_data_dir}/radius/README.radius_dictionary
-	${_protocol_data_dir}/radius/custom.includes
-	${_protocol_data_dir}/radius/dictionary
-	${_protocol_data_dir}/radius/dictionary.*
-)
+	add_custom_command(
+		OUTPUT ${_diameter_data_files}
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${_dest}/diameter
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			${_diameter_src_files}
+			${_dest}/diameter
+		VERBATIM
+		DEPENDS ${_diameter_dep_files}
+		WORKING_DIRECTORY ${_protocol_data_dir}
+	)
 
-set (_radius_data_files)
-set (_radius_dep_files)
-foreach(_data_file ${_radius_src_files})
-	list(APPEND _radius_data_files ${DATAFILE_DIR}/${_data_file})
-	list(APPEND _radius_dep_files ${_protocol_data_dir}/${_data_file})
-endforeach()
+	file(GLOB _radius_src_files RELATIVE ${_protocol_data_dir}
+		CONFIGURE_DEPENDS
+		${_protocol_data_dir}/radius/README.radius_dictionary
+		${_protocol_data_dir}/radius/custom.includes
+		${_protocol_data_dir}/radius/dictionary
+		${_protocol_data_dir}/radius/dictionary.*
+	)
 
-add_custom_command(
-	OUTPUT ${_radius_data_files}
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${DATAFILE_DIR}/radius
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different
-		${_radius_src_files}
-		${DATAFILE_DIR}/radius
-	VERBATIM
-	DEPENDS ${_radius_dep_files}
-	WORKING_DIRECTORY ${_protocol_data_dir}
-)
+	set (_radius_data_files)
+	set (_radius_dep_files)
+	foreach(_data_file ${_radius_src_files})
+		list(APPEND _radius_data_files ${_dest}/${_data_file})
+		list(APPEND _radius_dep_files ${_protocol_data_dir}/${_data_file})
+	endforeach()
 
-file(GLOB _json_dict_src_files RELATIVE ${_protocol_data_dir}
-	${_protocol_data_dir}/json/*.xml
-	${_protocol_data_dir}/json/*.txt
-)
+	add_custom_command(
+		OUTPUT ${_radius_data_files}
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${_dest}/radius
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			${_radius_src_files}
+			${_dest}/radius
+		VERBATIM
+		DEPENDS ${_radius_dep_files}
+		WORKING_DIRECTORY ${_protocol_data_dir}
+	)
 
-set (_json_dict_data_files)
-set (_json_dict_dep_files)
-foreach(_data_file ${_json_dict_src_files})
-	list(APPEND _json_dict_data_files ${DATAFILE_DIR}/${_data_file})
-	list(APPEND _json_dict_dep_files ${_protocol_data_dir}/${_data_file})
-endforeach()
+	file(GLOB _json_dict_src_files RELATIVE ${_protocol_data_dir}
+		${_protocol_data_dir}/json/*.xml
+		${_protocol_data_dir}/json/*.txt
+	)
 
-add_custom_command(
-	OUTPUT ${_json_dict_data_files}
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${DATAFILE_DIR}/json
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different
-		${_json_dict_src_files}
-		${DATAFILE_DIR}/json
-	VERBATIM
-	DEPENDS ${_json_dict_dep_files}
-	WORKING_DIRECTORY ${_protocol_data_dir}
-)
+	set (_json_dict_data_files)
+	set (_json_dict_dep_files)
+	foreach(_data_file ${_json_dict_src_files})
+		list(APPEND _json_dict_data_files ${_dest}/${_data_file})
+		list(APPEND _json_dict_dep_files ${_protocol_data_dir}/${_data_file})
+	endforeach()
 
-file(GLOB _protobuf_src_files RELATIVE ${_protocol_data_dir}
-	${_protocol_data_dir}/protobuf/*.proto
-)
-set (_protobuf_data_files)
-set (_protobuf_dep_files)
-foreach(_data_file ${_protobuf_src_files})
-	list(APPEND _protobuf_data_files ${DATAFILE_DIR}/${_data_file})
-	list(APPEND _protobuf_dep_files ${_protocol_data_dir}/${_data_file})
-endforeach()
+	add_custom_command(
+		OUTPUT ${_json_dict_data_files}
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${_dest}/json
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			${_json_dict_src_files}
+			${_dest}/json
+		VERBATIM
+		DEPENDS ${_json_dict_dep_files}
+		WORKING_DIRECTORY ${_protocol_data_dir}
+	)
 
-add_custom_command(
-	OUTPUT ${_protobuf_data_files}
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${DATAFILE_DIR}/protobuf
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different
-		${_protobuf_src_files}
-		${DATAFILE_DIR}/protobuf
-	VERBATIM
-	DEPENDS ${_protobuf_dep_files}
-	WORKING_DIRECTORY ${_protocol_data_dir}
-)
+	file(GLOB _protobuf_src_files RELATIVE ${_protocol_data_dir}
+		${_protocol_data_dir}/protobuf/*.proto
+	)
+	set (_protobuf_data_files)
+	set (_protobuf_dep_files)
+	foreach(_data_file ${_protobuf_src_files})
+		list(APPEND _protobuf_data_files ${_dest}/${_data_file})
+		list(APPEND _protobuf_dep_files ${_protocol_data_dir}/${_data_file})
+	endforeach()
 
-file(GLOB _qualcomm_src_files RELATIVE ${_protocol_data_dir}
-	${_protocol_data_dir}/qualcomm/*.dtd
-	${_protocol_data_dir}/qualcomm/*.xml
-)
+	add_custom_command(
+		OUTPUT ${_protobuf_data_files}
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${_dest}/protobuf
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			${_protobuf_src_files}
+			${_dest}/protobuf
+		VERBATIM
+		DEPENDS ${_protobuf_dep_files}
+		WORKING_DIRECTORY ${_protocol_data_dir}
+	)
 
-set (_qualcomm_data_files)
-set (_qualcomm_dep_files)
-foreach(_data_file ${_qualcomm_src_files})
-	list(APPEND _qualcomm_data_files ${DATAFILE_DIR}/${_data_file})
-	list(APPEND _qualcomm_dep_files ${_protocol_data_dir}/${_data_file})
-endforeach()
+	file(GLOB _qualcomm_src_files RELATIVE ${_protocol_data_dir}
+		${_protocol_data_dir}/qualcomm/*.dtd
+		${_protocol_data_dir}/qualcomm/*.xml
+	)
 
-add_custom_command(
-	OUTPUT ${_qualcomm_data_files}
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${DATAFILE_DIR}/qualcomm
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different
-		${_qualcomm_src_files}
-		${DATAFILE_DIR}/qualcomm
-	VERBATIM
-	DEPENDS ${_qualcomm_dep_files}
-	WORKING_DIRECTORY ${_protocol_data_dir}
-)
+	set (_qualcomm_data_files)
+	set (_qualcomm_dep_files)
+	foreach(_data_file ${_qualcomm_src_files})
+		list(APPEND _qualcomm_data_files ${_dest}/${_data_file})
+		list(APPEND _qualcomm_dep_files ${_protocol_data_dir}/${_data_file})
+	endforeach()
+
+	add_custom_command(
+		OUTPUT ${_qualcomm_data_files}
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${_dest}/qualcomm
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			${_qualcomm_src_files}
+			${_dest}/qualcomm
+		VERBATIM
+		DEPENDS ${_qualcomm_dep_files}
+		WORKING_DIRECTORY ${_protocol_data_dir}
+	)
+
+	list(APPEND _protocol_depends
+		${_dtds_data_files}
+		${_diameter_data_files}
+		${_qualcomm_data_files}
+		${_radius_data_files}
+		${_json_dict_data_files}
+		${_protobuf_data_files}
+	)
+	set(copy_data_files_depends ${copy_data_files_depends} ${_protocol_depends} PARENT_SCOPE)
+endfunction()
+
+COPY_PROTOCOL_DATA_FILES(${WIRESHARK_DATAFILE_DIR})
+if (BUILD_stratoshark AND NOT ENABLE_APPLICATION_BUNDLE)
+	COPY_PROTOCOL_DATA_FILES(${STRATOSHARK_DATAFILE_DIR})
+endif()
 
 if (GLOBAL_PROFILE_DATA_DIR)
 	set(_profiles_src_dir ${GLOBAL_PROFILE_DATA_DIR})
@@ -2948,13 +2936,13 @@ endif()
 	file(GLOB WIRESHARK_PROFILE_FILES RELATIVE ${_profiles_src_dir} ${_profiles_src_dir}/*/*)
 set (_profiles_data_files)
 foreach(_data_file ${WIRESHARK_PROFILE_FILES})
-	list(APPEND _profiles_data_files "${DATAFILE_DIR}/profiles/${_data_file}")
+	list(APPEND _profiles_data_files "${WIRESHARK_DATAFILE_DIR}/profiles/${_data_file}")
 endforeach()
 
 add_custom_command(
 	OUTPUT ${_profiles_data_files}
 	COMMAND ${CMAKE_COMMAND} -E copy_directory
-		"${_profiles_src_dir}" "${DATAFILE_DIR}/profiles"
+		"${_profiles_src_dir}" "${WIRESHARK_DATAFILE_DIR}/profiles"
 )
 
 
@@ -2968,7 +2956,7 @@ if (BUILD_stratoshark)
 endif()
 
 set (_stratoshark_profiles_data_files)
-if (BUILD_stratoshark AND ENABLE_APPLICATION_BUNDLE)
+if (BUILD_stratoshark)
 	foreach(_data_file ${STRATOSHARK_PROFILE_FILES})
 		list(APPEND _stratoshark_profiles_data_files "${STRATOSHARK_DATAFILE_DIR}/profiles/${_data_file}")
 	endforeach()
@@ -2980,12 +2968,6 @@ if (BUILD_stratoshark AND ENABLE_APPLICATION_BUNDLE)
 endif()
 
 list(APPEND copy_data_files_depends
-	${_dtds_data_files}
-	${_diameter_data_files}
-	${_qualcomm_data_files}
-	${_radius_data_files}
-	${_json_dict_data_files}
-	${_protobuf_data_files}
 	${_profiles_data_files}
 	${_stratoshark_profiles_data_files}
 )
@@ -3066,7 +3048,7 @@ if(ENABLE_APPLICATION_BUNDLE)
 
 	# Add files to the Wireshark application bundle
 	# Wireshark.app/Contents
-	if(CMAKE_CFG_INTDIR STREQUAL ".")
+	if(NOT GENERATOR_IS_MULTI_CONFIG)
 		# Not Xcode
 		file(WRITE ${CMAKE_BINARY_DIR}/packaging/macosx/wireshark/PkgInfo "APPLWshk\n")
 		set(WIRESHARK_BUNDLE_CONTENTS_FILES
@@ -3181,7 +3163,7 @@ if(ENABLE_APPLICATION_BUNDLE)
 
 	# Add files to the Stratoshark application bundle
 	# Stratoshark.app/Contents
-	if(CMAKE_CFG_INTDIR STREQUAL ".")
+	if(NOT GENERATOR_IS_MULTI_CONFIG)
 		# Not Xcode
 		file(WRITE ${CMAKE_BINARY_DIR}/packaging/macosx/stratoshark/PkgInfo "APPLLgry\n")
 		set(STRATOSHARK_BUNDLE_CONTENTS_FILES
@@ -3327,11 +3309,11 @@ if(BUILD_wireshark AND QT_FOUND)
 		${WIN_VERSION_LIBRARY}
 		${WINSPARKLE_LIBRARIES}
 		$<$<BOOL:${WIN32}>:uxtheme.lib>
+		$<$<BOOL:${WIN32}>:dwmapi.lib>
 		${SPEEXDSP_LIBRARIES}
-		${ZLIB_LIBRARIES}
-		${ZLIBNG_LIBRARIES}
+		$<TARGET_NAME_IF_EXISTS:ZLIB::ZLIB>
+		$<TARGET_NAME_IF_EXISTS:ZLIBNG::ZLIBNG>
 		${MINIZIP_LIBRARIES}
-		${MINIZIPNG_LIBRARIES}
 	)
 
 	add_executable(wireshark WIN32 MACOSX_BUNDLE ${wireshark_FILES} ${EXTRA_WIRESHARK_BUNDLE_FILES})
@@ -3367,7 +3349,7 @@ if(BUILD_wireshark AND QT_FOUND)
 				MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/packaging/macosx/WiresharkInfo.plist
 				XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "org.wireshark.Wireshark"
 		)
-		if(CMAKE_CFG_INTDIR STREQUAL ".")
+		if(NOT GENERATOR_IS_MULTI_CONFIG)
 			# Add a wrapper script which opens the bundle. This is more convenient
 			# and lets Sparkle find our CFBundleIdentifier, but means that you have
 			# to pass the full path to run/Wireshark.app/Contents/MacOS/Wireshark
@@ -3447,11 +3429,11 @@ if(BUILD_stratoshark AND QT_FOUND)
 		${WIN_VERSION_LIBRARY}
 		${WINSPARKLE_LIBRARIES}
 		$<$<BOOL:${WIN32}>:uxtheme.lib>
+		$<$<BOOL:${WIN32}>:dwmapi.lib>
 		${SPEEXDSP_LIBRARIES}
-		${ZLIB_LIBRARIES}
-		${ZLIBNG_LIBRARIES}
+		$<TARGET_NAME_IF_EXISTS:ZLIB::ZLIB>
+		$<TARGET_NAME_IF_EXISTS:ZLIBNG::ZLIBNG>
 		${MINIZIP_LIBRARIES}
-		${MINIZIPNG_LIBRARIES}
 	)
 
 	add_executable(stratoshark WIN32 MACOSX_BUNDLE ${stratoshark_FILES} ${EXTRA_STRATOSHARK_BUNDLE_FILES})
@@ -3485,7 +3467,7 @@ if(BUILD_stratoshark AND QT_FOUND)
 				MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/packaging/macosx/StratosharkInfo.plist
 				XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "org.wireshark.Stratoshark"
 		)
-		if(CMAKE_CFG_INTDIR STREQUAL ".")
+		if(NOT GENERATOR_IS_MULTI_CONFIG)
 			# Add a wrapper script which opens the bundle. This is more convenient
 			# and lets Sparkle find our CFBundleIdentifier, but means that you have
 			# to pass the full path to run/Wireshark.app/Contents/MacOS/Stratoshark
@@ -3544,10 +3526,23 @@ if(BUILD_stratoshark AND QT_FOUND)
 endif()
 
 if (BUILD_stratoshark AND FALCO_PLUGIN_DIR AND FALCO_PLUGINS)
+	# FALCO_PLUGINS can contain names of files in FALCO_PLUGIN_DIR, or
+	# absolute paths, as documented and as FindSinsp finds them on Windows.
+	# Leave out FALCO_PLUGIN_DLLS, which plugins depend on but which aren't
+	# plugins themselves: falco-events tries to load every DLL that we copy.
 	set (_falco_plugins)
 	foreach(_plugin ${FALCO_PLUGINS})
-		list(APPEND _falco_plugins ${FALCO_PLUGIN_DIR}/${_plugin})
+		get_filename_component(_plugin_name "${_plugin}" NAME)
+		if(_plugin_name IN_LIST FALCO_PLUGIN_DLLS)
+			continue()
+		endif()
+		if(IS_ABSOLUTE "${_plugin}")
+			list(APPEND _falco_plugins "${_plugin}")
+		else()
+			list(APPEND _falco_plugins "${FALCO_PLUGIN_DIR}/${_plugin}")
+		endif()
 	endforeach()
+	unset(_plugin_name)
 	add_custom_target(copy_falco_plugins)
 	add_custom_command(TARGET copy_falco_plugins POST_BUILD
 		# XXX Falco plugins should probably be installed in a path that reflects
@@ -3578,7 +3573,7 @@ function(set_extra_executable_properties _executable _folder)
 		if (_executable MATCHES "strato")
 			set(bundle_name "Stratoshark.app")
 		endif()
-		if(NOT CMAKE_CFG_INTDIR STREQUAL ".")
+		if(GENERATOR_IS_MULTI_CONFIG)
 			# Xcode
 			set_target_properties(${_executable} PROPERTIES
 				RUNTIME_OUTPUT_DIRECTORY run/$<CONFIG>/${bundle_name}/Contents/MacOS
@@ -3714,7 +3709,7 @@ if(BUILD_sharkd)
 		${APPLE_SYSTEM_CONFIGURATION_LIBRARY}
 		${SOCKET_LIBRARY}
 		${SPEEXDSP_LIBRARIES}
-		${GCRYPT_LIBRARIES}
+		GCrypt::GCrypt
 	)
 	set(sharkd_FILES
 		ui/cli/simple_dialog.c
@@ -3728,7 +3723,7 @@ if(BUILD_sharkd)
 	add_executable(sharkd ${sharkd_FILES})
 	set_extra_executable_properties(sharkd "Executables")
 	target_link_libraries(sharkd ${sharkd_LIBS})
-	target_include_directories(sharkd SYSTEM PUBLIC ${SPEEXDSP_INCLUDE_DIRS} ${GCRYPT_INCLUDE_DIRS})
+	target_include_directories(sharkd SYSTEM PUBLIC ${SPEEXDSP_INCLUDE_DIRS})
 
 	install(TARGETS sharkd RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
@@ -3784,8 +3779,8 @@ if(BUILD_text2pcap)
 		wsutil
 		ui
 		epan
-		${ZLIB_LIBRARIES}
-		${ZLIBNG_LIBRARIES}
+		$<TARGET_NAME_IF_EXISTS:ZLIB::ZLIB>
+		$<TARGET_NAME_IF_EXISTS:ZLIBNG::ZLIBNG>
 	)
 	set(text2pcap_FILES
 		app/wireshark_flavor.c
@@ -3803,8 +3798,8 @@ if(BUILD_mergecap)
 	set(mergecap_LIBS
 		ui
 		wiretap
-		${ZLIB_LIBRARIES}
-		${ZLIBNG_LIBRARIES}
+		$<TARGET_NAME_IF_EXISTS:ZLIB::ZLIB>
+		$<TARGET_NAME_IF_EXISTS:ZLIBNG::ZLIBNG>
 		${CMAKE_DL_LIBS}
 	)
 	set(mergecap_FILES
@@ -3822,8 +3817,8 @@ if(BUILD_reordercap)
 	set(reordercap_LIBS
 		ui
 		wiretap
-		${ZLIB_LIBRARIES}
-		${ZLIBNG_LIBRARIES}
+		$<TARGET_NAME_IF_EXISTS:ZLIB::ZLIB>
+		$<TARGET_NAME_IF_EXISTS:ZLIBNG::ZLIBNG>
 		${CMAKE_DL_LIBS}
 	)
 	set(reordercap_FILES
@@ -3842,9 +3837,9 @@ if(BUILD_capinfos)
 		ui
 		wiretap
 		wsutil
-		${ZLIB_LIBRARIES}
-		${ZLIBNG_LIBRARIES}
-		${GCRYPT_LIBRARIES}
+		$<TARGET_NAME_IF_EXISTS:ZLIB::ZLIB>
+		$<TARGET_NAME_IF_EXISTS:ZLIBNG::ZLIBNG>
+		GCrypt::GCrypt
 		${CMAKE_DL_LIBS}
 	)
 	set(capinfos_FILES
@@ -3855,7 +3850,6 @@ if(BUILD_capinfos)
 	add_executable(capinfos ${capinfos_FILES})
 	set_extra_executable_properties(capinfos "Executables")
 	target_link_libraries(capinfos ${capinfos_LIBS})
-	target_include_directories(capinfos SYSTEM PRIVATE ${GCRYPT_INCLUDE_DIRS})
 	install(TARGETS capinfos RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 
@@ -3864,8 +3858,8 @@ if(BUILD_captype)
 		ui
 		wiretap
 		wsutil
-		${ZLIB_LIBRARIES}
-		${ZLIBNG_LIBRARIES}
+		$<TARGET_NAME_IF_EXISTS:ZLIB::ZLIB>
+		$<TARGET_NAME_IF_EXISTS:ZLIBNG::ZLIBNG>
 		${CMAKE_DL_LIBS}
 	)
 	set(captype_FILES
@@ -3883,9 +3877,9 @@ if(BUILD_editcap)
 	set(editcap_LIBS
 		ui
 		wiretap
-		${ZLIB_LIBRARIES}
-		${ZLIBNG_LIBRARIES}
-		${GCRYPT_LIBRARIES}
+		$<TARGET_NAME_IF_EXISTS:ZLIB::ZLIB>
+		$<TARGET_NAME_IF_EXISTS:ZLIBNG::ZLIBNG>
+		GCrypt::GCrypt
 		${CMAKE_DL_LIBS}
 	)
 	set(editcap_FILES
@@ -3896,7 +3890,6 @@ if(BUILD_editcap)
 	add_executable(editcap ${editcap_FILES})
 	set_extra_executable_properties(editcap "Executables")
 	target_link_libraries(editcap ${editcap_LIBS})
-	target_include_directories(editcap SYSTEM PRIVATE ${GCRYPT_INCLUDE_DIRS})
 	install(TARGETS editcap RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 
@@ -4013,6 +4006,9 @@ if(WIN32)
 	find_package( MSVC_REDIST )
 
 	# Must come after executable targets are defined.
+	# The Stratoshark NSIS installer wraps the Stratoshark MSI, so look for
+	# WiX first.
+	find_package( WiX )
 	find_package( NSIS )
 
 	if(MAKENSIS_EXECUTABLE)
@@ -4020,9 +4016,7 @@ if(WIN32)
 		ADD_NSIS_PACKAGE_TARGETS()
 	endif()
 
-	find_package( WiX )
-
-	if(WIX_CANDLE_EXECUTABLE)
+	if(WIX_EXECUTABLE)
 		add_subdirectory( packaging/wix EXCLUDE_FROM_ALL )
 		ADD_WIX_PACKAGE_TARGET()
 	endif()
@@ -4069,7 +4063,7 @@ if(ENABLE_APPLICATION_BUNDLE AND ASCIIDOCTOR_FOUND AND (BUILD_wireshark OR BUILD
 endif()
 
 if(ENABLE_APPLICATION_BUNDLE AND BUILD_wireshark)
-	file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/run/${CMAKE_CFG_INTDIR}/Wireshark.app/Contents/Resources/Extras")
+	file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/run/Wireshark.app/Contents/Resources/Extras")
 
 	# --preserve-xattr is undocumented but ensures that we install
 	# a signed ChmodBPF script.
@@ -4368,10 +4362,10 @@ if(RPMBUILD_EXECUTABLE)
 	else()
 		list(APPEND _rpmbuild_with_args --without qt6)
 	endif()
+	# SINSP is only found when BUILD_stratoshark is enabled
 	if(SINSP_FOUND)
-		if(BUILD_stratoshark)
-			list(APPEND _rpmbuild_with_args --with stratoshark)
-		endif()
+		list(APPEND _rpmbuild_with_args --with stratoshark)
+
 		if(BUILD_falcodump)
 			list(APPEND _rpmbuild_with_args --with falcodump)
 		endif()
@@ -4779,7 +4773,7 @@ configure_package_config_file(WiresharkConfig.cmake.in
 	INSTALL_DESTINATION ${WIRESHARK_INSTALL_CMAKEDIR}
 	PATH_VARS
 		CMAKE_INSTALL_LIBDIR
-		CMAKE_INSTALL_INCLUDEDIR
+		PROJECT_INSTALL_INCLUDEDIR
 		PLUGIN_INSTALL_VERSION_LIBDIR
 		EXTCAP_INSTALL_LIBDIR
 )
@@ -4803,6 +4797,21 @@ install(
 install(EXPORT WiresharkTargets
 	DESTINATION ${WIRESHARK_INSTALL_CMAKEDIR}
 	COMPONENT "Development"
+	EXCLUDE_FROM_ALL
+)
+
+# WiresharkConfig.cmake uses these to create the GLib2:: and GCrypt::
+# targets that WiresharkTargets.cmake links to.
+install(
+	FILES
+		${CMAKE_SOURCE_DIR}/cmake/modules/FindGCRYPT.cmake
+		${CMAKE_SOURCE_DIR}/cmake/modules/FindGLIB2.cmake
+		${CMAKE_SOURCE_DIR}/cmake/modules/FindWSLibrary.cmake
+		${CMAKE_SOURCE_DIR}/cmake/modules/FindWSWinLibs.cmake
+	DESTINATION
+		${WIRESHARK_INSTALL_CMAKEDIR}/modules
+	COMPONENT
+		"Development"
 	EXCLUDE_FROM_ALL
 )
 
@@ -4863,6 +4872,11 @@ set_target_properties(test-programs PROPERTIES
 	FOLDER "Tests"
 	EXCLUDE_FROM_DEFAULT_BUILD True
 )
+
+# Built only when the Qt UI is (ui/qt is added above).
+if(TARGET qt_zoom_scaling_test)
+	add_dependencies(test-programs qt_zoom_scaling_test)
+endif()
 
 # Add target to enable capturing from the build directory. Requires Linux capabilities
 # and running with sudo.
@@ -4951,8 +4965,6 @@ if(SHELLCHECK_EXECUTABLE)
 	# added support for that.
 	add_custom_command(TARGET shellcheck POST_BUILD
 		COMMAND shellcheck --external-sources
-			resources/stock_icons/svg-to-png.sh
-			resources/stock_icons/layouts-to-png.sh
 			packaging/appimage/Stratoshark-AppRun.in
 			packaging/appimage/Wireshark-AppRun.in
 			"packaging/macosx/ChmodBPF/root/Library/Application Support/Wireshark/ChmodBPF/ChmodBPF"

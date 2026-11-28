@@ -26,6 +26,8 @@ class ColoringRulesDialog;
 #include <functional>
 
 class QAbstractButton;
+class CopyFromProfileButton;
+class IncludeParentCheckBox;
 
 namespace Ui {
 class TaggingRulesDialog;
@@ -47,13 +49,14 @@ private slots:
     void tagRuleSelectionChanged(const QItemSelection &selected, const QItemSelection &deselected);
     void on_copyToColoringRuleButton_clicked();
 
-    void on_newToolButton_clicked();
-    void on_deleteToolButton_clicked();
-    void on_copyToolButton_clicked();
-    void on_clearToolButton_clicked();
+    void newClicked();
+    void deleteClicked();
+    void copyClicked();
+    void clearClicked();
 
     void on_buttonBox_clicked(QAbstractButton *button);
     void on_buttonBox_accepted();
+    void on_buttonBox_helpRequested();
 
     void rowCountChanged();
     void invalidField(const QModelIndex &index, const QString &errMessage);
@@ -63,12 +66,15 @@ private slots:
     void fontSizeChanged(int idx);
     void separatorChanged(const QString &text);
     void linkClickChanged(int idx);
+    void includeParentChanged(bool include_parent);
 
 private:
     Ui::TaggingRulesDialog *ui;
 
     QPushButton *import_button_;
     QPushButton *export_button_;
+    CopyFromProfileButton *copy_button_;     // copies rules from another profile
+    IncludeParentCheckBox *include_parent_check_box_;  // selects where the rules come from
 
     tag_prefs_t originalPrefs_; // saved at open; restored if user cancels
     tag_prefs_t pendingPrefs_;
@@ -84,6 +90,15 @@ private:
     void updateHint(QModelIndex idx = QModelIndex());
     void addRule(bool copy_from_current);
     bool isValidFilter(QString filter, QString *error);
+    void updatePathLabel();
+    void updateWidgets();
+
+    /**
+     * @brief Whether the preferences differ from the ones when the dialog opened.
+     * @param prefs The preferences to save.
+     * @return true if changed.
+     */
+    bool prefsChanged(const tag_prefs_t &prefs) const;
 };
 
 #endif // TAGGING_RULES_DIALOG_H

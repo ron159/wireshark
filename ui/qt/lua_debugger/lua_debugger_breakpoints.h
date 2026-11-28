@@ -141,19 +141,19 @@ QToolButton *editorPauseToggle(QWidget *editor);
  *  reflected in the text margins. */
 void applyEditorMode(QWidget *editor, int modeIndex);
 
-/** Build a palette-aware "also pause" icon with separate Off / On
- *  variants. The toggled state is signalled by:
+/** Build a palette-aware "also pause" icon of @p side × @p side
+ *  logical pixels with separate Off / On variants. The toggled state
+ *  is signalled by:
  *
- *   - @c QIcon::Off : two solid pause bars in the palette's
- *     @c ButtonText color, on a transparent background. The
- *     @c QToolButton's background stylesheet is also transparent
- *     in this state, so the cell shows the bars on the cell's
- *     own background.
- *   - @c QIcon::On  : two solid bars in @c HighlightedText (white).
- *     The bars sit on top of the @c QToolButton's checked-state
- *     stylesheet background — a rounded @c Highlight-color chip
- *     that fills the whole button, not just the 16×16 icon. */
-QIcon makePauseIcon(const QPalette &palette);
+ *   - @c QIcon::Off : the pause glyph in the palette's @c Text
+ *     color, on a transparent background. The @c QToolButton's
+ *     background stylesheet is also transparent in this state, so
+ *     the cell shows the bars on the cell's own background.
+ *   - @c QIcon::On  : the pause glyph in @c HighlightedText. It sits
+ *     on top of the @c QToolButton's checked-state stylesheet
+ *     background — a rounded @c Highlight-color chip that fills the
+ *     whole button, not just the icon. */
+QIcon makePauseIcon(const QPalette &palette, int side, qreal dpr);
 
 /** Stylesheet for the breakpoint-editor pause toggle: transparent
  *  when unchecked, filled rounded @c Highlight chip when checked. */
@@ -487,6 +487,23 @@ class LuaDebuggerBreakpointsController : public QObject
      */
     void moveAtLine(const QString &file, qint32 fromLine, qint32 toLine);
 
+    /**
+     * @brief Keep breakpoints attached to their code when an edit adds or
+     *        removes lines.
+     * @param file The file being edited.
+     * @param changeLineNumber 1-based line containing the start of the edit.
+     * @param deltaLines Net line count change (positive = added, negative = removed).
+     * @param atLineStart True if the edit started at column 0 of @a changeLineNumber.
+     *
+     * - Added lines at column 0: breakpoints on and below the line move down.
+     * - Added lines elsewhere: only breakpoints below the line move down.
+     * - Removed lines: breakpoints on fully removed lines are dropped, the one
+     *   on the line whose tail survives joins the change line, and those below
+     *   move up.  When both joined lines had a breakpoint the upper one wins
+     *   unless its line was removed entirely.
+     */
+    void onEditorLinesChanged(const QString &file, qint32 changeLineNumber, qint32 deltaLines, bool atLineStart);
+
     /** @brief Activate-all / deactivate-all toggle (header). */
     void toggleAllActive();
 
@@ -551,15 +568,6 @@ class LuaDebuggerBreakpointsController : public QObject
     QToolButton *removeAllButton_ = nullptr;
     QToolButton *editButton_ = nullptr;
     QAction *removeAllAction_ = nullptr;
-
-    /**
-     * @brief Cached breakpoint header dot icons, indexed by
-     *        @c LuaDbgBpHeaderIconMode (0..2). Recomputed lazily when the
-     *        cache key (editor font + side + DPR) changes; without this the
-     *        icon would be regenerated on every cursor move.
-     */
-    QIcon headerIconCache_[3];
-    QString headerIconCacheKey_;
 
     /**
      * @brief True after the first @ref refreshFromEngine pass that ran with

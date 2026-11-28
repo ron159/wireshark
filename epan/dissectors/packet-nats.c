@@ -30,7 +30,7 @@ static const int EOL_LEN = 2; // CRLF length
 
 static int proto_nats;
 static dissector_handle_t handle_nats;
-static dissector_table_t subject_table;
+//static dissector_table_t subject_table;
 
 static dissector_handle_t json_handle;
 
@@ -262,7 +262,7 @@ static void dissect_nats_headers(tvbuff_t* tvb, unsigned offset, unsigned end_of
     len -= next_offset - offset;
     offset = next_offset;
 
-    nats_data->headers_map = wmem_map_new(wmem_file_scope(), g_str_hash, g_str_equal);
+    nats_data->headers_map = wmem_map_new(pinfo->pool, g_str_hash, g_str_equal);
 
     while (tvb_find_line_end_length(tvb, offset, len, NULL, &next_offset))
     {
@@ -357,10 +357,11 @@ static int dissect_nats_with_payload(tvbuff_t* tvb, unsigned offset, unsigned ne
 
     body_bytes = total_bytes - header_bytes;
 
-    if (available < total_bytes + EOL_LEN)
+    if ((uint64_t)available < (uint64_t)total_bytes + EOL_LEN)
     {
         pinfo->desegment_offset = offset;
-        pinfo->desegment_len = total_bytes + EOL_LEN - available;
+        uint64_t missing = (uint64_t)total_bytes + EOL_LEN - available;
+        pinfo->desegment_len = (missing > UINT32_MAX) ? DESEGMENT_ONE_MORE_SEGMENT : (uint32_t)missing;
 
         return tvb_reported_length_remaining(tvb, offset);
     }
@@ -863,6 +864,19 @@ static int dissect_nats_pong(tvbuff_t* tvb, unsigned offset, unsigned next_offse
     return next_offset - offset;
 }
 
+/* End of the text of the line [offset, next_offset), without the line end:
+ * CRLF, or a LF or CR alone, as tvb_find_line_end() takes them */
+static unsigned nats_line_text_end(tvbuff_t* tvb, unsigned offset, unsigned next_offset)
+{
+    unsigned end = next_offset;
+
+    if (end > offset && tvb_get_uint8(tvb, end - 1) == '\n')
+        end--;
+    if (end > offset && tvb_get_uint8(tvb, end - 1) == '\r')
+        end--;
+    return end;
+}
+
 static unsigned dissect_nats_info(tvbuff_t* tvb, unsigned offset, unsigned next_offset,
                              packet_info* pinfo, proto_tree* tree)
 {
@@ -876,7 +890,8 @@ static unsigned dissect_nats_info(tvbuff_t* tvb, unsigned offset, unsigned next_
     unsigned features_offset = tvb_skip_wsp(tvb, op_offset + op_length,
                                        next_offset - op_offset - op_length);
 
-    unsigned features_length = next_offset - features_offset - EOL_LEN;
+    unsigned text_end = nats_line_text_end(tvb, offset, next_offset);
+    unsigned features_length = (text_end > features_offset) ? text_end - features_offset : 0;
 
     col_append_sep_str(pinfo->cinfo, COL_INFO, NULL, "INFO");
 
@@ -911,7 +926,8 @@ static unsigned dissect_nats_connect(tvbuff_t* tvb, unsigned offset, unsigned ne
     unsigned features_offset = tvb_skip_wsp(tvb, op_offset + op_length,
                                        next_offset - op_offset - op_length);
 
-    unsigned features_length = next_offset - features_offset - EOL_LEN;
+    unsigned text_end = nats_line_text_end(tvb, offset, next_offset);
+    unsigned features_length = (text_end > features_offset) ? text_end - features_offset : 0;
 
     col_append_sep_str(pinfo->cinfo, COL_INFO, NULL, "CONNECT");
 
@@ -972,7 +988,8 @@ static int dissect_nats_err(tvbuff_t* tvb, unsigned offset, unsigned next_offset
     unsigned message_offset = tvb_skip_wsp(tvb, op_offset + op_length,
                                        next_offset - op_offset - op_length);
 
-    unsigned message_length = next_offset - message_offset - EOL_LEN;
+    unsigned text_end = nats_line_text_end(tvb, offset, next_offset);
+    unsigned message_length = (text_end > message_offset) ? text_end - message_offset : 0;
 
     col_append_sep_str(pinfo->cinfo, COL_INFO, NULL, "-ERR");
 
@@ -1369,7 +1386,7 @@ void proto_register_nats(void)
     proto_register_field_array(proto_nats, hf, array_length(hf));
     proto_register_subtree_array(ett, array_length(ett));
 
-    subject_table = register_dissector_table(
+    /* subject_table = */ register_dissector_table(
         "nats.subject", // table name
         "NATS Subject", // UI name
         proto_nats, // protocol id

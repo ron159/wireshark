@@ -567,6 +567,33 @@ static int hf_cmp_status_sw_ver;
 static int hf_cmp_status_vendor_data_length;
 static int hf_cmp_status_vendor_data;
 
+/* Technica Engineering Vendor Data in CM Status Message */
+static int hf_cmp_status_technica_major;
+static int hf_cmp_status_technica_minor;
+static int hf_cmp_status_technica_product_id;
+static int hf_cmp_status_technica_reserved;
+static int hf_cmp_status_technica_meas_size;
+static int hf_cmp_status_technica_meas;
+static int hf_cmp_status_technica_meas_flags;
+static int hf_cmp_status_technica_meas_flag_ovfl;
+static int hf_cmp_status_technica_meas_flag_res;
+static int hf_cmp_status_technica_fill_level;
+static int hf_cmp_status_technica_buffer_size_mbit;
+static int hf_cmp_status_technica_voltage;
+static int hf_cmp_status_technica_temp_chassis;
+static int hf_cmp_status_technica_temp_silicon;
+static int hf_cmp_status_technica_props_size;
+static int hf_cmp_status_technica_props;
+static int hf_cmp_status_technica_prop;
+static int hf_cmp_status_technica_leg_fill_level;
+static int hf_cmp_status_technica_leg_overflow;
+static int hf_cmp_status_technica_leg_buf_s_gbit;
+static int hf_cmp_status_technica_leg_voltage_int;
+static int hf_cmp_status_technica_leg_voltage_frac;
+static int hf_cmp_status_technica_leg_voltage;
+static int hf_cmp_status_technica_leg_temp_chassis;
+static int hf_cmp_status_technica_leg_temp_silicon;
+
 /* Interface Status Message */
 static int hf_cmp_iface_interface;
 static int hf_cmp_iface_iface_id;
@@ -702,6 +729,10 @@ static int ett_asam_cmp_status_timeloss_flags;
 static int ett_asam_cmp_status_interface;
 static int ett_asam_cmp_status_feature_support;
 static int ett_asam_cmp_status_stream_ids;
+static int ett_asam_cmp_status_technica;
+static int ett_asam_cmp_status_technica_meas;
+static int ett_asam_cmp_status_technica_flags;
+static int ett_asam_cmp_status_technica_props;
 
 /* General */
 #define CMP_HEADER_LEN                         8
@@ -928,11 +959,6 @@ static const value_string eth_raw_sfd[] = {
     {CMP_ETH_RAW_SFD_SMD_C2,                "SMD-C2"},
     {CMP_ETH_RAW_SFD_SMD_C3,                "SMD-C3"},
     {0, NULL}
-};
-
-static const true_false_string i2c_read_write = {
-    "Read",
-    "Write"
 };
 
 static const true_false_string i2c_addr_length = {
@@ -1400,6 +1426,7 @@ UAT_HEX_CB_DEF(asam_cmp_interfaces, bus_id, interface_config_t)
 /*** expert info items ***/
 static expert_field ei_asam_cmp_length_mismatch;
 static expert_field ei_asam_cmp_unsupported_crc_not_zero;
+static expert_field ei_asam_cmp_too_deep;
 
 /* ID -> Name */
 static void *
@@ -2239,7 +2266,7 @@ dissect_asam_cmp_data_msg_analog(tvbuff_t *tvb, proto_tree *tree) {
 
     int data_left = tvb_captured_length(tvb) - offset;
 
-    while (data_width != 0 && data_left > data_width) {
+    while (data_width != 0 && data_left >= data_width) {
         switch (flags & 0x03) {
         case 0: {
             /* INT16 */
@@ -2287,6 +2314,16 @@ dissect_asam_cmp_data_msg_analog(tvbuff_t *tvb, proto_tree *tree) {
     return offset;
 }
 
+static void
+call_asam_cmp_ethernet(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_tree *root_tree) {
+    /* The Ethernet frame may carry ASAM CMP again; stop before the layer limit */
+    if (wmem_list_count(pinfo->layers) + 16 >= prefs.gui_max_tree_depth) {
+        proto_tree_add_expert_remaining(tree, pinfo, &ei_asam_cmp_too_deep, tvb, 0);
+        return;
+    }
+    call_dissector(eth_handle, tvb, pinfo, root_tree);
+}
+
 static uint32_t
 dissect_asam_cmp_data_msg_ethernet(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_tree *root_tree, bool tx) {
     uint32_t offset = 0;
@@ -2327,7 +2364,7 @@ dissect_asam_cmp_data_msg_ethernet(tvbuff_t *tvb, packet_info *pinfo, proto_tree
 
     if (msg_payload_type_length > 0) {
         tvbuff_t *sub_tvb = tvb_new_subset_length(tvb, offset, (int)msg_payload_type_length);
-        call_dissector(eth_handle, sub_tvb, pinfo, root_tree);
+        call_asam_cmp_ethernet(sub_tvb, pinfo, tree, root_tree);
         offset += msg_payload_type_length;
     }
 
@@ -2571,7 +2608,7 @@ dissect_asam_cmp_data_msg_raw_ethernet(tvbuff_t *tvb, packet_info *pinfo, proto_
 
                     if (bytes_left > 0) {
                         if (sfd_candidate == CMP_ETH_RAW_SFD_ORIG) {
-                            call_dissector(eth_handle, tvb_new_subset_length(tvb, offset, bytes_left), pinfo, root_tree);
+                            call_asam_cmp_ethernet(tvb_new_subset_length(tvb, offset, bytes_left), pinfo, tree, root_tree);
                         } else {
                             proto_tree_add_item(tree, hf_cmp_raw_eth_mpacket, tvb, offset, bytes_left, ENC_NA);
                         }
@@ -2909,6 +2946,11 @@ dissect_asam_cmp_data_msg(tvbuff_t *tvb, packet_info *pinfo, proto_tree *root_tr
     };
 
     /* Testing for Ethernet Padding */
+    /* The caller guarantees 16 octets only; a transmit message needs 22 for the test below,
+     * so anything shorter is padding at the end of the frame. */
+    if (tx && tvb_reported_length_remaining(tvb, offset) <= 21) {
+        return 0;
+    }
     if ( (!tx && tvb_get_uint8(tvb, offset + 13) == 0) || (tx && tvb_get_uint8(tvb, offset + 21) == 0)) {
         return 0;
     }
@@ -3068,20 +3110,16 @@ dissect_asam_cmp_ctrl_msg(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, u
 
         proto_tree_add_item(asam_cmp_ctrl_msg_payload_tree, hf_cmp_ctrl_msg_vendor_id, tvb, offset, 2, ENC_BIG_ENDIAN);
         offset += 2;
-        asam_cmp_ctrl_msg_payload_length -= 2;
 
         proto_tree_add_item(asam_cmp_ctrl_msg_payload_tree, hf_cmp_ctrl_msg_vendor_payload_type, tvb, offset, 2, ENC_BIG_ENDIAN);
         offset += 2;
-        asam_cmp_ctrl_msg_payload_length -= 2;
 
-        if (asam_cmp_ctrl_msg_payload_length > 0) {
-            tvbuff_t *sub_tvb = tvb_new_subset_length(tvb, offset, asam_cmp_ctrl_msg_payload_length);
+        if (asam_cmp_ctrl_msg_payload_length > 4) {
+            tvbuff_t *sub_tvb = tvb_new_subset_length(tvb, offset, asam_cmp_ctrl_msg_payload_length - 4);
             call_data_dissector(sub_tvb, pinfo, tree);
-            offset += (int)asam_cmp_ctrl_msg_payload_length;
+            offset += asam_cmp_ctrl_msg_payload_length - 4;
         }
-
-        /* we changed the payload length, so lets skip the length check by leaving */
-        return (offset + asam_cmp_ctrl_msg_payload_length) - offset_orig;
+        break;
 
     default:
         if (asam_cmp_ctrl_msg_payload_length > 0) {
@@ -3098,6 +3136,191 @@ dissect_asam_cmp_ctrl_msg(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, u
     }
 
     return CMP_MSG_HEADER_LEN + asam_cmp_ctrl_msg_payload_length;
+}
+
+/* Technica Engineering vendor data in the CM Status Message */
+static const unit_name_string units_technica_mbit = { " Mbit", NULL };
+static const unit_name_string units_technica_gbit = { " Gbit", NULL };
+
+static const true_false_string tfs_technica_buffer_overflow = {
+    "Buffer Overflow occurred",
+    "No Buffer Overflow occurred"
+};
+
+#define CMP_TECHNICA_TEMP_LEGACY_NA     (-128)  /* 0x80 */
+#define CMP_TECHNICA_TEMP_LEGACY_MAX    127     /* 0x7f: 127 or more */
+#define CMP_TECHNICA_VD_LEGACY_LEN      10
+#define CMP_TECHNICA_VD_MIN_LEN         12
+#define CMP_TECHNICA_VD_MEAS_LEN        24
+
+static void
+dissect_asam_cmp_status_technica_temp_legacy(tvbuff_t *tvb, proto_tree *tree, int hf, unsigned offset) {
+    int8_t temperature = tvb_get_int8(tvb, offset);
+
+    if (temperature == CMP_TECHNICA_TEMP_LEGACY_NA) {
+        proto_tree_add_int_format_value(tree, hf, tvb, offset, 1, temperature, "Not Available");
+    } else {
+        proto_item *ti = proto_tree_add_item(tree, hf, tvb, offset, 1, ENC_NA);
+        if (temperature == CMP_TECHNICA_TEMP_LEGACY_MAX) {
+            proto_item_append_text(ti, " or more");
+        }
+    }
+}
+
+static void
+dissect_asam_cmp_status_technica_float(tvbuff_t *tvb, proto_tree *tree, int hf, unsigned offset) {
+    proto_item *ti = proto_tree_add_item(tree, hf, tvb, offset, 4, ENC_BIG_ENDIAN);
+
+    if (isnan(tvb_get_ieee_float(tvb, offset, ENC_BIG_ENDIAN))) {
+        proto_item_append_text(ti, " (Not Available)");
+    }
+}
+
+/* Returns true, if the vendor data was dissected. */
+static bool
+dissect_asam_cmp_status_vendor_data_technica(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigned offset_orig, unsigned length) {
+    static int * const meas_flags[] = {
+        &hf_cmp_status_technica_meas_flag_res,
+        &hf_cmp_status_technica_meas_flag_ovfl,
+        NULL
+    };
+
+    unsigned offset = offset_orig;
+    unsigned end = offset_orig + length;
+    proto_item *ti;
+    proto_tree *vd_tree;
+
+    if (length != CMP_TECHNICA_VD_LEGACY_LEN && length < CMP_TECHNICA_VD_MIN_LEN) {
+        return false;
+    }
+
+    if (length == CMP_TECHNICA_VD_LEGACY_LEN) {
+        unsigned volt_int;
+        unsigned volt_frac;
+
+        ti = proto_tree_add_bytes_format_value(tree, hf_cmp_status_vendor_data, tvb, offset, length, NULL, "Technica Engineering, Legacy");
+        vd_tree = proto_item_add_subtree(ti, ett_asam_cmp_status_technica);
+
+        ti = proto_tree_add_item(vd_tree, hf_cmp_status_technica_leg_fill_level, tvb, offset, 1, ENC_NA);
+        proto_item_append_text(ti, "%%");
+        offset += 1;
+
+        proto_tree_add_item(vd_tree, hf_cmp_status_technica_leg_overflow, tvb, offset, 1, ENC_NA);
+        offset += 1;
+
+        proto_tree_add_item(vd_tree, hf_cmp_status_technica_leg_buf_s_gbit, tvb, offset, 4, ENC_BIG_ENDIAN);
+        offset += 4;
+
+        proto_tree_add_item_ret_uint(vd_tree, hf_cmp_status_technica_leg_voltage_int, tvb, offset, 1, ENC_NA, &volt_int);
+        proto_tree_add_item_ret_uint(vd_tree, hf_cmp_status_technica_leg_voltage_frac, tvb, offset + 1, 1, ENC_NA, &volt_frac);
+        ti = proto_tree_add_double(vd_tree, hf_cmp_status_technica_leg_voltage, tvb, offset, 2, (double)volt_int + volt_frac / 100.0);
+        proto_item_set_generated(ti);
+        offset += 2;
+
+        dissect_asam_cmp_status_technica_temp_legacy(tvb, vd_tree, hf_cmp_status_technica_leg_temp_chassis, offset);
+        offset += 1;
+
+        dissect_asam_cmp_status_technica_temp_legacy(tvb, vd_tree, hf_cmp_status_technica_leg_temp_silicon, offset);
+        return true;
+    }
+
+    uint32_t meas_size;
+    uint32_t props_size;
+
+    if (tvb_get_uint8(tvb, offset) != 1) {
+        /* unknown major version, we do not know the layout */
+        return false;
+    }
+
+    ti = proto_tree_add_bytes_format_value(tree, hf_cmp_status_vendor_data, tvb, offset, length, NULL, "Technica Engineering");
+    vd_tree = proto_item_add_subtree(ti, ett_asam_cmp_status_technica);
+
+    proto_tree_add_item(vd_tree, hf_cmp_status_technica_major, tvb, offset, 1, ENC_NA);
+    offset += 1;
+    proto_tree_add_item(vd_tree, hf_cmp_status_technica_minor, tvb, offset, 1, ENC_NA);
+    offset += 1;
+    proto_tree_add_item(vd_tree, hf_cmp_status_technica_product_id, tvb, offset, 2, ENC_BIG_ENDIAN);
+    offset += 2;
+
+    proto_tree_add_item(vd_tree, hf_cmp_status_technica_reserved, tvb, offset, 2, ENC_NA);
+    offset += 2;
+
+    proto_tree_add_item_ret_uint(vd_tree, hf_cmp_status_technica_meas_size, tvb, offset, 2, ENC_BIG_ENDIAN, &meas_size);
+    offset += 2;
+
+    /* measurements data, reserved (2) and properties size (2) must follow */
+    if (meas_size > end - offset || end - offset - meas_size < 4) {
+        proto_tree_add_expert(vd_tree, pinfo, &ei_asam_cmp_length_mismatch, tvb, offset, end - offset);
+        return true;
+    }
+
+    if (meas_size > 0) {
+        unsigned meas_end = offset + meas_size;
+        proto_tree *meas_tree;
+
+        ti = proto_tree_add_item(vd_tree, hf_cmp_status_technica_meas, tvb, offset, meas_size, ENC_NA);
+        meas_tree = proto_item_add_subtree(ti, ett_asam_cmp_status_technica_meas);
+
+        if (meas_size >= CMP_TECHNICA_VD_MEAS_LEN) {
+            proto_tree_add_bitmask(meas_tree, tvb, offset, hf_cmp_status_technica_meas_flags, ett_asam_cmp_status_technica_flags, meas_flags, ENC_NA);
+            offset += 1;
+
+            ti = proto_tree_add_item(meas_tree, hf_cmp_status_technica_fill_level, tvb, offset, 1, ENC_NA);
+            proto_item_append_text(ti, "%%");
+            offset += 1;
+
+            proto_tree_add_item(meas_tree, hf_cmp_status_technica_reserved, tvb, offset, 2, ENC_NA);
+            offset += 2;
+
+            proto_tree_add_item(meas_tree, hf_cmp_status_technica_buffer_size_mbit, tvb, offset, 4, ENC_BIG_ENDIAN);
+            offset += 4;
+
+            dissect_asam_cmp_status_technica_float(tvb, meas_tree, hf_cmp_status_technica_voltage, offset);
+            offset += 4;
+
+            proto_tree_add_item(meas_tree, hf_cmp_status_technica_reserved, tvb, offset, 4, ENC_NA);
+            offset += 4;
+
+            dissect_asam_cmp_status_technica_float(tvb, meas_tree, hf_cmp_status_technica_temp_chassis, offset);
+            offset += 4;
+
+            dissect_asam_cmp_status_technica_float(tvb, meas_tree, hf_cmp_status_technica_temp_silicon, offset);
+        }
+        /* skip fields we do not know (newer minor versions) or a too short structure */
+        offset = meas_end;
+    }
+
+    proto_tree_add_item(vd_tree, hf_cmp_status_technica_reserved, tvb, offset, 2, ENC_NA);
+    offset += 2;
+
+    proto_tree_add_item_ret_uint(vd_tree, hf_cmp_status_technica_props_size, tvb, offset, 2, ENC_BIG_ENDIAN, &props_size);
+    offset += 2;
+
+    if (props_size > end - offset) {
+        proto_tree_add_expert(vd_tree, pinfo, &ei_asam_cmp_length_mismatch, tvb, offset, end - offset);
+        return true;
+    }
+
+    if (props_size > 0) {
+        unsigned props_end = offset + props_size;
+        proto_tree *props_tree;
+
+        ti = proto_tree_add_item(vd_tree, hf_cmp_status_technica_props, tvb, offset, props_size, ENC_NA);
+        props_tree = proto_item_add_subtree(ti, ett_asam_cmp_status_technica_props);
+
+        while (offset < props_end) {
+            unsigned nl_offset;
+            bool found = tvb_find_uint8_length(tvb, offset, props_end - offset, '\n', &nl_offset);
+            unsigned line_len = nl_offset - offset;
+
+            if (line_len > 0) {
+                proto_tree_add_item(props_tree, hf_cmp_status_technica_prop, tvb, offset, line_len, ENC_UTF_8);
+            }
+            offset += line_len + (found ? 1 : 0);
+        }
+    }
+
+    return true;
 }
 
 static int
@@ -3253,6 +3476,7 @@ dissect_asam_cmp_status_msg(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
     unsigned asam_cmp_status_msg_cm_hw_ver_length = 0;
     unsigned asam_cmp_status_msg_cm_sw_ver_length = 0;
     unsigned asam_cmp_status_msg_vendor_data_length = 0;
+    unsigned asam_cmp_status_msg_vendor_id = 0;
     unsigned asam_cmp_status_msg_iface_stream_id_count = 0;
     uint64_t uptime = 0;
     const char *descr = NULL;
@@ -3304,7 +3528,7 @@ dissect_asam_cmp_status_msg(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
     proto_tree_add_item(asam_cmp_status_msg_header_tree, hf_cmp_msg_reserved, tvb, offset, 2, ENC_BIG_ENDIAN);
     offset += 2;
 
-    proto_tree_add_item(asam_cmp_status_msg_header_tree, hf_cmp_msg_vendor_id, tvb, offset, 2, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint(asam_cmp_status_msg_header_tree, hf_cmp_msg_vendor_id, tvb, offset, 2, ENC_BIG_ENDIAN, &asam_cmp_status_msg_vendor_id);
     offset += 2;
 
     proto_tree_add_bitmask(asam_cmp_status_msg_header_tree, tvb, offset, hf_cmp_msg_common_flags, ett_asam_cmp_common_flags, asam_cmp_common_flags, ENC_BIG_ENDIAN);
@@ -3401,7 +3625,11 @@ dissect_asam_cmp_status_msg(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
         offset += 2;
 
         if (asam_cmp_status_msg_vendor_data_length > 0) {
-            proto_tree_add_item(asam_cmp_status_msg_payload_tree, hf_cmp_status_vendor_data, tvb, offset, asam_cmp_status_msg_vendor_data_length, ENC_NA);
+            if (asam_cmp_status_msg_vendor_id != CMP_VENDOR_TECHNICA ||
+                offset + asam_cmp_status_msg_vendor_data_length > tvb_captured_length(tvb) ||
+                !dissect_asam_cmp_status_vendor_data_technica(tvb, pinfo, asam_cmp_status_msg_payload_tree, offset, asam_cmp_status_msg_vendor_data_length)) {
+                proto_tree_add_item(asam_cmp_status_msg_payload_tree, hf_cmp_status_vendor_data, tvb, offset, asam_cmp_status_msg_vendor_data_length, ENC_NA);
+            }
             offset += (int)asam_cmp_status_msg_vendor_data_length;
         }
         break;
@@ -3900,7 +4128,7 @@ proto_register_asam_cmp(void) {
         { &hf_cmp_flexray_frame_id,                 { "Frame ID", "asam-cmp.msg.flexray.flags.frame_id", FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL } },
         { &hf_cmp_flexray_cycle,                    { "Cycle", "asam-cmp.msg.flexray.flags.cycle", FT_UINT8, BASE_HEX, NULL, 0x0, NULL, HFILL } },
         { &hf_cmp_flexray_frame_crc,                { "Frame CRC", "asam-cmp.msg.flexray.flags.frame_crc", FT_UINT24, BASE_HEX, NULL, 0x0, NULL, HFILL } },
-        { &hf_cmp_flexray_reserved_2,               { "Reserved", "asam-cmp.msg.flexray.flags.res_2", FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_flexray_reserved_2,               { "Reserved", "asam-cmp.msg.flexray.flags.res_2", FT_UINT8, BASE_HEX, NULL, 0x0, NULL, HFILL } },
         { &hf_cmp_flexray_data_len,                 { "Data length", "asam-cmp.msg.flexray.flags.data_len", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL }},
 
         /* Digital */
@@ -4014,7 +4242,7 @@ proto_register_asam_cmp(void) {
 
         /* I2C */
         { &hf_cmp_i2c_flags,                        { "Flags", "asam-cmp.msg.i2c.flags", FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL } },
-        { &hf_cmp_i2c_flag_dir,                     { "Direction", "asam-cmp.msg.i2c.flags.dir", FT_BOOLEAN, 16, TFS(&i2c_read_write), 0x0001, NULL, HFILL} },
+        { &hf_cmp_i2c_flag_dir,                     { "Direction", "asam-cmp.msg.i2c.flags.dir", FT_BOOLEAN, 16, TFS(&tfs_read_write), 0x0001, NULL, HFILL} },
         { &hf_cmp_i2c_flag_addr_len,                { "Address Length", "asam-cmp.msg.i2c.flags.addr_len", FT_BOOLEAN, 16, TFS(&i2c_addr_length), 0x0002, NULL, HFILL } },
         { &hf_cmp_i2c_flag_addr_ack,                { "Address Ack", "asam-cmp.msg.i2c.flags.addr_ack", FT_BOOLEAN, 16, TFS(&i2c_nack_ack), 0x0004, NULL, HFILL } },
         { &hf_cmp_i2c_flag_addr_err,                { "Ack Error", "asam-cmp.msg.i2c.flags.ack_err", FT_BOOLEAN, 16, TFS(&cmp_err_noerr), 0x0008, NULL, HFILL } },
@@ -4203,6 +4431,33 @@ proto_register_asam_cmp(void) {
         { &hf_cmp_status_vendor_data_length,        { "Length of Vendor Data", "asam-cmp.msg.cm.vendor_data_len", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
         { &hf_cmp_status_vendor_data,               { "Vendor Data", "asam-cmp.msg.cm.vendor_data", FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL } },
 
+        /* Technica Engineering Vendor Data */
+        { &hf_cmp_status_technica_major,            { "Major Version", "asam-cmp.msg.cm.vendor_data.technica.major", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_minor,            { "Minor Version", "asam-cmp.msg.cm.vendor_data.technica.minor", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_product_id,       { "Product Identifier", "asam-cmp.msg.cm.vendor_data.technica.product_id", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_reserved,         { "Reserved", "asam-cmp.msg.cm.vendor_data.technica.reserved", FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_meas_size,        { "Measurements Size", "asam-cmp.msg.cm.vendor_data.technica.meas_size", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_meas,             { "Measurements Data", "asam-cmp.msg.cm.vendor_data.technica.meas", FT_PROTOCOL, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_meas_flags,       { "Flags", "asam-cmp.msg.cm.vendor_data.technica.flags", FT_UINT8, BASE_HEX, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_meas_flag_res,    { "Reserved", "asam-cmp.msg.cm.vendor_data.technica.flags.reserved", FT_UINT8, BASE_HEX, NULL, 0xFE, NULL, HFILL } },
+        { &hf_cmp_status_technica_meas_flag_ovfl,   { "Buffer Overflow", "asam-cmp.msg.cm.vendor_data.technica.flags.overflow", FT_BOOLEAN, 8, TFS(&tfs_technica_buffer_overflow), 0x01, NULL, HFILL } },
+        { &hf_cmp_status_technica_fill_level,       { "Buffer Fill Level", "asam-cmp.msg.cm.vendor_data.technica.fill_level", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_buffer_size_mbit, { "Buffer Size", "asam-cmp.msg.cm.vendor_data.technica.buffer_size", FT_UINT32, BASE_DEC|BASE_UNIT_STRING, UNS(&units_technica_mbit), 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_voltage,          { "Voltage", "asam-cmp.msg.cm.vendor_data.technica.voltage", FT_FLOAT, BASE_NONE|BASE_UNIT_STRING, UNS(&units_volt), 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_temp_chassis,     { "Chassis Temperature", "asam-cmp.msg.cm.vendor_data.technica.temp_chassis", FT_FLOAT, BASE_NONE|BASE_UNIT_STRING, UNS(&units_degree_celsius), 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_temp_silicon,     { "Silicon Temperature", "asam-cmp.msg.cm.vendor_data.technica.temp_silicon", FT_FLOAT, BASE_NONE|BASE_UNIT_STRING, UNS(&units_degree_celsius), 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_props_size,       { "Properties Size", "asam-cmp.msg.cm.vendor_data.technica.props_size", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_props,            { "Properties Data", "asam-cmp.msg.cm.vendor_data.technica.props", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_prop,             { "Property", "asam-cmp.msg.cm.vendor_data.technica.prop", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_leg_fill_level,   { "Buffer Fill Level", "asam-cmp.msg.cm.vendor_data.technica_legacy.fill_level", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_leg_overflow,     { "Buffer Overflow", "asam-cmp.msg.cm.vendor_data.technica_legacy.overflow", FT_BOOLEAN, BASE_NONE, TFS(&tfs_technica_buffer_overflow), 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_leg_buf_s_gbit,   { "Buffer Size", "asam-cmp.msg.cm.vendor_data.technica_legacy.buffer_size", FT_UINT32, BASE_DEC|BASE_UNIT_STRING, UNS(&units_technica_gbit), 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_leg_voltage_int,  { "Voltage Integer Part", "asam-cmp.msg.cm.vendor_data.technica_legacy.voltage_int", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_leg_voltage_frac, { "Voltage Fractional Part", "asam-cmp.msg.cm.vendor_data.technica_legacy.voltage_frac", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_leg_voltage,      { "Voltage", "asam-cmp.msg.cm.vendor_data.technica_legacy.voltage", FT_DOUBLE, BASE_NONE|BASE_UNIT_STRING, UNS(&units_volt), 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_leg_temp_chassis, { "Chassis Temperature", "asam-cmp.msg.cm.vendor_data.technica_legacy.temp_chassis", FT_INT8, BASE_DEC|BASE_UNIT_STRING, UNS(&units_degree_celsius), 0x0, NULL, HFILL } },
+        { &hf_cmp_status_technica_leg_temp_silicon, { "Silicon Temperature", "asam-cmp.msg.cm.vendor_data.technica_legacy.temp_silicon", FT_INT8, BASE_DEC|BASE_UNIT_STRING, UNS(&units_degree_celsius), 0x0, NULL, HFILL } },
+
         /* Interface Status Message */
         { &hf_cmp_iface_interface,                  { "Interface", "asam-cmp.msg.iface", FT_PROTOCOL, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_cmp_iface_iface_id,                   { "Interface ID", "asam-cmp.msg.iface.iface_id", FT_UINT32, BASE_HEX, NULL, 0x0, NULL, HFILL } },
@@ -4339,12 +4594,17 @@ proto_register_asam_cmp(void) {
         &ett_asam_cmp_status_timeloss_flags,
         &ett_asam_cmp_status_interface,
         &ett_asam_cmp_status_feature_support,
-        &ett_asam_cmp_status_stream_ids
+        &ett_asam_cmp_status_stream_ids,
+        &ett_asam_cmp_status_technica,
+        &ett_asam_cmp_status_technica_meas,
+        &ett_asam_cmp_status_technica_flags,
+        &ett_asam_cmp_status_technica_props
     };
 
     static ei_register_info ei[] = {
         { &ei_asam_cmp_length_mismatch, {"asam-cmp.expert.length_mismatch", PI_MALFORMED, PI_WARN, "Malformed message, length mismatch!", EXPFILL } },
         { &ei_asam_cmp_unsupported_crc_not_zero, {"asam-cmp.export.deactivated_crc_not_zero", PI_MALFORMED, PI_WARN, "Unsupported CRC is not zero!", EXPFILL } },
+        { &ei_asam_cmp_too_deep, {"asam-cmp.expert.too_deep", PI_UNDECODED, PI_WARN, "Ethernet frame nested too deep, not dissected", EXPFILL } },
     };
 
     /* UATs for user_data fields */

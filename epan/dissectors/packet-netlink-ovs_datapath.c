@@ -117,7 +117,7 @@ dissect_ovs_dp_attrs(tvbuff_t *tvb, void *data,
 	struct packet_netlink_data *nl_data, proto_tree *tree,
 	int nla_type, int offset, int len)
 {
-	enum ws_ovs_dp_attr type = (enum ws_ovs_dp_attr) nla_type;
+	enum ws_ovs_dp_attr type = (enum ws_ovs_dp_attr) (nla_type & NLA_TYPE_MASK);
 	struct netlink_ovs_dp_info *info = (struct netlink_ovs_dp_info *) data;
 	const uint8_t *str;
 	proto_item *pi;
@@ -231,7 +231,8 @@ dissect_netlink_ovs_datapath(tvbuff_t *tvb, packet_info *pinfo,
 	proto_item *pi;
 	int offset;
 
-	DISSECTOR_ASSERT(genl_info);
+	if (!genl_info)
+		return 0;
 
 	col_set_str(pinfo->cinfo, COL_PROTOCOL, "ovs_datapath");
 	col_clear(pinfo->cinfo, COL_INFO);

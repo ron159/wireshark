@@ -16,6 +16,7 @@
 #include <ui/preference_utils.h>
 
 #include <ui/qt/utils/qt_ui_utils.h>
+#include <ui/qt/utils/themes/themed_icon.h>
 #include "column_preferences_frame.h"
 #include <ui_column_preferences_frame.h>
 #include <ui/qt/widgets/syntax_line_edit.h>
@@ -29,12 +30,16 @@
 #include <QKeyEvent>
 #include <QMenu>
 #include <QAction>
+#include <QPushButton>
 
 ColumnPreferencesFrame::ColumnPreferencesFrame(QWidget *parent) :
     QFrame(parent),
     ui(new Ui::ColumnPreferencesFrame)
 {
     ui->setupUi(this);
+
+    ui->restoreButtonBox->button(QDialogButtonBox::RestoreDefaults)->setToolTip(tr("Replace the columns with the default columns. Applied with OK or Apply; Cancel keeps the current columns."));
+    connect(ui->restoreButtonBox, &QDialogButtonBox::clicked, this, &ColumnPreferencesFrame::restoreDefaultsClicked);
 
     model_ = new ColumnListModel();
     proxyModel_ = new ColumnProxyModel();
@@ -54,8 +59,8 @@ ColumnPreferencesFrame::ColumnPreferencesFrame(QWidget *parent) :
     ui->columnTreeView->setDragDropMode(QAbstractItemView::InternalMove);
     ui->columnTreeView->setContextMenuPolicy(Qt::CustomContextMenu);
 
-    ui->newToolButton->setIconByName("list-add");
-    ui->deleteToolButton->setIconByName("list-remove");
+    ui->newToolButton->setIcon(ThemedIcon("list-add"));
+    ui->deleteToolButton->setIcon(ThemedIcon("list-remove"));
 
     ui->columnTreeView->setModel(proxyModel_);
     delegate_ = new ColumnTypeDelegate();
@@ -70,6 +75,8 @@ ColumnPreferencesFrame::ColumnPreferencesFrame(QWidget *parent) :
 
     connect(ui->columnTreeView->selectionModel(), &QItemSelectionModel::selectionChanged,
         this, &ColumnPreferencesFrame::selectionChanged);
+
+    set_section_title_font(ui->columnsGroupBox);
 }
 
 ColumnPreferencesFrame::~ColumnPreferencesFrame()
@@ -122,5 +129,10 @@ void ColumnPreferencesFrame::on_columnTreeView_customContextMenuRequested(const 
 
 void ColumnPreferencesFrame::resetAction(bool /*checked*/)
 {
-    model_->reset();
+    model_->reload();
+}
+
+void ColumnPreferencesFrame::restoreDefaultsClicked()
+{
+    model_->resetToDefaults();
 }

@@ -15,7 +15,7 @@
 #include <ui/qt/models/filter_history_model.h>
 #include <ui/qt/models/bookmark_model.h>
 #include <ui/qt/utils/font_manager.h>
-#include <ui/qt/utils/stock_icon.h>
+#include <ui/qt/utils/zoom_scaling.h>
 #include <ui/qt/utils/theme_manager.h>
 #include <ui/qt/utils/themes/themed_icon.h>
 #include <ui/qt/utils/themes/contrast_adapt_icon.h>
@@ -54,8 +54,9 @@ public:
         QWidget(parent)
     {
         QHBoxLayout *layout = new QHBoxLayout(this);
-        layout->setContentsMargins(12, 3, 12, 3);
-        layout->setSpacing(18);
+        layout->setContentsMargins(ZoomScaling::scaledPixels(12), ZoomScaling::scaledPixels(3),
+                                   ZoomScaling::scaledPixels(12), ZoomScaling::scaledPixels(3));
+        layout->setSpacing(ZoomScaling::scaledPixels(18));
 
         // Monospace expression, sized to match the surrounding menu text.
         QLabel *expr_label = new QLabel(expr, this);
@@ -184,8 +185,8 @@ FilterExpressionEdit::FilterExpressionEdit(QWidget *parent) :
     clear_button_ = new AdaptiveToolButton(this);
     clear_button_->setIconPadding(1);
     clear_button_->setBaseIconSize(QSize(14, 14));
-    // Neutral grey at rest, red on hover/press — carried by the icon's own
-    // <ws:swap> state contract in filter-clear.svg, contrast-adapted to the field.
+    // Neutral grey at rest, the theme's FilterClear on hover/press. The SVG's
+    // <ws:map-token> carries this, and both are contrast-adapted to the field.
     clear_button_->setIcon(ContrastAdaptIcon(QStringLiteral(":/svg_icons/filter-clear.svg"),
                                              QPalette::Base));
     clear_button_->setToolTip(tr("Clear the filter"));
@@ -196,11 +197,11 @@ FilterExpressionEdit::FilterExpressionEdit(QWidget *parent) :
         emit cleared();
     });
 
-    // Blue when there is something to apply (item 6). The state tint stays in
-    // the text area (paintEvent fences the icon strips with the neutral field
-    // bg), so the blue glyph reads as its own affordance rather than clashing
-    // with a green "valid" field. Disabled (nothing to apply) dims via the
-    // engine's Disabled mode.
+    // Painted with the theme's FilterApply when there is something to apply.
+    // The state tint stays in the text area (paintEvent fences the
+    // icon strips with the neutral field bg), so the glyph reads as its own
+    // affordance rather than clashing with a green "valid" field. Disabled
+    // (nothing to apply) dims via the engine's Disabled mode.
     apply_button_ = new AdaptiveToolButton(this);
     apply_button_->setIconPadding(1);
     apply_button_->setIcon(ContrastAdaptIcon(QStringLiteral(":/svg_icons/filter-apply.svg"),
@@ -262,6 +263,11 @@ FilterExpressionEdit::FilterExpressionEdit(QWidget *parent) :
     // the text/affordance boundary stays correct.
     connect(FontManager::instance(), &FontManager::zoomChanged,
             this, &FilterExpressionEdit::updateInlineMargins);
+
+    // The entries carry explicit point sizes and margins taken when they were
+    // built, so rebuild them once the menu font has been updated for a zoom step.
+    connect(FontManager::instance(), &FontManager::applicationFontChanged,
+            this, &FilterExpressionEdit::rebuildBookmarkEntries);
 
     updateClearVisible();
     updateApplyEnabled();
@@ -402,7 +408,8 @@ void FilterExpressionEdit::rebuildBookmarkEntries()
     QFont header_font = base;
     header_font.setPointSizeF(qMax(1.0, base.pointSizeF() - 1.0));
     header->setFont(header_font);
-    header->setContentsMargins(12, 5, 12, 2);
+    header->setContentsMargins(ZoomScaling::scaledPixels(12), ZoomScaling::scaledPixels(5),
+                               ZoomScaling::scaledPixels(12), ZoomScaling::scaledPixels(2));
 
     QWidgetAction *header_action = new QWidgetAction(this);
     header_action->setDefaultWidget(header);
@@ -555,9 +562,12 @@ void FilterExpressionEdit::updateInlineMargins()
 void FilterExpressionEdit::updateRemoveEnabled()
 {
     // Always present; enabled only when the current text exactly matches a
-    // saved entry. Centralises logic the old edits duplicated in checkFilter().
-    const bool match = bookmarkModel_ && bookmarkModel_->contains(text());
+    // saved entry that can be removed, not one inherited from a parent profile.
+    // Centralises logic the old edits duplicated in checkFilter().
+    const bool match = bookmarkModel_ && bookmarkModel_->isRemovable(text());
     remove_action_->setEnabled(match);
+    const bool inherited = bookmarkModel_ && bookmarkModel_->contains(text()) && !match;
+    remove_action_->setToolTip(inherited ? tr("This filter is included from the parent profile. Remove it there.") : QString());
 }
 
 void FilterExpressionEdit::updateBookmarkState()
@@ -627,7 +637,7 @@ void FilterExpressionEdit::paintEvent(QPaintEvent *event)
 
     QMargins margins = inlineMargins();
     const QColor field = tm->color(ThemeManager::PaletteBase);
-    const QColor tint_divider = tm->color(ThemeManager::FieldBorder);
+    const QColor tint_divider = tm->color(ThemeManager::BorderField);
 
     QPainter painter(this);
 

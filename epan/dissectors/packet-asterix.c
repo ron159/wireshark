@@ -206,7 +206,7 @@ static void print_icao_string (tvbuff_t *tvb, unsigned offset, unsigned bit_offs
 
 static void check_spare_bits (tvbuff_t *tvb, unsigned bit_offset, unsigned bit_size, proto_item *item)
 {
-    if (bit_size > (64 - bit_offset))
+    if (bit_size == 0 || bit_size > 64)
     {
         return;
     }
@@ -280,8 +280,16 @@ static unsigned asterix_parse_re_field (tvbuff_t *tvb, unsigned offset, proto_tr
     table_params table_p = {0};
     get_expansion_table(cat, ed, &table_p);
 
-    for (unsigned i = 0; i < table_p.table_size; i++) {
-        if (asterix_field_exists(tvb, start_offset, i)) {
+    unsigned fs_index = 0;
+    for (unsigned i = 0; i < table_p.table_size; i++, fs_index++) {
+        /* Every eighth FSPEC bit is the FX bit, not a field presence bit. */
+        if (((fs_index + 1) % 8) == 0) {
+            if (!asterix_field_exists(tvb, start_offset, fs_index)) {
+                break;
+            }
+            fs_index++;
+        }
+        if (asterix_field_exists(tvb, start_offset, fs_index)) {
             const int *expand = table_p.table_pointer_expand[i];
             int expand_value = -1;
             if (expand != NULL)
@@ -379,8 +387,24 @@ static int probe_possible_record (tvbuff_t *tvb, unsigned offset, unsigned int c
     -2 recursive depth limit breached
 */
 // NOLINTNEXTLINE(misc-no-recursion)
-static int probe_possible_records (tvbuff_t *tvb, packet_info *pinfo, int offset, int datablock_end, unsigned int cat, unsigned int ed, uap_table_indexes *indexes, unsigned int *stack, unsigned int depth)
+static int probe_possible_records (tvbuff_t *tvb, packet_info *pinfo, int offset, int datablock_end, unsigned int cat, unsigned int ed, uap_table_indexes *indexes, unsigned int *stack, unsigned int depth, uint8_t *dead, int base_offset)
 {
+    /*
+     * The result of probing from an offset does not depend on how the
+     * offset was reached. An offset from which no interpretation was found
+     * (and the depth limit was not hit) is remembered in dead[] and never
+     * explored again, which keeps the probing linear in the datablock length
+     * instead of exponential.
+     */
+    const unsigned int entry_solution_count = solution_count;
+    const int entry_offset = offset;
+
+    if (offset < base_offset || offset > datablock_end) {
+        return 0;
+    }
+    if (dead[offset - base_offset]) {
+        return 0;
+    }
     for (volatile unsigned int i = indexes->start_index; i <= indexes->end_index; i++)
     {
         volatile int new_offset = (int)offset;
@@ -413,13 +437,16 @@ static int probe_possible_records (tvbuff_t *tvb, packet_info *pinfo, int offset
                 {
                     return -2;
                 }
-                int result = probe_possible_records (tvb, pinfo, new_offset, datablock_end, cat, ed, indexes, stack, depth + 1);
+                int result = probe_possible_records (tvb, pinfo, new_offset, datablock_end, cat, ed, indexes, stack, depth + 1, dead, base_offset);
                 if (result != 0)
                 {
                     return result;
                 }
             }
         }
+    }
+    if (solution_count == entry_solution_count) {
+        dead[entry_offset - base_offset] = 1;
     }
     return 0;
 }
@@ -535,7 +562,8 @@ static void dissect_asterix_records (tvbuff_t *tvb, packet_info *pinfo, int offs
     // if category unknown both start_index and end_index are 0
     if ((indexes.end_index - indexes.start_index) > 0)
     {
-        int result = probe_possible_records (tvb, pinfo, offset, datablock_end, cat, ed, &indexes, stack, 0);
+        uint8_t *dead = (uint8_t *)wmem_alloc0(pinfo->pool, (size_t)datablock_end - offset + 1);
+        int result = probe_possible_records (tvb, pinfo, offset, datablock_end, cat, ed, &indexes, stack, 0, dead, offset);
 
         unsigned int backup_offset = offset;
 

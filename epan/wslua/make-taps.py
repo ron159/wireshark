@@ -31,17 +31,6 @@ def get_tap_info(tap_name, header_file, struct_name, enum_types):
     buf = ''
 
     types = {
-        'gchar[]': 'lua_pushstring(L,(const char*)v->STR);',
-        'gchar*': 'lua_pushstring(L,(const char*)v->STR);',
-        'guint': 'lua_pushinteger(L,(lua_Integer)v->STR);',
-        'guint8': 'lua_pushinteger(L,(lua_Integer)v->STR);',
-        'guint16': 'lua_pushinteger(L,(lua_Integer)v->STR);',
-        'guint32': 'lua_pushinteger(L,(lua_Integer)v->STR);',
-        'gint': 'lua_pushinteger(L,(lua_Integer)v->STR);',
-        'gint8': 'lua_pushinteger(L,(lua_Integer)v->STR);',
-        'gint16': 'lua_pushinteger(L,(lua_Integer)v->STR);',
-        'gint32': 'lua_pushinteger(L,(lua_Integer)v->STR);',
-        'gboolean': 'lua_pushboolean(L,(int)v->STR);',
         'char[]': 'lua_pushstring(L,(const char*)v->STR);',
         'char*': 'lua_pushstring(L,(const char*)v->STR);',
         'unsigned': 'lua_pushinteger(L,(lua_Integer)v->STR);',
@@ -51,26 +40,17 @@ def get_tap_info(tap_name, header_file, struct_name, enum_types):
         'int': 'lua_pushinteger(L,(lua_Integer)v->STR);',
         'int8_t': 'lua_pushinteger(L,(lua_Integer)v->STR);',
         'int16_t': 'lua_pushinteger(L,(lua_Integer)v->STR);',
-        'int32': 'lua_pushinteger(L,(lua_Integer)v->STR);',
+        'int32_t': 'lua_pushinteger(L,(lua_Integer)v->STR);',
+        'float': 'lua_pushnumber(L,(lua_Number)v->STR);',
+        'double': 'lua_pushnumber(L,(lua_Number)v->STR);',
         'bool': 'lua_pushboolean(L,(int)v->STR);',
-        'address': '{ Address a = (Address)g_malloc(sizeof(address)); copy_address(a, &(v->STR)); pushAddress(L,a); }',
-        'address*': '{ Address a = (Address)g_malloc(sizeof(address)); copy_address(a, v->STR); pushAddress(L,a); }',
+        'address': '{ address a; copy_address_shallow(&a, &(v->STR)); pushAddress(L,&a); }',
+        'address*': '{ address a; copy_address_shallow(&a, v->STR); pushAddress(L,&a); }',
         'nstime_t': 'lua_pushnumber(L,(lua_Number)nstime_to_sec(&(v->STR)));',
         'nstime_t*': 'lua_pushnumber(L,(lua_Number)nstime_to_sec(v->STR));',
     }
 
     comments = {
-        'gchar[]': 'string',
-        'gchar*': 'string',
-        'guint': 'number',
-        'guint8': 'number',
-        'guint16': 'number',
-        'guint32': 'number',
-        'gint': 'number',
-        'gint8': 'number',
-        'gint16': 'number',
-        'gint32': 'number',
-        'gboolean': 'boolean',
         'char[]': 'string',
         'char*': 'string',
         'unsigned': 'number',
@@ -81,6 +61,8 @@ def get_tap_info(tap_name, header_file, struct_name, enum_types):
         'int8_t': 'number',
         'int16_t': 'number',
         'int32_t': 'number',
+        'float': 'number',
+        'double': 'number',
         'bool': 'boolean',
         'address': 'Address',
         'address*': 'Address',
@@ -113,42 +95,79 @@ def get_tap_info(tap_name, header_file, struct_name, enum_types):
         sys.exit(1)
 
     body = m.group(1)
-
     elems = {}
 
     for line in body.splitlines():
         k = None
         v = None
+        dim = None
 
-        m = re.search(r'\s*(.*?)([\w\d_]+)\s*\[\s*\d+\s*\]\s*;', line)
+        # Array case
+        m = re.search(r'\s*(.*?)([\w\d_]+)\s*\[\s*(\d+)\s*\]\s*;', line)
         if m:
             k = m.group(2)
             v = m.group(1)
-            v += '[]'
+            dim = int(m.group(3))
 
+        # Single value
         m = re.search(r'\s*(.*?)([\w\d_]+)\s*;', line)
         if m:
             k = m.group(2)
             v = m.group(1)
 
         if v and k:
+            # Add to table
             v = re.sub(r'const ', '', v)
             v = re.sub(r'\s+', '', v)
-            elems[k] = v
+            elems[k] = (v, dim)
 
+    # Open function
     code += f'static void wslua_{tap_name}_to_table(lua_State* L, const void* p) {{\n\tconst {struct_name}* v;\n\n\tv = (const {struct_name}*)p;\n\tlua_newtable(L);\n\n'
 
     for el in sorted(elems):
         try:
-            fmt = types[elems[el]]
-            code += f'\tlua_pushstring(L,\"{el}\");\n\t'
-            lua_type = re.sub(r'\bSTR\b', el, fmt)
-            code += lua_type
-            code += '\n\tlua_settable(L,-3);\n'
+            # Write out the C code for each struct member
+            fmt = types[elems[el][0]]
+            dim = elems[el][1]
+            if dim is None:
+                # Single value - variable name
+                code += f'\tlua_pushstring(L,\"{el}\");\n\t'
+                # Push whatever type the variable is
+                lua_type = re.sub(r'\bSTR\b', el, fmt)
+                code += lua_type
+                # Remove from the stack
+                code += '\n\tlua_settable(L,-3);\n'
+            else:
+                # Array.  Will generate a C loop.
+                # Set loop limit (may be whole size, or limited by a '_count' field)
+                limit = dim
+                count_field = el+'_count'
+                if count_field in elems:
+                    limit = f'v->{count_field}'
+
+                # Open loop
+                code += f'\tfor (unsigned n=0; n < {limit}; n++) '
+                code += '{\n'
+
+                # Add el_<n>
+                code += '\t\tchar elem_with_suffix[64];\n'
+                code += f'\t\tsnprintf(elem_with_suffix, 64, "{el}_%u", n);\n'
+                code += f'\t\tlua_pushstring(L, elem_with_suffix);\n'
+                # Push whatever type the variable is
+                lua_type = re.sub(r'\bSTR\b', f'{el}[n]', fmt)
+                code += f'\t\t{lua_type}'
+                # Remove from the stack
+                code += '\n\t\tlua_settable(L,-3);\n'
+
+                # Close loop
+                code += '\t}\n'
+
             doc += f'\t{el}: {comments[elems[el]]}\n'
         except KeyError:
+            # print(f'KeyError for {el}: {ke}')
             pass
 
+    # Close function
     code += "}\n\n"
     doc += "\n"
 

@@ -24,18 +24,13 @@
 #include "app/application_flavor.h"
 
 #include "epan/addr_resolv.h"
-#include "epan/column-utils.h"
-#include "epan/disabled_protos.h"
-#include "epan/ftypes/ftypes.h"
 #include "epan/prefs.h"
 #include "epan/proto.h"
 #include "epan/tap.h"
 #include "epan/timestamp.h"
-#include "epan/decode_as.h"
 #include "epan/dfilter/dfilter-macro.h"
 
 #include "ui/commandline.h"
-#include "ui/decode_as_utils.h"
 #include "ui/preference_utils.h"
 #include "ui/language.h"
 #include "ui/recent.h"
@@ -44,9 +39,9 @@
 
 #include <ui/qt/utils/qt_ui_utils.h>
 #include <ui/qt/utils/color_utils.h>
+#include <ui/qt/utils/font_manager.h>
 #include <ui/qt/utils/software_update.h>
 #include <ui/qt/utils/theme_manager.h>
-#include "coloring_rules_dialog.h"
 
 #include "epan/color_filters.h"
 #include "epan/tag_rules.h"
@@ -56,14 +51,8 @@
 #include <capture/iface_monitor.h>
 #endif
 
-#include "wsutil/filter_files.h"
 #include "ui/capture_globals.h"
-#include "ui/file_dialog.h"
 #include "ui/recent_utils.h"
-
-#ifdef HAVE_LIBPCAP
-#include "ui/capture.h"
-#endif
 
 #include "wsutil/utf8_entities.h"
 
@@ -191,7 +180,7 @@ void MainApplication::helpTopicAction(topic_action_e action)
     }
 }
 
-void MainApplication::setConfigurationProfile(const char *profile_name, bool write_recent_file)
+void MainApplication::setConfigurationProfile(const char *profile_name, bool write_recent_file, bool reload)
 {
     char  *rf_path;
     int    rf_open_errno;
@@ -201,25 +190,11 @@ void MainApplication::setConfigurationProfile(const char *profile_name, bool wri
     /* First check if profile exists */
     if (!profile_exists(env_prefix, profile_name, false)) {
         if (profile_exists(env_prefix, profile_name, true)) {
-            char  *pf_dir_path, *pf_dir_path2, *pf_filename;
             /* Copy from global profile */
-            if (create_persconffile_profile(env_prefix, profile_name, &pf_dir_path) == -1) {
-                simple_dialog(ESD_TYPE_ERROR, ESD_BTN_OK,
-                    "Can't create directory\n\"%s\":\n%s.",
-                    pf_dir_path, g_strerror(errno));
-
-                g_free(pf_dir_path);
-            }
-
-            if (copy_persconffile_profile(env_prefix, profile_name, profile_name, true, &pf_filename,
-                    &pf_dir_path, &pf_dir_path2) == -1) {
-                simple_dialog(ESD_TYPE_ERROR, ESD_BTN_OK,
-                    "Can't copy file \"%s\" in directory\n\"%s\" to\n\"%s\":\n%s.",
-                    pf_filename, pf_dir_path2, pf_dir_path, g_strerror(errno));
-
-                g_free(pf_filename);
-                g_free(pf_dir_path);
-                g_free(pf_dir_path2);
+            char *err = NULL;
+            if (!copy_global_profile(env_prefix, profile_name, &err)) {
+                simple_dialog(ESD_TYPE_ERROR, ESD_BTN_OK, "%s", err);
+                g_free(err);
             }
         } else {
             /* No personal and no global profile exists */
@@ -228,7 +203,7 @@ void MainApplication::setConfigurationProfile(const char *profile_name, bool wri
     }
 
     /* Then check if changing to another profile */
-    if (profile_name && strcmp (profile_name, get_profile_name()) == 0) {
+    if (!reload && profile_name && strcmp (profile_name, get_profile_name()) == 0) {
         return;
     }
 
@@ -270,6 +245,7 @@ void MainApplication::setConfigurationProfile(const char *profile_name, bool wri
             rf_path, g_strerror(rf_open_errno));
         g_free(rf_path);
     }
+    FontManager::instance()->restoreZoomLevel();
     if (recent.gui_fileopen_remembered_dir &&
         test_for_directory(recent.gui_fileopen_remembered_dir) == EISDIR) {
         set_last_open_dir(recent.gui_fileopen_remembered_dir);
@@ -439,8 +415,6 @@ MainApplication::MainApplication(int &argc,  char **argv) :
 
     Q_INIT_RESOURCE(about);
     Q_INIT_RESOURCE(i18n);
-    Q_INIT_RESOURCE(layout);
-    Q_INIT_RESOURCE(stock_icons);
     Q_INIT_RESOURCE(languages);
 
     // Initialize the ThemeManager as early as possible so that any
@@ -482,6 +456,9 @@ MainApplication::MainApplication(int &argc,  char **argv) :
     connect(&tap_update_timer_, &QTimer::timeout, this, &MainApplication::updateTaps);
 
     setStyle(new ThemeStyler);
+    // setStyle() rebuilds Qt's per-class font table from the platform theme,
+    // dropping the zoomed or overridden class fonts pushed by ThemeManager.
+    FontManager::instance()->reapplyApplicationFonts();
 
     connect(qApp, &QApplication::aboutToQuit, this, &MainApplication::cleanup);
 }

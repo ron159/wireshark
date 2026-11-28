@@ -16,11 +16,12 @@
 #include "config.h"
 
 #include "packet-tcp.h"
-#include <epan/charsets.h>
 #include <epan/packet.h>
 #include <epan/prefs.h>
 #include <epan/wmem_scopes.h>
+#include <wsutil/array.h>
 #include <ptvcursor.h>
+#include "dissectors.h"
 
 void proto_register_wow(void);
 void proto_reg_handoff_wow(void);
@@ -325,16 +326,17 @@ struct game_version {
 static int32_t
 get_null_terminated_string_length( tvbuff_t* tvb, int32_t offset)
 {
-    const int32_t maximum_length = 0xFF;
-    for (int32_t length = 0; length < maximum_length; length++) {
-        uint8_t character = tvb_get_uint8(tvb, offset + length);
-        if (character == 0) {
-            // Include the null character in the length
-            return length + 1;
-        }
+    const unsigned maximum_length = 0xFF;
+    unsigned end;
+    if (!tvb_find_uint8_length(tvb, offset, maximum_length, 0, &end)) {
+        // No terminator: consume the string area (or throw) instead of
+        // returning 0 so that the cursor always advances.
+        unsigned remaining = tvb_ensure_captured_length_remaining(tvb, offset);
+        return (int32_t)(remaining < maximum_length ? remaining : maximum_length);
     }
 
-    return 0;
+    // Include the null character in the length
+    return (int32_t)(end - (unsigned)offset + 1);
 }
 
 static void
@@ -930,7 +932,7 @@ dissect_wow(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
 		return dissect_wow_pdu(tvb, pinfo, tree, data);
 	}
 
-	return 0;
+	return tvb_captured_length(tvb);
 }
 
 
@@ -1385,8 +1387,7 @@ proto_register_wow(void)
         &ett_message,
 	};
 
-	proto_wow = proto_register_protocol("World of Warcraft",
-					    "WOW", "wow");
+	proto_wow = proto_register_protocol("World of Warcraft", "WOW", "wow");
 
 	proto_register_field_array(proto_wow, hf, array_length(hf));
 	proto_register_subtree_array(ett, array_length(ett));
@@ -1397,6 +1398,13 @@ proto_register_wow(void)
 
 	prefs_register_bool_preference(wow_module, "desegment", "Reassemble wow messages spanning multiple TCP segments.", "Whether the wow dissector should reassemble messages spanning multiple TCP segments.  To use this option, you must also enable \"Allow subdissectors to reassemble TCP streams\" in the TCP protocol settings.", &wow_preference_desegment);
 
+}
+
+dissector_group_info_t proto_reg_group_wow(void)
+{
+	dissector_group_info_t group_info = { PROTOCOL_GROUP_GAMES, "wow" };
+
+	return group_info;
 }
 
 void

@@ -1307,11 +1307,13 @@ static uint64_t dtls13_reconstruct_seq_number(uint64_t expected_seq_number, uint
   uint64_t c1, c2, d1, d2;
   uint16_t mask;
 
-  /* we just need 1 or 2 bytes of the xor mask */
+  /* The leading 1 or 2 bytes of the xor mask cover the sequence number
+   * bytes on the wire (RFC 9147 section 4.2.3). */
   if (len == 1) {
-    dec_mask[1] = 0;
+    seq_low_bits ^= dec_mask[0];
+  } else {
+    seq_low_bits ^= (dec_mask[0] << 8 | dec_mask[1]);
   }
-  seq_low_bits ^= (dec_mask[0] << 8 | dec_mask[1]);
 
   mask = (len == 2) ? 0xffff : 0xff;
   expected_low_bits = expected_seq_number & mask;
@@ -1321,6 +1323,9 @@ static uint64_t dtls13_reconstruct_seq_number(uint64_t expected_seq_number, uint
     return c1;
   }
   if (expected_low_bits < seq_low_bits) {
+    /* There is no smaller candidate below sequence number 0. */
+    if (c1 < (uint64_t)mask + 1)
+      return c1;
     d1 = c1 - expected_seq_number;
     c2 = c1 - (mask + 1);
     d2 = expected_seq_number - c2;
@@ -1457,7 +1462,10 @@ static bool dtls13_decrypt_unified_record(tvbuff_t *tvb, packet_info *pinfo, uin
 
   /* CID is already included in dtls13_add, there is no need to add it here */
   success = decrypt_dtls_record(tvb, pinfo, hdr_off + hdr_size, ssl, 0, ssl->session.version, dtls_record_length, curr_layer_num_ssl, NULL, 0);
-  if (sequence_number >= ssl->session.dtls13_next_seq_num[is_from_server]) {
+  /* Only a record that decrypts moves the expected sequence number: the
+   * number of a record that does not (a wrong key in the early data trial
+   * decryption, a corrupt record) is garbage. */
+  if (success && sequence_number >= ssl->session.dtls13_next_seq_num[is_from_server]) {
     ssl->session.dtls13_next_seq_num[is_from_server] = sequence_number + 1;
   }
 
@@ -2178,6 +2186,9 @@ dissect_dtls_handshake(tvbuff_t *tvb, packet_info *pinfo,
         }
 
         if ((msg_type == SSL_HND_CLIENT_HELLO || msg_type == SSL_HND_SERVER_HELLO)) {
+            if (msg_type == SSL_HND_CLIENT_HELLO) {
+                tls_check_client_hello_random(ssl, sub_tvb, 0);
+            }
             /* Prepare for renegotiation by resetting the state. */
             ssl_reset_session(session, ssl, msg_type == SSL_HND_CLIENT_HELLO);
         }
@@ -2258,11 +2269,9 @@ dissect_dtls_handshake(tvbuff_t *tvb, packet_info *pinfo,
              * (https://tools.ietf.org/html/rfc6347#page-18). This is also
              * important for correct calculation of Extended Master Secret.
              */
-            if (ssl && ssl->handshake_data.data_len) {
-              ssl_debug_printf("%s erasing previous handshake_messages: %d\n", G_STRFUNC, ssl->handshake_data.data_len);
-              wmem_free(wmem_file_scope(), ssl->handshake_data.data);
-              ssl->handshake_data.data = NULL;
-              ssl->handshake_data.data_len = 0;
+            if (ssl) {
+              ssl_debug_printf("%s erasing previous handshake_messages\n", G_STRFUNC);
+              tls_transcript_reset(&ssl->handshake_transcript);
             }
             dissect_dtls_hnd_hello_verify_request(&dissect_dtls_hf, sub_tvb, pinfo,
                                                   ssl_hand_tree, 0, length);
@@ -2369,9 +2378,10 @@ dissect_dtls_heartbeat(tvbuff_t *tvb, packet_info *pinfo,
   uint8_t      byte;
   uint16_t     payload_length;
   uint16_t     padding_length;
+  bool         plausible;
 
   ti = proto_tree_add_item(tree, hf_dtls_heartbeat_message, tvb,
-                             offset, record_length - 32, ENC_NA);
+                             offset, record_length, ENC_NA);
   dtls_heartbeat_tree = proto_item_add_subtree(ti, ett_dtls_heartbeat);
 
   /*
@@ -2384,16 +2394,18 @@ dissect_dtls_heartbeat(tvbuff_t *tvb, packet_info *pinfo,
 
   payload_length = tvb_get_ntohs(tvb, offset + 1);
   padding_length = record_length - 3 - payload_length;
+  /* type (1), length (2), payload and at least 16 bytes of padding */
+  plausible = 3u + payload_length + 16 <= record_length;
 
   /* now set the text in the record layer line */
-  if (type && (payload_length <= record_length - 16 - 3)) {
+  if (type && plausible) {
     col_append_sep_fstr(pinfo->cinfo, COL_INFO, NULL, "Heartbeat %s", type);
   } else {
     col_append_sep_str(pinfo->cinfo, COL_INFO, NULL, "Encrypted Heartbeat");
   }
 
   if (tree) {
-    if (type && ((payload_length <= record_length - 16 - 3) || decrypted)) {
+    if (type && (plausible || decrypted)) {
       proto_item_set_text(tree, "%s Record Layer: Heartbeat "
                                 "%s",
                                 val_to_str_const(session->version, ssl_version_short_names, "DTLS"),
@@ -2404,12 +2416,17 @@ dissect_dtls_heartbeat(tvbuff_t *tvb, packet_info *pinfo,
       ti = proto_tree_add_uint(dtls_heartbeat_tree, hf_dtls_heartbeat_message_payload_length,
                                tvb, offset, 2, payload_length);
       offset += 2;
-      if (payload_length > record_length - 16 - 3) {
+      if (!plausible) {
         expert_add_info_format(pinfo, ti, &ei_dtls_heartbeat_payload_length,
                                "Invalid heartbeat payload length (%d)", payload_length);
         /* Invalid heartbeat payload length, adjust to try decoding */
-        payload_length = record_length - 16 - 3;
-        padding_length = 16;
+        if (record_length >= 3 + 16) {
+          payload_length = record_length - 16 - 3;
+          padding_length = 16;
+        } else {
+          payload_length = 0;
+          padding_length = record_length > 3 ? record_length - 3 : 0;
+        }
         proto_item_append_text (ti, " (invalid, using %u to decode payload)", payload_length);
 
       }
@@ -2466,7 +2483,7 @@ dissect_dtls_ack(tvbuff_t *tvb, packet_info *pinfo,
   dtls_ack_tree = proto_item_add_subtree(ti, ett_dtls_ack);
 
   /* record_numbers<2..2^16-2> */
-  if (!ssl_add_vector(&dissect_dtls_hf, tvb, pinfo, dtls_ack_tree, offset, record_length, &record_number_length,
+  if (!ssl_add_vector(&dissect_dtls_hf, tvb, pinfo, dtls_ack_tree, offset, offset + record_length, &record_number_length,
                       hf_dtls_ack_record_numbers_length, 2, UINT16_MAX - 1)) {
         return;
   }
@@ -3254,7 +3271,10 @@ proto_reg_handoff_dtls(void)
 void
 dtls_dissector_add(unsigned port, dissector_handle_t handle)
 {
-  ssl_association_add("dtls.port", dtls_handle, handle, port, false);
+  if (dtls_handle) {
+    dissector_delete_uint("udp.port", port, dtls_handle);
+    ssl_association_add("dtls.port", dtls_handle, handle, port, false);
+  }
 }
 
 void

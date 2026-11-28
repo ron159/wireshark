@@ -9,6 +9,13 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
+/* AI Generated comment
+ * RF4CE is a low-power, low-latency wireless protocol developed by the Connectivity Standards Alliance (formerly Zigbee Alliance)
+ * for remote controls and simple consumer electronics. It is built on the IEEE 802.15.4 standard and allows for bidirectional communication,
+ * eliminating the need for line-of-sight and providing features like on-remote information display.
+ * Its primary goal is to offer a robust and easy-to-implement alternative to infrared (IR) remotes for devices such as TVs,
+ *  set-top boxes, and keyless entry systems.
+ */
 #include <stdbool.h>
 #include "config.h"
 #include <epan/packet.h>
@@ -842,7 +849,7 @@ static int dissect_rf4ce_nwk_common(tvbuff_t *tvb, packet_info *pinfo, proto_tre
             }
         }
 
-        offset += decrypted_offset;
+        offset = decrypted_offset;
     }
     else
     {
@@ -1062,7 +1069,9 @@ static void dissect_rf4ce_nwk_cmd_pair_req(tvbuff_t *tvb, packet_info *pinfo, pr
     proto_tree_add_item(tree, hf_rf4ce_nwk_pair_req_key_exch_num, tvb, *offset, 1, ENC_LITTLE_ENDIAN);
 
     expected_transfer_count = tvb_get_uint8(tvb, *offset) + 1;
-    keypair_context_init((const uint8_t *)pinfo->dl_src.data, (const uint8_t *)pinfo->dl_dst.data, expected_transfer_count);
+    if (pinfo->dl_src.type == AT_EUI64 && pinfo->dl_src.len == 8 &&
+        pinfo->dl_dst.type == AT_EUI64 && pinfo->dl_dst.len == 8)
+        keypair_context_init((const uint8_t *)pinfo->dl_src.data, (const uint8_t *)pinfo->dl_dst.data, expected_transfer_count);
     *offset += 1;
 }
 
@@ -1084,8 +1093,10 @@ static void dissect_rf4ce_nwk_cmd_pair_rsp(tvbuff_t *tvb, packet_info *pinfo, pr
     dissect_rf4ce_nwk_common_vendor_info(tvb, tree, offset);
     dissect_rf4ce_nwk_common_app_capabilities(tvb, tree, offset, RF4CE_NWK_USR_STR_PARSING_MASK_NONE);
 
-    rf4ce_addr_table_add_addrs(pinfo->dl_dst.data, allocated_nwk_addr);
-    rf4ce_addr_table_add_addrs(pinfo->dl_src.data, nwk_addr);
+    if (pinfo->dl_dst.type == AT_EUI64 && pinfo->dl_dst.len == 8)
+        rf4ce_addr_table_add_addrs(pinfo->dl_dst.data, allocated_nwk_addr);
+    if (pinfo->dl_src.type == AT_EUI64 && pinfo->dl_src.len == 8)
+        rf4ce_addr_table_add_addrs(pinfo->dl_src.data, nwk_addr);
 }
 
 static void dissect_rf4ce_nwk_cmd_key_seed(tvbuff_t *tvb, proto_tree *tree, int *offset)

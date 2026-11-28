@@ -62,6 +62,7 @@
 #include "logcat_text.h"
 #include "json.h"
 #include "json_log.h"
+#include "moq.h"
 #include "mmodule.h"
 #include "observer.h"
 #include "k12.h"
@@ -98,6 +99,7 @@
 #include "busmaster.h"
 #include "cllog.h"
 #include "blf.h"
+#include "mdf.h"
 #include "eri_enb_log.h"
 #include "autosar_dlt.h"
 #include "rtpdump.h"
@@ -304,6 +306,7 @@ static const struct open_info open_info_base[] = {
 	/* Gammu DCT3 trace must come before MIME files as it's XML based*/
 	{ "Gammu DCT3 trace",                       OPEN_INFO_MAGIC,     dct3trace_open,           NULL,       NULL, NULL },
 	{ "Vector Informatik BLF logfile",          OPEN_INFO_MAGIC,     blf_open,                 NULL,     NULL, NULL },
+	{ "MDF Logfile",                            OPEN_INFO_MAGIC,     mdf_open,                 NULL,     NULL, NULL },
 	{ "AUTOSAR DLT Logfile",                    OPEN_INFO_MAGIC,     autosar_dlt_open,         NULL,     NULL, NULL },
 	{ "TTTech Computertechnik TTL logfile",     OPEN_INFO_MAGIC,     ttl_open,                 NULL,     NULL, NULL },
 	{ "RTPDump files",                          OPEN_INFO_MAGIC,     rtpdump_open,             NULL, NULL, NULL },
@@ -375,6 +378,7 @@ static const struct open_info open_info_base[] = {
 	{ "NetLog",                                 OPEN_INFO_HEURISTIC, netlog_open,              "json",     NULL, NULL },
 	/* JSON Log needs to be before JSON because it handles a variety of JSON logs */
 	{ "JSON Log",                               OPEN_INFO_HEURISTIC, json_log_open,            "json;jsonl;log", NULL, NULL },
+	{ "MoQ Object File",                        OPEN_INFO_HEURISTIC, moq_open,                 "moq",      NULL, NULL },
 	{ "JavaScript Object Notation",             OPEN_INFO_HEURISTIC, json_open,                "json",     NULL, NULL },
 	{ "Bachmann M-Module File",                 OPEN_INFO_HEURISTIC, mmodule_open,             "m",        NULL, NULL },
 	{ "Ruby Marshal Object",                    OPEN_INFO_HEURISTIC, ruby_marshal_open,        "",         NULL, NULL },

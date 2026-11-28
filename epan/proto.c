@@ -57,6 +57,16 @@
 #include <wsutil/crash_info.h>
 #include <wsutil/epochs.h>
 
+static const value_string prot_group_vals[] = {
+    { PROTOCOL_GROUP_NONE,       "" }, /* Not in a group - empty string */
+    { PROTOCOL_GROUP_GAMES,      "Games" },
+    { PROTOCOL_GROUP_BITTORRENT, "BitTorrent" },
+    { PROTOCOL_GROUP_BLUETOOTH,  "Bluetooth" },
+    { PROTOCOL_GROUP_ZIGBEE, "Zigbee " },
+
+    { 0, NULL },
+};
+
 /* Ptvcursor limits */
 #define SUBTREE_ONCE_ALLOCATION_NUMBER 8
 #define SUBTREE_MAX_LEVELS 256
@@ -405,21 +415,21 @@ static header_field_info hfi_text_only =
 	{ "Text item",	"text", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL };
 int hf_text_only;
 
-/* Structure for information about a protocol */
+/** Structure for information about a protocol */
 struct _protocol {
-	const char *name;               /* long description */
-	const char *short_name;         /* short description */
-	const char *filter_name;        /* name of this protocol in filters */
-	GPtrArray  *fields;             /* fields for this protocol */
-	int         proto_id;           /* field ID for this protocol */
-	bool        is_enabled;         /* true if protocol is enabled */
-	bool        enabled_by_default; /* true if protocol is enabled by default */
-	bool        can_toggle;         /* true if is_enabled can be changed */
-	int         parent_proto_id;    /* Used to identify "pino"s (Protocol In Name Only).
+	const char *name;               /**< long description */
+	const char *short_name;         /**< short description */
+	const char *filter_name;        /**< name of this protocol in filters */
+	GPtrArray  *fields;             /**< fields for this protocol */
+	int         proto_id;           /**< field ID for this protocol */
+	bool        is_enabled;         /**< true if protocol is enabled */
+	bool        enabled_by_default; /**< true if protocol is enabled by default */
+	bool        can_toggle;         /**< true if is_enabled can be changed */
+	int         parent_proto_id;    /**< Used to identify "pino"s (Protocol In Name Only).
 	                                   For dissectors that need a protocol name so they
 	                                   can be added to a dissector table, but use the
 	                                   parent_proto_id for things like enable/disable */
-	GList      *heur_list;          /* Heuristic dissectors associated with this protocol */
+	GList      *heur_list;          /**< Heuristic dissectors associated with this protocol */
 };
 
 /* List of all protocols */
@@ -8605,8 +8615,7 @@ check_protocol_filter_name_or_fail(const char *filter_name)
 }
 
 int
-proto_register_protocol(const char *name, const char *short_name,
-			const char *filter_name)
+proto_register_protocol(const char *name, const char *short_name, const char *filter_name)
 {
 	protocol_t *protocol;
 	header_field_info *hfinfo;
@@ -9073,6 +9082,15 @@ bool
 proto_is_pino(const protocol_t *protocol)
 {
 	return (protocol->parent_proto_id != -1);
+}
+
+const char*
+proto_get_group_name(const protocol_t* protocol)
+{
+	if (protocol == NULL)
+		return 0;
+	int group = register_get_group_from_filter_name(protocol->filter_name);
+	return val_to_str_const(group, prot_group_vals, "Unknown");
 }
 
 bool
@@ -11241,6 +11259,11 @@ fill_display_label_float(const field_info *fi, char *label_str, const int label_
 			}
 			break;
 		case BASE_DEC:
+			/* XXX - BASE_DEC is a bad choice for FT_DOUBLE, in that
+			 * it can require 317 characters for -DBL_MAX, that is,
+			 * 1 + 309 + 1 + 6 for sign + 10^308 + decimal + frac,
+			 * and then one more for the \0 terminator, and our
+			 * standard label width is 240. */
 			n = snprintf(label_str, label_str_size, "%f", value);
 			break;
 		case BASE_HEX:
@@ -11255,14 +11278,20 @@ fill_display_label_float(const field_info *fi, char *label_str, const int label_
 	if (n < 0) {
 		return 0; /* error */
 	}
+	if (n >= label_str_size) {
+		/* XXX - We should perhaps do something other than a console
+		 * warning. */
+		ws_warning("label length too small");
+		return strlen(label_str);
+	}
 	if ((fi->hfinfo->strings) && (fi->hfinfo->display & BASE_UNIT_STRING)) {
 		const char *hf_str_val;
 		hf_str_val = hf_try_double_val_to_str(value, fi->hfinfo);
 		n += proto_strlcpy(label_str + n, hf_str_val, label_str_size - n);
-	}
-	if (n > label_str_size) {
-		ws_warning("label length too small");
-		return strlen(label_str);
+		if (n >= label_str_size) {
+			ws_warning("label length too small");
+			return strlen(label_str);
+		}
 	}
 
 	return n;

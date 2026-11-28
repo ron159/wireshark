@@ -23,6 +23,7 @@
 #include <epan/conversation.h>
 #include <epan/etypes.h>
 #include <epan/expert.h>
+#include <epan/proto_data.h>
 #include <epan/sminmpec.h>
 #include <epan/addr_resolv.h> /* Needed for BASE_ENTERPRISES */
 #include <epan/tap.h>
@@ -35,13 +36,14 @@
 #include <wsutil/array.h>
 #include "packet-e164.h"
 #include "packet-e212.h"
+#include "packet-gtp.h"
+#include "packet-gtpv2.h"
 #include "packet-ip.h"
 
 void proto_register_pfcp(void);
 void proto_reg_handoff_pfcp(void);
 
 static dissector_handle_t pfcp_handle;
-static dissector_handle_t gtpv2_uli_handle;
 
 #define UDP_PORT_PFCP  8805 /* IANA-registered */
 
@@ -1640,6 +1642,8 @@ static expert_field ei_pfcp_ie_data_not_decoded;
 static expert_field ei_pfcp_ie_not_decoded_null;
 static expert_field ei_pfcp_ie_not_decoded_too_large;
 static expert_field ei_pfcp_ie_encoding_error;
+static expert_field ei_pfcp_ie_nesting_too_deep;
+static expert_field ei_pfcp_too_many_seids;
 
 static int pfcp_tap = -1;
 
@@ -1666,6 +1670,7 @@ typedef struct pfcp_session_args {
     uint8_t last_cause;
     pfcp_rule_ids_t last_rule_ids;
     const char *imsi;
+    wmem_list_t *fteid_list;    /* GTP-U F-TEIDs (gtp_fteid_t) of the message */
 } pfcp_session_args_t;
 
 typedef struct _pfcp_hdr {
@@ -1699,7 +1704,7 @@ typedef struct _pfcp_sub_dis_t {
 static dissector_table_t pfcp_enterprise_ies_dissector_table;
 
 static void
-dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, unsigned offset, uint16_t length, uint8_t message_type, pfcp_session_args_t *args);
+dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, unsigned offset, unsigned length, uint8_t message_type, pfcp_session_args_t *args);
 
 static const true_false_string pfcp_id_predef_dynamic_tfs = {
     "Predefined by UP",
@@ -2322,14 +2327,19 @@ static const value_string pfcp_ie_type[] = {
 
 static value_string_ext pfcp_ie_type_ext = VALUE_STRING_EXT_INIT(pfcp_ie_type);
 
+/* Maximum number of SEIDs and of IP addresses collected per message */
+#define PFCP_MAX_TRACKED_PER_MSG 64
+/* Maximum nesting of grouped IEs */
+#define PFCP_MAX_GROUPED_DEPTH 16
+
 /* PFCP Session funcs*/
 static unsigned
 pfcp_info_hash(const void *key)
 {
     const pfcp_info_t *k = (const pfcp_info_t *)key;
 
-    /* The SEID is likely unique, so just use it. */
-    return g_int_hash(&k->seid);
+    /* Hash the address too: many addresses can share one SEID. */
+    return add_address_to_hash(g_int64_hash(&k->seid), &k->addr);
 }
 
 static gboolean
@@ -2341,37 +2351,62 @@ pfcp_info_equal(const void *key1, const void *key2)
     return (a->seid == b->seid && (cmp_address(&a->addr, &b->addr) == 0));
 }
 
+/* Frames whose response was not accepted. Their <seid,ip> mappings stay in
+ * pfcp_frame_map but no longer count, which is much faster than going through
+ * the whole map to remove them.
+ */
+static wmem_map_t* pfcp_rejected_frames;
+
+/* The frame that key maps to in pfcp_frame_map, or 0 */
+static uint32_t
+pfcp_lookup_frame(const pfcp_info_t *key) {
+    uint32_t frame = GPOINTER_TO_UINT(wmem_map_lookup(pfcp_frame_map, key));
+
+    if (frame && wmem_map_contains(pfcp_rejected_frames, GUINT_TO_POINTER(frame))) {
+        return 0;
+    }
+    return frame;
+}
+
 static uint32_t
 pfcp_get_frame(address ip, uint64_t seid, uint32_t *frame) {
     pfcp_info_t info;
-    uint32_t *value;
+    uint32_t value;
 
     info.seid = seid;
     copy_address_shallow(&info.addr, &ip);
-    value = wmem_map_lookup(pfcp_frame_map, &info);
-    if (value != NULL) {
-        *frame = GPOINTER_TO_UINT(value);
+    value = pfcp_lookup_frame(&info);
+    if (value) {
+        *frame = value;
         return 1;
     }
     return 0;
 }
 
-static gboolean
-pfcp_frame_equal(void *key _U_, void *value, void *data){
-    uint32_t frame = GPOINTER_TO_UINT(data);
-
-    return (GPOINTER_TO_UINT(value) == frame);
+/* Makes the <seid,ip> mappings to frame f no longer count */
+static void
+pfcp_reject_frame_info(uint32_t f) {
+    wmem_map_insert(pfcp_rejected_frames, GUINT_TO_POINTER(f), GUINT_TO_POINTER(1));
 }
 
+/* Removes the <seid,ip> mappings to frame that pfcp_fill_map() added for
+ * its seid_list and ip_list.
+ */
 static void
-pfcp_remove_frame_info(uint32_t f) {
-    /* XXX: This iterates through the entire map and it is slow if done
-     * often. For large files with lots of removals, there are better
-     * alternatives, e.g. marking sessions as expired and then periodically
-     * removing all expired sessions from the map, or using a bijective
-     * map to coordinate removals.
-     */
-    wmem_map_foreach_remove(pfcp_frame_map, pfcp_frame_equal, GUINT_TO_POINTER(f));
+pfcp_remove_frame_info_lists(wmem_list_t *seid_list, wmem_list_t *ip_list, uint32_t frame) {
+    wmem_list_frame_t *elem_ip, *elem_seid;
+    pfcp_info_t info;
+
+    for (elem_ip = wmem_list_head(ip_list); elem_ip; elem_ip = wmem_list_frame_next(elem_ip)) {
+        copy_address_shallow(&info.addr, (address*)wmem_list_frame_data(elem_ip));
+        for (elem_seid = wmem_list_head(seid_list); elem_seid; elem_seid = wmem_list_frame_next(elem_seid)) {
+            info.seid = *(uint64_t*)wmem_list_frame_data(elem_seid);
+            /* Unless a later message took the mapping */
+            if (GPOINTER_TO_UINT(wmem_map_lookup(pfcp_frame_map, &info)) == frame) {
+                wmem_map_remove(pfcp_frame_map, &info);
+            }
+        }
+    }
 }
 
 
@@ -2384,12 +2419,12 @@ pfcp_add_session(uint32_t frame, uint32_t session) {
 static bool
 pfcp_seid_exists(uint64_t seid, wmem_list_t *seid_list) {
     wmem_list_frame_t *elem;
-    uint32_t *info;
+    uint64_t *info;
     bool found;
     found = false;
     elem = wmem_list_head(seid_list);
     while (!found && elem) {
-        info = (uint32_t*)wmem_list_frame_data(elem);
+        info = (uint64_t*)wmem_list_frame_data(elem);
         found = *info == seid;
         elem = wmem_list_frame_next(elem);
     }
@@ -2411,25 +2446,12 @@ pfcp_ip_exists(address ip, wmem_list_t *ip_list) {
     return found;
 }
 
-/* wmem_map_foreach() callback used in fill_map() */
-static void
-pfcp_remove_session_from_table(void *key, void *val, void *userdata) {
-    unsigned fr = GPOINTER_TO_UINT(key);
-    unsigned session = GPOINTER_TO_UINT(val);
-    unsigned remove_session = GPOINTER_TO_UINT(userdata);
-
-    /* If it's the session we are looking for, we remove all the frame information */
-    if (session == remove_session) {
-        pfcp_remove_frame_info(fr);
-    }
-}
-
 static void
 pfcp_fill_map(wmem_list_t *seid_list, wmem_list_t *ip_list, uint32_t frame) {
     wmem_list_frame_t *elem_ip, *elem_seid;
-    pfcp_info_t *pfcp_info;
+    pfcp_info_t info;
+    const void *map_key;
     uint64_t seid;
-    uint32_t session;
     address *ip;
 
     elem_ip = wmem_list_head(ip_list);
@@ -2439,20 +2461,16 @@ pfcp_fill_map(wmem_list_t *seid_list, wmem_list_t *ip_list, uint32_t frame) {
         elem_seid = wmem_list_head(seid_list);
         while (elem_seid) {
             seid = *(uint64_t*)wmem_list_frame_data(elem_seid);
-            pfcp_info = wmem_new0(wmem_file_scope(), pfcp_info_t);
-            pfcp_info->seid = seid;
-            copy_address_wmem(wmem_file_scope(), &pfcp_info->addr, ip);
-            if (wmem_map_lookup(pfcp_frame_map, pfcp_info)) {
-                /* If the seid and ip already maps to a session, that means
-                 * that we need to remove old info about that session */
-                /* We look for its session ID */
-                session = GPOINTER_TO_UINT(wmem_map_lookup(pfcp_session_table, GUINT_TO_POINTER(frame)));
-                if (session) {
-                    /* If the msg has the same session ID and it's not the upd req we have to remove its info */
-                    wmem_map_foreach(pfcp_session_table, pfcp_remove_session_from_table, GUINT_TO_POINTER(session));
-                }
+            info.seid = seid;
+            copy_address_shallow(&info.addr, ip);
+            /* Copy the key only if the map does not have it */
+            if (!wmem_map_lookup_extended(pfcp_frame_map, &info, &map_key, NULL)) {
+                pfcp_info_t *pfcp_info = wmem_new0(wmem_file_scope(), pfcp_info_t);
+                pfcp_info->seid = seid;
+                copy_address_wmem(wmem_file_scope(), &pfcp_info->addr, ip);
+                map_key = pfcp_info;
             }
-            wmem_map_insert(pfcp_frame_map, pfcp_info, GUINT_TO_POINTER(frame));
+            wmem_map_insert(pfcp_frame_map, map_key, GUINT_TO_POINTER(frame));
             elem_seid = wmem_list_frame_next(elem_seid);
         }
         elem_ip = wmem_list_frame_next(elem_ip);
@@ -2607,9 +2625,6 @@ pfcp_track_session(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, pfcp_
              * XXX: Wouldn't it be better not to insert this information
              * in the first place for other message types, instead of
              * inserting it and then immediately removing it?
-             * At the very least, it would be faster to iterate through the
-             * seid_list and ip_list and remove via keys rather than doing
-             * removal through a reverse lookup.
              */
             if ((pfcp_hdr->message != PFCP_MSG_SESSION_ESTABLISHMENT_REQUEST && pfcp_hdr->message != PFCP_MSG_SESSION_ESTABLISHMENT_RESPONSE &&
                 pfcp_hdr->message != PFCP_MSG_SESSION_MODIFICATION_REQUEST && pfcp_hdr->message != PFCP_MSG_SESSION_MODIFICATION_RESPONSE &&
@@ -2617,7 +2632,7 @@ pfcp_track_session(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, pfcp_
                 pfcp_hdr->message != PFCP_MSG_SESSION_REPORT_REQUEST && pfcp_hdr->message != PFCP_MSG_SESSION_REPORT_RESPONSE)) {
                 /* If the lists are not empty*/
                 if (wmem_list_count(args->seid_list) && wmem_list_count(args->ip_list)) {
-                    pfcp_remove_frame_info(pinfo->num);
+                    pfcp_remove_frame_info_lists(args->seid_list, args->ip_list, pinfo->num);
                 }
             }
             if (pfcp_hdr->message == PFCP_MSG_SESSION_ESTABLISHMENT_REQUEST){
@@ -2626,9 +2641,9 @@ pfcp_track_session(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, pfcp_
 
                 if (args->imsi) {
                     imsi = wmem_strdup(wmem_file_scope(), args->imsi);
-                    wmem_map_insert(pfcp_session_imsi, GUINT_TO_POINTER(pfcp_session_count++), imsi);
+                    wmem_map_insert(pfcp_session_imsi, GUINT_TO_POINTER(pfcp_session_count), imsi);
                 }
-
+                pfcp_session_count++;
             }
             else if (pfcp_hdr->message != PFCP_MSG_SESSION_ESTABLISHMENT_RESPONSE) {
                 /* We have to check if its seid == seid_cp and ip.dst == gsn_ipv4 from the lists, if that is the case then we have to assign
@@ -2651,18 +2666,46 @@ pfcp_track_session(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, pfcp_
         }
     }
 
-    if (tree) {
-        session = GPOINTER_TO_UINT(wmem_map_lookup(pfcp_session_table, GUINT_TO_POINTER(pinfo->num)));
-        if (session) {
-            it = proto_tree_add_uint(tree, hf_pfcp_session, tvb, 0, 0, session);
-            proto_item_set_generated(it);
+    /* Add the IMSI without a tree as well, so that the "imsi" tap gets it */
+    session = GPOINTER_TO_UINT(wmem_map_lookup(pfcp_session_table, GUINT_TO_POINTER(pinfo->num)));
+    if (session) {
+        it = proto_tree_add_uint(tree, hf_pfcp_session, tvb, 0, 0, session);
+        proto_item_set_generated(it);
 
-            imsi = wmem_map_lookup(pfcp_session_imsi, GUINT_TO_POINTER(session));
-            if (imsi) {
-                add_assoc_imsi_item(tvb, pinfo, tree, imsi);
+        imsi = wmem_map_lookup(pfcp_session_imsi, GUINT_TO_POINTER(session));
+        if (imsi) {
+            add_assoc_imsi_item(tvb, pinfo, tree, imsi);
+
+            if (!PINFO_FD_VISITED(pinfo) && pfcp_is_cause_accepted(args->last_cause)) {
+                /* So that GTP-U with the TEIDs of the message gets the IMSI */
+                for (wmem_list_frame_t *elem = wmem_list_head(args->fteid_list); elem; elem = wmem_list_frame_next(elem)) {
+                    const gtp_fteid_t *fteid = (const gtp_fteid_t *)wmem_list_frame_data(elem);
+                    gtp_add_fteid_imsi(fteid->teid, &fteid->addr, imsi);
+                }
             }
         }
     }
+}
+
+/* Keep a GTP-U F-TEID of the message for pfcp_track_session(): the TEID
+ * and the address at offset in tvb (len 4 for IPv4, 16 for IPv6, 0 if none)
+ */
+static void
+pfcp_add_fteid(packet_info *pinfo, pfcp_session_args_t *args, uint32_t teid, tvbuff_t *tvb, unsigned offset, int len)
+{
+    gtp_fteid_t *fteid;
+
+    if (!g_pfcp_session || !args || !args->fteid_list || PINFO_FD_VISITED(pinfo) || teid == 0) {
+        return;
+    }
+    fteid = wmem_new0(pinfo->pool, gtp_fteid_t);
+    fteid->teid = teid;
+    if (len == 4) {
+        set_address_tvb(&fteid->addr, AT_IPv4, 4, tvb, offset);
+    } else if (len == 16) {
+        set_address_tvb(&fteid->addr, AT_IPv6, 16, tvb, offset);
+    }
+    wmem_list_append(args->fteid_list, fteid);
 }
 
 static void
@@ -2860,10 +2903,11 @@ dissect_pfcp_source_interface(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tre
  * 8.2.3    F-TEID
  */
 static void
-dissect_pfcp_f_teid(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, uint16_t length, uint8_t message_type _U_, pfcp_session_args_t *args _U_)
+dissect_pfcp_f_teid(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, uint16_t length, uint8_t message_type _U_, pfcp_session_args_t *args)
 {
     unsigned offset = 0;
     uint64_t fteid_flags_val;
+    uint32_t teid;
 
     static int * const pfcp_fteid_flags[] = {
         &hf_pfcp_fteid_flg_spare,
@@ -2899,20 +2943,25 @@ dissect_pfcp_f_teid(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_i
     } else {
 
         /* Octet 6 to 9    TEID */
-        proto_tree_add_item(tree, hf_pfcp_f_teid_teid, tvb, offset, 4, ENC_BIG_ENDIAN);
+        proto_tree_add_item_ret_uint(tree, hf_pfcp_f_teid_teid, tvb, offset, 4, ENC_BIG_ENDIAN, &teid);
         proto_item_append_text(item, "TEID: 0x%s", tvb_bytes_to_str(pinfo->pool, tvb, offset, 4));
         offset += 4;
 
+        if ((fteid_flags_val & 0x3) == 0) {
+            pfcp_add_fteid(pinfo, args, teid, tvb, offset, 0);
+        }
         if ((fteid_flags_val & 0x1) == 1) {
             /* m to (m+3)    IPv4 address */
             proto_tree_add_item(tree, hf_pfcp_f_teid_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
             proto_item_append_text(item, ", IPv4 %s", tvb_ip_to_str(pinfo->pool, tvb, offset));
+            pfcp_add_fteid(pinfo, args, teid, tvb, offset, 4);
             offset += 4;
         }
         if ((fteid_flags_val & 0x2) == 2) {
             /* p to (p+15)   IPv6 address */
             proto_tree_add_item(tree, hf_pfcp_f_teid_ipv6, tvb, offset, 16, ENC_NA);
             proto_item_append_text(item, ", IPv6 %s", tvb_ip6_to_str(pinfo->pool, tvb, offset));
+            pfcp_add_fteid(pinfo, args, teid, tvb, offset, 16);
             offset += 16;
         }
         /* If the value of CH bit is set to "0", but the value of CHID bit is "1" */
@@ -3119,8 +3168,8 @@ dissect_pfcp_sdf_filter(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, pro
             if ((smmii_flags & 0x10) && offset < instance_end) {
                 /* RTCP Packet Type */
                 proto_tree_add_item(smmii_tree, hf_pfcp_sdf_filter_smmii_rtcp_packet_type, tvb, offset, 1, ENC_BIG_ENDIAN);
-                offset += 1;
             }
+            offset = instance_end;
             proto_item_set_end(smmii_item, tvb, offset);
         }
     }
@@ -4365,22 +4414,28 @@ dissect_pfcp_f_seid(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_i
     }
 
     if (g_pfcp_session) {
-        session = GPOINTER_TO_UINT(wmem_map_lookup(pfcp_session_table, &pinfo->num));
+        session = GPOINTER_TO_UINT(wmem_map_lookup(pfcp_session_table, GUINT_TO_POINTER(pinfo->num)));
         if (!session) {
             /* We save the seid so that we could assignate its corresponding session ID later */
             args->last_seid = seid_cp;
-            if (!pfcp_seid_exists(seid_cp, args->seid_list)) {
-                seid = wmem_new(pinfo->pool, uint64_t);
-                *seid = seid_cp;
-                wmem_list_prepend(args->seid_list, seid);
-            }
-            if (ipv4 != NULL && !pfcp_ip_exists(*ipv4, args->ip_list)) {
-                copy_address_wmem(pinfo->pool, &args->last_ip, ipv4);
-                wmem_list_prepend(args->ip_list, ipv4);
-            }
-            if (ipv6 != NULL && !pfcp_ip_exists(*ipv6, args->ip_list)) {
-                copy_address_wmem(pinfo->pool, &args->last_ip, ipv6);
-                wmem_list_prepend(args->ip_list, ipv6);
+            if (wmem_list_count(args->seid_list) >= PFCP_MAX_TRACKED_PER_MSG ||
+                wmem_list_count(args->ip_list) >= PFCP_MAX_TRACKED_PER_MSG) {
+                /* Bound the (IP x SEID) cross product built by pfcp_fill_map() */
+                expert_add_info(pinfo, item, &ei_pfcp_too_many_seids);
+            } else {
+                if (!pfcp_seid_exists(seid_cp, args->seid_list)) {
+                    seid = wmem_new(pinfo->pool, uint64_t);
+                    *seid = seid_cp;
+                    wmem_list_prepend(args->seid_list, seid);
+                }
+                if (ipv4 != NULL && !pfcp_ip_exists(*ipv4, args->ip_list)) {
+                    copy_address_wmem(pinfo->pool, &args->last_ip, ipv4);
+                    wmem_list_prepend(args->ip_list, ipv4);
+                }
+                if (ipv6 != NULL && !pfcp_ip_exists(*ipv6, args->ip_list)) {
+                    copy_address_wmem(pinfo->pool, &args->last_ip, ipv6);
+                    wmem_list_prepend(args->ip_list, ipv6);
+                }
             }
         }
     }
@@ -5224,10 +5279,11 @@ dissect_pfcp_linked_urr_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
  * 8.2.56   Outer Header Creation
  */
 static void
-dissect_pfcp_outer_header_creation(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, uint16_t length, uint8_t message_type _U_, pfcp_session_args_t *args _U_)
+dissect_pfcp_outer_header_creation(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, uint16_t length, uint8_t message_type _U_, pfcp_session_args_t *args)
 {
     unsigned offset = 0;
     uint64_t value;
+    uint32_t teid = 0;
 
     static int * const outer_hdr_desc[] = {
         &hf_pfcp_outer_hdr_desc_o5_b7_stag,
@@ -5255,7 +5311,7 @@ dissect_pfcp_outer_header_creation(tvbuff_t *tvb, packet_info *pinfo, proto_tree
      * Otherwise it shall not be present
      */
     if ((value & 0x0100) || (value & 0x0200)) {
-        proto_tree_add_item(tree, hf_pfcp_outer_hdr_creation_teid, tvb, offset, 4, ENC_BIG_ENDIAN);
+        proto_tree_add_item_ret_uint(tree, hf_pfcp_outer_hdr_creation_teid, tvb, offset, 4, ENC_BIG_ENDIAN, &teid);
         offset += 4;
     }
 
@@ -5265,6 +5321,10 @@ dissect_pfcp_outer_header_creation(tvbuff_t *tvb, packet_info *pinfo, proto_tree
     */
     if ((value & 0x0100) || (value & 0x0400) || (value & 0x1000)) {
         proto_tree_add_item(tree, hf_pfcp_outer_hdr_creation_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
+        if (value & 0x0100) {
+            /* GTP-U/UDP/IPv4 */
+            pfcp_add_fteid(pinfo, args, teid, tvb, offset, 4);
+        }
         offset += 4;
     }
 
@@ -5274,6 +5334,10 @@ dissect_pfcp_outer_header_creation(tvbuff_t *tvb, packet_info *pinfo, proto_tree
     */
     if ((value & 0x0200) || (value & 0x0800) || (value & 0x2000)) {
         proto_tree_add_item(tree, hf_pfcp_outer_hdr_creation_ipv6, tvb, offset, 16, ENC_NA);
+        if (value & 0x0200) {
+            /* GTP-U/UDP/IPv6 */
+            pfcp_add_fteid(pinfo, args, teid, tvb, offset, 16);
+        }
         offset += 16;
     }
 
@@ -5868,7 +5932,7 @@ dissect_pfcp_remote_gtp_u_peer(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
         offset += 2;
 
         /* Network Instance */
-        offset += decode_pfcp_network_instance(tvb, pinfo, tree, item, offset, length_ni);
+        offset = decode_pfcp_network_instance(tvb, pinfo, tree, item, offset, length_ni);
 
         /* RTS (if present)*/
         proto_tree_add_item(tree, hf_pfcp_remote_gtp_u_peer_time_stamp, tvb, offset, 4, ENC_TIME_NTP | ENC_BIG_ENDIAN);
@@ -7882,7 +7946,7 @@ dissect_pfcp_source_ip_address(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
     /* Mask/Prefix Length (if present) */
     if ((source_ip_address_flags & 0x4)) {
         proto_tree_add_item(tree, hf_pfcp_source_ip_address_mask_prefix_lengt, tvb, offset, 1, ENC_NA);
-        proto_item_append_text(item, ", Mask/Prefix length %s", tvb_ip6_to_str(pinfo->pool, tvb, offset));
+        proto_item_append_text(item, ", Mask/Prefix length %u", tvb_get_uint8(tvb, offset));
         offset += 1;
     }
 
@@ -8746,28 +8810,28 @@ dissect_pfcp_qos_monitoring_measurement(tvbuff_t *tvb, packet_info *pinfo, proto
         offset += 4;
     }
 
-    /* r Downlink Congestion information  */
+    /* r to (r+1) Downlink Congestion information  */
     if ((qos_monitoring_measurement_flags & 0x10)) {
-        proto_tree_add_item(tree, hf_pfcp_qos_monitoring_measurement_downlink_congestion_information, tvb, offset, 1, ENC_BIG_ENDIAN);
-        offset += 1;
+        proto_tree_add_item(tree, hf_pfcp_qos_monitoring_measurement_downlink_congestion_information, tvb, offset, 2, ENC_BIG_ENDIAN);
+        offset += 2;
     }
 
-    /* r Uplink Congestion information  */
+    /* s to (s+1) Uplink Congestion information  */
     if ((qos_monitoring_measurement_flags & 0x20)) {
-        proto_tree_add_item(tree, hf_pfcp_qos_monitoring_measurement_uplink_congestion_information, tvb, offset, 1, ENC_BIG_ENDIAN);
-        offset += 1;
+        proto_tree_add_item(tree, hf_pfcp_qos_monitoring_measurement_uplink_congestion_information, tvb, offset, 2, ENC_BIG_ENDIAN);
+        offset += 2;
     }
 
-    /* m to (m+3) Downlink packet rate */
+    /* t to (t+4) Average downlink data rate */
     if ((qos_monitoring_measurement_flags & 0x40)) {
-        proto_tree_add_item(tree, hf_pfcp_qos_monitoring_measurement_downlink_packet_rate, tvb, offset, 4, ENC_BIG_ENDIAN);
-        offset += 4;
+        proto_tree_add_item(tree, hf_pfcp_qos_monitoring_measurement_downlink_packet_rate, tvb, offset, 5, ENC_BIG_ENDIAN);
+        offset += 5;
     }
 
-    /* p to (p+3) Uplink packet rate */
+    /* u to (u+4) Average uplink data rate */
     if ((qos_monitoring_measurement_flags & 0x80)) {
-        proto_tree_add_item(tree, hf_pfcp_qos_monitoring_measurement_uplink_packet_rate, tvb, offset, 4, ENC_BIG_ENDIAN);
-        offset += 4;
+        proto_tree_add_item(tree, hf_pfcp_qos_monitoring_measurement_uplink_packet_rate, tvb, offset, 5, ENC_BIG_ENDIAN);
+        offset += 5;
     }
     if (offset < length) {
         proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
@@ -9337,7 +9401,7 @@ dissect_pfcp_thresholds(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, pro
 
     /* PLR */
     if ((flags & 0x2)) {
-        /* m to (m+1)   RTT  */
+        /* p   Packet Loss Rate  */
         proto_tree_add_item(tree, hf_pfcp_thresholds_plr, tvb, offset, 1, ENC_BIG_ENDIAN);
         offset++;
     }
@@ -10432,24 +10496,24 @@ dissect_pfcp_reporting_thresholds(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
 
     /* m to (m+1) DL Congestion information threshold */
     if ((reporting_thresholds_flags & 0x1)) {
-        proto_tree_add_item(tree, hf_pfcp_reporting_thresholds_dl_congestion_information_threshold, tvb, offset, 1, ENC_BIG_ENDIAN);
-        offset += 1;
+        proto_tree_add_item(tree, hf_pfcp_reporting_thresholds_dl_congestion_information_threshold, tvb, offset, 2, ENC_BIG_ENDIAN);
+        offset += 2;
     }
 
     /* p to (p+1) UL Congestion information threshold */
     if ((reporting_thresholds_flags & 0x2)) {
-        proto_tree_add_item(tree, hf_pfcp_reporting_thresholds_ul_congestion_information_threshold, tvb, offset, 1, ENC_BIG_ENDIAN);
-        offset += 1;
+        proto_tree_add_item(tree, hf_pfcp_reporting_thresholds_ul_congestion_information_threshold, tvb, offset, 2, ENC_BIG_ENDIAN);
+        offset += 2;
     }
 
     /* q to (q+4) DL Data Rate threshold */
     if ((reporting_thresholds_flags & 0x4)) {
-        proto_tree_add_item(tree, hf_pfcp_reporting_thresholds_dl_data_rate_threshold, tvb, offset, 4, ENC_BIG_ENDIAN);
-        offset += 4;
+        proto_tree_add_item(tree, hf_pfcp_reporting_thresholds_dl_data_rate_threshold, tvb, offset, 5, ENC_BIG_ENDIAN);
+        offset += 5;
 
         /* r to (r+4) UL Data Rate threshold */
-        proto_tree_add_item(tree, hf_pfcp_reporting_thresholds_ul_data_rate_threshold, tvb, offset, 4, ENC_BIG_ENDIAN);
-        offset += 4;
+        proto_tree_add_item(tree, hf_pfcp_reporting_thresholds_ul_data_rate_threshold, tvb, offset, 5, ENC_BIG_ENDIAN);
+        offset += 5;
     }
 
     if (offset < length) {
@@ -11554,7 +11618,7 @@ pfcp_match_response(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, unsi
 
                 if (!pfcp_is_cause_accepted(last_cause)){
                     /* If the cause is not accepted then we have to remove all the session information about its corresponding request */
-                    pfcp_remove_frame_info(pcrp->req_frame);
+                    pfcp_reject_frame_info(pcrp->req_frame);
                 }
             }
         }
@@ -11567,8 +11631,16 @@ pfcp_match_response(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, unsi
 static void
 dissect_pfcp_grouped_ie(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, uint16_t length, uint8_t message_type, pfcp_session_args_t *args)
 {
+    unsigned depth = p_get_proto_depth(pinfo, proto_pfcp);
+
     proto_item_append_text(item, "[Grouped IE]");
+    if (depth >= PFCP_MAX_GROUPED_DEPTH) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_nesting_too_deep, tvb, 0, 0);
+        return;
+    }
+    p_set_proto_depth(pinfo, proto_pfcp, depth + 1);
     dissect_pfcp_ies_common(tvb, pinfo, tree, 0, length, message_type, args);
+    p_set_proto_depth(pinfo, proto_pfcp, depth);
 }
 
 // wrapper around dissect_pfcp_grouped_ie with the dissector_t prototype
@@ -11577,6 +11649,9 @@ dissect_pfcp_grouped_ie_wrapper(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
 {
     pfcp_sub_dis_t *pfcp_sub_dis_info = (pfcp_sub_dis_t *)data;
 
+    if (pfcp_sub_dis_info == NULL) {
+        return 0;
+    }
     dissect_pfcp_grouped_ie(tvb, pinfo, tree, proto_tree_get_parent(tree), tvb_reported_length(tvb), pfcp_sub_dis_info->message_type, pfcp_sub_dis_info->args);
 
     return tvb_reported_length(tvb);
@@ -12292,7 +12367,9 @@ dissect_pfcp_generic_enterprise_ie(tvbuff_t *tvb, packet_info *pinfo, proto_tree
 
     // Length field is already checked to be big enough by accessing tvb[4:6].
     // This tvb was created with length derived from the length-field.
-    DISSECTOR_ASSERT(ie_len >= 2);
+    if (ie_len < 2) {
+        return tvb_captured_length(tvb);
+    }
     const unsigned data_len = ie_len - 2;
     if (data_len == 0)
     {
@@ -12359,7 +12436,7 @@ static void pfcp_register_generic_ie_dissector(uint16_t enterprise_id, const cha
 }
 
 static void
-dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, unsigned offset, uint16_t length, uint8_t message_type, pfcp_session_args_t *args)
+dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, unsigned offset, unsigned length, uint8_t message_type, pfcp_session_args_t *args)
 {
     proto_tree *ie_tree;
     proto_item *ti;
@@ -12492,6 +12569,7 @@ dissect_pfcp_message(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree)
         /* We create the auxiliary lists */
         args->seid_list = wmem_list_new(pinfo->pool);
         args->ip_list = wmem_list_new(pinfo->pool);
+        args->fteid_list = wmem_list_new(pinfo->pool);
     }
 
     /* Do we have a conversation for this connection? */
@@ -13068,7 +13146,7 @@ dissect_pfcp_enterprise_bbf_nat_port_forward(tvbuff_t *tvb, packet_info *pinfo, 
         offset += 1;
 
         proto_item_append_text(li, ": proto=%s: %s:%u -> %u", val_to_str_ext_const(protocol, &ipproto_val_ext, "Unknown"),
-                               tvb_ip_to_str(pinfo->pool, tvb, 0), in, out);
+                               tvb_ip_to_str(pinfo->pool, tvb, offset - 9), in, out);
     }
 
     return offset;
@@ -14598,7 +14676,12 @@ static int dissect_pfcp_nokia_up_profiles(tvbuff_t *tvb, packet_info *pinfo, pro
 
 static int dissect_pfcp_nokia_uli(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U_)
 {
-    return call_dissector(gtpv2_uli_handle, tvb, pinfo, tree);
+    /* No dissector is registered as "gtpv2.uli"; call the exported GTPv2 ULI decoder directly. */
+    proto_item *item = proto_tree_get_parent(tree);
+
+    proto_item_append_text(item, ": ");
+    dissect_gtpv2_uli(tvb, pinfo, tree, item, (uint16_t)tvb_reported_length(tvb), 0, 0, NULL);
+    return tvb_reported_length(tvb);
 }
 
 static int dissect_pfcp_nokia_default_qos_id(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data _U_)
@@ -14857,6 +14940,7 @@ pfcp_init(void)
     pfcp_session_table = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), g_direct_hash, g_direct_equal);
     pfcp_session_imsi = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), g_direct_hash, g_direct_equal);
     pfcp_frame_map = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), pfcp_info_hash, pfcp_info_equal);
+    pfcp_rejected_frames = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), g_direct_hash, g_direct_equal);
 }
 
 void
@@ -18425,22 +18509,22 @@ proto_register_pfcp(void)
         },
         { &hf_pfcp_qos_monitoring_measurement_downlink_congestion_information,
         { "Downlink Congestion information", "pfcp.qos_monitoring_measurement.downlink_congestion_information",
-            FT_UINT8, BASE_DEC_HEX, NULL, 0x0,
+            FT_UINT16, BASE_DEC_HEX, NULL, 0x0,
             NULL, HFILL }
         },
         { &hf_pfcp_qos_monitoring_measurement_uplink_congestion_information,
         { "Uplink Congestion information", "pfcp.qos_monitoring_measurement.uplink_congestion_information",
-            FT_UINT8, BASE_DEC_HEX, NULL, 0x0,
+            FT_UINT16, BASE_DEC_HEX, NULL, 0x0,
             NULL, HFILL }
         },
         { &hf_pfcp_qos_monitoring_measurement_downlink_packet_rate,
         { "Average Downlink packet rate (kilobits per second)", "pfcp.qos_monitoring_measurement.downlink_packet_rate",
-            FT_UINT32, BASE_DEC, NULL, 0x0,
+            FT_UINT40, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
         { &hf_pfcp_qos_monitoring_measurement_uplink_packet_rate,
         { "Average Uplink packet rate (kilobits per second)", "pfcp.qos_monitoring_measurement.uplink_packet_rate",
-            FT_UINT32, BASE_DEC, NULL, 0x0,
+            FT_UINT40, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
 
@@ -19300,12 +19384,12 @@ proto_register_pfcp(void)
         },
         { &hf_pfcp_reporting_thresholds_dl_data_rate_threshold,
         { "DL Data Rate threshold (kilobits)", "pfcp.reporting_thresholds.dl_data_rate",
-            FT_UINT32, BASE_DEC, NULL, 0x0,
+            FT_UINT40, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
         { &hf_pfcp_reporting_thresholds_ul_data_rate_threshold,
         { "UL Data Rate threshold (kilobits)", "pfcp.reporting_thresholds.ul_data_rate",
-            FT_UINT32, BASE_DEC, NULL, 0x0,
+            FT_UINT40, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
 
@@ -21480,6 +21564,8 @@ proto_register_pfcp(void)
         { &ei_pfcp_ie_data_not_decoded,{ "pfcp.ie_data_not_decoded", PI_UNDECODED, PI_NOTE, "IE data not decoded by WS yet", EXPFILL } },
         { &ei_pfcp_ie_not_decoded_null,{ "pfcp.ie_not_decoded_null", PI_UNDECODED, PI_NOTE, "IE not decoded yet", EXPFILL } },
         { &ei_pfcp_ie_not_decoded_too_large,{ "pfcp.ie_not_decoded", PI_UNDECODED, PI_NOTE, "IE not decoded yet(WS:IE id too large)", EXPFILL } },
+        { &ei_pfcp_ie_nesting_too_deep,{ "pfcp.ie_nesting_too_deep", PI_MALFORMED, PI_ERROR, "Grouped IE nesting too deep", EXPFILL } },
+        { &ei_pfcp_too_many_seids,{ "pfcp.too_many_seids", PI_PROTOCOL, PI_WARN, "Too many SEIDs or addresses in message, not tracked for session", EXPFILL } },
         { &ei_pfcp_ie_encoding_error,{ "pfcp.ie_encoding_error", PI_PROTOCOL, PI_ERROR, "IE wrongly encoded", EXPFILL } },
     };
 
@@ -21522,7 +21608,6 @@ proto_reg_handoff_pfcp(void)
     dissector_add_uint_with_preference("udp.port", UDP_PORT_PFCP, pfcp_handle);
     dissector_add_string("media_type", "application/vnd.3gpp.pfcp", pfcp_handle);
 
-    gtpv2_uli_handle = find_dissector("gtpv2.uli");
 }
 
 /*

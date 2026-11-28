@@ -23,6 +23,7 @@
 
 #include <epan/expert.h>
 #include <epan/packet.h>
+#include <epan/proto_data.h>
 #include <wsutil/array.h>
 #include <file-rbm.h>
 #include <wiretap/ruby_marshal.h>
@@ -47,6 +48,10 @@ static int ett_hash_obj;
 static int ett_variable;
 
 static expert_field ei_rbm_invalid;
+static expert_field ei_rbm_too_deep;
+
+/* Maximum nesting of objects within one packet */
+#define RBM_MAX_NESTING 64
 static expert_field ei_rbm_version_unsupported;
 
 /* Marshal types */
@@ -80,8 +85,6 @@ void proto_reg_handoff_rbm(void);
 
 static dissector_handle_t rbm_file_handle;
 
-#define BETWEEN(v, b1, b2) (((v) >= (b1)) && ((v) <= (b2)))
-
 static void dissect_rbm_object(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, unsigned* offset, char** type, char** value);
 
 static void rbm_set_info(packet_info* pinfo, const char* str)
@@ -91,51 +94,52 @@ static void rbm_set_info(packet_info* pinfo, const char* str)
 		col_append_fstr(pinfo->cinfo, COL_INFO, "Ruby Marshal Object: %s", str);
 }
 
+/*
+ * Decode a Ruby Marshal "long" (r_long() in Ruby's marshal.c):
+ *   0          -> 0
+ *   5..127     -> c - 5
+ *   1..4       -> c little-endian bytes follow, positive
+ *   -128..-5   -> c + 5
+ *   -4..-1     -> -c little-endian bytes follow, negative
+ */
 void get_rbm_integer(tvbuff_t* tvb, unsigned offset, int32_t* value, int* len)
 {
 	int8_t c;
-	c = (tvb_get_int8(tvb, offset) ^ 128) - 128;
+	int i;
+	uint32_t v;
+
+	c = tvb_get_int8(tvb, offset);
 	if (c == 0) {
 		*value = 0;
 		*len = 1;
 		return;
 	}
-	if (c >= 4) {
+	if (c > 4) {
 		*value = c - 5;
 		*len = 1;
 		return;
 	}
-	if (BETWEEN(c, 1, 3)) {
-		int i;
-		*value = 0;
-		uint8_t byte;
-		for (i = 0; i < c; i++) {
-			byte = tvb_get_uint8(tvb, offset + 1 + i);
-			*value |= (byte << (8 * i));
-		}
-		*len = (c + 1);
-		return;
-	}
-	if (c < -6) {
+	if (c < -4) {
 		*value = c + 5;
 		*len = 1;
 		return;
 	}
-	if (BETWEEN(c, -5, -1)) {
-		int i;
-		*value = -1;
-		uint8_t byte;
-		int32_t a;
-		int32_t b;
-		for (i = 0; i < -c; i++) {
-			byte = tvb_get_uint8(tvb, offset + 1 + i);
-			a = ~(0xff << (8*i));
-			b = byte << (8*i);
-			*value = ((*value & a) | b);
-		}
-		*len = (-c + 1);
+	if (c > 0) {
+		v = 0;
+		for (i = 0; i < c; i++)
+			v |= (uint32_t)tvb_get_uint8(tvb, offset + 1 + i) << (8 * i);
+		*value = (int32_t)v;
+		*len = c + 1;
 		return;
 	}
+	/* c is -4..-1 */
+	v = UINT32_MAX;
+	for (i = 0; i < -c; i++) {
+		v &= ~((uint32_t)0xff << (8 * i));
+		v |= (uint32_t)tvb_get_uint8(tvb, offset + 1 + i) << (8 * i);
+	}
+	*value = (int32_t)v;
+	*len = -c + 1;
 }
 
 static void dissect_rbm_integer(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, unsigned* offset, char** value_str)
@@ -248,7 +252,7 @@ static void dissect_rbm_hash(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree
 		dissect_rbm_object(tvb, pinfo, hash_key_tree, offset, NULL, &hkey);
 		hash_value_tree = proto_tree_add_subtree(hash_obj_tree, tvb, *offset, 0, ett_hash_obj, NULL, "Value");
 		dissect_rbm_object(tvb, pinfo, hash_value_tree, offset, NULL, &hval);
-		proto_item_append_text(hash_obj_tree, " %s => %s", hkey, hval);
+		proto_item_append_text(hash_obj_tree, " %s => %s", hkey ? hkey : "Unknown", hval ? hval : "Unknown");
 	}
 	proto_item_append_text(hash_tree, " (%d)", value);
 	proto_item_set_len(hash_tree, *offset - offset_start);
@@ -316,8 +320,8 @@ static void dissect_rbm_struct_data(tvbuff_t* tvb, packet_info* pinfo, proto_tre
 
 	rbm_set_info(pinfo, "Struct");
 	get_rbm_integer(tvb, *offset, &value, &len);
-	proto_tree_add_item(tree, hf_rbm_struct, tvb, *offset + 1, value, ENC_ASCII);
-	*offset += 1 + value;
+	proto_tree_add_item(tree, hf_rbm_struct, tvb, *offset + len, value, ENC_ASCII);
+	*offset += len + value;
 	if (value_str)
 		*value_str = wmem_strdup_printf(pinfo->pool, "%d", value);
 }
@@ -433,6 +437,18 @@ static void dissect_rbm_object(tvbuff_t* tvb, packet_info* pinfo, proto_tree* pt
 	proto_tree_add_item(tree, hf_rbm_type, tvb, *offset, 1, ENC_NA);
 	*offset += 1;
 
+	unsigned nesting = p_get_proto_depth(pinfo, proto_rbm);
+	if (nesting >= RBM_MAX_NESTING) {
+		expert_add_info(pinfo, tree, &ei_rbm_too_deep);
+		*offset += tvb_captured_length_remaining(tvb, *offset);
+		proto_item_set_len(tree, *offset - offset_start);
+		if (type)
+			*type = type_local;
+		if (value)
+			*value = value_local;
+		return;
+	}
+	p_set_proto_depth(pinfo, proto_rbm, nesting + 1);
 	increment_dissection_depth(pinfo);
 
 	switch (subtype) {
@@ -494,7 +510,16 @@ static void dissect_rbm_object(tvbuff_t* tvb, packet_info* pinfo, proto_tree* pt
 			dissect_rbm_drb(tvb, pinfo, tree, offset);
 			break;
 		case ',':
-			dissect_rbm_inline(tvb, pinfo, tree, offset, &type_local, &value_local);
+			{
+				/* Outputs are NULL when the nested header is unsupported */
+				char* inline_type = NULL;
+				char* inline_value = NULL;
+				dissect_rbm_inline(tvb, pinfo, tree, offset, &inline_type, &inline_value);
+				if (inline_type)
+					type_local = inline_type;
+				if (inline_value)
+					value_local = inline_value;
+			}
 			break;
 		case 'o':
 			dissect_rbm_rubyobject(tvb, pinfo, tree, offset);
@@ -526,6 +551,7 @@ static void dissect_rbm_object(tvbuff_t* tvb, packet_info* pinfo, proto_tree* pt
 		*value = value_local;
 
 	decrement_dissection_depth(pinfo);
+	p_set_proto_depth(pinfo, proto_rbm, nesting);
 }
 
 static bool dissect_rbm_header(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, unsigned* offset)
@@ -552,6 +578,11 @@ static bool dissect_rbm_header(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tr
 // NOLINTNEXTLINE(misc-no-recursion)
 void dissect_rbm_inline(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, unsigned* offset, char** type, char** value)
 {
+	/* The outputs are not set when the header is not supported */
+	if (type)
+		*type = NULL;
+	if (value)
+		*value = NULL;
 	if (!dissect_rbm_header(tvb, pinfo, tree, offset))
 		return;
 	dissect_rbm_object(tvb, pinfo, tree, offset, type, value);
@@ -609,6 +640,7 @@ void proto_register_rbm(void)
 
 	static ei_register_info ei[] = {
 		{ &ei_rbm_invalid, { "rbm.invalid", PI_UNDECODED, PI_WARN, "Invalid type", EXPFILL }},
+		{ &ei_rbm_too_deep, { "rbm.too_deep", PI_MALFORMED, PI_ERROR, "Objects nested too deeply", EXPFILL }},
 		{ &ei_rbm_version_unsupported, { "rbm.version.unsupported", PI_UNDECODED, PI_WARN, "Unsupported version", EXPFILL }}
 	};
 

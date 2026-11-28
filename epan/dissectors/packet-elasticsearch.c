@@ -166,7 +166,10 @@ static vint_t read_vint(tvbuff_t *tvb, int offset){
     }
     b = tvb_get_uint8(tvb, offset+4);
     vint.length = 5;
-    vint.value |= ((b & 0x7F) << 28);
+    /* Shift as unsigned: (b & 0x7F) << 28 overflows an int for b >= 8. As in
+     * Java's readVInt(), the result may be negative, which the callers handle
+     * (loops do not run; string lengths become huge and throw). */
+    vint.value = (int)((uint32_t)vint.value | ((uint32_t)(b & 0x7F) << 28));
     return vint;
 }
 
@@ -201,8 +204,7 @@ static int elasticsearch_partial_dissect_address(tvbuff_t *tvb, packet_info *pin
     address_tree = proto_tree_add_subtree(tree, tvb, offset, -1, ett_elasticsearch_address, &address_item, "Address" );
 
     /* Address type */
-    proto_tree_add_item(address_tree, hf_elasticsearch_address_type, tvb, offset, 2, ENC_BIG_ENDIAN);
-    address_type_id = tvb_get_ntohs(tvb, offset);
+    proto_tree_add_item_ret_uint16(address_tree, hf_elasticsearch_address_type, tvb, offset, 2, ENC_BIG_ENDIAN, &address_type_id);
     offset += 2;
     /* Only socket address types are supported (and only make sense to be supported) */
     if(address_type_id != ADDRESS_TYPE_SOCKET) {

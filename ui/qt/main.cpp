@@ -83,6 +83,7 @@
 
 #include "ui/qt/conversation_dialog.h"
 #include "ui/qt/utils/theme_manager.h"
+#include "ui/qt/utils/font_manager.h"
 #include "ui/qt/coloring_rules_dialog.h"
 #include "ui/qt/endpoint_dialog.h"
 #include "ui/qt/glib_mainloop_on_qeventloop.h"
@@ -217,7 +218,7 @@ wireshark_cmdarg_err_cont(const char *fmt, va_list ap)
 }
 
 void
-gather_wireshark_qt_compiled_info(feature_list l)
+gather_application_qt_compiled_info(feature_list l)
 {
 #ifdef QT_VERSION
     with_feature(l, "Qt %s", QT_VERSION_STR);
@@ -258,7 +259,7 @@ gather_wireshark_qt_compiled_info(feature_list l)
 }
 
 void
-gather_wireshark_runtime_info(feature_list l)
+gather_application_runtime_info(feature_list l)
 {
     with_feature(l, "Qt %s", qVersion());
 #ifdef HAVE_LIBPCAP
@@ -572,8 +573,8 @@ int main(int argc, char *qt_argv[])
 #endif /* _WIN32 */
 
     /* Get the compile-time version information string */
-    ws_init_version_info("Wireshark", application_flavor_name_proper(), application_get_vcs_version_info, gather_wireshark_qt_compiled_info,
-                         gather_wireshark_runtime_info);
+    ws_init_version_info("Wireshark", application_flavor_name_proper(), application_get_vcs_version_info,
+                         gather_application_qt_compiled_info, gather_application_runtime_info);
 
     init_report_alert_box("Wireshark");
 
@@ -647,6 +648,12 @@ int main(int argc, char *qt_argv[])
      g_setenv("QT_QPA_PLATFORM", "windows:altgr", 0);
 #endif
 
+    /* Set the desktop file name before creating the application. On Linux and
+     * other desktops with an XDG desktop portal, the theme manager makes a
+     * portal request when initialized in the MainApplication base class, so
+     * setting the name in the WiresharkApplication constructor is too late. */
+    QGuiApplication::setDesktopFileName(QStringLiteral("org.wireshark.Wireshark"));
+
     /* Create The Wireshark app */
     WiresharkApplication ws_app(argc, qt_argv);
 
@@ -680,6 +687,7 @@ int main(int argc, char *qt_argv[])
         g_free(rf_path);
     }
     wsApp->applyCustomColorsFromRecent();
+    FontManager::instance()->restoreZoomLevel();
 
     // Initialize our language
     read_language_prefs(application_configuration_environment_prefix());
@@ -804,6 +812,8 @@ int main(int argc, char *qt_argv[])
      * preferences to the capture options.
      */
     commandline_override_prefs(argc, argv, true);
+    // A -o gui.zoom_level:N override lands in the recent settings only now.
+    FontManager::instance()->restoreZoomLevel();
 
     /* Register the extcap preferences. We do this after seeing if the
      * capture_no_extcap preference is set in the configuration file

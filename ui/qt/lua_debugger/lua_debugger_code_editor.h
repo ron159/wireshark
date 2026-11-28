@@ -9,8 +9,9 @@
 
 /**
  * @file
- * Code editor stack: editor view, gutter, syntax highlighter, theme
- * palette, font policy and the script-tabs controller.
+ * Code editor stack: editor view, gutter, theme palette, font policy
+ * and the script-tabs controller.  The syntax highlighter is in
+ * lua_syntax_highlighter.h.
  */
 
 #ifndef LUA_DEBUGGER_CODE_EDITOR_H
@@ -29,6 +30,8 @@
 #include <QVector>
 #include <QtGlobal>
 
+#include <ui/qt/lua_debugger/lua_syntax_highlighter.h>
+
 class LuaDebuggerCodeView;
 class LuaDebuggerDialog;
 class QContextMenuEvent;
@@ -43,9 +46,10 @@ class QTreeView;
 /* ===== code_palette ===== */
 
 /**
- * @brief Single source of truth for the script editor's theme-aware colours.
+ * @brief Script editor colours, read from the theme's @c code section.
  *
- * Used by @ref LuaDebuggerCodeView to seed both its @c QPalette
+ * Filled from the ThemeManager::Code* tokens for the active light/dark
+ * mode. Used by @ref LuaDebuggerCodeView to seed both its @c QPalette
  * (@c applyEditorPalette) and the gutter painter
  * (@c lineNumberAreaPaintEvent), and by @c rebuildLineHighlights for the
  * paused-line stripe. Centralising the table here keeps the editor and
@@ -65,71 +69,11 @@ struct LuaDebuggerEditorPalette
     QColor pausedLine;
 };
 
-/** @brief Resolve the effective theme based on the debugger preference and
- *  Wireshark's current colour scheme when set to AUTO. */
-bool luaDebuggerThemeIsDark();
-
 /**
- * @brief Return the editor palette for the requested theme.
- * @param isDark Indicates whether the dark theme should be used.
- * @return LuaDebuggerEditorPalette The editor palette for the specified theme.
+ * @brief Return the editor palette of the active theme and light/dark mode.
+ * @return LuaDebuggerEditorPalette The editor palette.
  */
-LuaDebuggerEditorPalette luaDebuggerEditorPaletteFor(bool isDark);
-
-/* ===== lua_highlighter ===== */
-
-/**
- * @brief Syntax highlighter tuned for Lua keywords, strings, numbers,
- *        comments and Lua's long-bracket strings/comments.
- *
- * Theme-agnostic: takes a @c bool isDark at construction (and at
- * @ref setTheme) and pulls the matching colour table from a private
- * helper. No coupling to @c LuaDebuggerCodeView or @c LuaDebuggerDialog.
- */
-class LuaSyntaxHighlighter : public QSyntaxHighlighter
-{
-  public:
-    /** @brief Build the rule set for @p isDark and bind to @p parent's document. */
-    explicit LuaSyntaxHighlighter(QTextDocument *parent, bool isDark);
-
-    /** @brief Rebuild the rule set for the new theme and rehighlight. */
-    void setTheme(bool isDark);
-
-  protected:
-    /** @brief Apply highlighting to a single text block. */
-    void highlightBlock(const QString &text) override;
-
-  private:
-    /**
-     * @brief A single syntax highlighting rule pairing a regex pattern with a text format.
-     */
-    struct Rule
-    {
-        QRegularExpression pattern;  /**< Regular expression used to match tokens in source text. */
-        QTextCharFormat format;      /**< Text character format applied to matched tokens. */
-    };
-
-
-    QVector<Rule> rules_;                    /**< Ordered list of syntax highlighting rules applied in sequence. */
-    QTextCharFormat stringFormat_;           /**< Text format applied to string literals. */
-    QTextCharFormat commentFormat_;          /**< Text format applied to comment text. */
-    QRegularExpression singleLineComment_;   /**< Regular expression used to detect single-line comments. */
-
-    /** @brief Highlight multi-line strings or comments, preserving parser state. */
-    bool highlightLongBlock(const QString &text, bool isComment, bool continuingPrevious, qint32 eqCountFromState,
-                            qint32 &nextStateEqCount);
-    /** @brief Locate the beginning of a Lua long bracket token. */
-    qint32 findLongBlockStart(const QString &text, qint32 from, bool isComment, qint32 &eqCount,
-                              qint32 &tokenLength) const;
-    /** @brief Locate the closing delimiter for a Lua long bracket token. */
-    qint32 findLongBlockEnd(const QString &text, qint32 from, qint32 eqCount) const;
-
-    /**
-     * @brief Build the syntax-highlighting rules for @p isDark and store them in @c rules_.
-     * @param isDark Indicates whether the dark theme should be used.
-     */
-    void buildRules(bool isDark);
-};
+LuaDebuggerEditorPalette luaDebuggerEditorPalette();
 
 /* ===== code_view ===== */
 
@@ -168,6 +112,20 @@ class LuaDebuggerCodeView : public QPlainTextEdit
     void setFilename(const QString &f) { filename = f; }
 
     /**
+     * @brief Replace the whole text from disk without treating it as a user
+     *        edit, so breakpoints are not shifted by the line count change.
+     */
+    void reloadContents(const QString &text);
+
+    /**
+     * @brief Mark that the file was saved after the last Lua plugin reload,
+     *        i.e. the running script no longer matches the file.
+     */
+    void setScriptStale(bool stale) { scriptStale_ = stale; }
+    /** @brief True if the file was saved but the plugins were not reloaded since. */
+    bool isScriptStale() const { return scriptStale_; }
+
+    /**
      * @brief Get the file path associated with this editor.
      * @return The file path.
      */
@@ -194,7 +152,7 @@ class LuaDebuggerCodeView : public QPlainTextEdit
     /** @brief Refresh breakpoint markers in the gutter area. */
     void updateBreakpointMarkers();
 
-    /** @brief Re-apply theme colors from the current preference. */
+    /** @brief Re-apply theme colors from the active theme and color scheme. */
     void applyTheme();
 
     /**
@@ -231,6 +189,21 @@ class LuaDebuggerCodeView : public QPlainTextEdit
     void breakpointMoveRequested(const QString &filename, qint32 fromLine, qint32 toLine);
 
     /**
+     * @brief Notify that an edit added or removed lines, so breakpoints can
+     *        follow the code they were set on.
+     * @param filename The file being edited.
+     * @param changeLineNumber 1-based line containing the start of the edit.
+     * @param deltaLines Net change in line count (positive = lines added,
+     *        negative = lines removed).
+     * @param atLineStart True if the edit started at column 0 of
+     *        @a changeLineNumber.
+     */
+    void editorLinesChanged(const QString &filename, qint32 changeLineNumber, qint32 deltaLines, bool atLineStart);
+
+    /** @brief The user tried to edit while the editor is read-only. */
+    void readOnlyEditAttempted();
+
+    /**
      * @brief Request an Edit / Disable (Enable) / Remove popup for the
      *        breakpoint at @a filename:@a line, anchored at
      *        @a globalPos.
@@ -255,6 +228,8 @@ class LuaDebuggerCodeView : public QPlainTextEdit
     void resizeEvent(QResizeEvent *event) override;
     /** @brief Forward Esc to LuaDebuggerDialog (keys go to viewport, not the dialog). */
     bool eventFilter(QObject *watched, QEvent *event) override;
+    /** @brief Report edit attempts while the editor is read-only. */
+    void keyPressEvent(QKeyEvent *event) override;
 
   private slots:
     /** @brief Update margins to accommodate new block digits. */
@@ -263,6 +238,8 @@ class LuaDebuggerCodeView : public QPlainTextEdit
     void rebuildLineHighlights();
     /** @brief Repaint the gutter when Qt issues update requests. */
     void updateLineNumberArea(const QRect &rect, int dy);
+    /** @brief Detect line insertions/deletions and notify the breakpoints controller. */
+    void onContentsChange(int position);
 
   private:
   /** @brief The widget displaying line numbers. */
@@ -271,6 +248,13 @@ class LuaDebuggerCodeView : public QPlainTextEdit
     QSyntaxHighlighter *syntaxHighlighter;
     /** 1-based line where the debugger is paused, or -1 if none. */
     qint32 pausedExecutionLine_ = -1;
+
+    /** Block count after the previous edit, to derive the line delta. */
+    qint32 previousBlockCount_ = 0;
+    /** True while reloadContents() replaces the text. */
+    bool reloadingContents_ = false;
+    /** File saved since the last Lua plugin reload. */
+    bool scriptStale_ = false;
 
     /** @brief Friend class allowing access to private members. */
     friend class LineNumberArea;
@@ -596,6 +580,15 @@ class LuaDebuggerCodeTabsController : public QObject
      *  @return True if saved successfully, false otherwise.
      */
     bool saveCodeView(LuaDebuggerCodeView *view);
+
+    /**
+     * @brief Make the editors of files in the paused call stack read-only
+     *        and all others editable. Editors opened later follow the same rule.
+     */
+    void updateReadOnly();
+
+    /** @brief Clear the "saved but not reloaded" marker on all tabs. */
+    void clearAllScriptStale();
 
     /** @brief Save every tab that has unsaved edits.
      *  @return @c false on the first failed write.

@@ -349,6 +349,7 @@ UE-NGAP-IDs/aMF-UE-NGAP-ID ABBREV=AMF_UE_NGAP_ID
   tvbuff_t *parameter_tvb;
   proto_tree *subtree;
 %(DEFAULT_BODY)s
+  volatile uint32_t saved_offset = offset;
   if (ngap_dissect_container && parameter_tvb &&
       tvb_reported_length(parameter_tvb) > 0) {
     uint32_t handover_type = ngap_get_private_data(actx->pinfo)->handover_type_value;
@@ -379,6 +380,7 @@ UE-NGAP-IDs/aMF-UE-NGAP-ID ABBREV=AMF_UE_NGAP_ID
     /* Enable writing of the column again */
     col_set_writable(actx->pinfo->cinfo, COL_INFO, true);
   }
+  offset = saved_offset;
 
 #.FN_BODY TargetToSource-TransparentContainer VAL_PTR = &parameter_tvb
   tvbuff_t *parameter_tvb;
@@ -510,9 +512,17 @@ RepetitionPeriod DISPLAY=BASE_DEC|BASE_UNIT_STRING STRINGS=UNS(&units_seconds)
 EPS-TAC TYPE = FT_UINT16 DISPLAY = BASE_DEC_HEX
 #.FN_BODY EPS-TAC VAL_PTR = &parameter_tvb HF_INDEX = -1
   tvbuff_t *parameter_tvb = NULL;
+  uint16_t    tac = 0;
+  const char *tac_name_str = NULL;
+  proto_item *item;
 %(DEFAULT_BODY)s
   if (parameter_tvb) {
     actx->created_item = proto_tree_add_item(tree, hf_index, parameter_tvb, 0, 2, ENC_BIG_ENDIAN);
+    tac = tvb_get_ntohs(parameter_tvb, 0);
+    if (gbl_resolv_flags.tac_name && tac && (tac_name_str = tac_name_lookup(tac)) != NULL) {
+      item = proto_tree_add_string(tree, hf_ngap_tAC_Name, parameter_tvb, 0, 2, tac_name_str);
+      proto_item_set_generated(item);
+    }
   }
 
 #.FN_BODY TAI
@@ -523,7 +533,7 @@ EPS-TAC TYPE = FT_UINT16 DISPLAY = BASE_DEC_HEX
   if (!PINFO_FD_VISITED(actx->pinfo) && ngap_data->ngap_conv &&
       (ngap_data->message_type == INITIATING_MESSAGE) &&
       (ngap_data->procedure_code == id_InitialUEMessage)) {
-    uint64_t key = (ngap_data->tai->plmn << 24) | ngap_data->tai->tac;
+    uint64_t key = ((uint64_t)ngap_data->tai->plmn << 24) | ngap_data->tai->tac;
 
     if (wmem_map_lookup(ngap_data->ngap_conv->nbiot_ta, &key)) {
       wmem_tree_key_t tree_key[3];
@@ -551,13 +561,22 @@ TAC TYPE = FT_UINT24 DISPLAY = BASE_DEC_HEX
 #.FN_BODY TAC VAL_PTR = &parameter_tvb HF_INDEX = -1
   tvbuff_t *parameter_tvb = NULL;
   struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
+  uint32_t    tac = 0;
+  const char *tac_name_str = NULL;
+  proto_item *item;
 %(DEFAULT_BODY)s
   if (parameter_tvb) {
     actx->created_item = proto_tree_add_item(tree, hf_index, parameter_tvb, 0, 3, ENC_BIG_ENDIAN);
+    tac = tvb_get_ntoh24(parameter_tvb, 0);
     if (ngap_data->supported_ta) {
-      ngap_data->supported_ta->tac = tvb_get_ntoh24(parameter_tvb, 0);
+      ngap_data->supported_ta->tac = tac;
     } else if (ngap_data->tai) {
-      ngap_data->tai->tac = tvb_get_ntoh24(parameter_tvb, 0);
+      ngap_data->tai->tac = tac;
+    }
+
+    if (gbl_resolv_flags.tac_name && tac && (tac_name_str = tac_name_lookup(tac)) != NULL) {
+      item = proto_tree_add_string(tree, hf_ngap_tAC_Name, parameter_tvb, 0, 3, tac_name_str);
+      proto_item_set_generated(item);
     }
   }
 
@@ -611,7 +630,7 @@ TimeSynchronizationAssistanceInformation/uuTimeSynchronizationErrorBudget DISPLA
 
     for (i = 0; i < wmem_array_get_count(ngap_data->supported_ta->plmn); i++) {
       key = wmem_new(wmem_file_scope(), uint64_t);
-      *key = ((*(uint32_t*)wmem_array_index(ngap_data->supported_ta->plmn, i)) << 24) | ngap_data->supported_ta->tac;
+      *key = (((uint64_t)*(uint32_t*)wmem_array_index(ngap_data->supported_ta->plmn, i)) << 24) | ngap_data->supported_ta->tac;
       wmem_map_insert(ngap_data->ngap_conv->nbiot_ta, key, GUINT_TO_POINTER(1));
     }
   }
@@ -620,8 +639,10 @@ TimeSynchronizationAssistanceInformation/uuTimeSynchronizationErrorBudget DISPLA
   tvbuff_t *parameter_tvb = NULL;
   proto_tree *subtree;
   int len;
+  struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
 
 %(DEFAULT_BODY)s
+  ngap_data->transport_layer_address_count = 0;
   if (!parameter_tvb)
     return offset;
 
@@ -629,14 +650,18 @@ TimeSynchronizationAssistanceInformation/uuTimeSynchronizationErrorBudget DISPLA
   if (len == 32) {
     /* IPv4 */
      proto_tree_add_item(subtree, hf_ngap_transportLayerAddressIPv4, parameter_tvb, 0, 4, ENC_BIG_ENDIAN);
+     set_address_tvb(&ngap_data->transport_layer_address[ngap_data->transport_layer_address_count++], AT_IPv4, 4, parameter_tvb, 0);
   } else if (len == 128) {
     /* IPv6 */
      proto_tree_add_item(subtree, hf_ngap_transportLayerAddressIPv6, parameter_tvb, 0, 16, ENC_NA);
+     set_address_tvb(&ngap_data->transport_layer_address[ngap_data->transport_layer_address_count++], AT_IPv6, 16, parameter_tvb, 0);
   } else if (len == 160) {
     /* IPv4 */
      proto_tree_add_item(subtree, hf_ngap_transportLayerAddressIPv4, parameter_tvb, 0, 4, ENC_BIG_ENDIAN);
+     set_address_tvb(&ngap_data->transport_layer_address[ngap_data->transport_layer_address_count++], AT_IPv4, 4, parameter_tvb, 0);
     /* IPv6 */
      proto_tree_add_item(subtree, hf_ngap_transportLayerAddressIPv6, parameter_tvb, 4, 16, ENC_NA);
+     set_address_tvb(&ngap_data->transport_layer_address[ngap_data->transport_layer_address_count++], AT_IPv6, 16, parameter_tvb, 4);
   }
 
 #.FN_BODY NGAP-Message VAL_PTR = &parameter_tvb
@@ -647,7 +672,18 @@ TimeSynchronizationAssistanceInformation/uuTimeSynchronizationErrorBudget DISPLA
     return offset;
 
   subtree = proto_item_add_subtree(actx->created_item, ett_ngap_NGAP_Message);
-  call_dissector(ngap_handle, parameter_tvb, actx->pinfo, subtree);
+  {
+    unsigned depth = p_get_proto_depth(actx->pinfo, proto_ngap);
+    if (depth >= NGAP_MAX_MESSAGE_NESTING) {
+      expert_add_info(actx->pinfo, actx->created_item, &ei_ngap_too_deep);
+      return offset;
+    }
+    p_set_proto_depth(actx->pinfo, proto_ngap, depth + 1);
+    increment_dissection_depth(actx->pinfo);
+    call_dissector(ngap_handle, parameter_tvb, actx->pinfo, subtree);
+    decrement_dissection_depth(actx->pinfo);
+    p_set_proto_depth(actx->pinfo, proto_ngap, depth);
+  }
 
 #.FN_BODY NGRANTraceID VAL_PTR = &parameter_tvb
   tvbuff_t *parameter_tvb;
@@ -734,7 +770,7 @@ PortNumber TYPE = FT_UINT16 DISPLAY = BASE_DEC
   struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
 
 %(DEFAULT_BODY)s
-  if (ngap_data->ngap_conv && ngap_data->procedure_code == id_NGSetup) {
+  if (!PINFO_FD_VISITED(actx->pinfo) && ngap_data->ngap_conv && ngap_data->procedure_code == id_NGSetup) {
     if (addresses_equal(&actx->pinfo->src, &ngap_data->ngap_conv->addr_a) &&
         actx->pinfo->srcport == ngap_data->ngap_conv->port_a) {
       ngap_data->ngap_conv->ranmode_id_a = (GlobalRANNodeID_enum)value;
@@ -1232,16 +1268,25 @@ LAC TYPE = FT_UINT16 DISPLAY = BASE_DEC_HEX
   tvbuff_t *parameter_tvb = NULL;
   uint32_t teid;
   const char *imsi = NULL;
+  struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
+  unsigned addr_count = ngap_data->transport_layer_address_count;
 
 %(DEFAULT_BODY)s
+  /* The TransportLayerAddress before it is of this GTP-TEID only */
+  ngap_data->transport_layer_address_count = 0;
   if (!parameter_tvb)
     return offset;
 
-  if (proto_is_frame_protocol(actx->pinfo->layers, "http2")) {
+  if (!PINFO_FD_VISITED(actx->pinfo) && proto_is_frame_protocol(actx->pinfo->layers, "http2")) {
     imsi = http2_get_stream_imsi(actx->pinfo);
     if(imsi) {
       teid = tvb_get_uint32(parameter_tvb, 0, ENC_BIG_ENDIAN);
-      gtp_add_teid_imsi(teid, imsi);
+      if (addr_count == 0) {
+        gtp_add_teid_imsi(teid, imsi);
+      }
+      for (unsigned i = 0; i < addr_count; i++) {
+        gtp_add_fteid_imsi(teid, &ngap_data->transport_layer_address[i], imsi);
+      }
     }
   }
 
@@ -1273,7 +1318,7 @@ FiveG-TMSI TYPE = FT_UINT32 DISPLAY = BASE_DEC_HEX
 %(DEFAULT_BODY)s
   if (parameter_tvb) {
     actx->created_item = proto_tree_add_item(tree, hf_index, parameter_tvb, 0, 4, ENC_BIG_ENDIAN);
-    ti = proto_tree_add_item(tree, hf_3gpp_tmsi, tvb, 0, 4, ENC_BIG_ENDIAN);
+    ti = proto_tree_add_item(tree, hf_3gpp_tmsi, parameter_tvb, 0, 4, ENC_BIG_ENDIAN);
     proto_item_set_hidden(ti);
   }
 

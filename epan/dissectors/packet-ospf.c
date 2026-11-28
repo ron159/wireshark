@@ -397,6 +397,10 @@ static const value_string ri_lsa_fad_metric_type_vals[] = {
 #define FAD_INCLUDE_ALL_AG          3
 #define FAD_DEF_FLAGS               4
 #define FAD_EXCLUDE_SRLG            5
+/* Reverse Admin Group Sub-TLVs (rfc9917) */
+#define FAD_EXCLUDE_REV_AG          10
+#define FAD_INCLUDE_ANY_REV_AG      11
+#define FAD_INCLUDE_ALL_REV_AG      12
 
 static const value_string ri_lsa_fad_stlv_type_vals[] = {
     { FAD_EXCLUDE_AG,       "Flexible Algorithm Exclude Admin Group"},
@@ -404,6 +408,9 @@ static const value_string ri_lsa_fad_stlv_type_vals[] = {
     { FAD_INCLUDE_ALL_AG,   "Flexible Algorithm Include-All Admin Group"},
     { FAD_DEF_FLAGS,        "Flexible Algorithm Definition Flags"},
     { FAD_EXCLUDE_SRLG,     "Flexible Algorithm Exclude SRLG"},
+    { FAD_EXCLUDE_REV_AG,     "Flexible Algorithm Exclude Reverse Admin Group"},
+    { FAD_INCLUDE_ANY_REV_AG, "Flexible Algorithm Include-Any Reverse Admin Group"},
+    { FAD_INCLUDE_ALL_REV_AG, "Flexible Algorithm Include-All Reverse Admin Group"},
     { 0, NULL }
 };
 
@@ -579,6 +586,10 @@ static const true_false_string tfs_arbitrary_standard = { "Arbitrary", "Standard
 #define OSPF_V3_PREFIX_OPTION_LA 0x02
 #define OSPF_V3_PREFIX_OPTION_MC 0x04
 #define OSPF_V3_PREFIX_OPTION_P  0x08
+#define OSPF_V3_PREFIX_OPTION_DN 0x10
+#define OSPF_V3_PREFIX_OPTION_N  0x20
+#define OSPF_V3_PREFIX_OPTION_E  0x40
+#define OSPF_V3_PREFIX_OPTION_AC 0x80
 
 #define OSPF_V3_AS_EXTERNAL_FLAG_T 0x01
 #define OSPF_V3_AS_EXTERNAL_FLAG_F 0x02
@@ -599,7 +610,9 @@ static const true_false_string tfs_arbitrary_standard = { "Arbitrary", "Standard
 
 #define EXT_PREFIX_TLV_FLAG_A             0x80
 #define EXT_PREFIX_TLV_FLAG_N             0x40
-#define EXT_PREFIX_TLV_FLAG_UNKNOWN       ~(EXT_PREFIX_TLV_FLAG_A | EXT_PREFIX_TLV_FLAG_N)
+#define EXT_PREFIX_TLV_FLAG_E             0x20
+#define EXT_PREFIX_TLV_FLAG_AC            0x10
+#define EXT_PREFIX_TLV_FLAG_UNKNOWN       ~(EXT_PREFIX_TLV_FLAG_A | EXT_PREFIX_TLV_FLAG_N | EXT_PREFIX_TLV_FLAG_E | EXT_PREFIX_TLV_FLAG_AC)
 
 #define EXT_PREFIX_RANGE_TLV_FLAG_IA      0x80
 #define EXT_PREFIX_RANGE_TLV_FLAG_UNKNOWN ~(EXT_PREFIX_RANGE_TLV_FLAG_IA)
@@ -987,6 +1000,8 @@ static int hf_ospf_ls_epfx_af;
 static int hf_ospf_ls_epfx_flags;
 static int hf_ospf_ls_epfx_flag_a;
 static int hf_ospf_ls_epfx_flag_n;
+static int hf_ospf_ls_epfx_flag_e;
+static int hf_ospf_ls_epfx_flag_ac;
 static int hf_ospf_ls_epfx_flag_unknown;
 static int hf_ospf_ls_epfx_range_flags;
 static int hf_ospf_ls_epfx_range_flag_ia;
@@ -1040,6 +1055,10 @@ static int hf_ospf_v3_prefix_option_nu;
 static int hf_ospf_v3_prefix_option_la;
 static int hf_ospf_v3_prefix_option_mc;
 static int hf_ospf_v3_prefix_option_p;
+static int hf_ospf_v3_prefix_option_dn;
+static int hf_ospf_v3_prefix_option_n;
+static int hf_ospf_v3_prefix_option_e;
+static int hf_ospf_v3_prefix_option_ac;
 static int hf_ospf_dyn_hostname;
 static int hf_ospf_lsa_sa;
 static int hf_ospf_ls_slr_stlv;
@@ -1352,6 +1371,10 @@ static int * const bf_v3_options[] = {
     NULL
 };
 static int * const bf_v3_prefix_options[] = {
+    &hf_ospf_v3_prefix_option_ac,
+    &hf_ospf_v3_prefix_option_e,
+    &hf_ospf_v3_prefix_option_n,
+    &hf_ospf_v3_prefix_option_dn,
     &hf_ospf_v3_prefix_option_p,
     &hf_ospf_v3_prefix_option_mc,
     &hf_ospf_v3_prefix_option_la,
@@ -1361,6 +1384,8 @@ static int * const bf_v3_prefix_options[] = {
 static int * const bf_ospf_epfx_flags[] = {
     &hf_ospf_ls_epfx_flag_a,
     &hf_ospf_ls_epfx_flag_n,
+    &hf_ospf_ls_epfx_flag_e,
+    &hf_ospf_ls_epfx_flag_ac,
     &hf_ospf_ls_epfx_flag_unknown,
     NULL
 };
@@ -1898,6 +1923,7 @@ dissect_ospfv3_lls_tlv(tvbuff_t *tvb, int offset, proto_tree *tree)
             relays_added--;
             offset += 4;
         }
+        offset = orig_offset;
         break;
     case LLS_V3_WILLING:
         proto_tree_add_item(ospf_lls_tlv_tree, hf_ospf_v3_lls_willingness,
@@ -1994,7 +2020,7 @@ dissect_ospf_authentication_trailer(tvbuff_t *tvb, int offset, proto_tree *tree)
 
     /* Add Check of Data ? */
     proto_tree_add_item(ospf_at_tree, hf_ospf_at_auth_data, tvb, offset, auth_data_len - ( 2 + 2 + 2 + 2 + 8), ENC_NA);
-    offset = auth_data_len;
+    offset += auth_data_len - (2 + 2 + 2 + 2 + 8);
 
     return offset;
 }
@@ -2102,9 +2128,11 @@ dissect_ospf_db_desc(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_tree *
     /* skip to the end of DB-Desc header */
     DISSECTOR_ASSERT((version == OSPF_VERSION_2) || (version == OSPF_VERSION_3));
     while (orig_offset + length > offset) {
-        if ( version == OSPF_VERSION_2)
+        if ( version == OSPF_VERSION_2) {
             offset = dissect_ospf_v2_lsa(tvb, pinfo, offset, tree, false);
-        else
+            if (offset < 0)
+                break;
+        } else
             offset = dissect_ospf_v3_lsa(tvb, pinfo, offset, tree, false, address_family);
     }
 
@@ -2166,17 +2194,18 @@ dissect_ospf_ls_upd(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_tree *t
 
     ospf_lsa_upd_tree = proto_tree_add_subtree(tree, tvb, offset, length, ett_ospf_lsa_upd, NULL, "LS Update Packet");
 
-    lsa_nr = tvb_get_ntohl(tvb, offset);
-    proto_tree_add_item(ospf_lsa_upd_tree, hf_ospf_ls_number_of_lsas, tvb, offset, 4, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint(ospf_lsa_upd_tree, hf_ospf_ls_number_of_lsas, tvb, offset, 4, ENC_BIG_ENDIAN, &lsa_nr);
     /* skip to the beginning of the first LSA */
     offset += 4; /* the LS Upd Packet contains only a 32 bit #LSAs field */
 
     DISSECTOR_ASSERT((version == OSPF_VERSION_2) || (version == OSPF_VERSION_3));
     lsa_counter = 0;
     while (lsa_counter < lsa_nr) {
-        if (version == OSPF_VERSION_2)
+        if (version == OSPF_VERSION_2) {
             offset = dissect_ospf_v2_lsa(tvb, pinfo, offset, ospf_lsa_upd_tree, true);
-        else
+            if (offset < 0)
+                break;
+        } else
             offset = dissect_ospf_v3_lsa(tvb, pinfo, offset, ospf_lsa_upd_tree, true,
                                          address_family);
         lsa_counter += 1;
@@ -2191,9 +2220,11 @@ dissect_ospf_ls_ack(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_tree *t
     DISSECTOR_ASSERT((version == OSPF_VERSION_2) || (version == OSPF_VERSION_3));
     /* the body of a LS Ack packet simply contains zero or more LSA Headers */
     while (orig_offset + length > offset) {
-        if (version == OSPF_VERSION_2)
+        if (version == OSPF_VERSION_2) {
             offset = dissect_ospf_v2_lsa(tvb, pinfo, offset, tree, false);
-        else
+            if (offset < 0)
+                break;
+        } else
             offset = dissect_ospf_v3_lsa(tvb, pinfo, offset, tree, false, address_family);
     }
 }
@@ -3363,6 +3394,9 @@ dissect_ospf_lsa_opaque_ri(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_
                 case FAD_EXCLUDE_AG:
                 case FAD_INCLUDE_ANY_AG:
                 case FAD_INCLUDE_ALL_AG:
+                case FAD_EXCLUDE_REV_AG:
+                case FAD_INCLUDE_ANY_REV_AG:
+                case FAD_INCLUDE_ALL_REV_AG:
                     dissect_ospf_subtlv_ext_admin_group(tvb, stlv_tree, stlv_offset + 4, stlv_type, stlv_length);
                     break;
                 case FAD_DEF_FLAGS:
@@ -3751,8 +3785,7 @@ dissect_ospf_lsa_ext_link(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_t
             proto_tree_add_item(tlv_tree, hf_ospf_ls_elink_tlv, tvb, offset, 2, ENC_BIG_ENDIAN);
             proto_tree_add_item(tlv_tree, hf_ospf_tlv_length, tvb, offset + 2, 2, ENC_BIG_ENDIAN);
 
-            link_type = tvb_get_uint8(tvb, offset + 4);
-            ti = proto_tree_add_item(tlv_tree, hf_ospf_ls_router_linktype, tvb, offset + 4, 1, ENC_BIG_ENDIAN);
+            ti = proto_tree_add_item_ret_uint8(tlv_tree, hf_ospf_ls_router_linktype, tvb, offset + 4, 1, ENC_BIG_ENDIAN, &link_type);
             proto_item_append_text(ti, " - %s",
                                    val_to_str_const(link_type, ospf_v3_lsa_type_vals, "Unknown link type"));
             proto_item_append_text(ti_tree, "  (Type: %-8s ID: %-15s Data: %s)",
@@ -4410,6 +4443,12 @@ dissect_ospf_v3_lsa(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_tree *t
 
     /* skip past the LSA header to the body */
     offset += OSPF_LSA_HEADER_LENGTH;
+    if (ls_length < OSPF_LSA_HEADER_LENGTH) {
+        expert_add_info_format(pinfo, type_item, &ei_ospf_lsa_bad_length,
+                               "Invalid LSA length (%u), expected >= (%u)",
+                               ls_length, OSPF_LSA_HEADER_LENGTH);
+        return offset;
+    }
     ls_length -= OSPF_LSA_HEADER_LENGTH;
 
     if (!disassemble_body)
@@ -5314,6 +5353,18 @@ proto_register_ospf(void)
         {&hf_ospf_v3_prefix_option_p,
          { "(P) Propagate", "ospf.v3.prefix.options.p", FT_BOOLEAN, 8,
            TFS(&tfs_set_notset), OSPF_V3_PREFIX_OPTION_P, NULL, HFILL }},
+        {&hf_ospf_v3_prefix_option_dn,
+         { "(DN) Down", "ospf.v3.prefix.options.dn", FT_BOOLEAN, 8,
+           TFS(&tfs_set_notset), OSPF_V3_PREFIX_OPTION_DN, NULL, HFILL }},
+        {&hf_ospf_v3_prefix_option_n,
+         { "(N)", "ospf.v3.prefix.options.n", FT_BOOLEAN, 8,
+           TFS(&tfs_set_notset), OSPF_V3_PREFIX_OPTION_N, NULL, HFILL }},
+        {&hf_ospf_v3_prefix_option_e,
+         { "(E) ELC", "ospf.v3.prefix.options.e", FT_BOOLEAN, 8,
+           TFS(&tfs_set_notset), OSPF_V3_PREFIX_OPTION_E, NULL, HFILL }},
+        {&hf_ospf_v3_prefix_option_ac,
+         { "(AC) Anycast", "ospf.v3.prefix.options.ac", FT_BOOLEAN, 8,
+           TFS(&tfs_set_notset), OSPF_V3_PREFIX_OPTION_AC, NULL, HFILL }},
 
         /* Dynamic Hostname contained in the Opaque RI LSA - dynamic hostname TLV*/
         {&hf_ospf_dyn_hostname,
@@ -5398,6 +5449,12 @@ proto_register_ospf(void)
         {&hf_ospf_ls_epfx_flag_n,
          { "(N) Node Flag", "ospf.tlv.extpfx.flags.n", FT_BOOLEAN, 8,
            TFS(&tfs_set_notset), EXT_PREFIX_TLV_FLAG_N, NULL, HFILL }},
+        {&hf_ospf_ls_epfx_flag_e,
+         { "E-Flag (ELC)", "ospf.tlv.extpfx.flags.e", FT_BOOLEAN, 8,
+           TFS(&tfs_set_notset), EXT_PREFIX_TLV_FLAG_E, NULL, HFILL }},
+        {&hf_ospf_ls_epfx_flag_ac,
+         { "AC-Flag (Anycast)", "ospf.tlv.extpfx.flags.ac", FT_BOOLEAN, 8,
+           TFS(&tfs_set_notset), EXT_PREFIX_TLV_FLAG_AC, NULL, HFILL }},
         {&hf_ospf_ls_epfx_flag_unknown,
          { "(*) Unknown Flag", "ospf.tlv.extpfx.flags.unknown", FT_UINT8, BASE_HEX,
            NULL, EXT_PREFIX_TLV_FLAG_UNKNOWN, NULL, HFILL }},

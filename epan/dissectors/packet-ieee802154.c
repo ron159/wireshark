@@ -894,12 +894,12 @@ static dissector_handle_t  zigbee_ie_handle;
 static dissector_handle_t  zigbee_nwk_handle;
 static dissector_handle_t  ieee802154_handle;
 static dissector_handle_t  ieee802154_nonask_phy_handle;
-static dissector_handle_t  ieee802154_fcs_handle;
+//static dissector_handle_t  ieee802154_fcs_handle;
 static dissector_handle_t  ieee802154_nofcs_handle;
 static dissector_handle_t  ieee802154_tap_handle;
 
 /* Thread 802.15.4 - 2015 */
-static dissector_handle_t thread_ie_handle;
+//static dissector_handle_t thread_ie_handle;
 
 static int ieee802154_tap;
 
@@ -2187,7 +2187,8 @@ dissect_ieee802154_fcs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
     unsigned fcs_len;
     int fcs_type;
 
-    DISSECTOR_ASSERT(data != NULL);
+    if (data == NULL)
+        return 0;
     fcs_type = *(int *)data;
 
     /* Set the default FCS length based on the FCS type in the configuration */
@@ -2328,8 +2329,8 @@ dissect_ieee802154_tap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
     /* Get the total length of the header and TLVs */
     length = tvb_get_letohs(tvb, 2);
 
-    if (length > tvb_captured_length(tvb)) {
-        /* Malformed packet. The TLVs exceeds our captured packet. */
+    if (length < 4 || length > tvb_captured_length(tvb)) {
+        /* Malformed packet. The header is shorter than its fixed part or the TLVs exceeds our captured packet. */
         return 0;
     }
 
@@ -3106,7 +3107,12 @@ ieee802154_decrypt_payload(tvbuff_t *tvb, unsigned mhr_len, packet_info *pinfo, 
         /* Get the unencrypted data if decryption failed.  */
         if (!payload_tvb) {
             /* Deal with possible truncation and the MIC field at the end. */
-            int reported_len = tvb_reported_length(tvb)-mhr_len-rx_mic_len;
+            if (tvb_reported_length(tvb) < mhr_len ||
+                tvb_reported_length(tvb) - mhr_len < rx_mic_len) {
+                expert_add_info_format(pinfo, proto_root, &ei_ieee802154_decrypt_error, "Packet was too small to include the MIC");
+                return NULL;
+            }
+            unsigned reported_len = tvb_reported_length(tvb)-mhr_len-rx_mic_len;
             payload_tvb = tvb_new_subset_length(tvb, mhr_len, reported_len);
         }
 
@@ -3240,7 +3246,7 @@ unsigned ieee802154_dissect_frame_payload(tvbuff_t *tvb, packet_info *pinfo, pro
                 if (((packet->dst_addr_mode == IEEE802154_FCF_ADDR_SHORT) ||
                      (packet->dst_addr_mode == IEEE802154_FCF_ADDR_EXT)) &&
                         (packet->dst_pan != packet->src_pan) &&
-                        dissector_try_uint_with_data(panid_dissector_table, packet->src_pan, payload_tvb, pinfo, tree, true, packet)) {
+                        dissector_try_uint_with_data(panid_dissector_table, packet->dst_pan, payload_tvb, pinfo, tree, true, packet)) {
                     break;
                 }
                 /* Try heuristic dissection. */
@@ -3695,13 +3701,11 @@ dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
 
         unsigned padding_len = WS_PADDING_TO_4(length);
         if (padding_len != 0) {
-            uint32_t zero = 0;
-            GByteArray *padding = g_byte_array_sized_new(4);
-            ti = proto_tree_add_bytes_item(tlvtree, hf_ieee802154_tap_tlv_padding, tvb, offset, padding_len, ENC_NA, padding, NULL, NULL);
-            if (memcmp(&zero, padding->data, padding_len)) {
+            static const uint8_t zero_padding[4] = { 0, 0, 0, 0 };
+            ti = proto_tree_add_item(tlvtree, hf_ieee802154_tap_tlv_padding, tvb, offset, padding_len, ENC_NA);
+            if (tvb_memeql(tvb, offset, zero_padding, padding_len) != 0) {
                 expert_add_info(NULL, ti, &ei_ieee802154_tap_tlv_padding_not_zeros);
             }
-            g_byte_array_free(padding, true);
             offset += padding_len;
         }
     } /* while */
@@ -7559,7 +7563,7 @@ void proto_register_ieee802154(void)
 
     /* Register dissectors with Wireshark */
     ieee802154_handle = register_dissector("wpan", dissect_ieee802154, proto_ieee802154);
-    ieee802154_fcs_handle = register_dissector("wpan_fcs", dissect_ieee802154_fcs, proto_ieee802154);
+    /* ieee802154_fcs_handle = */ register_dissector("wpan_fcs", dissect_ieee802154_fcs, proto_ieee802154);
     ieee802154_nofcs_handle = register_dissector("wpan_nofcs", dissect_ieee802154_nofcs, proto_ieee802154);
     register_dissector("wpan_cc24xx", dissect_ieee802154_cc24xx, proto_ieee802154);
     ieee802154_nonask_phy_handle = register_dissector("wpan-nonask-phy", dissect_ieee802154_nonask_phy, proto_ieee802154_nonask_phy);
@@ -7597,7 +7601,7 @@ void proto_reg_handoff_ieee802154(void)
         zigbee_ie_handle = find_dissector_add_dependency("zbee_ie", proto_ieee802154);
         zigbee_nwk_handle = find_dissector("zbee_nwk");
 
-        thread_ie_handle = find_dissector_add_dependency("thread_ie",proto_ieee802154);
+        /* thread_ie_handle = */ find_dissector_add_dependency("thread_ie",proto_ieee802154);
         dissector_add_uint("wtap_encap", WTAP_ENCAP_IEEE802_15_4, ieee802154_handle);
         dissector_add_uint("wtap_encap", WTAP_ENCAP_IEEE802_15_4_NONASK_PHY, ieee802154_nonask_phy_handle);
         dissector_add_uint("wtap_encap", WTAP_ENCAP_IEEE802_15_4_NOFCS, ieee802154_nofcs_handle);

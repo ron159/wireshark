@@ -326,7 +326,8 @@ uint16_t check_atn_ec_16(
       c0 -= tvb_get_uint8(tvb, i) ;
     }
 
-    if( (i >= offset_iso8073_val) && /* ignore 16 bit ISO 8073 checksum, if present*/
+    if( (offset_iso8073_val) && /* ignore 16 bit ISO 8073 checksum, if present*/
+        (i >= offset_iso8073_val) &&
         (i < (offset_iso8073_val + 2) ) ) {
       c0 -= tvb_get_uint8(tvb, i) ;
     }
@@ -419,7 +420,7 @@ const value_string nlpid_vals[] = {
 
 static dissector_table_t osinl_incl_subdissector_table;
 static dissector_table_t osinl_excl_subdissector_table;
-static dissector_handle_t ppp_handle;
+//static dissector_handle_t ppp_handle;
 
 /* Dissect OSI over TCP over TPKT */
 static int
@@ -510,7 +511,7 @@ proto_reg_handoff_osi(void)
   dissector_add_uint("juniper.proto", JUNIPER_PROTO_CLNP, osi_juniper_handle);
   dissector_add_uint("juniper.proto", JUNIPER_PROTO_MPLS_CLNP, osi_juniper_handle);
 
-  ppp_handle  = find_dissector("ppp");
+  // ppp_handle  = find_dissector("ppp");
 
   dissector_add_for_decode_as_with_preference("tcp.port", osi_tpkt_handle);
 }

@@ -41,7 +41,7 @@ void proto_reg_handoff_ain(void);
 /* Initialize the protocol and registered fields */
 static int proto_ain;
 
-static dissector_handle_t   ain_handle;
+//static dissector_handle_t   ain_handle;
 
 /* include constants */
 #include "packet-ain-val.h"
@@ -164,16 +164,20 @@ dissect_ain(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void *da
         dissect_invokeData(ain_tree, tvb, 0, &asn1_ctx);
         /*update_saved_invokedata(pinfo, p_private_tcap);*/
         break;
-    //case 2:
-    //    opcode = find_saved_invokedata(&asn1_ctx, p_private_tcap);
-    //    col_add_fstr(pinfo->cinfo, COL_INFO, "%s ReturnResult ", val_to_str_ext(pinfo->pool, opcode, &ansi_map_opr_code_strings_ext, "Unknown ANSI-MAP PDU (%u)"));
-    //    proto_item_append_text(p_private_tcap->d.OperationCode_item, " %s", val_to_str_ext(pinfo->pool, opcode, &ansi_map_opr_code_strings_ext, "Unknown ANSI-MAP PDU (%u)"));
-    //    dissect_returnData(ain_tree, tvb, 0, &asn1_ctx);
-    //    break;
+    case 2:
+        /* ANSI TCAP keeps the operation code of the invoke this result answers */
+        opcode = p_private_tcap->d.OperationCode_private;
+        col_add_fstr(pinfo->cinfo, COL_INFO, "%s ReturnResult ", val_to_str(pinfo->pool, opcode, ain_opr_code_strings, "Unknown AIN PDU (%u)"));
+        dissect_returnResultData(ain_tree, tvb, 0, &asn1_ctx);
+        break;
     case 3:
+        /* ANSI TCAP keeps the operation code of the invoke this answers */
+        opcode = p_private_tcap->d.OperationCode_private;
         col_add_fstr(pinfo->cinfo, COL_INFO, "%s ReturnError ", val_to_str(pinfo->pool, opcode, ain_opr_code_strings, "Unknown AIN PDU (%u)"));
         break;
     case 4:
+        /* ANSI TCAP keeps the operation code of the invoke this answers */
+        opcode = p_private_tcap->d.OperationCode_private;
         col_add_fstr(pinfo->cinfo, COL_INFO, "%s Reject ", val_to_str(pinfo->pool, opcode, ain_opr_code_strings, "Unknown AIN PDU (%u)"));
         break;
     default:
@@ -262,7 +266,7 @@ void proto_register_ain(void) {
 
     /* Register protocol */
     proto_ain = proto_register_protocol("Advanced Intelligent Network", "AIN", "ain");
-    ain_handle = register_dissector("ain", dissect_ain, proto_ain);
+    /* ain_handle = */ register_dissector("ain", dissect_ain, proto_ain);
     /* Register fields and subtrees */
     proto_register_field_array(proto_ain, hf, array_length(hf));
     proto_register_subtree_array(ett, array_length(ett));

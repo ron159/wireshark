@@ -1166,9 +1166,9 @@ static int ett_uds_roe_localization;
 
 static int proto_uds;
 
-static dissector_handle_t uds_handle;
-static dissector_handle_t uds_handle_doip;
-static dissector_handle_t uds_handle_hsfz;
+//static dissector_handle_t uds_handle;
+//static dissector_handle_t uds_handle_doip;
+//static dissector_handle_t uds_handle_hsfz;
 static dissector_handle_t uds_handle_iso10681;
 static dissector_handle_t uds_handle_iso15765;
 static dissector_handle_t obd_ii_handle;
@@ -1704,7 +1704,7 @@ dissect_uds_dtc_and_status_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
     proto_tree *entry_tree;
 
     if (severity_present) {
-        entry_tree = proto_tree_add_subtree(uds_tree, tvb, offset, 4, ett_uds_dtc_status_entry, &ti_status_record, "DTC and Severity Record");
+        entry_tree = proto_tree_add_subtree(uds_tree, tvb, offset, 4 + 1 + (func_unit_present ? 1 : 0), ett_uds_dtc_status_entry, &ti_status_record, "DTC and Severity Record");
 
         unsigned severity;
         proto_tree_add_item_ret_uint(entry_tree, hf_uds_rdtci_dtc_severity, tvb, offset, 1, ENC_NA, &severity);
@@ -2693,7 +2693,7 @@ dissect_uds_internal(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint16
 
                     ti = proto_tree_add_item(uds_tree, hf_uds_ars_algo_indicator, tvb, offset, 16, ENC_NA);
                     algo_tree = proto_item_add_subtree(ti, ett_uds_ars_algo_indicator);
-                    dissect_unknown_ber(pinfo, tvb, offset, algo_tree);
+                    dissect_unknown_ber(pinfo, tvb_new_subset_length(tvb, offset, 16), 0, algo_tree);
                     offset += 16;
 
                     proto_tree_add_item_ret_uint(uds_tree, hf_uds_ars_length_of_challenge_server, tvb, offset, 2, ENC_BIG_ENDIAN, &length_field);
@@ -2717,7 +2717,7 @@ dissect_uds_internal(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint16
 
                     ti = proto_tree_add_item(uds_tree, hf_uds_ars_algo_indicator, tvb, offset, 16, ENC_NA);
                     algo_tree = proto_item_add_subtree(ti, ett_uds_ars_algo_indicator);
-                    dissect_unknown_ber(pinfo, tvb, offset, algo_tree);
+                    dissect_unknown_ber(pinfo, tvb_new_subset_length(tvb, offset, 16), 0, algo_tree);
                     offset += 16;
 
                     proto_tree_add_item_ret_uint(uds_tree, hf_uds_ars_length_of_session_key_info, tvb, offset, 2, ENC_BIG_ENDIAN, &length_field);
@@ -2735,7 +2735,7 @@ dissect_uds_internal(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint16
 
                     ti = proto_tree_add_item(uds_tree, hf_uds_ars_algo_indicator, tvb, offset, 16, ENC_NA);
                     algo_tree = proto_item_add_subtree(ti, ett_uds_ars_algo_indicator);
-                    dissect_unknown_ber(pinfo, tvb, offset, algo_tree);
+                    dissect_unknown_ber(pinfo, tvb_new_subset_length(tvb, offset, 16), 0, algo_tree);
                     offset += 16;
 
                     proto_tree_add_item_ret_uint(uds_tree, hf_uds_ars_length_of_proof_of_ownership_server, tvb, offset, 2, ENC_BIG_ENDIAN, &length_field);
@@ -2827,7 +2827,7 @@ dissect_uds_internal(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint16
 
                     ti = proto_tree_add_item(uds_tree, hf_uds_ars_algo_indicator, tvb, offset, 16, ENC_NA);
                     algo_tree = proto_item_add_subtree(ti, ett_uds_ars_algo_indicator);
-                    dissect_unknown_ber(pinfo, tvb, offset, algo_tree);
+                    dissect_unknown_ber(pinfo, tvb_new_subset_length(tvb, offset, 16), 0, algo_tree);
                     offset += 16;
                 }
                     break;
@@ -2836,7 +2836,7 @@ dissect_uds_internal(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint16
                 case UDS_ARS_TYPES_VERIFY_PROOF_OF_OWN_BIDIR: {
                     ti = proto_tree_add_item(uds_tree, hf_uds_ars_algo_indicator, tvb, offset, 16, ENC_NA);
                     algo_tree = proto_item_add_subtree(ti, ett_uds_ars_algo_indicator);
-                    dissect_unknown_ber(pinfo, tvb, offset, algo_tree);
+                    dissect_unknown_ber(pinfo, tvb_new_subset_length(tvb, offset, 16), 0, algo_tree);
                     offset += 16;
 
                     unsigned length_proof_of_ownership_client;
@@ -3410,7 +3410,8 @@ dissect_uds_no_data(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *d
 
 static int
 dissect_uds_doip(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data) {
-    DISSECTOR_ASSERT(data);
+    if (!data)
+        return 0;
 
     doip_info_t *doip_info = (doip_info_t *)data;
     return dissect_uds_internal(tvb, pinfo, tree, doip_info->source_address, doip_info->target_address, 2, 2);
@@ -3418,7 +3419,8 @@ dissect_uds_doip(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data
 
 static int
 dissect_uds_hsfz(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data) {
-    DISSECTOR_ASSERT(data);
+    if (!data)
+        return 0;
 
     hsfz_info_t *hsfz_info = (hsfz_info_t *)data;
     return dissect_uds_internal(tvb, pinfo, tree, hsfz_info->source_address, hsfz_info->target_address, 2, 1);
@@ -3426,7 +3428,8 @@ dissect_uds_hsfz(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data
 
 static int
 dissect_uds_iso15765(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data) {
-    DISSECTOR_ASSERT(data);
+    if (!data)
+        return 0;
 
     iso15765_info_t *info = (iso15765_info_t *)data;
     return dissect_uds_internal(tvb, pinfo, tree, info->source_address, info->target_address, info->number_of_addresses_valid, info->address_length);
@@ -3434,7 +3437,8 @@ dissect_uds_iso15765(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *
 
 static int
 dissect_uds_iso10681(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data) {
-    DISSECTOR_ASSERT(data);
+    if (!data)
+        return 0;
 
     iso10681_info_t *info = (iso10681_info_t *)data;
     return dissect_uds_internal(tvb, pinfo, tree, info->source_address, info->target_address, 2, 2);
@@ -3934,9 +3938,9 @@ proto_register_uds(void) {
     uds_expert_module = expert_register_protocol(proto_uds);
     expert_register_field_array(uds_expert_module, ei, array_length(ei));
 
-    uds_handle = register_dissector("uds", dissect_uds_no_data, proto_uds);
-    uds_handle_doip = register_dissector("uds_over_doip", dissect_uds_doip, proto_uds);
-    uds_handle_hsfz = register_dissector("uds_over_hsfz", dissect_uds_hsfz, proto_uds);
+    /* uds_handle = */ register_dissector("uds", dissect_uds_no_data, proto_uds);
+    /* uds_handle_doip = */ register_dissector("uds_over_doip", dissect_uds_doip, proto_uds);
+    /* uds_handle_hsfz = */ register_dissector("uds_over_hsfz", dissect_uds_hsfz, proto_uds);
     uds_handle_iso10681 = register_dissector("uds_over_iso10681", dissect_uds_iso10681, proto_uds);
     uds_handle_iso15765 = register_dissector("uds_over_iso15765", dissect_uds_iso15765, proto_uds);
 

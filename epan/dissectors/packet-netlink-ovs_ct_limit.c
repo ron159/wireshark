@@ -74,7 +74,7 @@ dissect_ovs_ct_limit_attrs(tvbuff_t *tvb, void *data _U_,
 	int nla_type, int offset, int len)
 {
 	enum ws_ovs_ct_limit_attr type =
-		(enum ws_ovs_ct_limit_attr) nla_type;
+		(enum ws_ovs_ct_limit_attr) (nla_type & NLA_TYPE_MASK);
 
 	switch (type) {
 	case WS_OVS_CT_LIMIT_ATTR_ZONE_LIMIT:
@@ -127,7 +127,8 @@ dissect_netlink_ovs_ct_limit(tvbuff_t *tvb, packet_info *pinfo,
 	proto_item *pi;
 	int offset;
 
-	DISSECTOR_ASSERT(genl_info);
+	if (!genl_info)
+		return 0;
 
 	col_set_str(pinfo->cinfo, COL_PROTOCOL, "ovs_ct_limit");
 	col_clear(pinfo->cinfo, COL_INFO);

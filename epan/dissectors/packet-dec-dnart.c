@@ -167,7 +167,6 @@ static int ett_dec_sess_contents;
 static expert_field ei_dec_rt_checksum;
 
 static int dec_dna_total_bytes_this_segment;
-static int dec_dna_previous_total;
 
 static const value_string rt_msg_type_vals[] = {
     { 0x0   , "Initialization message" },
@@ -763,7 +762,8 @@ do_hello_msg(
             my_offset, image_len, ENC_NA);
         list_tree = proto_item_add_subtree(ti_locala, ett_dec_rt_list);
 
-        while (image_len > 0) {
+        /* Each entry is a 7-octet name, a count and 7-octet routers */
+        while (image_len >= 8) {
             ti_ether = proto_tree_add_item(list_tree, hf_dec_rt_ename, tvb,
                 my_offset, 7, ENC_NA);
             list_ether = proto_item_add_subtree(ti_ether, ett_dec_rt_rlist);
@@ -774,7 +774,7 @@ do_hello_msg(
             item_len = tvb_get_uint8(tvb, my_offset);
             my_offset++;
             image_len -= 1;
-            while (item_len > 0)
+            while (item_len >= 7 && image_len >= 7)
             {
                 uint8_t pristate;
                 proto_item  *ti_localb;
@@ -878,7 +878,6 @@ handle_nsp_msg(
             /* Compute the number of bytes in this data segment */
             data_length =
                 tvb_reported_length_remaining(tvb, my_offset);
-            dec_dna_previous_total = dec_dna_total_bytes_this_segment;
             dec_dna_total_bytes_this_segment += data_length;
             col_append_fstr(pinfo->cinfo, COL_INFO,
                 ", bytes this segment: %d, total so far:%d",

@@ -17,7 +17,6 @@ import sysconfig
 import types
 
 import pytest
-
 from subprocesstest import count_output, grep_output
 
 
@@ -874,6 +873,43 @@ class TestDecryptKerberos:
         # keyvalue: ccda7d48219f73c3b28311c4ba7242b3
         assert grep_output(stdout, 'ccda7d48219f73c3b28311c4ba7242b3')
 
+    def test_kerberos_dsb(self, cmd_tshark, cmd_editcap, features, capture_file, result_file, test_env):
+        '''Kerberos keys from a pcapng key log, without the decrypt preference.'''
+        # Same keys as test/keys/krb-816.keytab: des-cbc-md5 and arcfour-hmac.
+        if not features.have_kerberos:
+            pytest.skip('Requires kerberos.')
+        keylog = result_file('krb-816.keys')
+        outfile = result_file('krb-816-dsb.pcapng')
+        with open(keylog, 'w') as f:
+            f.write('# encryption-type hex-key\n')
+            f.write('des-cbc-md5 b55eadb9df16f1ec\n')
+            f.write('23 3dbde697d71690a769204beb12283678\n')
+        subprocess.run((cmd_editcap,
+                '--inject-secrets', f'krb5,{keylog}',
+                capture_file('krb-816.pcap.gz'), outfile,
+            ), check=True, env=test_env)
+        # No kerberos.decrypt preference and no -K. The secrets block is enough.
+        stdout = subprocess.check_output((cmd_tshark,
+                '-r', outfile,
+                '-Tfields',
+                '-e', 'kerberos.keyvalue',
+            ), encoding='utf-8', env=test_env)
+        assert grep_output(stdout, 'ccda7d48219f73c3b28311c4ba7242b3')
+        stdout_2 = subprocess.check_output((cmd_tshark,
+                '-r', outfile,
+                '-2',
+                '-Tfields',
+                '-e', 'kerberos.keyvalue',
+            ), encoding='utf-8', env=test_env)
+        assert grep_output(stdout_2, 'ccda7d48219f73c3b28311c4ba7242b3')
+        # The same capture without the secrets block still does not decrypt.
+        plain = subprocess.check_output((cmd_tshark,
+                '-r', capture_file('krb-816.pcap.gz'),
+                '-Tfields',
+                '-e', 'kerberos.keyvalue',
+            ), encoding='utf-8', env=test_env)
+        assert 'ccda7d48219f73c3b28311c4ba7242b3' not in plain
+
 
 @pytest.fixture
 def run_wireguard_test(cmd_tshark, capture_file, result_file, features, test_env):
@@ -1548,3 +1584,134 @@ class TestDecryptVNCExtendedClipboard:
         assert grep_output(stdout, '😀😃😄😁😆😅😂🤣😊😇')
         assert grep_output(stdout, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')
         assert grep_output(stdout, 'абвгдежзийклмнопрстуфхцчшщъыьэюя')
+
+
+class TestDecryptSRTCP:
+    # srtcp-mcptt.pcap is synthetic (generated with libgcrypt; the key
+    # derivation and AES-GCM steps were checked against the test vectors of
+    # RFC 3711 B.3 and RFC 7714 section 17). It holds MCPTT floor control
+    # packets protected with these keys: AES-CM-128 with
+    # HMAC-SHA1-80 and an MKI, AES-GCM-128, AES-CM-256 with HMAC-SHA1-32 for
+    # any SSRC, and NULL encryption with HMAC-SHA1-80. Frame 5 has a bad tag.
+    keys = (
+        '-o', 'uat:srtcp_keys:"0x11223344",00000001,e1f97a0d3e018be0d64fa32c06de4139,0ec675ad498afeebb6960b3aabe6,"AES-CM-128","HMAC-SHA1-80","client"',
+        '-o', 'uat:srtcp_keys:"0x55667788","",101112131415161718191a1b1c1d1e1f,202122232425262728292a2b,"AES-GCM-128","HMAC-SHA1-80","server"',
+        '-o', 'uat:srtcp_keys:"","",303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f,505152535455565758595a5b5c5d,"AES-CM-256","HMAC-SHA1-32","any"',
+        '-o', 'uat:srtcp_keys:"0x99999999","",606162636465666768696a6b6c6d6e6f,707172737475767778797a7b7c7d,"NULL","HMAC-SHA1-80","null"',
+    )
+
+    def test_srtcp_mcptt(self, cmd_tshark, capture_file, test_env):
+        '''SRTCP decryption of MCPTT floor control with keys from the preferences'''
+        stdout = subprocess.check_output((cmd_tshark,
+                '-r', capture_file('srtcp-mcptt.pcap'),
+                *self.keys,
+                '-Tfields',
+                '-e', 'frame.number',
+                '-e', 'srtcp.key_entry',
+                '-e', 'srtcp.auth_tag.status',
+                '-e', 'rtcp.app_data.mcptt.duration',
+                '-e', '_ws.col.info',
+                '-E', 'separator=|',
+            ), encoding='utf-8', env=test_env)
+        lines = [line.strip() for line in stdout.splitlines()]
+        assert lines[0] == '1|1|1||(MCPT) Floor Request'
+        assert lines[1] == '2|2|1|30|(MCPT) Floor Granted'
+        assert lines[2].startswith('3|2|1||Receiver Report')
+        assert lines[2].endswith('(MCPT) Floor Idle')
+        assert lines[3] == '4|3|1||(MCPT) Floor Release'
+        assert lines[4].startswith('5|||')
+        assert lines[5] == '6|4|1||(MCPT) Floor Taken'
+
+    def test_srtcp_no_keys(self, cmd_tshark, capture_file, test_env):
+        '''SRTCP is not decrypted without keys'''
+        stdout = subprocess.check_output((cmd_tshark,
+                '-r', capture_file('srtcp-mcptt.pcap'),
+                '-Y', 'srtcp.key_entry || rtcp.app.name == "MCPT"',
+            ), encoding='utf-8', env=test_env)
+        assert count_output(stdout, 'MCPT') == 0
+
+    def test_srtcp_bad_tag(self, cmd_tshark, capture_file, test_env):
+        '''SRTCP packet whose authentication tag does not match the key'''
+        stdout = subprocess.check_output((cmd_tshark,
+                '-r', capture_file('srtcp-mcptt.pcap'),
+                *self.keys,
+                '-d', 'udp.port==50000,srtcp',
+                '-Y', 'srtcp.auth_failed',
+                '-Tfields',
+                '-e', 'frame.number',
+            ), encoding='utf-8', env=test_env)
+        assert stdout.split() == ['5']
+
+
+class TestDecryptSRTCPMCX:
+    # srtcp-mcx.pcap is synthetic (generated with libgcrypt; the derived
+    # master keys and salts were checked against an independent
+    # implementation). It holds MCPTT floor control packets protected with
+    # AES-GCM-128 and keys derived from a CSK (frames 1-3, CS-ID 6 then 8,
+    # SSRCs 0x11111111 and 0x22222222) and from an SPK (frames 4-5, CS-ID 6,
+    # SSRCs 0x33333333 and 0x44444444) as in 3GPP TS 33.180 clause 9.4.6.
+    # Frame 6 carries the SPK-ID but was protected with another SPK-RAND.
+    # Frames 7 (SPK, SSRC 0x55555555) and 8 (CSK) carry no MKI.
+    keys = (
+        '-o', 'uat:srtcp_mcx_keys:20000001,000102030405060708090a0b0c0d0e0f,f0e1d2c3b4a5968778695a4b3c2d1e0f,"","","client-server"',
+        '-o', 'uat:srtcp_mcx_keys:30000abc,a0a1a2a3a4a5a6a7a8a9aaabacadaeaf,b0b1b2b3b4b5b6b7b8b9babbbcbdbebf,"6","","inter-server"',
+    )
+
+    def test_srtcp_csk_spk(self, cmd_tshark, capture_file, test_env):
+        '''SRTCP decryption with keys derived from a CSK and an SPK for any SSRC'''
+        stdout = subprocess.check_output((cmd_tshark,
+                '-r', capture_file('srtcp-mcx.pcap'),
+                *self.keys,
+                '-Tfields',
+                '-e', 'frame.number',
+                '-e', 'srtcp.mcx.key_entry',
+                '-e', 'srtcp.mcx.cs_id',
+                '-e', 'srtcp.mcx.key_id',
+                '-e', 'srtcp.mcx.purpose_tag',
+                '-e', 'srtcp.auth_tag.status',
+                '-e', '_ws.col.info',
+                '-E', 'separator=|',
+            ), encoding='utf-8', env=test_env)
+        lines = [line.strip() for line in stdout.splitlines()]
+        assert lines[0] == '1|1|6|0x20000001|2|1|(MCPT) Floor Request'
+        assert lines[1] == '2|1|6|0x20000001|2|1|(MCPT) Floor Granted'
+        assert lines[2] == '3|1|8|0x20000001|2|1|(MCPT) Floor Idle'
+        assert lines[3] == '4|2|6|0x30000abc|3|1|(MCPT) Floor Taken'
+        assert lines[4] == '5|2|6|0x30000abc|3|1|(MCPT) Floor Release'
+        assert lines[5].startswith('6||||||')
+        assert lines[6] == '7|2|6|||1|(MCPT) Floor Taken'
+        assert lines[7] == '8|1|6|||1|(MCPT) Floor Revoke'
+
+    def test_srtcp_single_key(self, cmd_tshark, capture_file, test_env):
+        '''A single SPK decrypts its packets, with or without MKI, and leaves the others'''
+        stdout = subprocess.check_output((cmd_tshark,
+                '-r', capture_file('srtcp-mcx.pcap'),
+                '-o', 'uat:srtcp_mcx_keys:30000abc,a0a1a2a3a4a5a6a7a8a9aaabacadaeaf,b0b1b2b3b4b5b6b7b8b9babbbcbdbebf,"","",""',
+                '-Y', 'srtcp.mcx.key_entry || srtcp.auth_failed',
+                '-Tfields',
+                '-e', 'frame.number',
+                '-e', 'srtcp.mcx.key_entry',
+            ), encoding='utf-8', env=test_env)
+        assert stdout.split() == ['4', '1', '5', '1', '6', '7', '1']
+
+    def test_srtcp_spk_ssrc(self, cmd_tshark, capture_file, test_env):
+        '''An SPK bound to one SSRC decrypts only that flow'''
+        stdout = subprocess.check_output((cmd_tshark,
+                '-r', capture_file('srtcp-mcx.pcap'),
+                '-o', 'uat:srtcp_mcx_keys:30000abc,a0a1a2a3a4a5a6a7a8a9aaabacadaeaf,b0b1b2b3b4b5b6b7b8b9babbbcbdbebf,"","0x33333333",""',
+                '-Y', 'srtcp.mcx.key_entry',
+                '-Tfields',
+                '-e', 'frame.number',
+            ), encoding='utf-8', env=test_env)
+        assert stdout.split() == ['4']
+
+    def test_srtcp_spk_bad_rand(self, cmd_tshark, capture_file, test_env):
+        '''SRTCP packet protected with a key derived from another RAND'''
+        stdout = subprocess.check_output((cmd_tshark,
+                '-r', capture_file('srtcp-mcx.pcap'),
+                *self.keys,
+                '-Y', 'srtcp.auth_failed',
+                '-Tfields',
+                '-e', 'frame.number',
+            ), encoding='utf-8', env=test_env)
+        assert stdout.split() == ['6']

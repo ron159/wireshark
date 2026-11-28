@@ -21,7 +21,7 @@ Then configure your app's feed URL to:
 import argparse
 import html
 import textwrap
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.utils import format_datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 def build_appcast(
     title: str, version: str, release_notes_url: str, download_url: str, os_tag: str
 ) -> str:
-    pub_date = format_datetime(datetime.now(timezone.utc))
+    pub_date = format_datetime(datetime.now(UTC))
     title_escaped = html.escape(title)
     version_escaped = html.escape(version)
     rn_escaped = html.escape(release_notes_url)
@@ -110,15 +110,19 @@ def main():
     )
 
     parser.add_argument(
-        "--title", required=True, help="Application title shown in the appcast"
+        "--title",
+        default="Wireshark",
+        help="Application title shown in the appcast (default: %(default)s)"
     )
     parser.add_argument(
         "--version",
-        required=True,
-        help="Version string advertised as available (e.g. 2.0.0)",
+        default="999.9.9",
+        help="Version string advertised as available (default: %(default)s)",
     )
     parser.add_argument(
-        "--release-notes", required=True, help="URL to the release notes page"
+        "--release-notes",
+        default="https://www.wireshark.org/update/relnotes/wireshark-4.4.4.html",
+        help="URL to the release notes page (default: %(default)s)"
     )
     parser.add_argument(
         "--download-url",
@@ -133,10 +137,10 @@ def main():
         "(default: omit = all platforms)",
     )
     parser.add_argument(
-        "--port", type=int, default=8080, help="Port to listen on (default: 8080)"
+        "--port", type=int, default=9999, help="Port to listen on (default: %(default)s)"
     )
     parser.add_argument(
-        "--bind", default="0.0.0.0", help="Address to bind to (default: 0.0.0.0)"
+        "--bind", default="0.0.0.0", help="Address to bind to (default: %(default)s)"
     )
 
     args = parser.parse_args()

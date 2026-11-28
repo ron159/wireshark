@@ -18,13 +18,14 @@
 #include <epan/uat.h>
 
 #include <wsutil/str_util.h>
+#include <wsutil/profile_inherit.h>
 
 #include <ui/preference_utils.h>
 #include <ui/io_graph_item.h>
 #include <ui/qt/models/uat_model.h>
 #include <ui/qt/models/uat_delegate.h>
 
-#include "wireshark_dialog.h"
+#include "graph_dialog.h"
 
 #include <QPointer>
 #include <QMenu>
@@ -37,6 +38,7 @@ class QRubberBand;
 class QTimer;
 class QAbstractButton;
 class CopyFromProfileButton;
+class IncludeParentCheckBox;
 
 class QCPGraph;
 class QCPItemTracer;
@@ -112,7 +114,7 @@ static const value_string io_graph_style_vs[] = {
  * variants (e.g. flow graphs, conversation graphs) while reusing the core
  * plot and scheduling machinery.
  */
-class IOGraphDialog : public WiresharkDialog
+class IOGraphDialog : public GraphDialog
 {
     Q_OBJECT
 
@@ -146,13 +148,16 @@ public:
      *                          standalone.
      * @param convFilters       Optional per-conversation display filters to
      *                          populate as additional graph rows.
+     * @param convNames         Legend names for @p convFilters; the filter
+     *                          text is used where a name is missing.
      */
     void initialize(QWidget &parent, uat_field_t *io_graph_fields,
                     QString displayFilter     = QString(),
                     io_graph_item_unit_t value_units = IOG_ITEM_UNIT_PACKETS,
                     QString yfield            = QString(),
                     bool is_sibling_dialog    = false,
-                    const QVector<QString> convFilters = QVector<QString>());
+                    const QVector<QString> convFilters = QVector<QString>(),
+                    const QVector<QString> convNames = QVector<QString>());
 
 
     /**
@@ -162,15 +167,17 @@ public:
      *                       (i.e. traffic not matched by any other graph).
      * @param name           Display name shown in the legend.
      * @param dfilter        Display filter expression for the graph.
-     * @param color_idx      RGB pen colour.
      * @param style          Plot style (line, bar, dot, etc.).
      * @param value_units    Y-axis unit.
      * @param yfield         Y-axis field expression.
      * @param moving_average Window size for the moving average, or 0 to disable.
      * @param yaxisfactor    Multiplier applied to all Y values before plotting.
+     *
+     * The graph color is the theme palette color of the new row
+     * (GraphDialog::newGraphColor()).
      */
     void addGraph(bool checked, bool asAOT, QString name, QString dfilter,
-                  QColor color_idx, IOGraph::PlotStyles style,
+                  IOGraph::PlotStyles style,
                   io_graph_item_unit_t value_units, QString yfield,
                   int moving_average, double yaxisfactor);
 
@@ -197,17 +204,6 @@ public:
     void addGraph(bool copy_from_current = false);
 
     /**
-     * @brief Add the default graph(s) for this dialog type.
-     *
-     * Called by initialize() to populate an empty graph table. Subclasses
-     * may override this to provide a different default set.
-     *
-     * @param enabled Whether the default graph should start enabled.
-     * @param idx     Index hint passed to the default graph factory.
-     */
-    virtual void addDefaultGraph(bool enabled, int idx = 0);
-
-    /**
      * @brief Synchronise the QCustomPlot graph object for @p row with
      * its UAT model row data.
      *
@@ -225,6 +221,18 @@ public:
      */
     qsizetype graphCount() const;
 
+protected:
+
+    /**
+     * @brief Add a graph to this dialog type.
+     *
+     * Called by initialize() for the two default graphs and by the new-graph
+     * button; the preset alternates with the row number of the new graph.
+     * Subclasses may override this to provide a different default set.
+     *
+     * @param enabled Whether the new graph should start enabled.
+     */
+    virtual void insertGraph(bool enabled);
 
 public slots:
     /**
@@ -451,9 +459,12 @@ protected:
 private:
     Ui::IOGraphDialog *ui;
     CopyFromProfileButton *copy_profile_bt_; /**< Button that copies graph settings from another profile. */
+    IncludeParentCheckBox *include_parent_check_box_ = nullptr; /**< Selects where the graphs come from. */
+
+    /** @brief Updates the buttons for the selected rows and the source of the graphs. */
+    void updateInheritWidgets();
 
     // Model and delegate chosen over UatFrame to allow custom button layout.
-    QPointer<UatModel> uat_model_;  /**< UAT-backed table model for graph rows. */
     UatDelegate *uat_delegate_;     /**< Item delegate providing in-place editors for UAT fields. */
 
     /** Graph objects in UAT row order; must stay synchronised with uat_model_. */
@@ -478,17 +489,6 @@ private:
 
     QSharedPointer<QCPAxisTicker>         number_ticker_;   /**< Numeric axis ticker for relative time display. */
     QSharedPointer<QCPAxisTickerDateTime> datetime_ticker_; /**< Date/time axis ticker for time-of-day display. */
-
-    /**
-     * @brief Theme-default color last assigned to each UAT row.
-     *
-     * Indexed by UAT row position.  onThemeChanged() refreshes only rows
-     * whose current color still equals the recorded default — i.e. rows the
-     * user has not customized via the color editor.  The map is best-effort:
-     * row delete or reorder leaves stale keys, in which case the affected
-     * rows are skipped on the next theme flip rather than wrongly overwritten.
-     */
-    QHash<int, QColor> themeDefaultColors_;
 
 
     /** @brief Zoom both axes in or out by a fixed factor. @param in true to zoom in. */
@@ -562,17 +562,6 @@ private:
 
 private slots:
     /**
-     * @brief Refresh theme-default graph colors after a theme change.
-     *
-     * For each UAT row whose current color still equals the previously
-     * recorded theme default, replace it with the new theme's
-     * graphColor(row) and resync the IOGraph.  User-customized rows
-     * (where the current color no longer matches the recorded default)
-     * are left untouched.
-     */
-    void onThemeChanged();
-
-    /**
      * @brief Apply pending UAT changes to the registration tables.
      *
      * Static slot called when the dialog is accepted; commits in-progress
@@ -585,6 +574,12 @@ private slots:
      * @param filename Path of the profile file to copy from.
      */
     void copyFromProfile(QString filename);
+
+    /**
+     * @brief Selects whether the parent profiles are included, and saves the selection.
+     * @param include_parent Whether the parent profiles are included.
+     */
+    void includeParentChanged(bool include_parent);
 
     /** @brief Refresh enabled/disabled state of all toolbar and dialog widgets. */
     void updateWidgets() override;
@@ -688,17 +683,13 @@ private slots:
     void on_automaticUpdateCheckBox_toggled(bool checked);
 
     /** @brief Add a new default graph row to the UAT. */
-    void on_newToolButton_clicked();
+    void newClicked();
     /** @brief Delete the currently selected graph row from the UAT. */
-    void on_deleteToolButton_clicked();
+    void deleteClicked();
     /** @brief Duplicate the currently selected graph row. */
-    void on_copyToolButton_clicked();
+    void copyClicked();
     /** @brief Remove all graph rows from the UAT. */
-    void on_clearToolButton_clicked();
-    /** @brief Move the selected graph row one position up in the UAT. */
-    void on_moveUpwardsToolButton_clicked();
-    /** @brief Move the selected graph row one position down in the UAT. */
-    void on_moveDownwardsToolButton_clicked();
+    void clearClicked();
 
     /**
      * @brief Switch the plot to drag/pan interaction mode.
@@ -796,5 +787,11 @@ private slots:
      * @param checked true to use a logarithmic scale; false for linear.
      */
     void actionLogScaleTriggered(bool checked);
+
+    /**
+     * @brief Toggle the Moving Average algo to EWMA or SMA.
+     * @param checked true to use the EWMA algo; false for SMA.
+     */
+    void actionMATriggered(bool checked);
 };
 #endif // IO_GRAPH_DIALOG_H

@@ -161,7 +161,7 @@ rlogin_state_machine(rlogin_hash_entry_t *hash_info, tvbuff_t *tvb, packet_info 
 
 		/* Copy string into hash name */
 		/* POSIX-2024 strongly recommends that user names be composed of
-		 * characteers from the portable filename character set and that
+		 * characters from the portable filename character set and that
 		 * the first character cannot be '-'. We could check this with
 		 * module_check_valid_name and add an expert info in the tree,
 		 * since that's exactly what that function tests. (There's also
@@ -209,6 +209,7 @@ static void rlogin_display(rlogin_hash_entry_t *hash_info,
 	 * pointer setting for this conversation.
 	 */
 	if (tcpinfo && IS_TH_URG(tcpinfo->flags) &&      /* if urgent pointer set */
+	    tcpinfo->urgent_pointer > 0 &&
 	    length >= tcpinfo->urgent_pointer) /* and it's in this frame */
 	{
 		/* Get urgent byte into Temp */
@@ -285,7 +286,7 @@ static void rlogin_display(rlogin_hash_entry_t *hash_info,
 		offset += str_len;
 
 		/* Terminal type/speed. */
-		if (!tvb_find_uint8_remaining(tvb, offset, '/', &slash_offset))
+		if (tvb_find_uint8_remaining(tvb, offset, '/', &slash_offset))
 		{
 			const char* str = NULL;
 			uint32_t term_len = 0;
@@ -334,6 +335,7 @@ static void rlogin_display(rlogin_hash_entry_t *hash_info,
 			/* There's data before the terminal info. */
 			proto_tree_add_item(rlogin_tree, hf_data, tvb,
 			                    offset, ti_offset - offset, ENC_ASCII);
+			offset = ti_offset;
 		}
 
 		/* Create window info tree */
@@ -441,7 +443,8 @@ dissect_rlogin(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data)
 				                   "Startup info received");
 		}
 		else
-		if (tcpinfo && IS_TH_URG(tcpinfo->flags) && length >= tcpinfo->urgent_pointer)
+		if (tcpinfo && IS_TH_URG(tcpinfo->flags) &&
+		    tcpinfo->urgent_pointer > 0 && length >= tcpinfo->urgent_pointer)
 		{
 			/* Urgent pointer inside current data represents a control message */
 			col_append_str(pinfo->cinfo, COL_INFO, "Control Message");

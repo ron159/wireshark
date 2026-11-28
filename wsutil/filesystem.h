@@ -350,6 +350,31 @@ WS_DLL_PUBLIC void profile_register_persconffile(const char *filename);
 WS_DLL_PUBLIC bool profile_exists(const char* app_env_var_prefix, const char *profilename, bool global);
 
 /**
+ * @brief Get the canonical name of a configuration profile given by the user.
+ *
+ * Nested profiles are named by their path using '/'. Empty path parts are
+ * removed, and on Windows the directory separator is accepted as well.
+ *
+ * @param profilename The profile name, e.g. from the command line.
+ * @return The g_malloc()'d canonical name, or NULL if the name is empty or
+ * has a "." or ".." part.
+ */
+WS_DLL_PUBLIC char *profile_canonical_name(const char *profilename);
+
+/**
+ * @brief Creates a personal profile from a global profile.
+ *
+ * Copies the global profile, and its global parents without a personal
+ * profile, to personal profiles.
+ *
+ * @param app_env_var_prefix The prefix for the application environment variable used to get the profiles directory.
+ * @param profilename The canonical name of the global profile.
+ * @param err_info Pointer to receive a g_malloc()'d error message on failure.
+ * @return true on success, false on failure.
+ */
+WS_DLL_PUBLIC bool copy_global_profile(const char* app_env_var_prefix, const char *profilename, char **err_info);
+
+/**
  * @brief Creates a directory for the given configuration profile.
  *
  * Attempts to create a directory for the specified configuration profile.
@@ -652,6 +677,40 @@ WS_DLL_PUBLIC bool config_file_exists_with_entries(const char *fname, char comme
  * @return true if both paths refer to the same file, false otherwise.
  */
 WS_DLL_PUBLIC bool files_identical(const char *fname1, const char *fname2);
+
+/**
+ * @brief The printable characters of WS_FILENAME_RESERVED_CHARS: the
+ * reserved characters of Windows file names
+ * (https://learn.microsoft.com/windows/win32/fileio/naming-a-file#naming-conventions).
+ *
+ * Use this set where the characters are shown to the user, for example
+ * in a message that lists the characters a name must not contain.
+ */
+#define WS_FILENAME_RESERVED_PRINTABLE_CHARS "<>:\"/\\|?*"
+
+/**
+ * @brief Characters that are not allowed in a file name on at least one
+ * supported platform.
+ *
+ * WS_FILENAME_RESERVED_PRINTABLE_CHARS plus the control characters
+ * 0x01-0x1f, which covers the other platforms.
+ */
+#define WS_FILENAME_RESERVED_CHARS WS_FILENAME_RESERVED_PRINTABLE_CHARS \
+    "\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a" \
+    "\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14" \
+    "\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f"
+
+/**
+ * @brief Returns a copy of a file name with every WS_FILENAME_RESERVED_CHARS
+ * character replaced.
+ *
+ * @param name The file name, not a path: '/' and '\\' are replaced too.
+ *             May be NULL.
+ * @param replacement The character put in place of each reserved character.
+ * @return A newly allocated string to be freed with g_free(), or NULL when
+ *         name is NULL.
+ */
+WS_DLL_PUBLIC char *filename_sanitize(const char *name, char replacement);
 
 /**
  * @brief Create hash value using same metrics as files_identical()

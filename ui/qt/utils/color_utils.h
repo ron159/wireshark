@@ -91,10 +91,10 @@ public:
     /**
      * @brief Stylesheet rule for the hover state of an item view's items.
      *
-     * The fill is ColorMath::selectionHoverFill() of the application
-     * palette's Base and Highlight, the text ColorMath::readableText() of
-     * its Text on that fill, so hover is a tint of the view's own
-     * selection color.
+     * The fill and text come from ColorMath::selectionHover() of the
+     * application palette's Base, Highlight and Text, so hover is a tint
+     * of the view's own selection color. In high contrast the text may
+     * switch to black or white to stay readable on the fill.
      * @param selector Type selector of the view, e.g. "QTreeView".
      * @return "<selector>:item:hover { background-color: ...; color: ...; }"
      */
@@ -124,6 +124,25 @@ public:
     static void paintFlatCell(QPainter *painter, const QAbstractItemView *view,
                                const QStyleOptionViewItem &option, const QModelIndex &index,
                                const QColor &bg, const QColor &fg);
+
+    /**
+     * @brief Fills a packet list row with its Qt::BackgroundRole brush
+     * (coloring rule, marked, ignored) before the row is drawn.
+     *
+     * Some styles (e.g. KDE Breeze) inset each item's background from
+     * its cell and round the row's ends, leaving a gap of the view's
+     * Base color between colored rows. Filling the whole row first
+     * covers that gap, so whether rows are visibly separated depends
+     * only on the gui_packet_list_separator preference, as with other
+     * styles.
+     *
+     * @param painter The painter drawRow() received.
+     * @param option The style option drawRow() received.
+     * @param index The row's index (any column; the background is the
+     * same for every column of a row).
+     */
+    static void paintRowBackground(QPainter *painter, const QStyleOptionViewItem &option,
+                                   const QModelIndex &index);
 
     /**
      * @brief Returns the warning background color for the current theme.

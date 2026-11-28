@@ -163,7 +163,6 @@ static int hf_thrift_i8;
 static int hf_thrift_i16;
 static int hf_thrift_i32;
 static int hf_thrift_i64;
-static int hf_thrift_u64;
 static int hf_thrift_uuid;
 static int hf_thrift_binary;
 static int hf_thrift_string;
@@ -416,7 +415,7 @@ thrift_binary_utf8_isprint(tvbuff_t *tvb, unsigned offset, unsigned max_len, boo
             } else if ((current & 0x80) == 0) {
                 if (!g_ascii_isprint(current)) {
                     if (!accept_crlf) {
-                        /* New line and chariot return or not valid in the method name */
+                        /* New line and chariot return are not valid in the method name */
                         return -1;
                     }
                     if (current != '\r' && current != '\n') {
@@ -725,6 +724,7 @@ dissect_thrift_varint(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int *
     int64_t varint;
     proto_item *pi;
     int length = thrift_get_varint_enc(tvb, pinfo, tree, *offset, max_length, (uint64_t*)&varint, ENC_VARINT_ZIGZAG);
+    thrift_opt->use_std_dissector = true;
     switch (length) {
     case THRIFT_REQUEST_REASSEMBLY:
         /* Will always return after setting the expert parts. */
@@ -1393,8 +1393,8 @@ dissect_thrift_raw_binary(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, i
                 break;
         }
         if (varint > (uint64_t)INT32_MAX) {
-            len_item = proto_tree_add_uint64(header_tree, hf_thrift_u64, tvb, offset, len_len, varint);
-            expert_add_info(pinfo, len_item, &ei_thrift_varint_too_large);
+            proto_tree_add_expert_format(header_tree, pinfo, &ei_thrift_varint_too_large, tvb, offset, len_len,
+                    "Expected length should be lower or equal to %d, found %" PRIu64 " which is too large.", INT32_MAX, varint);
             return THRIFT_REQUEST_REASSEMBLY;
         }
         str_len = (int32_t)varint;
@@ -2463,8 +2463,8 @@ dissect_thrift_compact_binary(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tre
         proto_item_set_end(proto_tree_get_parent(header_tree), tvb, *offset);
     }
     if (varint > (uint64_t)INT32_MAX) {
-        pi = proto_tree_add_uint64(header_tree, hf_thrift_u64, tvb, *offset, len_len, varint);
-        expert_add_info(pinfo, pi, &ei_thrift_varint_too_large);
+        proto_tree_add_expert_format(header_tree, pinfo, &ei_thrift_varint_too_large, tvb, *offset, len_len,
+                "Expected length should be lower or equal to %d, found %" PRIu64 " which is too large.", INT32_MAX, varint);
         return THRIFT_REQUEST_REASSEMBLY;
     }
     str_len = (int32_t)varint;
@@ -3079,7 +3079,7 @@ dissect_thrift_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int o
         offset += TBP_THRIFT_LENGTH_LEN;
         method_str = (char*)tvb_get_string_enc(pinfo->pool, tvb, offset, str_len, ENC_UTF_8);
         offset += str_len;
-        mtype = tvb_get_uint8(tvb, offset + TBP_THRIFT_LENGTH_LEN + str_len) & THRIFT_BINARY_MESSAGE_MASK;
+        mtype = tvb_get_uint8(tvb, offset) & THRIFT_BINARY_MESSAGE_MASK;
         offset += TBP_THRIFT_TYPE_LEN;
 
         seq_id = tvb_get_ntohil(tvb, offset);
@@ -3807,11 +3807,6 @@ proto_register_thrift(void)
             { "Integer64", "thrift.i64",
                 FT_INT64, BASE_DEC, NULL, 0x0,
                 NULL, HFILL }
-        },
-        { &hf_thrift_u64,
-            { "Unsigned64", "thrift.u64",
-                FT_UINT64, BASE_DEC, NULL, 0x0,
-                "Usually an unsigned varint", HFILL }
         },
         { &hf_thrift_double,
             { "Double", "thrift.double",

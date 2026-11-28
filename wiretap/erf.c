@@ -386,8 +386,19 @@ extern wtap_open_return_val erf_open(wtap *wth, int *err, char **err_info)
   uint64_t         erf_ext_header;
   unsigned         erf_ext_header_size = (unsigned)sizeof(erf_ext_header);
   uint8_t          type;
+  int64_t          max_read = INT64_MAX;
 
   prevts = 0;
+
+  /*
+   * On a pipe, read no farther than the I/O routines guarantee we can
+   * seek back over; otherwise neither we nor the open routines tried
+   * after us could seek back to the beginning. A record that would take
+   * us past that is treated like one cut short by the end of the file.
+   */
+  if (wth->ispipe) {
+    max_read = file_bufsize(wth->fh);
+  }
 
   /* number of records to scan before deciding if this really is ERF */
   if ((s = getenv("ERF_RECORDS_TO_CHECK")) != NULL) {
@@ -404,8 +415,19 @@ extern wtap_open_return_val erf_open(wtap *wth, int *err, char **err_info)
 
   for (i = 0; i < records_for_erf_check; i++) {  /* records_for_erf_check */
 
+    if (file_tell(wth->fh) + (int64_t)erf_header_size > max_read) {
+      /* As for a short read of the header, below */
+      if (i < MIN_RECORDS_FOR_ERF_CHECK) {
+        return WTAP_OPEN_NOT_MINE;
+      }
+      break;
+    }
     if (!wtap_read_bytes_or_eof(wth->fh,&header,erf_header_size,err,err_info)) {
       if (*err == 0) {
+        if (i == 0) {
+          /* EOF before the first record - an empty file isn't ERF */
+          return WTAP_OPEN_NOT_MINE;
+        }
         /* EOF - all records have been successfully checked, accept the file */
         break;
       }
@@ -441,8 +463,21 @@ extern wtap_open_return_val erf_open(wtap *wth, int *err, char **err_info)
       return WTAP_OPEN_NOT_MINE;
     }
 
+    /* No record types above ERF_TYPE_PAD are defined, so this is
+       probably not ERF */
+    if ((header.type & 0x7F) > ERF_TYPE_PAD) {
+      return WTAP_OPEN_NOT_MINE;
+    }
+
     /* Skip PAD records, timestamps may not be set */
     if ((header.type & 0x7F) == ERF_TYPE_PAD) {
+      if (file_tell(wth->fh) + (int64_t)packet_size > max_read) {
+        /* As for a record cut short by the end of the file, below */
+        if (i < MIN_RECORDS_FOR_ERF_CHECK) {
+          return WTAP_OPEN_NOT_MINE;
+        }
+        break;
+      }
       if (!wtap_read_bytes(wth->fh, NULL, packet_size, err, err_info)) {
         if (*err != WTAP_ERR_SHORT_READ) {
           /* A real error */
@@ -476,6 +511,14 @@ extern wtap_open_return_val erf_open(wtap *wth, int *err, char **err_info)
     }
 
     prevts = ts;
+
+    if (file_tell(wth->fh) + (int64_t)packet_size > max_read) {
+      /* As for a record cut short by the end of the file, below */
+      if (i < MIN_RECORDS_FOR_ERF_CHECK) {
+        return WTAP_OPEN_NOT_MINE;
+      }
+      break;
+    }
 
     /* Read over the extension headers */
     type = header.type;
@@ -530,6 +573,15 @@ extern wtap_open_return_val erf_open(wtap *wth, int *err, char **err_info)
           return WTAP_OPEN_NOT_MINE;
         packet_size -= erf_eth_hdr_size;
         break;
+      case ERF_TYPE_IP_COUNTER:
+      case ERF_TYPE_TCP_FLOW_COUNTER:
+        /* These are deprecated and otherwise unhandled, but the payloads
+         * were always multiple of 4 bytes. Among other things, this
+         * eliminates a long run of CR LF, which otherwise looks like
+         * IP counter records with rlen 3338. */
+        if ((packet_size % 4) != 0)
+          return WTAP_OPEN_NOT_MINE;
+        break;
       default:
         break;
     }
@@ -581,11 +633,11 @@ static bool erf_read(wtap *wth, wtap_rec *rec,
   uint32_t     packet_size, bytes_read;
   GPtrArray *anchor_mappings_to_update;
 
-  *data_offset = file_tell(wth->fh);
 
   anchor_mappings_to_update = g_ptr_array_new_with_free_func(erf_anchor_mapping_destroy);
 
-  do {
+  while (true) {
+    *data_offset = file_tell(wth->fh);
     if (!erf_read_header(wth, wth->fh, rec, &erf_header,
                          err, err_info, &bytes_read, &packet_size,
                          anchor_mappings_to_update)) {
@@ -593,26 +645,39 @@ static bool erf_read(wtap *wth, wtap_rec *rec,
       return false;
     }
 
-    if (!wtap_read_bytes_buffer(wth->fh, &rec->data, packet_size, err, err_info)) {
+    if (erf_header.type != ERF_TYPE_PAD)
+      break;
+
+    /* Free the block created for the PAD record.
+     * erf_read_header() could skip the pad records, but we'd want it to
+     * return the data offset of the beginning of the non-PAD record so
+     * seek_read would go to the proper location instead of having to skip
+     * the pad block each time. */
+    wtap_block_unref(rec->block);
+    rec->block = NULL;
+    /* Skip the pad record bytes. It's a short file error if they're absent. */
+    if (!wtap_read_bytes(wth->fh, NULL, packet_size, err, err_info)) {
       g_ptr_array_free(anchor_mappings_to_update, true);
       return false;
     }
+  }
 
-    /*
-     * If Provenance metadata record, frame buffer could hold the meta erf tags.
-     * It can also contain per packet comments which can be associated to another
-     * frame.
-     */
-    if ((erf_header.type & 0x7F) == ERF_TYPE_META && packet_size > 0)
-    {
-      if (populate_summary_info((erf_t*) wth->priv, wth, rec, packet_size, anchor_mappings_to_update, err, err_info) < 0) {
-        g_ptr_array_free(anchor_mappings_to_update, true);
-        return false;
-      }
+  if (!wtap_read_bytes_buffer(wth->fh, &rec->data, packet_size, err, err_info)) {
+    g_ptr_array_free(anchor_mappings_to_update, true);
+    return false;
+  }
+  /*
+   * If Provenance metadata record, frame buffer could hold the meta erf tags.
+   * It can also contain per packet comments which can be associated to another
+   * frame.
+   */
+  if ((erf_header.type & 0x7F) == ERF_TYPE_META && packet_size > 0)
+  {
+    if (populate_summary_info((erf_t*) wth->priv, wth, rec, packet_size, anchor_mappings_to_update, err, err_info) < 0) {
+      g_ptr_array_free(anchor_mappings_to_update, true);
+      return false;
     }
-
-  } while ( erf_header.type == ERF_TYPE_PAD );
-
+  }
   g_ptr_array_free(anchor_mappings_to_update, true);
 
   return true;
@@ -631,13 +696,28 @@ static bool erf_seek_read(wtap *wth, int64_t seek_off,
 
   anchor_mappings_to_update = g_ptr_array_new_with_free_func(erf_anchor_mapping_destroy);
 
-  do {
+  while (true) {
     if (!erf_read_header(wth, wth->random_fh, rec, &erf_header,
                          err, err_info, NULL, &packet_size, anchor_mappings_to_update)) {
       g_ptr_array_free(anchor_mappings_to_update, true);
       return false;
     }
-  } while ( erf_header.type == ERF_TYPE_PAD );
+
+    if (erf_header.type != ERF_TYPE_PAD)
+      break;
+
+    /* This should never happen in normal use because we skipped the pad
+     * records in the sequential pass. Should we assert here, or issue a
+     * ws_critical log warning? */
+    /* Free the block created for the PAD record. */
+    wtap_block_unref(rec->block);
+    rec->block = NULL;
+    /* Skip the pad record bytes. It's a short file error if they're absent. */
+    if (!wtap_read_bytes(wth->fh, NULL, packet_size, err, err_info)) {
+      g_ptr_array_free(anchor_mappings_to_update, true);
+      return false;
+    }
+  }
 
   g_ptr_array_free(anchor_mappings_to_update, true);
 
@@ -1674,6 +1754,7 @@ static bool erf_write_anchor_meta_update_phdr(wtap_dumper *wdh, erf_dump_t *dump
 static bool erf_write_meta_record(wtap_dumper *wdh, erf_dump_t *dump_priv, uint64_t timestamp, GPtrArray *sections, GArray *extra_ehdrs, int *err) {
   union wtap_pseudo_header other_header;
   struct erf_meta_tag gen_time_tag;
+  uint8_t gen_time_le[8];
   struct erf_meta_section *section_ptr;
   unsigned total_wlen = 0;
   unsigned total_rlen = 0;
@@ -1691,7 +1772,9 @@ static bool erf_write_meta_record(wtap_dumper *wdh, erf_dump_t *dump_priv, uint6
 
   gen_time_tag.type = ERF_META_TAG_gen_time;
   gen_time_tag.length = 8U;
-  gen_time_tag.value = (uint8_t*)&dump_priv->gen_time;
+  /* Timestamps in tags are in the (little-endian) ERF timestamp format */
+  phtoleu64(gen_time_le, dump_priv->gen_time);
+  gen_time_tag.value = gen_time_le;
   total_wlen += gen_time_tag.length + 4;
 
   total_rlen = total_wlen + 24; /* 24 is the header + extension header length */
@@ -2028,7 +2111,9 @@ static bool erf_dump(
 
   /*add the 4 byte CRC if necessary*/
   if(must_add_crc){
-    if(!wtap_dump_file_write(wdh, &crc32, 4, err)) return false;
+    uint8_t fcs[4];
+    phtoleu32(fcs, crc32);
+    if(!wtap_dump_file_write(wdh, fcs, 4, err)) return false;
   }
 
   /*XXX: In the case of ENCAP_ERF, this pads the record to its original length, which is fine in most
@@ -2059,6 +2144,18 @@ static int erf_dump_can_write_encap(int encap)
   return 0;
 }
 
+static bool erf_add_idb(wtap_dumper *wdh _U_, wtap_block_t idb _U_, int *err _U_, char **err_info _U_)
+{
+  /*
+   * wtap_dump_add_idb() has already added the IDB to wdh->interface_data,
+   * which is all we need: the interface information is read from there
+   * when the metadata record is first built.
+   *
+   * XXX - IDBs added after that point are not reflected in the metadata.
+   */
+  return true;
+}
+
 static bool erf_dump_open(wtap_dumper *wdh, int *err _U_, char **err_info _U_)
 {
   erf_dump_t *dump_priv;
@@ -2069,6 +2166,7 @@ static bool erf_dump_open(wtap_dumper *wdh, int *err _U_, char **err_info _U_)
   dump_priv = erf_dump_priv_create();
 
   wdh->subtype_write = erf_dump;
+  wdh->subtype_add_idb = erf_add_idb;
   wdh->priv = dump_priv;
   wdh->subtype_finish = erf_dump_finish;
 

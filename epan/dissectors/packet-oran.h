@@ -43,6 +43,20 @@ enum section_c_types {
 #define MOD_COMPR_AND_SELECTIVE_RE_WITH_MASKS 8
 
 
+/* PUBLIC_HEADER: This is used by custom dissectors and should be in the "install" target */
+typedef struct oran_se_info {
+    uint32_t exttype;       /* Section Extension type number */
+    uint32_t extlen;        /* Signalled extension length, in 32-bit words */
+    uint32_t startPrbc;     /* startPrbc from the section header */
+    uint32_t numPrbc;       /* numPrbc from the section header */
+    /* proto_item for the per-extension tree item created by packet-oran.c, so an
+       external dissector can relabel it (e.g. the "(ext-NN: Reserved)" summary text). */
+    void* extension_ti;
+    /* proto_item for the extType field (hf_oran_exttype), so an external dissector can
+       override its "Reserved"/unknown value label. */
+    void* exttype_ti;
+} oran_se_info;
+
 typedef struct oran_tap_info {
     /* Key info */
     bool     userplane;
@@ -88,6 +102,24 @@ typedef struct oran_tap_info {
     uint16_t beams[MAX_BEAMS_IN_FRAME];
 
 } oran_tap_info;
+
+typedef enum _bfw_method_t {
+    se1,
+    se11,
+    st6,
+    st4
+} bfw_method_t;
+
+typedef struct _oran_bfws_t {
+    uint32_t beam_id;
+    uint32_t start_prb;
+    uint32_t end_prb;
+    bfw_method_t method;
+    uint16_t i_count;
+    uint16_t q_count;
+    float i[64];
+    float q[64];
+} oran_bfws_t;
 
 /*
  * Editor modelines  -  https://www.wireshark.org/tools/modelines.html

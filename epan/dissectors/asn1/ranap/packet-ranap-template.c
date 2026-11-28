@@ -26,6 +26,7 @@
 #include "packet-gsm_map.h"
 #include "packet-ranap.h"
 #include "packet-e212.h"
+#include "packet-gtp.h"
 #include "packet-sccp.h"
 #include "packet-gsm_a_common.h"
 #include "packet-isup.h"
@@ -272,6 +273,7 @@ dissect_ranap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data)
 
   pdu_type = 0;
   ProtocolIE_ID = 0;
+  ProcedureCode = 0xFFFFFFFF;
 
   /* make entry in the Protocol column on summary display */
   col_set_str(pinfo->cinfo, COL_PROTOCOL, "RANAP");

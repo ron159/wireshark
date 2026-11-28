@@ -63,7 +63,7 @@ static void init_h245_packet_info(h245_packet_info *pi);
 static int hf_h245_pdu_type;
 static int hf_h245Manufacturer;
 static int hf_h245_subMessageIdentifier_standard;
-static int h245_tap;
+//static int h245_tap;
 static int h245dg_tap;
 static int hf_h245_debug_dissector_try_string;
 
@@ -344,6 +344,14 @@ static bool fast_start;
 static olc_info_t *upcoming_olc;
 static channel_info_t *upcoming_channel;
 
+/* Called when an exception unwinds out of an OpenLogicalChannel(Ack), so
+ * that no pointer into freed packet memory is left behind. */
+static void h245_reset_upcoming(void *dummy _U_)
+{
+  upcoming_olc = NULL;
+  upcoming_channel = NULL;
+}
+
 /* NonStandardParameter */
 static const char *nsiOID;
 static uint32_t h221NonStandard;
@@ -403,6 +411,8 @@ static void h223_lc_init( void )
 	h223_lc_params_temp = NULL;
 	h245_lc_dissector = NULL;
 	h223_fw_lc_num = 0;
+	h223_fw_lc_params = NULL;
+	h223_rev_lc_params = NULL;
 }
 
 void h245_set_h223_add_lc_handle( h223_add_lc_handle_t handle )
@@ -8590,10 +8600,14 @@ dissect_h245_OpenLogicalChannel(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx
 
   h223_fw_lc_num = 0;
   h223_lc_params_temp = NULL;
+  h223_fw_lc_params = NULL;
+  h223_rev_lc_params = NULL;
 
+  CLEANUP_PUSH(h245_reset_upcoming, NULL);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_h245_OpenLogicalChannel, OpenLogicalChannel_sequence);
 
+  CLEANUP_POP;
 
   if(h223_fw_lc_num != 0 && h223_fw_lc_params) {
 	h223_pending_olc *pending = wmem_new(wmem_file_scope(), h223_pending_olc);
@@ -10899,9 +10913,11 @@ dissect_h245_OpenLogicalChannelAck(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_
   h223_fw_lc_num = 0;
   h223_rev_lc_num = 0;
 
+  CLEANUP_PUSH(h245_reset_upcoming, NULL);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_h245_OpenLogicalChannelAck, OpenLogicalChannelAck_sequence);
 
+  CLEANUP_POP;
 
   temp = h223_fw_lc_num;
   p2p_dir = actx->pinfo->p2p_dir;
@@ -10912,11 +10928,11 @@ dissect_h245_OpenLogicalChannelAck(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_
 	actx->pinfo->p2p_dir = P2P_DIR_SENT;
   pend = (h223_pending_olc *)wmem_map_lookup( h223_pending_olc_reqs[actx->pinfo->p2p_dir], GINT_TO_POINTER(temp) );
   if (pend) {
-	DISSECTOR_ASSERT( ( h223_rev_lc_num &&  pend->rev_channel_params)
-				   || (!h223_rev_lc_num && !pend->rev_channel_params) );
+	/* The ack and the request come from the packets; add the reverse
+	 * channel only when both of them have one. */
 	if(h223_add_lc_handle) {
 	  (*h223_add_lc_handle)( actx->pinfo, h223_fw_lc_num, pend->fw_channel_params);
-	  if(h223_rev_lc_num)
+	  if(h223_rev_lc_num && pend->rev_channel_params)
 		(*h223_add_lc_handle)( actx->pinfo, h223_rev_lc_num, pend->rev_channel_params);
 	}
   } else {
@@ -20517,7 +20533,7 @@ void proto_register_h245(void) {
   gef_name_dissector_table = register_dissector_table("h245.gef.name", "H.245 Generic Extensible Framework Name", proto_h245, FT_STRING, STRING_CASE_SENSITIVE);
   gef_content_dissector_table = register_dissector_table("h245.gef.content", "H.245 Generic Extensible Framework Content", proto_h245, FT_STRING, STRING_CASE_SENSITIVE);
 
-  h245_tap = register_tap("h245");
+  /* h245_tap = */ register_tap("h245");
   h245dg_tap = register_tap("h245dg");
 
   oid_add_from_string("h239ControlCapability","0.0.8.239.1.1");

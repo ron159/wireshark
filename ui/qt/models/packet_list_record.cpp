@@ -107,6 +107,7 @@ void PacketListRecord::resetColumns(column_info *cinfo)
     }
 
     cinfo_column_.clear();
+    bool had_tag_column = any_tag_column_;
     any_tag_column_ = false;
     unsigned i, j;
     for (i = 0, j = 0; i < cinfo->num_cols; i++) {
@@ -117,6 +118,10 @@ void PacketListRecord::resetColumns(column_info *cinfo)
             j++;
         }
     }
+
+    // The tags are found when colorizing, which records already colorized skip
+    if (any_tag_column_ && !had_tag_column)
+        resetColorization();
 }
 
 void PacketListRecord::dissect(capture_file *cap_file, bool dissect_columns, bool dissect_color)
@@ -229,7 +234,9 @@ void PacketListRecord::dissect(capture_file *cap_file, bool dissect_columns, boo
         if (prefs.gui_packet_list_multi_color_mode != PACKET_LIST_MULTI_COLOR_MODE_OFF ||
             prefs.gui_packet_list_multi_color_details) {
             wmem_list_t *wm_matches = NULL;
-            fdata_->color_filter = color_filters_colorize_packet_all(&edt, wmem_file_scope(), &wm_matches);
+            // The record's matches drive packet colors, stripes and the minimap,
+            // so disabled rules stay out.
+            fdata_->color_filter = color_filters_colorize_packet_all(&edt, wmem_file_scope(), &wm_matches, false);
             if (wm_matches) {
                 for (wmem_list_frame_t *lf = wmem_list_head(wm_matches); lf != NULL; lf = wmem_list_frame_next(lf)) {
                     color_filters_ = g_slist_append(color_filters_, wmem_list_frame_data(lf));

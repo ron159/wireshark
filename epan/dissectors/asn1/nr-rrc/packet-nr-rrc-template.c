@@ -25,6 +25,7 @@
 #include <epan/prefs.h>
 #include <epan/tfs.h>
 #include <epan/unit_strings.h>
+#include <epan/addr_resolv.h>
 
 #include <wsutil/array.h>
 
@@ -74,6 +75,7 @@ static int proto_pdcp_nr;
 /* Initialize the protocol and registered fields */
 static int proto_nr_rrc;
 #include "packet-nr-rrc-hf.c"
+static int hf_nr_rrc_trackingAreaCode_Name;
 static int hf_nr_rrc_serialNumber_gs;
 static int hf_nr_rrc_serialNumber_msg_code;
 static int hf_nr_rrc_serialNumber_upd_nb;
@@ -184,6 +186,34 @@ static int ett_nr_rrc_t_Service_r17;
 static int ett_nr_rrc_t_ServiceStart_r18;
 
 static expert_field ei_nr_rrc_number_pages_le15;
+static expert_field ei_nr_rrc_nesting_too_deep;
+
+/* Nested NR RRC messages (DL/UL-DCCH-MessageNR in the MRDC transfer
+ * messages, reassembled DCCH segments) can contain themselves again.
+ * Count the nesting per packet and stop at a small limit, well before
+ * the tree depth and dissection depth limits are reached. */
+#define NR_RRC_MAX_NESTING 8
+
+static bool
+nr_rrc_enter_nesting(packet_info *pinfo, proto_tree *tree, tvbuff_t *tvb)
+{
+  unsigned depth = p_get_proto_depth(pinfo, proto_nr_rrc);
+
+  if (depth >= NR_RRC_MAX_NESTING) {
+    proto_tree_add_expert_remaining(tree, pinfo, &ei_nr_rrc_nesting_too_deep, tvb, 0);
+    return false;
+  }
+  p_set_proto_depth(pinfo, proto_nr_rrc, depth + 1);
+  increment_dissection_depth(pinfo);
+  return true;
+}
+
+static void
+nr_rrc_leave_nesting(packet_info *pinfo)
+{
+  decrement_dissection_depth(pinfo);
+  p_set_proto_depth(pinfo, proto_nr_rrc, p_get_proto_depth(pinfo, proto_nr_rrc) - 1);
+}
 
 /* Forward declarations */
 static int dissect_UECapabilityInformationSidelink_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
@@ -890,7 +920,7 @@ dissect_nr_rrc_subCarrierSpacingCommon_PDU(tvbuff_t *tvb _U_, packet_info *pinfo
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, false, pinfo);
-  offset = dissect_nr_rrc_T_subCarrierSpacingCommon(tvb, offset, &asn1_ctx, tree, hf_nr_rrc_BCCH_DL_SCH_Message_PDU);
+  offset = dissect_nr_rrc_T_subCarrierSpacingCommon(tvb, offset, &asn1_ctx, tree, hf_nr_rrc_subCarrierSpacingCommon);
   offset += 7; offset >>= 3;
   return offset;
 }
@@ -902,7 +932,7 @@ dissect_nr_rrc_rach_ConfigCommonIAB_r16_PDU(tvbuff_t *tvb _U_, packet_info *pinf
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, false, pinfo);
-  offset = dissect_nr_rrc_T_rach_ConfigCommonIAB_r16(tvb, offset, &asn1_ctx, tree, hf_nr_rrc_BCCH_DL_SCH_Message_PDU);
+  offset = dissect_nr_rrc_T_rach_ConfigCommonIAB_r16(tvb, offset, &asn1_ctx, tree, hf_nr_rrc_rach_ConfigCommonIAB_r16);
   offset += 7; offset >>= 3;
   return offset;
 }
@@ -1091,6 +1121,10 @@ proto_register_nr_rrc(void) {
       { "Absolute time", "nr-rrc.absolute_time",
         FT_STRING, BASE_NONE, NULL, 0x0,
         NULL, HFILL }},
+    { &hf_nr_rrc_trackingAreaCode_Name,
+      { "Tracking Area Name", "nr-rrc.trackingAreaCode_name",
+        FT_STRING, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
   };
 
   static int *ett[] = {
@@ -1160,6 +1194,7 @@ proto_register_nr_rrc(void) {
 
   static ei_register_info ei[] = {
      { &ei_nr_rrc_number_pages_le15, { "nr-rrc.number_pages_le15", PI_MALFORMED, PI_ERROR, "Number of pages should be <=15", EXPFILL }},
+     { &ei_nr_rrc_nesting_too_deep, { "nr-rrc.nesting_too_deep", PI_PROTOCOL, PI_WARN, "Nested NR RRC message nesting too deep", EXPFILL }},
   };
 
   expert_module_t* expert_nr_rrc;

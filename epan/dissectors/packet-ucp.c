@@ -94,7 +94,7 @@ static int st_ucp_messages       = -1;
 static int st_ucp_ops            = -1;
 static int st_ucp_res            = -1;
 static int st_ucp_results        = -1;
-static int st_ucp_results_pos    = -1;
+//static int st_ucp_results_pos    = -1;
 static int st_ucp_results_neg    = -1;
 
 static const char st_str_ucp[]     = "UCP Messages";
@@ -670,7 +670,7 @@ ucp_stats_tree_init(stats_tree* st)
     st_ucp_ops         = stats_tree_create_node(st, st_str_ops, st_ucp_messages, STAT_DT_INT, true);
     st_ucp_res         = stats_tree_create_node(st, st_str_res, st_ucp_messages, STAT_DT_INT, true);
     st_ucp_results     = stats_tree_create_node(st, st_str_ucp_res, 0, STAT_DT_INT, true);
-    st_ucp_results_pos = stats_tree_create_node(st, st_str_pos, st_ucp_results, STAT_DT_INT, true);
+    /* st_ucp_results_pos = */ stats_tree_create_node(st, st_str_pos, st_ucp_results, STAT_DT_INT, true);
     st_ucp_results_neg = stats_tree_create_node(st, st_str_neg, st_ucp_results, STAT_DT_INT, true);
 }
 
@@ -740,7 +740,7 @@ check_ucp(tvbuff_t *tvb, int *endpkt)
         *endpkt = tvb_reported_length_remaining(tvb, offset);
         return UCP_MALFORMED;
     }
-    for (; offset < (length - 2); offset++)
+    for (; offset + 2 < length; offset++)
         checksum += tvb_get_uint8(tvb, offset);
     checksum &= 0xFF;
     tmp = tvb_get_uint8(tvb, offset++);
@@ -847,7 +847,7 @@ ucp_handle_IRAstring(proto_tree *tree, packet_info* pinfo, tvbuff_t *tvb, int fi
     idx_found = tvb_find_uint8_remaining(tvb, *offset, '/', &idx);
     if (!idx_found) {
         /* Force the appropriate exception to be thrown. */
-        tvb_ensure_bytes_exist(tvb, *offset, idx);
+        tvb_ensure_bytes_exist(tvb, *offset, idx - *offset + 1);
     }
 
     len = idx - *offset;
@@ -1068,7 +1068,7 @@ ucp_handle_alphanum_OAdC(proto_tree *tree, packet_info *pinfo, tvbuff_t *tvb, in
 
     if (!tvb_find_uint8_remaining(tvb, *offset, '/', &idx)) {
         /* Force the appropriate exception to be thrown. */
-        tvb_ensure_bytes_exist(tvb, *offset, idx);
+        tvb_ensure_bytes_exist(tvb, *offset, idx - *offset + 1);
     }
 
     len = idx - *offset;
@@ -1548,7 +1548,7 @@ add_23R(proto_tree *tree, packet_info *pinfo, tvbuff_t *tvb, ucp_tap_rec_t *tap_
 
     intval = UcpHandleByte(hf_ucp_parm_ACK);
     if (intval == 'A') {
-        UcpHandleByte(hf_ucp_parm_IVR5x);
+        UcpHandleString(hf_ucp_parm_IVR5x);
         intval = UcpHandleInt(hf_ucp_parm_NPL);
         for (idx = 0; idx < intval; idx++)
             UcpHandleInt(hf_ucp_hdr_OT);

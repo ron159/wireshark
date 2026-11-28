@@ -172,6 +172,14 @@ class TestWslua:
         '''wslua fields'''
         check_lua_script('field.lua', dhcp_pcap, True, '-q', '-c1')
 
+    def test_wslua_postdissector_two_pass(self, check_lua_script):
+        '''wslua postdissector field extractors on the first of two passes'''
+        args = ('-T', 'fields', '-e', 'test_postdissector.seen')
+        one_pass = check_lua_script('postdissector_fields.lua', dhcp_pcap, False, *args)
+        two_pass = check_lua_script('postdissector_fields.lua', dhcp_pcap, False, '-2', *args)
+        assert one_pass.stdout.split() == ['1', '2', '3', '4']
+        assert two_pass.stdout == one_pass.stdout
+
     def test_wslua_request_protocol_fields(self, check_lua_script):
         '''wslua request_protocol_fields'''
         check_lua_script('request_protocol_fields.lua', empty_pcap, True, '-q')
@@ -239,6 +247,10 @@ class TestWslua:
     def test_wslua_listener(self, check_lua_script):
         '''wslua listener'''
         check_lua_script('listener.lua', dhcp_pcap, True)
+
+    def test_wslua_listener_expiry(self, check_lua_script):
+        '''wslua per-packet objects kept by a listener expire'''
+        check_lua_script('listener_expiry.lua', dhcp_pcap, True)
 
     def test_wslua_nstime(self, check_lua_script):
         '''wslua nstime'''
@@ -343,6 +355,27 @@ class TestWslua:
     def test_wslua_conversation(self, check_lua_script):
         '''wslua conversation'''
         check_lua_script('conversation.lua', dns_port_pcap, True)
+
+    def test_wslua_ax25_stream(self, check_lua_script):
+        '''wslua AX.25 subdissector: ax25.stream and the link conversation'''
+        check_lua_script('ax25_stream.lua', 'ax25_sabm.pcap.gz', True)
+
+    def test_wslua_conversation_expiry(self, check_lua_script):
+        '''wslua conversation expiry when the file scope is freed'''
+        check_lua_script('conversation_expiry.lua', dns_port_pcap, True, '-M', '2')
+
+    def test_wslua_gc_pacing(self, check_lua_script, features):
+        '''wslua garbage collection of short-lived objects with finalizers'''
+        args = []
+        if features.have_lua_gc_generational:
+            args += ['-X', 'lua_script1:generational']
+        check_lua_script('gc_pacing.lua', empty_pcap, True, *args)
+
+    def test_wslua_pseudoheader(self, check_lua_script, result_file):
+        '''wslua PseudoHeader and Dumper'''
+        check_lua_script('pseudoheader.lua', empty_pcap, True,
+            '-X', 'lua_script1:' + result_file('pseudoheader.pcap'),
+        )
 
     def test_wslua_gcrypt(self, check_lua_script):
         '''wslua gcrypt'''

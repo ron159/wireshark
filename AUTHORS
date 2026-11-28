@@ -2375,6 +2375,8 @@ Francesco Fondelli	<francesco.fondelli[AT]gmail.com> {
 	PCEP Extensions for Association, draft-ietf-pce-association-group-00
 	BGP-LS extensions for Segment Routing, draft-gredler-idr-bgp-ls-segment-routing-ext-01
 	HL7 protocol support
+	Support for JSON heuristic subdissectors
+	Agent2Agent (A2A) Protocol support
 }
 
 Artem Tamazov           <artem.tamazov[AT]tellabs.com> {
@@ -4016,6 +4018,7 @@ Triton Circonflexe	<triton+enuiqr[AT]kumal.info>
 
 = From git log =
 
+3j27			<3j27[AT]proton.me>
 aaptel			<aaptel[AT]suse.com>
 Aaron Brice		<aaron.brice[AT]nikolamotor.com>
 Aaron Turner		<synfinatic[AT]gmail.com>
@@ -4037,6 +4040,7 @@ Adam Wujek		<adam.wujek[AT]cern.ch>
 Adam Wujek		<dev_public[AT]wujek.eu>
 adameus03		<amadeusz.sitnicki2[AT]gmail.com>
 Adedeji Adeloye		<adadeloy[AT]microsoft.com>
+Aditya Deshpande	<adityadeshpande.927[AT]gmail.com>
 Aditya Jain		<aditya.jain[AT]samsung.com>
 Adrian Dobrica		<adrian.dobrica[AT]keysight.com>
 Adrian Granados		<adrian[AT]intuitibits.com>
@@ -4106,6 +4110,7 @@ Alistair Leslie-Hughes	<leslie_alistair[AT]hotmail.com>
 Allan Møller Madsen	<almomadk[AT]gmail.com>
 Alvar RoseCross		<alvar.rosecross[AT]proton.me>
 Alvin Xu		<alvin.xu[AT]nokia-sbell.com>
+Aman Sharma		<amsharma[AT]meta.com>
 Ambarish Malpani	<ambarish[AT]defend7.com>
 Ameya Deshpande		<ameyanrd[AT]gmail.com>
 Amine Kherbouche	<amine.kherbouche[AT]6wind.com>
@@ -4244,6 +4249,7 @@ Bradley Hughes		<brad[AT]bradleyehughes.com>
 Brandon Barrante	<aetherai[AT]aethersystems.net>
 Brandon Chiu		<38291053-chiub[AT]users.noreply.gitlab.com>
 Brandon Enochs		<enochs.brandon[AT]gmail.com>
+Brandon Hannawa		<23254191-bhannawa[AT]users.noreply.gitlab.com>
 Branimir Rajtar		<branimir.rajtar[AT]5x9networks.com>
 Branislav Makan		<branislav.makan1994[AT]gmail.com>
 Brendan Meath		<bmeath[AT]proton.me>
@@ -4269,6 +4275,7 @@ Casper Meijn		<casper[AT]meijn.net>
 Cathy Yang		<cathy.y.yang[AT]ericsson.com>
 Cédric Delmas		<cedricde[AT]outlook.fr>
 Cedric Izoard		<cedric.izoard[AT]ceva-dsp.com>
+Célestine Gramaize	<celestine+dev[AT]gramaize.eu>
 Cenk Gündoğan		<mail+dev[AT]gundogan.net>
 cff339			<cff339[AT]gmail.com>
 Chaitanya Deep Chellu	<chaitanyadeepchellu[AT]gmail.com>
@@ -4391,6 +4398,7 @@ David Lamparter		<equinox[AT]diac24.net>
 David McKay		<mckay.david[AT]gmail.com>
 David Morsberger	<dave[AT]morsberger.com>
 David Perry		<boolean263[AT]protonmail.com>
+David Rice		<dwrice0[AT]gmail.com>
 David Snowdon		<daves[AT]metamako.com>
 David Tapuska		<dave[AT]tapuska.com>
 David Westen		<davidlwesten[AT]gmail.com>
@@ -4401,6 +4409,7 @@ Deep Datta		<ddatta[AT]ixiacom.com>
 Deep Datta		<deep.datta[AT]keysight.com>
 Deepthi Mary		<deepthi.kalaiarasan[AT]microchip.com>
 deepthi-tech		<deepthimary7[AT]gmail.com>
+DelaySystem		<DelaySystem[AT]tubot.lat>
 Denis Janssen		<janssend[AT]gmail.com>
 Denis Ovsienko		<denis[AT]ovsienko.info>
 Denis Pronin		<dannftk[AT]yandex.ru>
@@ -4429,6 +4438,7 @@ Diederik de Groot	<ddegroot[AT]talon.nl>
 Diego Dupin		<diego.dupin[AT]mariadb.com>
 Diego Figueroa		<d.figueroa[AT]procitec.de>
 Dieter Dobbelaere	<dieter.dobbelaere[AT]excentis.com>
+dipesh			<dipesh.walia[AT]b-yond.com>
 Dirk Eibach		<dirk.eibach[AT]gdsys.cc>
 Dirk Müller		<dirk[AT]dmllr.de>
 Dirk Roemmen		<dirk.roemmen[AT]mbs-software.de>
@@ -4537,6 +4547,7 @@ Florian Matouschek	<florian[AT]matoutech.dev>
 Florin Simen		<florin.simen[AT]keysight.com>
 Forrest Christian	<forrestc[AT]imach.com>
 Foster Snowhill		<gl[AT]pen.gy>
+Francesco Papini	<francesco_papini[AT]hotmail.com>
 Francisco Javier Sánchez-Roselly <franciscojavier.sanchezroselly[AT]ujaen.es>
 Francisco Jose Alvarez	<francisco.alvarez[AT]galgus.net>
 Franciszek Witt		<franek.witt[AT]gmail.com>
@@ -4545,6 +4556,7 @@ Francois Schneider	<francois.schneider[AT]airbus.com>
 Francois-Xavier Le Bail	<devel.fx.lebail[AT]orange.fr>
 Francois-Xavier Seingier <francoisxavier.seingier[AT]broadpeak.tv>
 Frank Carpenter		<frank.carpenter[AT]spectralink.com>
+Frank Dressler		<frank[AT]dressler.pro>
 Frank Gorgas-Waller	<frank.gorgas-waller[AT]auerswald.de>
 Frank Olien		<frankolien123[AT]gmail.com>
 Franklin Mathieu	<franklinmathieu[AT]gmail.com>
@@ -4568,7 +4580,6 @@ Garri Djavadyan		<g.djavadyan[AT]gmail.com>
 Gavin Bunney		<gbunney[AT]netflix.com>
 Gene Cumm		<gene.cumm[AT]gmail.com>
 Gennadiy Apollonov	<andorian.rus[AT]gmail.com>
-Geoffroy Gramaize	<geoffroy+dev[AT]gramaize.eu>
 Georg Brandl		<georg[AT]python.org>
 Georg Richter		<georg[AT]mariadb.org>
 Georg Sauthoff		<mail[AT]gms.tf>
@@ -4671,6 +4682,7 @@ Jack Culhane		<jackculhane[AT]gmail.com>
 Jack Kaplan		<efraimkaplan7[AT]gmail.com>
 Jacob Brown		<stowawayi[AT]gmail.com>
 Jacob Lodge		<jacob.lodge.at.bda[AT]gmail.com>
+jahanzaibmir		<jahanzaibashraf1318[AT]gmail.com>
 Jaime Caamaño Ruiz	<jcaamano[AT]suse.com>
 Jake Merdich		<jake[AT]merdich.com>
 Jakub Adam		<jakub.adam[AT]collabora.com>
@@ -4843,6 +4855,7 @@ kenneth topp		<toppk[AT]bllue.org>
 Kenny Root		<kenny[AT]the-b.org>
 Keno Fischer		<Keno[AT]users.noreply.github.com>
 Kenrick Trip		<kenrick.trip[AT]hotmail.com>
+Kerry Lynn		<kerlyn2001[AT]gmail.com>
 Kevin A. Noll		<kevinanoll[AT]gmail.com>
 Kevin Albertson		<kevin.eric.albertson[AT]gmail.com>
 Kevin Bracey		<kevin.bracey[AT]arm.com>
@@ -4862,6 +4875,7 @@ koenig-arthur		<koenig-arthur[AT]gmx.ch>
 Koksal Kurt		<koksal.kurt[AT]siemens.com>
 Konrad Wolsing		<wolsing[AT]comsys.rwth-aachen.de>
 Kota			<kota[AT]yatagai.com>
+Koussay Mehdouani	<koussaymehdouani[AT]gmail.com>
 Kripa Varma		<krvarma[AT]cisco.com>
 Krunal Soni		<krunaldsoni[AT]gmail.com>
 Krzysztof Opasiak	<k.opasiak[AT]samsung.com>
@@ -4933,6 +4947,7 @@ Manasa S		<msrinivas[AT]extremenetworks.com>
 Manawyrm		<git[AT]tbspace.de>
 Manfred			<mx2927[AT]gmail.com>
 Manoharan		<manoharan[AT]pm.me>
+Mar			<mardgez13[AT]gmail.com>
 Marc Bevand		<mbevand[AT]google.com>
 Marc Fournier		<marc.fournier[AT]camptocamp.com>
 Marcel Essig		<marcel.essig[AT]gmx.de>
@@ -4990,6 +5005,7 @@ Matej Košík		<5764c029b688c1c0d24a2e97cd764f[AT]gmail.com>
 Matej Tkac		<matej.tkac.mt[AT]gmail.com>
 Matheus Eduardo Garbelini <mgarbelix[AT]gmail.com>
 Matheus K. Ferst	<matheus.ferst[AT]gmail.com>
+Matheus Polkorny	<polkorny[AT]debian.org>
 Mathias Kurth		<mathias.kurth[AT]commsolid.com>
 Mathis Marion		<mathis.marion[AT]silabs.com>
 Mathy Vanhoef		<Mathy.Vanhoef[AT]nyu.edu>
@@ -5024,6 +5040,7 @@ Maxim Sharabayko	<maxim.sharabayko[AT]gmail.com>
 Maxime Goffart		<maxime.goffart[AT]uliege.be>
 Maxime Meignan		<meignanmaxime[AT]hotmail.fr>
 Maxime Thiebaut		<15566724-0xThiebaut[AT]users.noreply.gitlab.com>
+Maximilian		<maximilian.schaefer[AT]ascolab.com>
 Maximilian Kohler	<maximilian.kohler[AT]viavisolutions.com>
 Meenatchi D		<meenatchid[AT]aerlync.com>
 Mehmet Oguz Sakaoglu	<mehmet.oguz.mnz[AT]gmail.com>
@@ -5039,6 +5056,7 @@ Michael Christian Oed	<2123595-michaeloed[AT]users.noreply.gitlab.com>
 Michael Cistera		<michael.cistera[AT]netscout.com>
 Michael Forney		<mforney[AT]mforney.org>
 Michael Honsel		<lesnoh[AT]gmx.de>
+Michael Huebler		<huebler.michael[AT]siemens.com>
 Michael Kirsche		<michael.kirsche[AT]codewerk.de>
 Michael Mann		<Michael.Mann[AT]jbtc.com>
 Michael McConville	<mmcco[AT]mykolab.com>
@@ -5091,11 +5109,13 @@ Mirko Parthey		<mirko.parthey[AT]web.de>
 Miroslav Lichvar	<mlichvar[AT]redhat.com>
 mistral13		<mistral[AT]gmx.ch>
 mkg20001		<mkg20001[AT]gmail.com>
+Mohammad Borhani	<muhammad.b1993[AT]gmail.com>
 Mohammed Suhel		<mhs[AT]exegin.com>
 Mokhtar Ben Messaoud	<mokhtar.ben-messaoud[AT]sagemcom.com>
 Moraney Jalil		<moraney.jalil[AT]outlook.com>
 Morten Tryfoss		<morten[AT]tryfoss.no>
 Moshe Kaplan		<me[AT]moshekaplan.com>
+Mr Skream		<theskream[AT]gmail.com>
 mStiglec		<sticgoc[AT]gmail.com>
 Mustafa Bulut		<mustafa.bulut[AT]siemens.com>
 mverkleij		<mail[AT]mverkleij.nl>
@@ -5280,6 +5300,7 @@ Ramin Moussavi		<lordrasmus[AT]gmail.com>
 randomizedcoder dave.seddon.ca@gmail.com <dave.seddon.ca[AT]gmail.com>
 Ranjeet Kumar Singh	<ranjeetsih[AT]gmail.com>
 Rasmus Jonsson		<wasmus[AT]zom.bi>
+ratrun			<ratrun[AT]gmx.at>
 Ray Gomez		<rayvincent.gomez[AT]gmail.com>
 rbroker			<rstbroker[AT]gmail.com>
 Rediet			<getachew.redieteab[AT]orange.com>
@@ -5323,6 +5344,7 @@ Roland Knall		<rknall[AT]gmail.com>
 Romain Tartière		<romain[AT]blogreen.org>
 Roman Donchenko		<rdonchen[AT]outlook.com>
 Roman Dudin		<9205230+1ndahous3[AT]users.noreply.github.com>
+Roman Karwacik		<github[AT]romern.me>
 Roman Koshelev		<roman.koshelev[AT]bk.ru>
 Roman Leonhartsberger	<roman.leonhartsberger[AT]elektrobit.com>
 Roman Lichnock		<roman[AT]lichnock.de>
@@ -5430,6 +5452,7 @@ Sofiane Degoui		<degoui.sofiane[AT]gmail.com>
 Solganik Alexander	<solganik[AT]gmail.com>
 Sontol Bonggol		<sonbonggol[AT]gmail.com>
 Soumya Koduri		<skoduri[AT]redhat.com>
+SRI VISHNU		<vishnusns[AT]hotmail.com>
 Stanislav Suglobov	<stanislav.suglobov[AT]dsr-corporation.com>
 Steev Klimaszewski	<threeway[AT]gmail.com>
 Stefan Battmer		<stefan.battmer[AT]matrix-vision.de>
@@ -5454,6 +5477,7 @@ Stephen Donnelly	<stephen.donnelly[AT]endace.com>
 Stephen Hemminger	<stephen[AT]networkplumber.org>
 Steve Alexander		<sca[AT]ca35.com>
 Steve Bennett		<steveb[AT]workware.net.au>
+Steve Loeb		<research[AT]admiraltylabs.com>
 Steve McKay		<steve[AT]b.abbies.us>
 Steve Osselton		<steve.osselton[AT]gmail.com>
 Steve Strublic		<steve.strublic[AT]microchip.com>
@@ -5464,6 +5488,7 @@ subhav8			<subhadevi88[AT]gmail.com>
 Sultan Qasim Khan	<sultan.qasimkhan[AT]nccgroup.com>
 Sunil Mushran		<sunil.mushran[AT]oracle.com>
 surakshah		<surakshah[AT]juniper.net>
+Suyesh Jadhav		<suyeshjadhav28[AT]gmail.com>
 Sven Eckelmann		<sven[AT]open-mesh.com>
 Sven Schnelle		<svens[AT]stackframe.org>
 Sven Ulland		<sven.ulland[AT]gmail.com>
@@ -5528,8 +5553,10 @@ Tobias Stoeckmann	<tobias[AT]stoeckmann.org>
 Tom			<tom916[AT]qq.com>
 Tom Buono		<Thomas.D.Buono[AT]faa.gov>
 Tom Haynes		<loghyr[AT]hammerspace.com>
+Tom Needham		<06needhamt[AT]gmail.com>
 Tom Nisbet		<t.talk[AT]nisbethome.com>
 Tom Yan			<tom.yan[AT]nokia-sbell.com>
+Tomas Hricko		<hricko715tomas[AT]gmail.com>
 Tomas Konecny		<tomas.konecny[AT]eldis.cz>
 Tomas Kukosa		<tomas.kukosa[AT]ixperta.com>
 Tomas Liscak		<tomas.liscak[AT]nokia.com>
@@ -5660,6 +5687,7 @@ Yuya Kusakabe		<yuya.kusakabe[AT]gmail.com>
 Zach Chadwick		<zachad[AT]qacafe.com>
 Zachary Holcomb		<zholcomb2017[AT]my.fit.edu>
 Zackhardtoname		<zack.hardtoname[AT]gmail.com>
+Zander Work		<zander.work[AT]zetier.com>
 Zdeněk Žamberský	<zzdevel[AT]seznam.cz>
 Zhang Zhilei		<zhangzhilei[AT]360.cn>
 Zhao Lin		<zlbinghamton[AT]gmail.com>

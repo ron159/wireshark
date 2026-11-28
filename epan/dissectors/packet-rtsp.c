@@ -148,7 +148,7 @@ static expert_field ei_rtsp_bad_client_ip_address;
 
 static dissector_handle_t rtsp_handle;
 static dissector_handle_t rtp_handle;
-static dissector_handle_t rtp_rfc4571_handle;
+//static dissector_handle_t rtp_rfc4571_handle;
 static dissector_handle_t rtcp_handle;
 static dissector_handle_t rdt_handle;
 static dissector_table_t media_type_dissector_table;
@@ -174,7 +174,7 @@ static int st_node_resp_200 = -1;
 static int st_node_resp_300 = -1;
 static int st_node_resp_400 = -1;
 static int st_node_resp_500 = -1;
-static int st_node_other = -1;
+//static int st_node_other = -1;
 
 static void
 rtsp_stats_tree_init(stats_tree* st)
@@ -188,7 +188,7 @@ rtsp_stats_tree_init(stats_tree* st)
     st_node_resp_300    = stats_tree_create_node(st, st_str_resp_300,    st_node_responses, STAT_DT_INT, true);
     st_node_resp_400    = stats_tree_create_node(st, st_str_resp_400,    st_node_responses, STAT_DT_INT, true);
     st_node_resp_500    = stats_tree_create_node(st, st_str_resp_500,    st_node_responses, STAT_DT_INT, true);
-    st_node_other       = stats_tree_create_node(st, st_str_other, st_node_packets, STAT_DT_INT, false);
+    /* st_node_other = */ stats_tree_create_node(st, st_str_other, st_node_packets, STAT_DT_INT, false);
 }
 
 /* RTSP/Packet Counter stats packet function */
@@ -578,7 +578,7 @@ rtsp_create_conversation(packet_info *pinfo, proto_item *ti,
     bool      is_video      = false; /* FIX ME - need to indicate video or not */
     address   src_addr;
     address   dst_addr;
-    uint32_t  ip4_addr;
+    uint32_t  dst_ip4, src_ip4;
     rtp_dyn_payload_t *rtp_dyn_payload = NULL;
 
     if (rtsp_type_packet != RTSP_REPLY) {
@@ -653,13 +653,17 @@ rtsp_create_conversation(packet_info *pinfo, proto_item *ti,
             /* Skip leading " */
             tmp++;
             tmp2=strstr(tmp,":");
+            if (!tmp2) {
+                expert_add_info(pinfo, ti, &ei_rtsp_bad_server_ip_address);
+                return;
+            }
             tmp3=g_strndup(tmp,tmp2-tmp);
-            if (!str_to_ip(tmp3, &ip4_addr)) {
+            if (!str_to_ip(tmp3, &dst_ip4)) {
                 g_free(tmp3);
                 expert_add_info(pinfo, ti, &ei_rtsp_bad_server_ip_address);
                 return;
             }
-            set_address(&dst_addr, AT_IPv4, 4, &ip4_addr);
+            set_address(&dst_addr, AT_IPv4, 4, &dst_ip4);
             g_free(tmp3);
         }
         else if (sscanf(tmp, "\"%u.%u.%u.%u\"", &ipv4_1, &ipv4_2, &ipv4_3, &ipv4_4) == 4) {
@@ -669,13 +673,17 @@ rtsp_create_conversation(packet_info *pinfo, proto_item *ti,
             /* Skip leading " */
             tmp++;
             tmp2=strstr(tmp,"\"");
+            if (!tmp2) {
+                expert_add_info(pinfo, ti, &ei_rtsp_bad_server_ip_address);
+                return;
+            }
             tmp3=g_strndup(tmp,tmp2-tmp);
-            if (!str_to_ip(tmp3, &ip4_addr)) {
+            if (!str_to_ip(tmp3, &dst_ip4)) {
                 g_free(tmp3);
                 expert_add_info(pinfo, ti, &ei_rtsp_bad_server_ip_address);
                 return;
             }
-            set_address(&dst_addr, AT_IPv4, 4, &ip4_addr);
+            set_address(&dst_addr, AT_IPv4, 4, &dst_ip4);
             g_free(tmp3);
         }
         else
@@ -703,13 +711,17 @@ rtsp_create_conversation(packet_info *pinfo, proto_item *ti,
             /* Skip leading " */
             tmp++;
             tmp2=strstr(tmp,":");
+            if (!tmp2) {
+                expert_add_info(pinfo, ti, &ei_rtsp_bad_client_ip_address);
+                return;
+            }
             tmp3=g_strndup(tmp,tmp2-tmp);
-            if (!str_to_ip(tmp3, &ip4_addr)) {
+            if (!str_to_ip(tmp3, &src_ip4)) {
                 g_free(tmp3);
                 expert_add_info(pinfo, ti, &ei_rtsp_bad_client_ip_address);
                 return;
             }
-            set_address(&src_addr, AT_IPv4, 4, &ip4_addr);
+            set_address(&src_addr, AT_IPv4, 4, &src_ip4);
             g_free(tmp3);
         }
     }
@@ -928,7 +940,7 @@ dissect_rtspmessage(tvbuff_t *tvb, unsigned offset, packet_info *pinfo, proto_tr
          * assumes zero if missing.
          */
         if (!req_resp_hdrs_do_reassembly(tvb, offset, pinfo,
-            rtsp_desegment_headers, rtsp_desegment_body, false, NULL,
+            rtsp_desegment_headers, rtsp_desegment_body, false, false, NULL,
             NULL, NULL)) {
             /*
              * More data needed for desegmentation.
@@ -1239,7 +1251,7 @@ dissect_rtspmessage(tvbuff_t *tvb, unsigned offset, packet_info *pinfo, proto_tr
                 if (tvb_find_uint8_length(tvb, value_offset, value_len, ';', &semi_colon_offset)) {
                     /* m-parameter present */
                     par_end_offset = tvb_skip_wsp_return(tvb, semi_colon_offset-1);
-                    value_len = par_end_offset - offset;
+                    value_len = par_end_offset > offset ? par_end_offset - offset : 0;
                 }
 
                 media_type_str_lower_case = ascii_strdown_inplace(
@@ -1766,7 +1778,7 @@ void
 proto_reg_handoff_rtsp(void)
 {
     rtp_handle = find_dissector_add_dependency("rtp", proto_rtsp);
-    rtp_rfc4571_handle = find_dissector_add_dependency("rtp.rfc4571", proto_rtsp);
+    /* rtp_rfc4571_handle = */ find_dissector_add_dependency("rtp.rfc4571", proto_rtsp);
     rtcp_handle = find_dissector_add_dependency("rtcp", proto_rtsp);
     rdt_handle = find_dissector_add_dependency("rdt", proto_rtsp);
     media_type_dissector_table = find_dissector_table("media_type");

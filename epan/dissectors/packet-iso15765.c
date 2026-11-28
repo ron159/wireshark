@@ -203,6 +203,7 @@ static int hf_iso15765_autosar_ack;
 static int ett_iso15765;
 
 static expert_field ei_iso15765_message_type_bad;
+static expert_field ei_iso15765_too_many_segments;
 
 static int proto_iso15765;
 static dissector_handle_t iso15765_handle_can;
@@ -817,8 +818,7 @@ dissect_iso15765(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_t b
         case ISO15765_MESSAGE_TYPES_FR_SINGLE_FRAME_EXT: {
             offset += 1;
 
-            data_length = tvb_get_uint8(tvb, offset);
-            proto_tree_add_item(iso15765_tree, hf_iso15765_data_length_8bit, tvb, offset, 1, ENC_NA);
+            proto_tree_add_item_ret_uint(iso15765_tree, hf_iso15765_data_length_8bit, tvb, offset, 1, ENC_NA, &data_length);
             offset += 1;
 
             next_tvb = tvb_new_subset_length(tvb, offset, data_length);
@@ -885,9 +885,14 @@ dissect_iso15765(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_t b
         if (iso15765_frame != NULL) {
             if (!(pinfo->fd->visited)) {
                 DISSECTOR_ASSERT(frag_id < 16);
-                uint16_t tmp = iso15765_frame->frag_id_high[frag_id]++;
-                /* Make sure that we assert on using more than 4096 (16*255) segments.*/
-                DISSECTOR_ASSERT(iso15765_frame->frag_id_high[frag_id] != 0);
+                uint16_t tmp = iso15765_frame->frag_id_high[frag_id];
+                /* Do not wrap around when using more than 4096 (16*255) segments. */
+                if (tmp == UINT8_MAX) {
+                    expert_add_info(pinfo, iso15765_tree, &ei_iso15765_too_many_segments);
+                    iso15765_frame->error = true;
+                } else {
+                    iso15765_frame->frag_id_high[frag_id]++;
+                }
                 frag_id += tmp * 16;
 
                 /* Save the frag_id for subsequent dissection */
@@ -928,10 +933,12 @@ dissect_iso15765(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_t b
                         iso15765_frame->last_byte_seen += len;
                         if (iso15765_frame->last_byte_seen >= iso15765_frame->len) {
                             iso15765_info->last = true;
-                            len -= (iso15765_frame->last_byte_seen - iso15765_frame->len);
+                            /* Missing frames can push last_byte_seen well past len. */
+                            uint32_t excess = MIN(iso15765_frame->last_byte_seen - iso15765_frame->len, len);
+                            len -= excess;
 
                             /* Determine how many bytes were needed to calculate padding latter. */
-                            iso15765_info->bytes_used = data_length - (iso15765_frame->last_byte_seen - iso15765_frame->len);
+                            iso15765_info->bytes_used = data_length - excess;
                         }
 
                     }
@@ -992,7 +999,8 @@ static int
 dissect_iso15765_can(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data) {
     can_info_t can_info;
 
-    DISSECTOR_ASSERT(data);
+    if (!data)
+        return 0;
     can_info = *((can_info_t*)data);
 
     if (can_info.id & (CAN_ERR_FLAG | CAN_RTR_FLAG)) {
@@ -1016,7 +1024,8 @@ dissect_iso15765_can(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
 
 static int
 dissect_iso15765_lin(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data) {
-    DISSECTOR_ASSERT(data);
+    if (!data)
+        return 0;
 
     lin_info_t *lininfo = (lin_info_t *)data;
 
@@ -1025,7 +1034,8 @@ dissect_iso15765_lin(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
 
 static int
 dissect_iso15765_flexray(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data) {
-    DISSECTOR_ASSERT(data);
+    if (!data)
+        return 0;
 
     flexray_info_t *flexray_id = (flexray_info_t *)data;
 
@@ -1036,7 +1046,8 @@ dissect_iso15765_flexray(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
 
 static int
 dissect_iso15765_ipdum(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data) {
-    DISSECTOR_ASSERT(data);
+    if (!data)
+        return 0;
 
     autosar_ipdu_multiplexer_info_t *ipdum_data = (autosar_ipdu_multiplexer_info_t *)data;
 
@@ -1045,7 +1056,8 @@ dissect_iso15765_ipdum(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
 
 static int
 dissect_iso15765_pdu_transport(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data) {
-    DISSECTOR_ASSERT(data);
+    if (!data)
+        return 0;
 
     pdu_transport_info_t *pdu_transport_data = (pdu_transport_info_t *)data;
 
@@ -1148,6 +1160,8 @@ proto_register_iso15765(void) {
     static ei_register_info ei[] = {
         { &ei_iso15765_message_type_bad, {
             "iso15765.message_type.bad", PI_MALFORMED, PI_ERROR, "Bad Message Type value", EXPFILL } },
+        { &ei_iso15765_too_many_segments, {
+            "iso15765.too_many_segments", PI_MALFORMED, PI_ERROR, "Too many segments with the same sequence number", EXPFILL } },
     };
 
     module_t *iso15765_module;

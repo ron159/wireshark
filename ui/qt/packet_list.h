@@ -22,6 +22,7 @@
 #include <ui/qt/widgets/pinned_column_view.h>
 #include <ui/qt/widgets/pinned_row_view.h>
 #include <ui/qt/models/pinned_rows_model.h>
+#include "capture_event.h"
 
 #include <QElapsedTimer>
 #include <QMenu>
@@ -129,6 +130,12 @@ public:
     bool thaw(bool restore_selection = false);
 
     /**
+     * @brief Whether the packet list is frozen (see freeze()).
+     * @return True if the model is disconnected, false otherwise.
+     */
+    bool isFrozen() const { return model() == nullptr; }
+
+    /**
      * @brief Clears the packet list.
      */
     void clear();
@@ -214,8 +221,17 @@ public:
 
     /**
      * @brief Handles the event when the capture file has finished reading.
+     * @param context What kind of read finished: CaptureEvent::File for
+     * a newly opened file, CaptureEvent::Reload or CaptureEvent::Rescan.
      */
-    void captureFileReadFinished();
+    void captureFileReadFinished(CaptureEvent::Context context);
+
+    /**
+     * @brief Handles the event when the capture file is about to be closed
+     * and reopened to reload the same records, so that the pinned packets
+     * are kept for the reload.
+     */
+    void captureFileReloadPending() { reload_pending_ = true; }
 
     /**
      * @brief Sets the column delegate for the view.
@@ -650,7 +666,8 @@ public:
      * Used by this view's drawRow() and the pinned overlay views' drawRow()
      * overrides, so all three show the same fill. The fill is derived from
      * the selection color currently in use (active or inactive, following
-     * focus like the selection itself), see ColorMath::selectionHoverFill().
+     * focus like the selection itself), see ColorMath::selectionHover(). In high
+     * contrast the text may switch to black or white.
      *
      * @param painter The painter drawRow() received.
      * @param view The view being painted (this, or a pinned overlay view).
@@ -937,9 +954,9 @@ private:
 
     // Number of leftmost columns currently frozen/pinned, or 0.
     int pinned_column_boundary_;
-    // The frozen-column boundary held across a clear() so redissection can
-    // restore it; see captureFileReadFinished().
-    int saved_pinned_column_boundary_;
+    // The file is being closed and reopened to reload it, so keep
+    // pinned_rows_model_'s saved pins; see setCaptureFile().
+    bool reload_pending_;
 
     // Overlay view showing the frozen leftmost columns for all rows.
     PinnedColumnView *pinned_column_view_;
@@ -958,6 +975,9 @@ private:
 
     // Overlay view showing the pinned row's frozen columns (the "corner").
     PinnedRowView *pinned_row_corner_view_;
+
+    // Number of columns setColumnDelegate() installed overlay delegates for.
+    unsigned overlay_delegate_cols_ = 0;
 
     // Cached selection stylesheet for the overlay views when this window is active.
     QString overlay_active_flat_style_;

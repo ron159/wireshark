@@ -27,6 +27,8 @@
 #include "profile_dialog.h"
 #include <ui/qt/utils/color_utils.h>
 #include <ui/qt/utils/font_manager.h>
+#include <ui/qt/utils/theme_styler.h>
+#include <ui/qt/utils/zoom_scaling.h>
 #include <ui/qt/utils/themes/contrast_adapt_icon.h>
 #include <ui/qt/utils/themes/themed_icon.h>
 #include <ui/qt/capture_file.h>
@@ -34,12 +36,18 @@
 #include <ui/recent.h>
 
 #include <QAction>
-#include <QActionGroup>
 #include <QCoreApplication>
 #include <QHBoxLayout>
+#include <QMenu>
+#include <QPainter>
+#include <QScreen>
 #include <QSplitter>
+#include <QStyle>
+#include <QStyleOption>
 #include <QToolButton>
 #include <QLatin1Char>
+
+#include <functional>
 
 // To do:
 // - Use the CaptureFile class.
@@ -47,6 +55,111 @@
 // XXX - The GTK+ code assigns priorities to these and pushes/pops accordingly.
 
 Q_DECLARE_METATYPE(ProfileDialog::ProfileAction)
+
+// The profile menu opens near the right edge of the screen. Without room on
+// the right, Qt opens a submenu on the left, but its submenus on the right
+// again, on top of the menus they were opened from. Once a submenu has been
+// opened on the left, keep opening its submenus on the left.
+class SubMenuPlacer : public QObject
+{
+public:
+    explicit SubMenuPlacer(QObject *parent) : QObject(parent) {}
+
+protected:
+    bool eventFilter(QObject *obj, QEvent *event) override
+    {
+        QMenu *menu = qobject_cast<QMenu *>(obj);
+        if (event->type() != QEvent::Show || !menu)
+            return false;
+
+        QMenu *parentMenu = qobject_cast<QMenu *>(menu->parentWidget());
+        QMenu *grandMenu = parentMenu ? qobject_cast<QMenu *>(parentMenu->parentWidget()) : Q_NULLPTR;
+        if (!grandMenu || parentMenu->x() >= grandMenu->x() || menu->x() < parentMenu->x())
+            return false;
+
+        QPoint pos(parentMenu->x() - menu->width(), menu->y());
+        if (menu->screen() && pos.x() >= menu->screen()->availableGeometry().left())
+            menu->move(pos);
+        return false;
+    }
+};
+
+// Menu actions with this property set are drawn with a double chevron
+// instead of a checkmark.
+static const char *profile_path_property_ = "profile_path";
+
+// The profile menu marks the current profile with a checkmark, and the
+// submenus on the path to it with a right-pointing double chevron icon. The
+// double chevron is drawn where the style draws a checkmark.
+class ProfileMenuStyle : public ThemeStyler
+{
+public:
+    ProfileMenuStyle() :
+        ThemeStyler(ThemeStyler::baseStyleName()),
+        chevron_icon_(QStringLiteral(":/svg_icons/profile-path.svg"),
+            ThemeManager::PaletteText, ThemeManager::PaletteHighlightedText)
+    {}
+
+    void drawControl(ControlElement element, const QStyleOption *option,
+        QPainter *painter, const QWidget *widget) const override
+    {
+        const QStyleOptionMenuItem *menuItem = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
+        const QMenu *menu = qobject_cast<const QMenu *>(widget);
+        QAction *action = (element == CE_MenuItem && menuItem && menu) ?
+            menu->actionAt(menuItem->rect.center()) : Q_NULLPTR;
+        if (!action || !action->property(profile_path_property_).toBool()) {
+            ThemeStyler::drawControl(element, option, painter, widget);
+            return;
+        }
+
+        // Draw the item as checked, and the double chevron in place of the checkmark
+        QStyleOptionMenuItem pathItem(*menuItem);
+        pathItem.checkType = QStyleOptionMenuItem::NonExclusive;
+        pathItem.checked = true;
+        chevron_item_ = &pathItem;
+        ThemeStyler::drawControl(element, &pathItem, painter, widget);
+        chevron_item_ = Q_NULLPTR;
+    }
+
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option,
+        QPainter *painter, const QWidget *widget) const override
+    {
+        // The checkmark is drawn as PE_IndicatorMenuCheckMark, or as
+        // PE_IndicatorCheckBox by Fusion
+        if (!chevron_item_ ||
+            (element != PE_IndicatorMenuCheckMark && element != PE_IndicatorCheckBox)) {
+            ThemeStyler::drawPrimitive(element, option, painter, widget);
+            return;
+        }
+
+        // The double chevron, as tall as a line of the menu item text so it
+        // follows the zoom, centered where the checkmark goes and on the
+        // capital letters of the vertically centered text
+        const QRect &itemRect = chevron_item_->rect;
+        QFontMetrics fm(chevron_item_->font);
+        int x = option->rect.center().x();
+        int textTop = itemRect.top() + (itemRect.height() - fm.height()) / 2;
+#ifdef Q_OS_MACOS
+        // The macOS style gives a check area narrower than the checkmark,
+        // starts the text 18 pixels into the menu item, which ThemeStyler
+        // widens with the zoom, and draws the text from the top of the menu
+        // item
+        if (baseStyleName() == QLatin1String("macos")) {
+            x = itemRect.left() + ZoomScaling::scaledPixels(18) / 2;
+            textTop = itemRect.top();
+        }
+#endif
+        QRect iconRect(0, 0, fm.height(), fm.height());
+        iconRect.moveCenter(QPoint(x, textTop + fm.ascent() - fm.capHeight() / 2));
+        QIcon::Mode mode = (chevron_item_->state & State_Selected) ? QIcon::Selected : QIcon::Normal;
+        chevron_icon_.paint(painter, iconRect, Qt::AlignCenter, mode);
+    }
+
+private:
+    ThemedIcon chevron_icon_;
+    // The menu item being drawn with a double chevron, null otherwise
+    mutable const QStyleOptionMenuItem *chevron_item_ = Q_NULLPTR;
+};
 
 // If we ever add support for multiple windows this will need to be replaced.
 // See also: main_window.cpp
@@ -81,17 +194,17 @@ packets_bar_update(void)
     cur_main_status_bar_->updateCaptureStatistics(NULL);
 }
 
-static const int base_icon_size = 14; // px, before zoom
-
 MainStatusBar::MainStatusBar(QWidget *parent) :
     QStatusBar(parent),
     cap_file_(NULL),
     cs_fixed_(false),
-    cs_count_(0)
+    cs_count_(0),
+    profile_menu_style_(new ProfileMenuStyle)
 {
+    profile_menu_style_->setParent(this);
     QSplitter *splitter = new QSplitter(this);
     QWidget *info_progress = new QWidget(this);
-    QHBoxLayout *info_progress_hb = new QHBoxLayout(info_progress);
+    info_progress_hb_ = new QHBoxLayout(info_progress);
 
 #if defined(Q_OS_WIN)
     // Handles are the same color as widgets, at least on Windows 7.
@@ -141,31 +254,27 @@ MainStatusBar::MainStatusBar(QWidget *parent) :
     connect(expert_button_, &QToolButton::clicked, this, &MainStatusBar::showExpertInfo);
     connect(comment_button_, &QToolButton::clicked, this, &MainStatusBar::editCaptureComment);
 
-    auto applyIconSize = [this]() {
-        const int s = qRound(base_icon_size * FontManager::zoomFactor());
-        expert_button_->setIconSize(QSize(s, s));
-        comment_button_->setIconSize(QSize(s, s));
-    };
-    applyIconSize();
-    connect(FontManager::instance(), &FontManager::zoomChanged, this, applyIconSize);
-
-    info_progress_hb->setContentsMargins(base_icon_size / 2, 0, 0, 0);
+    applyIconSizes();
+    connect(FontManager::instance(), &FontManager::zoomChanged, this, &MainStatusBar::applyIconSizes);
 
     info_status_.setTemporaryContext(STATUS_CTX_TEMPORARY);
     info_status_.setShrinkable(true);
     info_status_.setAccessibleName(tr("Information"));
     info_status_.setAccessibleDescription(tr("Displays general information, status messages, and expert severity details."));
 
-    info_progress_hb->addWidget(expert_button_);
-    info_progress_hb->addWidget(comment_button_);
-    info_progress_hb->addWidget(&info_status_);
-    info_progress_hb->addWidget(&progress_frame_);
-    info_progress_hb->addStretch(10);
+    info_progress_hb_->addWidget(expert_button_);
+    info_progress_hb_->addWidget(comment_button_);
+    info_progress_hb_->addWidget(&info_status_);
+    info_progress_hb_->addWidget(&progress_frame_);
+    info_progress_hb_->addStretch(10);
 
     // LabelStack does setStyleSheet for QLabel but ClickableLabel does not
     packet_status_.setAccessibleName(tr("Packet statistics"));
     packet_status_.setAccessibleDescription(tr("Shows the number of captured, displayed, and selected packets."));
     profile_status_.setStyleSheet(label_ss);
+    // The profile menus, created in the status bar, have many neighbouring
+    // submenus, which open as the mouse moves over them
+    ThemeStyler::setPlainSubMenus(this);
     profile_status_.setAccessibleName(tr("Configuration profile"));
     profile_status_.setAccessibleDescription(tr("Displays the current configuration profile and allows switching between profiles."));
 
@@ -241,9 +350,6 @@ void MainStatusBar::expertUpdate() {
         stock_name.append("chat");
         tt_text.prepend(tr("CHAT"));
         break;
-//    case(PI_COMMENT):
-//        m_expertStatus.setText("<img src=\":/expert/expert_comment.png\"></img>");
-//        break;
     default:
         stock_name.append("none");
         tt_text = tr("No expert information");
@@ -252,6 +358,7 @@ void MainStatusBar::expertUpdate() {
 
     ContrastAdaptIcon expert_icon(QStringLiteral(":/svg_icons/") + stock_name.toLatin1() + QStringLiteral(".svg"),
                                   QPalette::Window);
+    applyIconSizes();
     expert_button_->setIcon(expert_icon);
     expert_button_->setToolTip(tt_text);
     expert_button_->show();
@@ -278,6 +385,16 @@ void MainStatusBar::setReadyMsg()
     info_status_.pushText(std::move(ready_msg), STATUS_CTX_MAIN);
 }
 
+void MainStatusBar::applyIconSizes()
+{
+    // Both indicators match the display filter toolbar icons. They are not
+    // sized from the status text, whose font is smaller on macOS.
+    const int side = ZoomScaling::barIconSize();
+    expert_button_->setIconSize(QSize(side, side));
+    comment_button_->setIconSize(QSize(side, side));
+    info_progress_hb_->setContentsMargins(side / 2, 0, 0, 0);
+}
+
 void MainStatusBar::changeEvent(QEvent *event)
 {
     if (event->type() == QEvent::LanguageChange) {
@@ -286,6 +403,9 @@ void MainStatusBar::changeEvent(QEvent *event)
         setStatusbarForCaptureFile();
         showCaptureStatistics();
         setProfileName();
+    }
+    if (event->type() == QEvent::FontChange || event->type() == QEvent::ApplicationFontChange) {
+        applyIconSizes();
     }
     QStatusBar::changeEvent(event);
 }
@@ -601,69 +721,106 @@ void MainStatusBar::showProfileMenu(const QPoint &global_pos, Qt::MouseButton bu
         ctx_menu_->setAttribute(Qt::WA_DeleteOnClose);
         profile_menu = new QMenu(ctx_menu_);
     }
-    QActionGroup * global = new QActionGroup(profile_menu);
-    QActionGroup * user = new QActionGroup(profile_menu);
 
     const ProfileItem* currentProfile = model.getCurrentProfile();
 
-    //Use the raw profile information from the model
-    //(for performance and simpler looking code)
-    for (int i = 0; i < sortModel.rowCount(); ++i)
-    {
-        QAction * pa = Q_NULLPTR;
-
-        //Go through the proxy model to get the profile information in the right order
-        QModelIndex proxyIndex = sortModel.index(i, 0);
-        QModelIndex sourceIndex = sortModel.mapToSource(proxyIndex);
-        const ProfileItem* profile = model.getProfile(sourceIndex.row());
-        if (profile == Q_NULLPTR)
-            continue;   //Pacify the static analyzer, but this should never happen.
-
-        QString name = profile->getName();
-
-        // An ampersand in the menu item's text sets Alt+F as a shortcut for this menu.
-        // Use "&&" to get a real ampersand in the menu bar.
-        name.replace('&', "&&");
-
-        if (profile->isDefault())
+    // Add the profiles of one scope, using a submenu for profiles with children
+    std::function<void(QMenu *, const QModelIndex &, bool)> addProfiles;
+    // NOLINTNEXTLINE(misc-no-recursion)
+    addProfiles = [&](QMenu * menu, const QModelIndex &parent, bool global) {
+        for (int i = 0; i < sortModel.rowCount(parent); ++i)
         {
-            pa = profile_menu->addAction(name);
-        }
-        else if (profile->isGlobal())
-        {
+            //Go through the proxy model to get the profile information in the right order
+            QModelIndex proxyIndex = sortModel.index(i, 0, parent);
+            const ProfileItem* profile = model.getProfile(sortModel.mapToSource(proxyIndex));
+            if (profile == Q_NULLPTR || profile->isGlobal() != global)
+                continue;
+
             /* Check if this profile does not exist as user */
-            if (model.getPersonalProfile(profile->getName()) == Q_NULLPTR)
-                pa = global->addAction(name);
+            bool hidden = global && model.getPersonalProfile(profile->getName()) != Q_NULLPTR;
+            bool hasChildren = sortModel.rowCount(proxyIndex) > 0;
+            if (hidden && !hasChildren)
+                continue;
+
+            // An ampersand in the menu item's text sets Alt+F as a shortcut for this menu.
+            // Use "&&" to get a real ampersand in the menu bar.
+            QString name = profile->getLeafName();
+            name.replace('&', "&&");
+
+            QMenu * subMenu = hasChildren ? menu->addMenu(name) : menu;
+
+            if (hasChildren)
+            {
+                QAction *subMenuAction = subMenu->menuAction();
+                QFont subMenuFont = subMenuAction->font();
+                subMenuFont.setItalic(profile->isGlobal());
+                bool sameScope = (currentProfile != Q_NULLPTR) &&
+                                 profile->isGlobal() == currentProfile->isGlobal();
+                bool isCurrent = sameScope &&
+                                 currentProfile->getName().compare(profile->getName()) == 0;
+                bool isAncestor = sameScope &&
+                                  currentProfile->getName().startsWith(profile->getName() + "/");
+                // Show the path to the current profile in bold, with a checkmark
+                // on the current profile and a double chevron on its ancestors
+                if (isCurrent)
+                {
+                    subMenuFont.setBold(true);
+                    subMenuAction->setCheckable(true);
+                    subMenuAction->setChecked(true);
+                }
+                else if (isAncestor)
+                {
+                    subMenuFont.setBold(true);
+                    subMenuAction->setProperty(profile_path_property_, true);
+                }
+                subMenuAction->setFont(subMenuFont);
+            }
+            if (!hidden)
+            {
+                QAction * pa = subMenu->addAction(name);
+                QFont profileFont;
+                pa->setCheckable(true);
+                if ((currentProfile != Q_NULLPTR) &&
+                    (profile->getName().compare(currentProfile->getName()) == 0) &&
+                    profile->isGlobal() == currentProfile->isGlobal())
+                {
+                    profileFont.setBold(true);
+                    pa->setChecked(true);
+                }
+
+                if (profile->isGlobal())
+                    profileFont.setItalic(true);
+
+                pa->setFont(profileFont);
+                pa->setProperty("profile_name", profile->getName());
+                pa->setProperty("profile_is_global", profile->isGlobal());
+
+                connect(pa, &QAction::triggered, this, &MainStatusBar::switchToProfile);
+            }
+
+            if (hasChildren)
+            {
+                subMenu->addSeparator();
+                addProfiles(subMenu, proxyIndex, global);
+
+                // Remove a submenu with only the separator, when the profile and all its children are hidden
+                if (subMenu->actions().count() <= 1)
+                    delete subMenu;
+            }
         }
-        else
-            pa = user->addAction(name);
+    };
 
-        if (! pa)
-            continue;
-
-        QFont profileFont;
-        pa->setCheckable(true);
-        if ((currentProfile != Q_NULLPTR) &&
-            (profile->getName().compare(currentProfile->getName()) == 0) &&
-            profile->isGlobal() == currentProfile->isGlobal())
-        {
-            profileFont.setBold(true);
-            pa->setChecked(true);
-        }
-
-        if (profile->isGlobal())
-            profileFont.setItalic(true);
-
-        pa->setFont(profileFont);
-        pa->setProperty("profile_name", profile->getName());
-        pa->setProperty("profile_is_global", profile->isGlobal());
-
-        connect(pa, &QAction::triggered, this, &MainStatusBar::switchToProfile);
-    }
-
-    profile_menu->addActions(user->actions());
+    addProfiles(profile_menu, QModelIndex(), false);
     profile_menu->addSeparator();
-    profile_menu->addActions(global->actions());
+    addProfiles(profile_menu, QModelIndex(), true);
+
+    SubMenuPlacer *placer = new SubMenuPlacer(profile_menu);
+    profile_menu->setStyle(profile_menu_style_);
+    for (QMenu *subMenu : profile_menu->findChildren<QMenu *>())
+    {
+        subMenu->installEventFilter(placer);
+        subMenu->setStyle(profile_menu_style_);
+    }
 
     if (button == Qt::LeftButton) {
         profile_menu->popup(global_pos);
@@ -705,6 +862,13 @@ void MainStatusBar::showProfileMenu(const QPoint &global_pos, Qt::MouseButton bu
                 action = exportMenu->addAction(tr("Selected Personal Profile…"), this, SLOT(manageProfile()));
                 action->setProperty("dialog_action_", (int)ProfileDialog::ExportSingleProfile);
                 action->setEnabled(enable_edit);
+
+                qsizetype count = model.withChildren({model.findByName(currentProfile->getName())}).count();
+                if (count > 1)
+                {
+                    action = exportMenu->addAction(tr("%Ln Personal Profile(s) (including sub-profiles)…", "", static_cast<int>(count)), this, SLOT(manageProfile()));
+                    action->setProperty("dialog_action_", (int)ProfileDialog::ExportSingleProfileWithChildren);
+                }
             }
             action = exportMenu->addAction(tr("All Personal Profiles…"), this, SLOT(manageProfile()));
             action->setProperty("dialog_action_", (int)ProfileDialog::ExportAllProfiles);

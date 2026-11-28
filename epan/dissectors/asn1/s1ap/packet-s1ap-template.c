@@ -207,7 +207,7 @@ struct s1ap_private_data {
   struct s1ap_supported_ta *supported_ta;
   const char *obj_id;
   struct s1ap_tai *tai;
-  uint16_t enb_ue_s1ap_id;
+  uint32_t enb_ue_s1ap_id;
   bool srvcc_ho_cs_only;
   uint8_t transparent_container_type;
   e212_number_type_t number_type;
@@ -239,8 +239,8 @@ static dissector_handle_t s1ap_handle;
 
 /* Dissector tables */
 static dissector_table_t s1ap_ies_dissector_table;
-static dissector_table_t s1ap_ies_p1_dissector_table;
-static dissector_table_t s1ap_ies_p2_dissector_table;
+//static dissector_table_t s1ap_ies_p1_dissector_table;
+//static dissector_table_t s1ap_ies_p2_dissector_table;
 static dissector_table_t s1ap_extension_dissector_table;
 static dissector_table_t s1ap_proc_imsg_dissector_table;
 static dissector_table_t s1ap_proc_sout_dissector_table;
@@ -830,8 +830,8 @@ void proto_register_s1ap(void) {
 
   /* Register dissector tables */
   s1ap_ies_dissector_table = register_dissector_table("s1ap.ies", "S1AP-PROTOCOL-IES", proto_s1ap, FT_UINT32, BASE_DEC);
-  s1ap_ies_p1_dissector_table = register_dissector_table("s1ap.ies.pair.first", "S1AP-PROTOCOL-IES-PAIR FirstValue", proto_s1ap, FT_UINT32, BASE_DEC);
-  s1ap_ies_p2_dissector_table = register_dissector_table("s1ap.ies.pair.second", "S1AP-PROTOCOL-IES-PAIR SecondValue", proto_s1ap, FT_UINT32, BASE_DEC);
+  /* s1ap_ies_p1_dissector_table = */ register_dissector_table("s1ap.ies.pair.first", "S1AP-PROTOCOL-IES-PAIR FirstValue", proto_s1ap, FT_UINT32, BASE_DEC);
+  /* s1ap_ies_p2_dissector_table = */ register_dissector_table("s1ap.ies.pair.second", "S1AP-PROTOCOL-IES-PAIR SecondValue", proto_s1ap, FT_UINT32, BASE_DEC);
   s1ap_extension_dissector_table = register_dissector_table("s1ap.extension", "S1AP-PROTOCOL-EXTENSION", proto_s1ap, FT_UINT32, BASE_DEC);
   s1ap_proc_imsg_dissector_table = register_dissector_table("s1ap.proc.imsg", "S1AP-ELEMENTARY-PROCEDURE InitiatingMessage", proto_s1ap, FT_UINT32, BASE_DEC);
   s1ap_proc_sout_dissector_table = register_dissector_table("s1ap.proc.sout", "S1AP-ELEMENTARY-PROCEDURE SuccessfulOutcome", proto_s1ap, FT_UINT32, BASE_DEC);

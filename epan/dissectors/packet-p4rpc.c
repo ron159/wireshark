@@ -114,7 +114,7 @@ typedef struct pdu_info {
 static dissector_handle_t p4rpc_handle;
 
 // for tls
-static dissector_handle_t p4rpc_tls_handle;
+//static dissector_handle_t p4rpc_tls_handle;
 
 /*
 * If it is false then the parameters will be decoded
@@ -672,7 +672,7 @@ dissect_one_p4rpc_message( tvbuff_t *tvb, uint32_t offset, uint32_t *seqno _U_,
                 if( non_numeric )
                 {
                     proto_tree_add_expert_format( ti_tree, pinfo,
-                        &ei_p4rpc_timestr_non_numeric, tvb, offset+vallen,
+                        &ei_p4rpc_timestr_non_numeric, tvb, val_offset,
                         vallen,
                         "Time string contains non-numeric character" );
                 }
@@ -688,7 +688,7 @@ dissect_one_p4rpc_message( tvbuff_t *tvb, uint32_t offset, uint32_t *seqno _U_,
             if( zero )
             {
                 proto_tree_add_expert_format( ti_tree, pinfo, &ei_p4rpc_msg_val_nul,
-                    tvb, offset+vallen, 1,
+                    tvb, nul_offset, 1,
                     "Invalid terminating NUL byte is 0x%0X instead of 0x0",
                     zero );
             }
@@ -1483,7 +1483,7 @@ proto_register_p4rpc(void)
      * We probably could just register dissect_p4rpc
      * as the TLS dissector as well.
      */
-    p4rpc_tls_handle = register_dissector_with_description(
+    /* p4rpc_tls_handle = */ register_dissector_with_description(
         "p4rpc.tls",       // dissector name
         "P4RPC over TLS",  // dissector description
         dissect_tls_p4rpc, // dissector function

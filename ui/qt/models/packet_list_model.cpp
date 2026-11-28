@@ -22,6 +22,7 @@
 #include <epan/color_filters.h>
 
 #include <ui/qt/utils/color_utils.h>
+#include <ui/qt/utils/coloring_rule_utils.h>
 #include <ui/qt/utils/qt_ui_utils.h>
 #include <ui/qt/utils/theme_manager.h>
 #include <ui/qt/main_status_bar.h>
@@ -540,19 +541,19 @@ QVariant PacketListModel::data(const QModelIndex &d_index, int role) const
     case Qt::TextAlignmentRole:
         switch(recent_get_column_xalign(column)) {
         case COLUMN_XALIGN_RIGHT:
-            return Qt::AlignRight;
+            return QVariant::fromValue(Qt::AlignRight | Qt::AlignVCenter);
         case COLUMN_XALIGN_CENTER:
-            return Qt::AlignCenter;
+            return QVariant::fromValue(Qt::AlignCenter);
         case COLUMN_XALIGN_LEFT:
-            return Qt::AlignLeft;
+            return QVariant::fromValue(Qt::AlignLeft | Qt::AlignVCenter);
         case COLUMN_XALIGN_DEFAULT:
         default:
             if (right_justify_column(column, cap_file_)) {
-                return Qt::AlignRight;
+                return QVariant::fromValue(Qt::AlignRight | Qt::AlignVCenter);
             }
             break;
         }
-        return Qt::AlignLeft;
+        return QVariant::fromValue(Qt::AlignLeft | Qt::AlignVCenter);
 
     case Qt::BackgroundRole:
         if (fdata->ignored) {
@@ -624,6 +625,8 @@ QVariant PacketListModel::data(const QModelIndex &d_index, int role) const
             return QVariant::fromValue<TagSegmentList>(record->tagColumnSegments());
         return QVariant();
     }
+    case PacketListModel::COLORING_RULE_COLORS:
+        return QVariant::fromValue(ColoringRuleUtils::matchColors(record));
     default:
         return QVariant();
     }

@@ -769,8 +769,11 @@ dissect_data_segment(proto_tree *ltp_tree, tvbuff_t *tvb,packet_info *pinfo,int 
 			);
 		}
 
-		DISSECTOR_ASSERT(client_service_id < UINT32_MAX);
-		dissector_handle_t dissector = dissector_get_uint_handle(ltp_client_service, (uint32_t)client_service_id);
+		dissector_handle_t dissector = NULL;
+		if (client_service_id <= UINT32_MAX)
+		{
+			dissector = dissector_get_uint_handle(ltp_client_service, (uint32_t)client_service_id);
+		}
 		proto_tree *root_tree = proto_tree_get_root(block_tree);
 		int sublen;
 		if (dissector)
@@ -929,10 +932,10 @@ static void
 ltp_check_reception_gap(proto_tree *ltp_rpt_tree, packet_info *pinfo,
 		ltp_session_data_t *session, uint64_t prec_lst, uint64_t next_fst,
 		int *gap_count, uint64_t *gap_total) {
-	const uint64_t gap_len = next_fst - (prec_lst + 1);
-	if (gap_len <= 0) {
+	if (prec_lst == UINT64_MAX || next_fst <= prec_lst + 1) {
 		return;
 	}
+	const uint64_t gap_len = next_fst - (prec_lst + 1);
 	proto_item *gap_item = proto_tree_add_uint64_format_value(ltp_rpt_tree, hf_ltp_rpt_gap, NULL, 0, 0, gap_len,
 		"%" PRIu64 "-%" PRIu64 " (%" PRIu64 " bytes)",
 		prec_lst + 1, next_fst - 1, gap_len
@@ -1279,14 +1282,14 @@ dissect_trailer_extn(proto_tree *ltp_tree, tvbuff_t *tvb, int frame_offset,int t
 
 	for(int ix = 0; ix < trl_extn_cnt; ix++){
 		proto_tree_add_item(ltp_trl_extn_tree, hf_ltp_trl_extn_tag, tvb, frame_offset + extn_offset, 1, ENC_NA);
-		frame_offset += 1;
+		extn_offset += 1;
 
-		add_sdnv64_to_tree(ltp_trl_extn_tree, tvb, frame_offset + extn_offset, hf_ltp_hdr_extn_len, &length, &length_size);
-		frame_offset += length_size;
+		add_sdnv64_to_tree(ltp_trl_extn_tree, tvb, frame_offset + extn_offset, hf_ltp_trl_extn_len, &length, &length_size);
+		extn_offset += length_size;
 
 		THROW_ON(length > (uint64_t)INT_MAX, ReportedBoundsError);
 		proto_tree_add_item(ltp_trl_extn_tree, hf_ltp_trl_extn_val, tvb, frame_offset + extn_offset, (int)length, ENC_NA);
-		frame_offset += (int)length;
+		extn_offset += (int)length;
 	}
 
 	proto_item_set_end(ltp_trl_extn_item, tvb, frame_offset + extn_offset);
@@ -1333,8 +1336,8 @@ dissect_ltp_segment(tvbuff_t *tvb, int offset, packet_info *pinfo, proto_tree *t
 	ltp_header_tree = proto_tree_add_subtree(ltp_tree, tvb, frame_offset, 0, ett_ltp_hdr, NULL, "LTP Header");
 	ltp_header_item = proto_tree_get_parent(ltp_header_tree);
 
-	proto_tree_add_bits_ret_val(ltp_header_tree, hf_ltp_version, tvb, frame_offset, 4, &bitsval, ENC_BIG_ENDIAN);
-	proto_tree_add_bits_ret_val(ltp_header_tree, hf_ltp_type, tvb, frame_offset+4, 4, &bitsval, ENC_BIG_ENDIAN);
+	proto_tree_add_bits_ret_val(ltp_header_tree, hf_ltp_version, tvb, 8*frame_offset, 4, &bitsval, ENC_BIG_ENDIAN);
+	proto_tree_add_bits_ret_val(ltp_header_tree, hf_ltp_type, tvb, 8*frame_offset+4, 4, &bitsval, ENC_BIG_ENDIAN);
 	ltp_type = (int)bitsval;
 	tap->seg_type = ltp_type;
 	frame_offset++;
@@ -1703,7 +1706,7 @@ static const char* st_str_engs = "Segment Addr (by Engine ID)";
 static const char* st_str_blks = "Block Size (by Engine ID)";
 static int st_node_segs = -1;
 static int st_node_red = -1;
-static int st_node_green = -1;
+//static int st_node_green = -1;
 static int st_node_rpt = -1;
 static int st_node_engs = -1;
 static int st_node_blks = -1;
@@ -1715,7 +1718,7 @@ ltp_stats_tree_init(stats_tree *st)
 	st_node_red = stats_tree_create_node(st, st_str_red, st_node_segs, STAT_DT_INT, true);
 	stats_tree_create_node(st, st_str_corr_orig, st_node_red, STAT_DT_INT, false);
 	stats_tree_create_node(st, st_str_corr_ret, st_node_red, STAT_DT_INT, false);
-	st_node_green = stats_tree_create_node(st, st_str_green, st_node_segs, STAT_DT_INT, false);
+	/* st_node_green = */ stats_tree_create_node(st, st_str_green, st_node_segs, STAT_DT_INT, false);
 	st_node_rpt = stats_tree_create_node(st, st_str_rpt, st_node_segs, STAT_DT_INT, true);
 	stats_tree_create_node(st, st_str_corr_orig, st_node_rpt, STAT_DT_INT, false);
 	stats_tree_create_node(st, st_str_corr_ret, st_node_rpt, STAT_DT_INT, false);

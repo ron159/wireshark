@@ -68,8 +68,12 @@
 #include <epan/expert.h>
 #include <epan/to_str.h>
 #include <epan/proto_data.h>
+#include <epan/uat.h>
 
 #include <wsutil/array.h>
+#include <wsutil/pint.h>
+#include <wsutil/strtoi.h>
+#include <wsutil/wsgcrypt.h>
 #include <wsutil/ws_roundup.h>
 #include <wsutil/ws_padding_to.h>
 
@@ -797,6 +801,12 @@ static int hf_srtcp_e;
 static int hf_srtcp_index;
 static int hf_srtcp_mki;
 static int hf_srtcp_auth_tag;
+static int hf_srtcp_key_entry;
+static int hf_srtcp_auth_tag_status;
+static int hf_srtcp_mcx_key_entry;
+static int hf_srtcp_mcx_cs_id;
+static int hf_srtcp_mcx_key_id;
+static int hf_srtcp_mcx_purpose_tag;
 static int hf_rtcp_xr_btxnq_begseq;               /* added for BT XNQ block (RFC5093) */
 static int hf_rtcp_xr_btxnq_endseq;
 static int hf_rtcp_xr_btxnq_vmaxdiff;
@@ -969,6 +979,7 @@ static int hf_rtcp_mcpc_pck_imessage;
 
 /* RTCP fields defining a sub tree */
 static int ett_rtcp;
+static int ett_srtcp_mcx_key_id;
 static int ett_rtcp_sr;
 static int ett_rtcp_rr;
 static int ett_rtcp_sdes;
@@ -1020,6 +1031,7 @@ static expert_field ei_rtcp_missing_sender_ssrc;
 static expert_field ei_rtcp_missing_block_header;
 static expert_field ei_rtcp_block_length;
 static expert_field ei_srtcp_encrypted_payload;
+static expert_field ei_srtcp_auth_failed;
 static expert_field ei_rtcp_rtpfb_transportcc_bad;
 static expert_field ei_rtcp_rtpfb_fmt_not_implemented;
 static expert_field ei_rtcp_rtpfb_ccfb_too_many_reports;
@@ -1080,6 +1092,857 @@ static const enum_val_t rtcp_application_specific_encoding_vals[] = {
 };
 
 static int preferences_application_specific_encoding = RTCP_APP_NONE;
+
+/*
+ * SRTCP decryption with keys entered by the user in the SRTCP protocol
+ * preferences (Edit > Preferences > Protocols > SRTCP):
+ *
+ * - "SRTP/SRTCP master keys": SRTP master keys and salts. Supported
+ *   transforms: AES-CM-128 (RFC 3711), AES-CM-192 and AES-CM-256 (RFC 6188)
+ *   with HMAC-SHA1 or no authentication, AES-GCM-128 and AES-GCM-256
+ *   (RFC 7714), and NULL encryption with HMAC-SHA1.
+ *
+ * - "CSK/SPK keys (3GPP TS 33.180)": the Client-Server Key (CSK, between an
+ *   MC client and the MCX server) or Signalling Protection Key (SPK, between
+ *   MCX servers) that protects floor, transmission and media control. As in
+ *   TS 33.180 clause 9.4.6, the key is the MIKEY TGK, its key ID the CSB ID,
+ *   and the MIKEY RAND (SPK-RAND for an SPK) the RAND, from which the SRTCP
+ *   master key and salt are derived with the PRF of RFC 3830 section 4.1.2
+ *   based on HMAC-SHA-256 (RFC 6043 section 6.1). The packets carry the key
+ *   ID as MKI and use AES-GCM-128 with a 16-byte tag (default profile, TS
+ *   33.180 annex E.4.2).
+ *
+ * Every key applies to one sender SSRC or, with the SSRC left empty, to any
+ * SSRC: one entry then decrypts every flow protected by the key.
+ *
+ * Only a key derivation rate of 0 is supported. It is the default, and the
+ * one used with MIKEY (e.g. MIKEY-SAKKE for MCPTT, 3GPP TS 33.180). The
+ * session keys of a master key are then constant, so they are derived once
+ * when the table is loaded. As every SRTCP packet carries its own index,
+ * decryption needs no state kept across packets.
+ */
+
+enum srtcp_key_enc_alg {
+    SRTCP_KEY_ENC_AES_CM_128,
+    SRTCP_KEY_ENC_AES_CM_192,
+    SRTCP_KEY_ENC_AES_CM_256,
+    SRTCP_KEY_ENC_AES_GCM_128,
+    SRTCP_KEY_ENC_AES_GCM_256,
+    SRTCP_KEY_ENC_NULL
+};
+
+static const value_string srtcp_key_enc_alg_vals[] = {
+    { SRTCP_KEY_ENC_AES_CM_128,  "AES-CM-128" },
+    { SRTCP_KEY_ENC_AES_CM_192,  "AES-CM-192" },
+    { SRTCP_KEY_ENC_AES_CM_256,  "AES-CM-256" },
+    { SRTCP_KEY_ENC_AES_GCM_128, "AES-GCM-128" },
+    { SRTCP_KEY_ENC_AES_GCM_256, "AES-GCM-256" },
+    { SRTCP_KEY_ENC_NULL,        "NULL" },
+    { 0, NULL }
+};
+
+enum srtcp_key_auth_alg {
+    SRTCP_KEY_AUTH_HMAC_SHA1_80,
+    SRTCP_KEY_AUTH_HMAC_SHA1_32,
+    SRTCP_KEY_AUTH_NONE
+};
+
+static const value_string srtcp_key_auth_alg_vals[] = {
+    { SRTCP_KEY_AUTH_HMAC_SHA1_80, "HMAC-SHA1-80" },
+    { SRTCP_KEY_AUTH_HMAC_SHA1_32, "HMAC-SHA1-32" },
+    { SRTCP_KEY_AUTH_NONE,         "None" },
+    { 0, NULL }
+};
+
+enum srtcp_auth_tag_status {
+    SRTCP_AUTH_TAG_NOT_VERIFIED,
+    SRTCP_AUTH_TAG_GOOD
+};
+
+static const value_string srtcp_auth_tag_status_vals[] = {
+    { SRTCP_AUTH_TAG_NOT_VERIFIED, "Not verified (no authentication configured)" },
+    { SRTCP_AUTH_TAG_GOOD,         "Good" },
+    { 0, NULL }
+};
+
+/* Purpose tag: the most significant 4 bits of a key ID (3GPP TS 33.180 annex G) */
+#define MCX_PURPOSE_TAG_CSK      2
+#define MCX_PURPOSE_TAG_SPK      3
+
+static const value_string srtcp_mcx_purpose_tag_vals[] = {
+    { 0,                   "GMK" },
+    { 1,                   "PCK" },
+    { MCX_PURPOSE_TAG_CSK, "CSK" },
+    { MCX_PURPOSE_TAG_SPK, "SPK" },
+    { 4,                   "MKFC" },
+    { 5,                   "MSCCK" },
+    { 6,                   "MuSiK" },
+    { 0, NULL }
+};
+
+#define SRTCP_MAX_MASTER_KEY_LEN 32
+#define SRTCP_CM_SALT_LEN        14     /* RFC 3711 */
+#define SRTCP_GCM_SALT_LEN       12     /* RFC 7714 */
+#define SRTCP_AUTH_KEY_LEN       20     /* HMAC-SHA1 */
+#define SRTCP_GCM_TAG_LEN        16     /* RFC 7714 */
+#define SRTCP_MAX_MKI_LEN        16
+#define SRTCP_HEADER_LEN         8      /* First header and sender SSRC, never encrypted */
+#define SRTCP_INDEX_LEN          4      /* E flag and SRTCP index */
+
+/* RFC 3711 section 4.3.2 */
+#define SRTCP_KDF_LABEL_ENC      0x03
+#define SRTCP_KDF_LABEL_AUTH     0x04
+#define SRTCP_KDF_LABEL_SALT     0x05
+
+/* CSK and SPK (3GPP TS 33.180 clauses 5.5, 9.2.1 and 9.4.6) */
+#define SRTCP_MCX_KEY_ID_LEN     4      /* 32-bit key ID, also the MKI */
+#define SRTCP_MCX_KEY_LEN        16     /* 128-bit CSK or SPK */
+#define SRTCP_MCX_MIN_RAND_LEN   16     /* 128-bit RAND (RFC 3830 section 4.1.1) */
+#define SRTCP_MCX_MAX_RAND_LEN   64
+#define SRTCP_MCX_MAX_CS_IDS     2
+#define SRTCP_MCX_CS_ID_MCPTT    6      /* TS 33.180 table E.1.3-1: CSK SRTCP protection for MCPTT */
+#define SRTCP_MCX_CS_ID_MCVIDEO  8      /* CSK SRTCP protection for MCVideo */
+
+/* RFC 3830 section 4.1.3: constants of the TEK and salting key derivations */
+#define MIKEY_TEK_CONSTANT       0x2AD01C64
+#define MIKEY_SALT_CONSTANT      0x39A2C14B
+
+/* What decrypting with a key needs, filled when the key tables are loaded */
+typedef struct {
+    unsigned       enc_alg;         /* enum srtcp_key_enc_alg */
+    unsigned       auth_alg;        /* enum srtcp_key_auth_alg */
+    unsigned       key_len;         /* AES key length, the master key length */
+    uint8_t        mki[SRTCP_MAX_MKI_LEN];
+    unsigned       mki_len;
+    bool           any_ssrc;
+    uint32_t       ssrc_val;
+    uint8_t        session_key[SRTCP_MAX_MASTER_KEY_LEN];
+    uint8_t        session_salt[SRTCP_CM_SALT_LEN];
+    uint8_t        session_auth_key[SRTCP_AUTH_KEY_LEN];
+} srtcp_crypto_ctx_t;
+
+/* "SRTP/SRTCP master keys" table */
+typedef struct {
+    char          *ssrc;            /* Hexadecimal SSRC, or empty to match any SSRC */
+    unsigned char *mki;
+    unsigned       mki_len;
+    unsigned char *master_key;
+    unsigned       master_key_len;
+    unsigned char *master_salt;
+    unsigned       master_salt_len;
+    unsigned       enc_alg;         /* enum srtcp_key_enc_alg */
+    unsigned       auth_alg;        /* enum srtcp_key_auth_alg */
+    char          *comment;
+    /* Filled in by the update callback */
+    srtcp_crypto_ctx_t ctx;
+} srtcp_key_uat_record_t;
+
+static srtcp_key_uat_record_t *srtcp_key_records;
+static unsigned num_srtcp_key_records;
+
+/* "CSK/SPK keys (3GPP TS 33.180)" table */
+typedef struct {
+    unsigned char *key_id;          /* CSK-ID or SPK-ID */
+    unsigned       key_id_len;
+    unsigned char *kfc;             /* CSK or SPK */
+    unsigned       kfc_len;
+    unsigned char *kfc_rand;        /* MIKEY RAND or SPK-RAND */
+    unsigned       kfc_rand_len;
+    char          *cs_id;           /* Decimal CS-ID, or empty for the CSK CS-IDs */
+    char          *ssrc;            /* Hexadecimal SSRC, or empty to match any SSRC */
+    char          *comment;
+    /* Filled in by the update callback: one context per CS-ID to try */
+    unsigned       num_ctx;
+    uint8_t        cs_ids[SRTCP_MCX_MAX_CS_IDS];
+    srtcp_crypto_ctx_t ctx[SRTCP_MCX_MAX_CS_IDS];
+} srtcp_mcx_key_uat_record_t;
+
+static srtcp_mcx_key_uat_record_t *srtcp_mcx_key_records;
+static unsigned num_srtcp_mcx_key_records;
+
+enum srtcp_key_table {
+    SRTCP_KEY_TABLE_MASTER,         /* srtcp_key_records */
+    SRTCP_KEY_TABLE_MCX             /* srtcp_mcx_key_records */
+};
+
+/* Result of a successful decryption */
+typedef struct {
+    tvbuff_t *tvb;              /* RTCP packet(s), from the first header to the end of the encrypted portion */
+    unsigned  table;            /* enum srtcp_key_table */
+    unsigned  key_idx;          /* Index of the key in its table */
+    unsigned  cs_id;            /* CS-ID of the key derivation (CSK/SPK table) */
+    bool      encrypted;        /* E flag set and the key encrypts */
+    bool      authenticated;    /* Authentication tag checked and good */
+    unsigned  index_offset;     /* Offsets in the original tvb */
+    unsigned  mki_offset;
+    unsigned  mki_len;
+    unsigned  tag_offset;
+    unsigned  tag_len;
+    bool      auth_failed;      /* Set when nothing was decrypted: a key for the SSRC failed authentication */
+} srtcp_decrypt_info_t;
+
+static bool
+srtcp_key_is_gcm(const srtcp_crypto_ctx_t *ctx)
+{
+    return ctx->enc_alg == SRTCP_KEY_ENC_AES_GCM_128 || ctx->enc_alg == SRTCP_KEY_ENC_AES_GCM_256;
+}
+
+static unsigned
+srtcp_key_tag_len(const srtcp_crypto_ctx_t *ctx)
+{
+    if (srtcp_key_is_gcm(ctx))
+        return SRTCP_GCM_TAG_LEN;
+    switch (ctx->auth_alg) {
+    case SRTCP_KEY_AUTH_HMAC_SHA1_80:
+        return 10;
+    case SRTCP_KEY_AUTH_HMAC_SHA1_32:
+        return 4;
+    default:
+        return 0;
+    }
+}
+
+static int
+srtcp_aes_algo(unsigned key_len)
+{
+    switch (key_len) {
+    case 16:
+        return GCRY_CIPHER_AES128;
+    case 24:
+        return GCRY_CIPHER_AES192;
+    case 32:
+        return GCRY_CIPHER_AES256;
+    default:
+        return GCRY_CIPHER_NONE;
+    }
+}
+
+/* Parses an SSRC given in hexadecimal, with or without "0x". Empty or "*" means any SSRC. */
+static bool
+srtcp_parse_ssrc(const char *str, unsigned len, bool *any, uint32_t *val)
+{
+    char       *s = g_strstrip(g_strndup(str ? str : "", len));
+    const char *p = s;
+    const char *end;
+    bool        ok;
+
+    *any = false;
+    *val = 0;
+    if (*p == '\0' || strcmp(p, "*") == 0) {
+        *any = true;
+        g_free(s);
+        return true;
+    }
+    if (p[0] == '0' && (p[1] == 'x' || p[1] == 'X'))
+        p += 2;
+    ok = g_ascii_isxdigit(*p) && ws_hexstrtou32(p, &end, val) && *end == '\0';
+    g_free(s);
+    return ok;
+}
+
+static bool
+srtcp_key_uat_ssrc_chk_cb(void *r _U_, const char *str, unsigned len, const void *u1 _U_, const void *u2 _U_, char **err)
+{
+    bool     any;
+    uint32_t val;
+
+    if (!srtcp_parse_ssrc(str, len, &any, &val)) {
+        *err = g_strdup("Invalid SSRC: enter a hexadecimal value such as 0x1a2b3c4d, or leave it empty to match any SSRC");
+        return false;
+    }
+    *err = NULL;
+    return true;
+}
+
+/* Parses a CS-ID given in decimal. Empty or "auto" means the CSK CS-IDs (MCPTT and MCVideo). */
+static bool
+srtcp_parse_cs_id(const char *str, unsigned len, bool *any, uint8_t *val)
+{
+    char       *s = g_strstrip(g_strndup(str ? str : "", len));
+    const char *end;
+    bool        ok;
+
+    *any = false;
+    *val = 0;
+    if (*s == '\0' || g_ascii_strcasecmp(s, "auto") == 0) {
+        *any = true;
+        g_free(s);
+        return true;
+    }
+    ok = g_ascii_isdigit(*s) && ws_strtou8(s, &end, val) && *end == '\0';
+    g_free(s);
+    return ok;
+}
+
+static bool
+srtcp_mcx_key_uat_cs_id_chk_cb(void *r _U_, const char *str, unsigned len, const void *u1 _U_, const void *u2 _U_, char **err)
+{
+    bool    any;
+    uint8_t val;
+
+    if (!srtcp_parse_cs_id(str, len, &any, &val)) {
+        *err = g_strdup("Invalid CS-ID: enter a number from 0 to 255, or leave it empty to try 6 (MCPTT) and 8 (MCVideo)");
+        return false;
+    }
+    *err = NULL;
+    return true;
+}
+
+/*
+ * AES-CM key derivation (RFC 3711 section 4.3.3, RFC 6188 section 7) with a
+ * key derivation rate of 0: x = (label << 48) XOR master salt, and the output
+ * is the AES-CM keystream with IV x * 2^16. A 12-byte AES-GCM master salt is
+ * padded with zeros to 14 bytes (RFC 7714 section 11, as libsrtp does).
+ */
+static bool
+srtcp_kdf(const uint8_t *master_key, unsigned key_len, const uint8_t *master_salt, unsigned salt_len,
+          uint8_t label, uint8_t *out, unsigned out_len)
+{
+    gcry_cipher_hd_t h;
+    uint8_t          iv[16] = { 0 };
+    bool             ok;
+
+    memcpy(iv, master_salt, MIN(salt_len, SRTCP_CM_SALT_LEN));
+    iv[7] ^= label;
+    memset(out, 0, out_len);
+    if (gcry_cipher_open(&h, srtcp_aes_algo(key_len), GCRY_CIPHER_MODE_CTR, 0) != 0)
+        return false;
+    ok = gcry_cipher_setkey(h, master_key, key_len) == 0 &&
+         gcry_cipher_setctr(h, iv, sizeof(iv)) == 0 &&
+         gcry_cipher_encrypt(h, out, out_len, NULL, 0) == 0;
+    gcry_cipher_close(h);
+    return ok;
+}
+
+/*
+ * Sets the transform of a key context and derives its session keys from the
+ * master key and salt, whose lengths have been checked. The MKI and SSRC are
+ * left to the caller.
+ */
+static bool
+srtcp_ctx_init(srtcp_crypto_ctx_t *ctx, unsigned enc_alg, unsigned auth_alg,
+               const uint8_t *master_key, unsigned key_len, const uint8_t *master_salt, unsigned salt_len)
+{
+    bool ok = true;
+
+    ctx->enc_alg = enc_alg;
+    ctx->auth_alg = auth_alg;
+    ctx->key_len = key_len;
+    memset(ctx->session_key, 0, sizeof(ctx->session_key));
+    memset(ctx->session_salt, 0, sizeof(ctx->session_salt));
+    memset(ctx->session_auth_key, 0, sizeof(ctx->session_auth_key));
+    if (enc_alg != SRTCP_KEY_ENC_NULL) {
+        ok = srtcp_kdf(master_key, key_len, master_salt, salt_len, SRTCP_KDF_LABEL_ENC, ctx->session_key, key_len) &&
+             srtcp_kdf(master_key, key_len, master_salt, salt_len, SRTCP_KDF_LABEL_SALT, ctx->session_salt,
+                       srtcp_key_is_gcm(ctx) ? SRTCP_GCM_SALT_LEN : SRTCP_CM_SALT_LEN);
+    }
+    if (ok && !srtcp_key_is_gcm(ctx) && auth_alg != SRTCP_KEY_AUTH_NONE) {
+        ok = srtcp_kdf(master_key, key_len, master_salt, salt_len, SRTCP_KDF_LABEL_AUTH, ctx->session_auth_key,
+                       SRTCP_AUTH_KEY_LEN);
+    }
+    return ok;
+}
+
+static void *
+srtcp_key_uat_copy_cb(void *dest, const void *source, size_t len _U_)
+{
+    const srtcp_key_uat_record_t *o = (const srtcp_key_uat_record_t *)source;
+    srtcp_key_uat_record_t       *d = (srtcp_key_uat_record_t *)dest;
+
+    *d = *o;
+    d->ssrc = g_strdup(o->ssrc);
+    d->mki = o->mki_len ? (unsigned char *)g_memdup2(o->mki, o->mki_len) : NULL;
+    d->master_key = o->master_key_len ? (unsigned char *)g_memdup2(o->master_key, o->master_key_len) : NULL;
+    d->master_salt = o->master_salt_len ? (unsigned char *)g_memdup2(o->master_salt, o->master_salt_len) : NULL;
+    d->comment = g_strdup(o->comment);
+    return dest;
+}
+
+static bool
+srtcp_key_uat_update_cb(void *r, char **err)
+{
+    srtcp_key_uat_record_t *rec = (srtcp_key_uat_record_t *)r;
+    const char             *alg_name = val_to_str_const(rec->enc_alg, srtcp_key_enc_alg_vals, "?");
+    unsigned                key_len, salt_len;
+
+    memset(&rec->ctx, 0, sizeof(rec->ctx));
+    if (!srtcp_parse_ssrc(rec->ssrc, rec->ssrc ? (unsigned)strlen(rec->ssrc) : 0, &rec->ctx.any_ssrc, &rec->ctx.ssrc_val)) {
+        *err = g_strdup("Invalid SSRC: enter a hexadecimal value such as 0x1a2b3c4d, or leave it empty to match any SSRC");
+        return false;
+    }
+
+    switch (rec->enc_alg) {
+    case SRTCP_KEY_ENC_AES_CM_128:  key_len = 16; salt_len = SRTCP_CM_SALT_LEN;  break;
+    case SRTCP_KEY_ENC_AES_CM_192:  key_len = 24; salt_len = SRTCP_CM_SALT_LEN;  break;
+    case SRTCP_KEY_ENC_AES_CM_256:  key_len = 32; salt_len = SRTCP_CM_SALT_LEN;  break;
+    case SRTCP_KEY_ENC_AES_GCM_128: key_len = 16; salt_len = SRTCP_GCM_SALT_LEN; break;
+    case SRTCP_KEY_ENC_AES_GCM_256: key_len = 32; salt_len = SRTCP_GCM_SALT_LEN; break;
+    case SRTCP_KEY_ENC_NULL:
+        /* The master key only derives the authentication key: accept any AES key length */
+        key_len = srtcp_aes_algo(rec->master_key_len) != GCRY_CIPHER_NONE ? rec->master_key_len : 16;
+        salt_len = SRTCP_CM_SALT_LEN;
+        break;
+    default:
+        *err = g_strdup("Unknown encryption algorithm");
+        return false;
+    }
+
+    if (rec->master_key_len != key_len) {
+        if (rec->enc_alg == SRTCP_KEY_ENC_NULL)
+            *err = ws_strdup_printf("The master key must be 16, 24 or 32 bytes long, not %u", rec->master_key_len);
+        else
+            *err = ws_strdup_printf("The %s master key must be %u bytes long, not %u", alg_name, key_len, rec->master_key_len);
+        return false;
+    }
+    if (rec->master_salt_len != salt_len) {
+        *err = ws_strdup_printf("The %s master salt must be %u bytes long, not %u", alg_name, salt_len, rec->master_salt_len);
+        return false;
+    }
+    if (rec->mki_len > SRTCP_MAX_MKI_LEN) {
+        *err = ws_strdup_printf("The MKI must be at most %u bytes long, not %u", SRTCP_MAX_MKI_LEN, rec->mki_len);
+        return false;
+    }
+
+    if (rec->mki_len)
+        memcpy(rec->ctx.mki, rec->mki, rec->mki_len);
+    rec->ctx.mki_len = rec->mki_len;
+    if (!srtcp_ctx_init(&rec->ctx, rec->enc_alg, rec->auth_alg, rec->master_key, key_len, rec->master_salt, salt_len)) {
+        *err = g_strdup("Session key derivation failed");
+        return false;
+    }
+
+    *err = NULL;
+    return true;
+}
+
+static void
+srtcp_key_uat_free_cb(void *r)
+{
+    srtcp_key_uat_record_t *rec = (srtcp_key_uat_record_t *)r;
+
+    g_free(rec->ssrc);
+    g_free(rec->mki);
+    g_free(rec->master_key);
+    g_free(rec->master_salt);
+    g_free(rec->comment);
+}
+
+UAT_CSTRING_CB_DEF(srtcp_key_uat, ssrc, srtcp_key_uat_record_t)
+UAT_BUFFER_CB_DEF(srtcp_key_uat, mki, srtcp_key_uat_record_t, mki, mki_len)
+UAT_BUFFER_CB_DEF(srtcp_key_uat, master_key, srtcp_key_uat_record_t, master_key, master_key_len)
+UAT_BUFFER_CB_DEF(srtcp_key_uat, master_salt, srtcp_key_uat_record_t, master_salt, master_salt_len)
+UAT_VS_DEF(srtcp_key_uat, enc_alg, srtcp_key_uat_record_t, unsigned, SRTCP_KEY_ENC_AES_CM_128, "AES-CM-128")
+UAT_VS_DEF(srtcp_key_uat, auth_alg, srtcp_key_uat_record_t, unsigned, SRTCP_KEY_AUTH_HMAC_SHA1_80, "HMAC-SHA1-80")
+UAT_CSTRING_CB_DEF(srtcp_key_uat, comment, srtcp_key_uat_record_t)
+
+/*
+ * MIKEY PRF (RFC 3830 section 4.1.2) with HMAC-SHA-256 and 256-bit output
+ * blocks, i.e. PRF-HMAC-SHA-256 (RFC 6043 section 6.1):
+ *   P(s, label, m) = HMAC(s, A_1 || label) || ... || HMAC(s, A_m || label),
+ *   A_0 = label, A_i = HMAC(s, A_(i-1)),
+ *   PRF(inkey, label) = P(s_1, label, m) XOR ... XOR P(s_n, label, m),
+ * where inkey = s_1 || ... || s_n in 256-bit blocks. The output is the
+ * out_len most significant bytes.
+ */
+static bool
+srtcp_mikey_prf(const uint8_t *inkey, unsigned inkey_len, const uint8_t *label, unsigned label_len,
+                uint8_t *out, unsigned out_len)
+{
+    uint8_t  a[HASH_SHA2_256_LENGTH];
+    uint8_t  block[HASH_SHA2_256_LENGTH];
+    uint8_t *a_label = (uint8_t *)g_malloc(HASH_SHA2_256_LENGTH + label_len);
+    bool     ok = true;
+
+    memset(out, 0, out_len);
+    memcpy(a_label + HASH_SHA2_256_LENGTH, label, label_len);
+    for (unsigned s_off = 0; ok && s_off < inkey_len; s_off += 32) {
+        const uint8_t *s = inkey + s_off;
+        unsigned       s_len = MIN(32, inkey_len - s_off);
+
+        /* A_1 = HMAC(s, label) */
+        ok = ws_hmac_buffer(GCRY_MD_SHA256, a, label, label_len, s, s_len) == 0;
+        for (unsigned out_off = 0; ok && out_off < out_len; out_off += HASH_SHA2_256_LENGTH) {
+            memcpy(a_label, a, HASH_SHA2_256_LENGTH);
+            ok = ws_hmac_buffer(GCRY_MD_SHA256, block, a_label, HASH_SHA2_256_LENGTH + label_len, s, s_len) == 0;
+            for (unsigned i = 0; ok && i < HASH_SHA2_256_LENGTH && out_off + i < out_len; i++)
+                out[out_off + i] ^= block[i];
+            /* A_(i+1) = HMAC(s, A_i) */
+            if (ok && out_off + HASH_SHA2_256_LENGTH < out_len)
+                ok = ws_hmac_buffer(GCRY_MD_SHA256, a, a, HASH_SHA2_256_LENGTH, s, s_len) == 0;
+        }
+    }
+    g_free(a_label);
+    return ok;
+}
+
+/*
+ * Derives the SRTCP master key and salt from a CSK or SPK for a CS-ID (3GPP
+ * TS 33.180 clause 9.4.6, RFC 3830 section 4.1.3), with the label
+ * constant || CS-ID || CSB ID (the key ID) || RAND, then the session keys of
+ * the AES-GCM-128 profile of TS 33.180 annex E.4.2. The MKI is the key ID.
+ */
+static bool
+srtcp_mcx_derive(const srtcp_mcx_key_uat_record_t *rec, uint8_t cs_id, srtcp_crypto_ctx_t *ctx)
+{
+    uint8_t  label[4 + 1 + SRTCP_MCX_KEY_ID_LEN + SRTCP_MCX_MAX_RAND_LEN];
+    unsigned label_len = 4 + 1 + SRTCP_MCX_KEY_ID_LEN + rec->kfc_rand_len;
+    uint8_t  master_key[SRTCP_MCX_KEY_LEN];
+    uint8_t  master_salt[SRTCP_GCM_SALT_LEN];
+    bool     ok;
+
+    label[4] = cs_id;
+    memcpy(label + 5, rec->key_id, SRTCP_MCX_KEY_ID_LEN);
+    memcpy(label + 5 + SRTCP_MCX_KEY_ID_LEN, rec->kfc_rand, rec->kfc_rand_len);
+    phtonu32(label, MIKEY_TEK_CONSTANT);
+    ok = srtcp_mikey_prf(rec->kfc, rec->kfc_len, label, label_len, master_key, sizeof(master_key));
+    phtonu32(label, MIKEY_SALT_CONSTANT);
+    ok = ok && srtcp_mikey_prf(rec->kfc, rec->kfc_len, label, label_len, master_salt, sizeof(master_salt));
+    ok = ok && srtcp_ctx_init(ctx, SRTCP_KEY_ENC_AES_GCM_128, SRTCP_KEY_AUTH_NONE,
+                              master_key, sizeof(master_key), master_salt, sizeof(master_salt));
+    memcpy(ctx->mki, rec->key_id, SRTCP_MCX_KEY_ID_LEN);
+    ctx->mki_len = SRTCP_MCX_KEY_ID_LEN;
+    return ok;
+}
+
+static void *
+srtcp_mcx_key_uat_copy_cb(void *dest, const void *source, size_t len _U_)
+{
+    const srtcp_mcx_key_uat_record_t *o = (const srtcp_mcx_key_uat_record_t *)source;
+    srtcp_mcx_key_uat_record_t       *d = (srtcp_mcx_key_uat_record_t *)dest;
+
+    *d = *o;
+    d->key_id = o->key_id_len ? (unsigned char *)g_memdup2(o->key_id, o->key_id_len) : NULL;
+    d->kfc = o->kfc_len ? (unsigned char *)g_memdup2(o->kfc, o->kfc_len) : NULL;
+    d->kfc_rand = o->kfc_rand_len ? (unsigned char *)g_memdup2(o->kfc_rand, o->kfc_rand_len) : NULL;
+    d->cs_id = g_strdup(o->cs_id);
+    d->ssrc = g_strdup(o->ssrc);
+    d->comment = g_strdup(o->comment);
+    return dest;
+}
+
+static bool
+srtcp_mcx_key_uat_update_cb(void *r, char **err)
+{
+    srtcp_mcx_key_uat_record_t *rec = (srtcp_mcx_key_uat_record_t *)r;
+    bool                        any_ssrc, auto_cs_id;
+    uint32_t                    ssrc;
+    uint8_t                     cs_id;
+    unsigned                    purpose_tag;
+
+    rec->num_ctx = 0;
+    memset(rec->ctx, 0, sizeof(rec->ctx));
+    if (rec->key_id_len != SRTCP_MCX_KEY_ID_LEN) {
+        *err = ws_strdup_printf("The key ID must be %u bytes long, not %u", SRTCP_MCX_KEY_ID_LEN, rec->key_id_len);
+        return false;
+    }
+    purpose_tag = rec->key_id[0] >> 4;
+    if (purpose_tag != MCX_PURPOSE_TAG_CSK && purpose_tag != MCX_PURPOSE_TAG_SPK) {
+        *err = ws_strdup_printf("The purpose tag of the key ID (its first hexadecimal digit) must be %u (CSK) or %u (SPK), not %u (%s)",
+                                MCX_PURPOSE_TAG_CSK, MCX_PURPOSE_TAG_SPK, purpose_tag,
+                                val_to_str_const(purpose_tag, srtcp_mcx_purpose_tag_vals, "undefined"));
+        return false;
+    }
+    if (rec->kfc_len != SRTCP_MCX_KEY_LEN) {
+        *err = ws_strdup_printf("The key must be %u bytes long, not %u", SRTCP_MCX_KEY_LEN, rec->kfc_len);
+        return false;
+    }
+    if (rec->kfc_rand_len < SRTCP_MCX_MIN_RAND_LEN || rec->kfc_rand_len > SRTCP_MCX_MAX_RAND_LEN) {
+        *err = ws_strdup_printf("The RAND must be %u to %u bytes long, not %u",
+                                SRTCP_MCX_MIN_RAND_LEN, SRTCP_MCX_MAX_RAND_LEN, rec->kfc_rand_len);
+        return false;
+    }
+    if (!srtcp_parse_cs_id(rec->cs_id, rec->cs_id ? (unsigned)strlen(rec->cs_id) : 0, &auto_cs_id, &cs_id)) {
+        *err = g_strdup("Invalid CS-ID: enter a number from 0 to 255, or leave it empty to try 6 (MCPTT) and 8 (MCVideo)");
+        return false;
+    }
+    if (!srtcp_parse_ssrc(rec->ssrc, rec->ssrc ? (unsigned)strlen(rec->ssrc) : 0, &any_ssrc, &ssrc)) {
+        *err = g_strdup("Invalid SSRC: enter a hexadecimal value such as 0x1a2b3c4d, or leave it empty to match any SSRC");
+        return false;
+    }
+
+    /* TS 33.180 assigns CS-IDs to the CSK (table E.1.3-1) but none to the
+     * SPK: by default, try the CSK ones for both. The authentication tag
+     * tells which one is right. */
+    if (auto_cs_id) {
+        rec->cs_ids[0] = SRTCP_MCX_CS_ID_MCPTT;
+        rec->cs_ids[1] = SRTCP_MCX_CS_ID_MCVIDEO;
+        rec->num_ctx = 2;
+    } else {
+        rec->cs_ids[0] = cs_id;
+        rec->num_ctx = 1;
+    }
+    for (unsigned i = 0; i < rec->num_ctx; i++) {
+        if (!srtcp_mcx_derive(rec, rec->cs_ids[i], &rec->ctx[i])) {
+            rec->num_ctx = 0;
+            *err = g_strdup("Key derivation failed");
+            return false;
+        }
+        rec->ctx[i].any_ssrc = any_ssrc;
+        rec->ctx[i].ssrc_val = ssrc;
+    }
+
+    *err = NULL;
+    return true;
+}
+
+static void
+srtcp_mcx_key_uat_free_cb(void *r)
+{
+    srtcp_mcx_key_uat_record_t *rec = (srtcp_mcx_key_uat_record_t *)r;
+
+    g_free(rec->key_id);
+    g_free(rec->kfc);
+    g_free(rec->kfc_rand);
+    g_free(rec->cs_id);
+    g_free(rec->ssrc);
+    g_free(rec->comment);
+}
+
+UAT_BUFFER_CB_DEF(srtcp_mcx_key_uat, key_id, srtcp_mcx_key_uat_record_t, key_id, key_id_len)
+UAT_BUFFER_CB_DEF(srtcp_mcx_key_uat, kfc, srtcp_mcx_key_uat_record_t, kfc, kfc_len)
+UAT_BUFFER_CB_DEF(srtcp_mcx_key_uat, kfc_rand, srtcp_mcx_key_uat_record_t, kfc_rand, kfc_rand_len)
+UAT_CSTRING_CB_DEF(srtcp_mcx_key_uat, cs_id, srtcp_mcx_key_uat_record_t)
+UAT_CSTRING_CB_DEF(srtcp_mcx_key_uat, ssrc, srtcp_mcx_key_uat_record_t)
+UAT_CSTRING_CB_DEF(srtcp_mcx_key_uat, comment, srtcp_mcx_key_uat_record_t)
+
+/*
+ * AES-CM decryption of the encrypted portion (RFC 3711 section 4.1.1):
+ * IV = (k_s * 2^16) XOR (SSRC * 2^64) XOR (SRTCP index * 2^16).
+ */
+static bool
+srtcp_decrypt_cm(const srtcp_crypto_ctx_t *ctx, const uint8_t *pkt, uint32_t ssrc, uint32_t srtcp_index,
+                 unsigned enc_len, uint8_t *out)
+{
+    gcry_cipher_hd_t h;
+    uint8_t          iv[16] = { 0 };
+    bool             ok;
+
+    memcpy(iv, ctx->session_salt, SRTCP_CM_SALT_LEN);
+    iv[4]  ^= (uint8_t)(ssrc >> 24);
+    iv[5]  ^= (uint8_t)(ssrc >> 16);
+    iv[6]  ^= (uint8_t)(ssrc >> 8);
+    iv[7]  ^= (uint8_t)ssrc;
+    iv[10] ^= (uint8_t)(srtcp_index >> 24);
+    iv[11] ^= (uint8_t)(srtcp_index >> 16);
+    iv[12] ^= (uint8_t)(srtcp_index >> 8);
+    iv[13] ^= (uint8_t)srtcp_index;
+
+    if (enc_len == 0)
+        return true;
+    if (gcry_cipher_open(&h, srtcp_aes_algo(ctx->key_len), GCRY_CIPHER_MODE_CTR, 0) != 0)
+        return false;
+    ok = gcry_cipher_setkey(h, ctx->session_key, ctx->key_len) == 0 &&
+         gcry_cipher_setctr(h, iv, sizeof(iv)) == 0 &&
+         gcry_cipher_decrypt(h, out, enc_len, pkt + SRTCP_HEADER_LEN, enc_len) == 0;
+    gcry_cipher_close(h);
+    return ok;
+}
+
+/*
+ * AES-GCM decryption and authentication (RFC 7714 sections 9 and 17).
+ * IV = (00 00 || SSRC || 00 00 || 0 || SRTCP index) XOR session salt.
+ * With the E flag set, the associated data is the first 8 octets and the
+ * E flag and index; with it clear, it is the whole RTCP packet followed by
+ * the E flag and index, and nothing is encrypted.
+ */
+static bool
+srtcp_decrypt_gcm(packet_info *pinfo, const srtcp_crypto_ctx_t *ctx, const uint8_t *pkt, bool e_flag,
+                  uint32_t ssrc, uint32_t srtcp_index, unsigned enc_len, unsigned tag_offset, unsigned index_offset,
+                  uint8_t *out)
+{
+    gcry_cipher_hd_t h;
+    uint8_t          iv[SRTCP_GCM_SALT_LEN] = { 0 };
+    uint8_t         *aad;
+    unsigned         aad_len;
+    bool             ok;
+
+    iv[2]  = (uint8_t)(ssrc >> 24);
+    iv[3]  = (uint8_t)(ssrc >> 16);
+    iv[4]  = (uint8_t)(ssrc >> 8);
+    iv[5]  = (uint8_t)ssrc;
+    iv[8]  = (uint8_t)(srtcp_index >> 24);
+    iv[9]  = (uint8_t)(srtcp_index >> 16);
+    iv[10] = (uint8_t)(srtcp_index >> 8);
+    iv[11] = (uint8_t)srtcp_index;
+    for (unsigned i = 0; i < SRTCP_GCM_SALT_LEN; i++)
+        iv[i] ^= ctx->session_salt[i];
+
+    aad_len = (e_flag ? SRTCP_HEADER_LEN : tag_offset) + SRTCP_INDEX_LEN;
+    aad = (uint8_t *)wmem_alloc(pinfo->pool, aad_len);
+    memcpy(aad, pkt, aad_len - SRTCP_INDEX_LEN);
+    memcpy(aad + aad_len - SRTCP_INDEX_LEN, pkt + index_offset, SRTCP_INDEX_LEN);
+
+    if (gcry_cipher_open(&h, srtcp_aes_algo(ctx->key_len), GCRY_CIPHER_MODE_GCM, 0) != 0)
+        return false;
+    ok = gcry_cipher_setkey(h, ctx->session_key, ctx->key_len) == 0 &&
+         gcry_cipher_setiv(h, iv, sizeof(iv)) == 0 &&
+         gcry_cipher_authenticate(h, aad, aad_len) == 0;
+    if (ok && e_flag && enc_len > 0)
+        ok = gcry_cipher_decrypt(h, out, enc_len, pkt + SRTCP_HEADER_LEN, enc_len) == 0;
+    if (ok)
+        ok = gcry_cipher_checktag(h, pkt + tag_offset, SRTCP_GCM_TAG_LEN) == 0;
+    gcry_cipher_close(h);
+    return ok;
+}
+
+enum srtcp_try_result {
+    SRTCP_TRY_NOT_APPLICABLE,       /* SSRC, MKI or length don't match the key */
+    SRTCP_TRY_AUTH_FAILED,
+    SRTCP_TRY_OK
+};
+
+/*
+ * Tries one key on an SRTCP packet. The key is used when its SSRC and MKI
+ * match and its authentication tag is good. With without_mki set, the
+ * packet is taken to carry no MKI. A key without authentication is used
+ * only if accept_unauthenticated is set, i.e. when the packet is known to be
+ * SRTCP. On success, fills info except the key table and index.
+ */
+static enum srtcp_try_result
+srtcp_try_key(const srtcp_crypto_ctx_t *ctx, tvbuff_t *tvb, packet_info *pinfo, const uint8_t *pkt, unsigned len,
+              uint32_t ssrc, bool accept_unauthenticated, bool without_mki, srtcp_decrypt_info_t *info)
+{
+    bool      gcm = srtcp_key_is_gcm(ctx);
+    unsigned  tag_len = srtcp_key_tag_len(ctx);
+    unsigned  mki_len = without_mki ? 0 : ctx->mki_len;
+    unsigned  index_offset, mki_offset, tag_offset, enc_len;
+    uint32_t  e_index, srtcp_index;
+    bool      e_flag, encrypted, authenticated, ok;
+    uint8_t  *plain;
+
+    if (!ctx->any_ssrc && ctx->ssrc_val != ssrc)
+        return SRTCP_TRY_NOT_APPLICABLE;
+    if (len < SRTCP_HEADER_LEN + SRTCP_INDEX_LEN + mki_len + tag_len)
+        return SRTCP_TRY_NOT_APPLICABLE;
+    if (tag_len == 0 && !accept_unauthenticated)
+        return SRTCP_TRY_NOT_APPLICABLE;
+
+    /* RFC 3711: ... || E+index || MKI || tag; RFC 7714: ... || tag || E+index || MKI */
+    if (gcm) {
+        index_offset = len - mki_len - SRTCP_INDEX_LEN;
+        tag_offset = index_offset - tag_len;
+        enc_len = tag_offset - SRTCP_HEADER_LEN;
+    } else {
+        index_offset = len - tag_len - mki_len - SRTCP_INDEX_LEN;
+        tag_offset = len - tag_len;
+        enc_len = index_offset - SRTCP_HEADER_LEN;
+    }
+    mki_offset = index_offset + SRTCP_INDEX_LEN;
+    if (mki_len && memcmp(pkt + mki_offset, ctx->mki, mki_len) != 0)
+        return SRTCP_TRY_NOT_APPLICABLE;
+
+    e_index = pntohu32(pkt + index_offset);
+    e_flag = (e_index & 0x80000000) != 0;
+    srtcp_index = e_index & 0x7fffffff;
+    encrypted = e_flag && ctx->enc_alg != SRTCP_KEY_ENC_NULL;
+
+    plain = (uint8_t *)wmem_alloc(pinfo->pool, SRTCP_HEADER_LEN + enc_len);
+    memcpy(plain, pkt, SRTCP_HEADER_LEN + enc_len);
+
+    if (gcm) {
+        ok = srtcp_decrypt_gcm(pinfo, ctx, pkt, e_flag, ssrc, srtcp_index, enc_len,
+                               tag_offset, index_offset, plain + SRTCP_HEADER_LEN);
+        authenticated = ok;
+    } else {
+        authenticated = false;
+        ok = true;
+        if (tag_len) {
+            uint8_t digest[HASH_SHA1_LENGTH];
+            /* The authenticated portion is the RTCP packet(s), the E flag and the index */
+            ok = ws_hmac_buffer(GCRY_MD_SHA1, digest, pkt, mki_offset,
+                                ctx->session_auth_key, SRTCP_AUTH_KEY_LEN) == 0 &&
+                 memcmp(digest, pkt + tag_offset, tag_len) == 0;
+            authenticated = ok;
+        }
+        if (ok && encrypted)
+            ok = srtcp_decrypt_cm(ctx, pkt, ssrc, srtcp_index, enc_len, plain + SRTCP_HEADER_LEN);
+    }
+    if (!ok)
+        return SRTCP_TRY_AUTH_FAILED;
+
+    info->encrypted = encrypted;
+    info->authenticated = authenticated;
+    info->index_offset = index_offset;
+    info->mki_offset = mki_offset;
+    info->mki_len = mki_len;
+    info->tag_offset = tag_offset;
+    info->tag_len = tag_len;
+    info->auth_failed = false;
+    if (encrypted) {
+        info->tvb = tvb_new_child_real_data(tvb, plain, SRTCP_HEADER_LEN + enc_len, SRTCP_HEADER_LEN + enc_len);
+    } else {
+        info->tvb = tvb_new_subset_length(tvb, 0, SRTCP_HEADER_LEN + enc_len);
+    }
+    return SRTCP_TRY_OK;
+}
+
+/*
+ * A key that failed authentication is reported only if it was meant for the
+ * packet: the packet is known to be SRTCP, or the key is bound to its SSRC
+ * or to an MKI of at least 32 bits.
+ */
+static bool
+srtcp_key_meant_for_packet(const srtcp_crypto_ctx_t *ctx, bool accept_unauthenticated)
+{
+    return accept_unauthenticated || !ctx->any_ssrc || ctx->mki_len >= SRTCP_MCX_KEY_ID_LEN;
+}
+
+/*
+ * Tries the configured keys on an SRTCP packet: the master keys, then the
+ * CSKs and SPKs (with each of their CS-IDs). A CSK or SPK is found from the
+ * key ID carried as MKI; it is also tried on packets that carry no MKI, the
+ * AES-GCM tag telling whether it is the right key.
+ */
+static bool
+srtcp_decrypt(tvbuff_t *tvb, packet_info *pinfo, bool accept_unauthenticated, srtcp_decrypt_info_t *info)
+{
+    unsigned              len = tvb_reported_length(tvb);
+    const uint8_t        *pkt;
+    uint32_t              ssrc;
+    enum srtcp_try_result res;
+
+    memset(info, 0, sizeof(*info));
+    if ((num_srtcp_key_records == 0 && num_srtcp_mcx_key_records == 0) || tvb_captured_length(tvb) != len ||
+        len < SRTCP_HEADER_LEN + SRTCP_INDEX_LEN)
+        return false;
+
+    pkt = tvb_get_ptr(tvb, 0, len);
+    ssrc = pntohu32(pkt + 4);
+
+    for (unsigned i = 0; i < num_srtcp_key_records; i++) {
+        const srtcp_crypto_ctx_t *ctx = &srtcp_key_records[i].ctx;
+
+        res = srtcp_try_key(ctx, tvb, pinfo, pkt, len, ssrc, accept_unauthenticated, false, info);
+        if (res == SRTCP_TRY_OK) {
+            info->table = SRTCP_KEY_TABLE_MASTER;
+            info->key_idx = i;
+            return true;
+        }
+        if (res == SRTCP_TRY_AUTH_FAILED && srtcp_key_meant_for_packet(ctx, accept_unauthenticated))
+            info->auth_failed = true;
+    }
+
+    for (unsigned i = 0; i < num_srtcp_mcx_key_records; i++) {
+        const srtcp_mcx_key_uat_record_t *rec = &srtcp_mcx_key_records[i];
+
+        for (unsigned j = 0; j < rec->num_ctx; j++) {
+            res = srtcp_try_key(&rec->ctx[j], tvb, pinfo, pkt, len, ssrc, accept_unauthenticated, false, info);
+            if (res == SRTCP_TRY_AUTH_FAILED && srtcp_key_meant_for_packet(&rec->ctx[j], accept_unauthenticated))
+                info->auth_failed = true;
+            if (res != SRTCP_TRY_OK) {
+                /* Not reported when it fails: nothing tells that the key was meant for the packet */
+                res = srtcp_try_key(&rec->ctx[j], tvb, pinfo, pkt, len, ssrc, accept_unauthenticated, true, info);
+            }
+            if (res == SRTCP_TRY_OK) {
+                info->table = SRTCP_KEY_TABLE_MCX;
+                info->key_idx = i;
+                info->cs_id = rec->cs_ids[j];
+                return true;
+            }
+        }
+    }
+    return false;
+}
 
 
 /* Set up an RTCP conversation using the info given */
@@ -1142,7 +2005,7 @@ void srtcp_add_address( packet_info *pinfo,
      * Update the conversation data.
      */
     p_conv_data->setup_method_set = true;
-    (void) g_strlcpy(p_conv_data->setup_method, setup_method, MAX_RTCP_SETUP_METHOD_SIZE);
+    (void) g_strlcpy(p_conv_data->setup_method, setup_method, sizeof(p_conv_data->setup_method));
     p_conv_data->setup_frame_number = setup_frame_number;
     p_conv_data->srtcp_info = srtcp_info;
 }
@@ -1196,10 +2059,17 @@ dissect_rtcp_heur( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *da
         return false;
     }
 
-    /* Overall length must be a multiple of 4 bytes */
+    /* Overall length must be a multiple of 4 bytes, except for SRTCP
+     * whose trailer (index, MKI and authentication tag) can have any
+     * length: accept the packet if one of the configured keys decrypts
+     * and authenticates it. */
+    bool srtcp_key_found = false;
     if (tvb_reported_length(tvb) % 4)
     {
-        return false;
+        srtcp_decrypt_info_t srtcp_dec;
+        if (!srtcp_decrypt(tvb, pinfo, false, &srtcp_dec))
+            return false;
+        srtcp_key_found = true;
     }
 
     /* Overall length must be at least as big as indicated in the header.
@@ -1218,7 +2088,7 @@ dissect_rtcp_heur( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *da
      * but the last byte is inconsistent with padding, stepping through
      * compound packets and seeing if it looks encrypted at some point, etc.
      */
-    if (global_rtcp_default_protocol == RTCP_PROTO_RTCP) {
+    if (global_rtcp_default_protocol == RTCP_PROTO_RTCP && !srtcp_key_found) {
         dissect_rtcp(tvb, pinfo, tree, data);
     } else {
         dissect_srtcp(tvb, pinfo, tree, data);
@@ -1311,10 +2181,9 @@ dissect_rtcp_rtpfb_tmmbr_tmmbn_fci( tvbuff_t *tvb, unsigned offset, proto_tree *
     proto_tree_add_item( fci_tree, hf_rtcp_rtpfb_tmbbr_fci_mantissa, tvb, offset, 3, ENC_BIG_ENDIAN );
     mantissa = (tvb_get_ntohl( tvb, offset) & 0x3fffe00) >> 9;
     proto_tree_add_string_format_value( fci_tree, hf_rtcp_rtpfb_tmbbr_fci_bitrate, tvb, offset, 3, "", "%u*2^%u", mantissa, exp);
-    offset += 3;
-    /* Overhead */
-    proto_tree_add_item( fci_tree, hf_rtcp_rtpfb_tmbbr_fci_measuredoverhead, tvb, offset, 2, ENC_BIG_ENDIAN );
-    offset += 1;
+    /* Overhead 9 bit, the low bits of the last two octets */
+    proto_tree_add_item( fci_tree, hf_rtcp_rtpfb_tmbbr_fci_measuredoverhead, tvb, offset + 2, 2, ENC_BIG_ENDIAN );
+    offset += 4;
 
     if (top_item != NULL) {
         if (is_notification == 1) {
@@ -1594,13 +2463,13 @@ dissect_rtcp_asfb_ms( tvbuff_t *tvb, unsigned offset, proto_tree *tree, packet_i
         /* MS Dominant Speaker History */
         rtcp_ms_ds_tree = proto_tree_add_subtree(tree, tvb, offset, length, ett_ms_ds, NULL, "MS Dominant Speaker History");
         col_append_str(pinfo->cinfo, COL_INFO, "( MS-DSH )");
-        while (length-- && tvb_captured_length_remaining (tvb, offset) >= 4)
+        while (length >= 4 && tvb_captured_length_remaining (tvb, offset) >= 4)
         {
             item = proto_tree_add_item( rtcp_ms_ds_tree, hf_rtcp_psfb_ms_msi, tvb, offset, 4, ENC_BIG_ENDIAN );
             msi = tvb_get_ntohl (tvb, offset);
             proto_item_append_text(item," %s", val_to_str_const(msi, rtcp_ssrc_values, ""));
             offset += 4;
-            length --;
+            length -= 4;
         }
     }
     else
@@ -1652,18 +2521,16 @@ dissect_rtcp_psfb_remb( tvbuff_t *tvb, unsigned offset, proto_tree *rtcp_tree, p
     if (top_item != NULL) {
         proto_item_append_text(top_item, ": REMB: max bitrate=%" PRIu64, bitrate);
     }
-    *read_fci = 2 + (numberSsrcs);
+    *read_fci += 2 + (numberSsrcs);
 
     return offset;
 }
 
 static int
-dissect_rtcp_rtpfb_transport_cc_fci( tvbuff_t *tvb, unsigned offset, packet_info *pinfo, proto_tree *rtcp_tree, int pkt_len)
+dissect_rtcp_rtpfb_transport_cc_fci( tvbuff_t *tvb, unsigned offset, packet_info *pinfo, proto_tree *rtcp_tree, int pkt_len, uint8_t *delta_array, uint16_t *pkt_seq_array)
 {
     proto_tree *fci_tree, *pkt_chunk_tree, *recv_delta_tree;
     proto_item *item       = NULL;
-    uint8_t *delta_array;
-    uint16_t *pkt_seq_array;
     uint32_t i, pkt_base_seq, pkt_seq_num, pkt_count, delta_index = 0;
     int fci_length        = pkt_len - RTCP_TRANSPORT_CC_HEADER_LENGTH;
     int padding_length     = offset;
@@ -1678,9 +2545,6 @@ dissect_rtcp_rtpfb_transport_cc_fci( tvbuff_t *tvb, unsigned offset, packet_info
     /* packet status count */
     proto_tree_add_item_ret_uint( fci_tree, hf_rtcp_rtpfb_transport_cc_fci_pkt_stats_cnt, tvb, offset, 2, ENC_BIG_ENDIAN, &pkt_count );
     offset += 2;
-
-    delta_array   = wmem_alloc0_array( pinfo->pool, uint8_t, pkt_count );
-    pkt_seq_array = wmem_alloc0_array( pinfo->pool, uint16_t, pkt_count );
 
     /* reference time */
     proto_tree_add_item( fci_tree, hf_rtcp_rtpfb_transport_cc_fci_ref_time, tvb, offset, 3, ENC_BIG_ENDIAN );
@@ -1867,7 +2731,7 @@ dissect_rtcp_rtpfb_transport_cc_fci( tvbuff_t *tvb, unsigned offset, packet_info
 
     /* recv delta */
     recv_delta_tree = proto_tree_add_subtree_format( fci_tree, tvb, offset, 0, ett_ssrc, NULL, "Recv Delta" );
-    for (i = 0; i < pkt_count; i++ )
+    for (i = 0; i < delta_index; i++ )
     {
         if ( delta_array[i] == 1 )
         {
@@ -1908,13 +2772,9 @@ dissect_rtcp_rtpfb_transport_cc_fci( tvbuff_t *tvb, unsigned offset, packet_info
     padding_length = fci_length - (offset - padding_length);
     if ( padding_length > 0 )
     {
-        proto_tree_add_item( recv_delta_tree, hf_rtcp_rtpfb_transport_cc_fci_recv_delta_padding, tvb, offset, padding_length, ENC_BIG_ENDIAN );
+        proto_tree_add_item( recv_delta_tree, hf_rtcp_rtpfb_transport_cc_fci_recv_delta_padding, tvb, offset, padding_length, ENC_NA );
         offset += padding_length;
     }
-
-    /* delta_array / pkt_seq_array will be freed out of pinfo->pool */
-    delta_array = NULL;
-    pkt_seq_array = NULL;
 
     return offset;
 }
@@ -1925,6 +2785,8 @@ dissect_rtcp_rtpfb_transport_cc( tvbuff_t *tvb, packet_info *pinfo, proto_tree *
     unsigned offset = 0;
 
     unsigned packet_len = (tvb_get_uint16( tvb, offset + 2, ENC_BIG_ENDIAN) + 1) * 4;
+    uint8_t *delta_array;
+    uint16_t *pkt_seq_array;
 
     offset = dissect_rtcp_rtpfb_header( tvb, offset, rtcp_tree);
 
@@ -1932,9 +2794,13 @@ dissect_rtcp_rtpfb_transport_cc( tvbuff_t *tvb, packet_info *pinfo, proto_tree *
     proto_tree_add_item( rtcp_tree, hf_rtcp_ssrc_media_source, tvb, offset, 4, ENC_BIG_ENDIAN );
     offset += 4;
 
+    /* Allocate once per RTCP packet; only the first delta_index entries are used */
+    delta_array   = wmem_alloc_array(pinfo->pool, uint8_t, 65536);
+    pkt_seq_array = wmem_alloc_array(pinfo->pool, uint16_t, 65536);
+
     while (offset < packet_len)
     {
-        offset = dissect_rtcp_rtpfb_transport_cc_fci( tvb, offset, pinfo, rtcp_tree, packet_len);
+        offset = dissect_rtcp_rtpfb_transport_cc_fci( tvb, offset, pinfo, rtcp_tree, packet_len, delta_array, pkt_seq_array);
     }
 
     return offset;
@@ -2193,7 +3059,7 @@ dissect_rtcp_psfb( tvbuff_t *tvb, unsigned offset, proto_tree *rtcp_tree,
     }
 
     /* Append undecoded FCI information */
-    if ((packet_length - (offset - base_offset)) > 0) {
+    if (offset - base_offset < packet_length) {
         proto_tree_add_item( rtcp_tree, hf_rtcp_fci, tvb, offset, packet_length - (offset - base_offset), ENC_NA );
         offset = base_offset + packet_length;
     }
@@ -2498,8 +3364,7 @@ dissect_rtcp_app_poc1(tvbuff_t* tvb, packet_info* pinfo, unsigned offset, proto_
         uint8_t reason_code;
 
         /* Reason code */
-        reason_code = tvb_get_uint8(tvb, offset);
-        proto_tree_add_item(PoC1_tree, hf_rtcp_app_poc1_reason_code1, tvb, offset, 1, ENC_BIG_ENDIAN);
+        proto_tree_add_item_ret_uint8(PoC1_tree, hf_rtcp_app_poc1_reason_code1, tvb, offset, 1, ENC_BIG_ENDIAN, &reason_code);
         offset++;
         packet_len--;
 
@@ -2524,8 +3389,7 @@ dissect_rtcp_app_poc1(tvbuff_t* tvb, packet_info* pinfo, unsigned offset, proto_
         /*uint16_t ignore_last_seq_no;*/
 
         /* Sequence number of last RTP packet in burst */
-        proto_tree_add_item(PoC1_tree, hf_rtcp_app_poc1_last_pkt_seq_no, tvb, offset, 2, ENC_BIG_ENDIAN);
-        last_seq_no = tvb_get_ntohs(tvb, offset);
+        proto_tree_add_item_ret_uint16(PoC1_tree, hf_rtcp_app_poc1_last_pkt_seq_no, tvb, offset, 2, ENC_BIG_ENDIAN, &last_seq_no);
 
         /* Bit 16 is ignore flag */
         offset += 2;
@@ -2884,7 +3748,7 @@ dissect_rtcp_app_mcpt(tvbuff_t* tvb, packet_info* pinfo, unsigned offset, proto_
                     /* Floor revoke */
                     proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_rej_cause_floor_revoke, tvb, offset, 2, ENC_BIG_ENDIAN, &cause);
                     col_append_fstr(pinfo->cinfo, COL_INFO, " - %s",
-                        val_to_str_const(cause, rtcp_mcptt_rej_cause_floor_deny_vals, "Unknown"));
+                        val_to_str_const(cause, rtcp_mcptt_rej_cause_floor_revoke_vals, "Unknown"));
                     break;
                 default:
                     proto_tree_add_item(sub_tree, hf_rtcp_mcptt_rej_cause, tvb, offset, 2, ENC_BIG_ENDIAN);
@@ -4101,9 +4965,10 @@ dissect_rtcp_xr(tvbuff_t *tvb, packet_info *pinfo, unsigned offset, proto_tree *
             offset+=4;
             proto_tree_add_item(content_tree, hf_rtcp_xr_idms_source_ssrc, tvb, offset, 4, ENC_BIG_ENDIAN);
             offset+=4;
-            proto_tree_add_item(content_tree, hf_rtcp_xr_idms_ntp_rcv_ts, tvb, offset, 8, ENC_BIG_ENDIAN);
+            proto_tree_add_item(content_tree, hf_rtcp_xr_idms_ntp_rcv_ts, tvb, offset, 8, ENC_TIME_NTP|ENC_BIG_ENDIAN);
             item = proto_tree_add_item(content_tree, hf_rtcp_ntp, tvb, offset, 8, ENC_TIME_NTP|ENC_BIG_ENDIAN);
             proto_item_set_generated(item);
+            offset+=8;
 
             proto_tree_add_item(content_tree, hf_rtcp_xr_idms_rtp_ts, tvb, offset, 4, ENC_BIG_ENDIAN);
             offset+=4;
@@ -4363,6 +5228,8 @@ dissect_rtcp_profile_specific_extensions (packet_info *pinfo, tvbuff_t *tvb, pro
                     remaining, ENC_NA);
             bytes_consumed = remaining;
         }
+        if (bytes_consumed > remaining)
+            bytes_consumed = remaining;
         offset += bytes_consumed;
         remaining -= bytes_consumed;
     }
@@ -4471,11 +5338,9 @@ dissect_rtcp_sr( packet_info *pinfo, tvbuff_t *tvb, unsigned offset, proto_tree 
     int         sr_offset = offset;
 
     /* NTP timestamp */
-    ts_msw = tvb_get_ntohl(tvb, offset);
-    proto_tree_add_item(tree, hf_rtcp_ntp_msw, tvb, offset, 4, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint(tree, hf_rtcp_ntp_msw, tvb, offset, 4, ENC_BIG_ENDIAN, &ts_msw);
 
-    ts_lsw = tvb_get_ntohl(tvb, offset+4);
-    proto_tree_add_item(tree, hf_rtcp_ntp_lsw, tvb, offset+4, 4, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint(tree, hf_rtcp_ntp_lsw, tvb, offset+4, 4, ENC_BIG_ENDIAN, &ts_lsw);
 
     item = proto_tree_add_item(tree, hf_rtcp_ntp, tvb, offset, 8, ENC_TIME_NTP|ENC_BIG_ENDIAN);
     proto_item_set_generated(item);
@@ -4855,6 +5720,9 @@ dissect_rtcp_common( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
     uint8_t           temp_byte;
     int proto_to_use = proto_rtcp;
     int rtcp_padding_set = 0;
+    tvbuff_t         *orig_tvb            = tvb;
+    srtcp_decrypt_info_t srtcp_dec        = { 0 };
+    bool              srtcp_decrypted     = false;
 
     temp_byte = tvb_get_uint8(tvb, offset);
     /* RFC 7983 gives current best practice in demultiplexing RT[C]P packets:
@@ -4918,6 +5786,19 @@ dissect_rtcp_common( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
          */
         srtcp_encrypted = true;
         proto_to_use = proto_srtcp;
+    }
+
+    /* Try the SRTCP keys from the preferences. Without authentication, a key
+     * is used only if the packet is known to be SRTCP. On success, dissect
+     * the RTCP packet(s) of the decrypted (or authenticated) portion. */
+    if (RTCP_VERSION(temp_byte) == 2 &&
+        srtcp_decrypt(tvb, pinfo, proto_to_use == proto_srtcp, &srtcp_dec)) {
+        srtcp_decrypted = true;
+        proto_to_use = proto_srtcp;
+        srtcp_encrypted = false;
+        tvb = srtcp_dec.tvb;
+        if (srtcp_dec.encrypted)
+            add_new_data_source(pinfo, tvb, "Decrypted SRTCP");
     }
 
     col_set_str(pinfo->cinfo, COL_PROTOCOL, (proto_to_use == proto_srtcp) ? "SRTCP" : "RTCP");
@@ -5011,7 +5892,9 @@ dissect_rtcp_common( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
                  * exception later either when trying to consume the remaining
                  * opaque bytes or add the padding.
                  */
-                packet_length -= tvb_get_uint8(tvb, padding_offset);
+                unsigned pad_count = tvb_get_uint8(tvb, padding_offset);
+                if (pad_count <= packet_length)
+                    packet_length -= pad_count;
             }
         }
 
@@ -5089,8 +5972,10 @@ dissect_rtcp_common( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
                         col_add_fstr(pinfo->cinfo, COL_INFO, "(MCPT) %s", str);
                         proto_item_append_text(subtype_item, " %s", str);
                     }
+                    if (srtcp_dec.auth_failed)
+                        proto_tree_add_expert(rtcp_tree, pinfo, &ei_srtcp_auth_failed, tvb, 0, 0);
 
-                    return tvb_reported_length(tvb);
+                    return tvb_reported_length(orig_tvb);
                 }
                 offset = dissect_rtcp_app( tvb, pinfo, offset,rtcp_tree, packet_length - 8, subtype_item, rtcp_subtype, app_length);
             }
@@ -5189,6 +6074,45 @@ dissect_rtcp_common( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
         }
     }
 
+    /* SRTCP fields after the decrypted (or authenticated) portion */
+    if (srtcp_decrypted) {
+        const char *comment;
+
+        if (srtcp_dec.table == SRTCP_KEY_TABLE_MCX) {
+            comment = srtcp_mcx_key_records[srtcp_dec.key_idx].comment;
+            ti = proto_tree_add_uint(rtcp_tree, hf_srtcp_mcx_key_entry, orig_tvb, 0, 0, srtcp_dec.key_idx + 1);
+        } else {
+            comment = srtcp_key_records[srtcp_dec.key_idx].comment;
+            ti = proto_tree_add_uint(rtcp_tree, hf_srtcp_key_entry, orig_tvb, 0, 0, srtcp_dec.key_idx + 1);
+        }
+        proto_item_set_generated(ti);
+        if (comment && comment[0])
+            proto_item_append_text(ti, " (%s)", comment);
+        if (srtcp_dec.table == SRTCP_KEY_TABLE_MCX) {
+            ti = proto_tree_add_uint(rtcp_tree, hf_srtcp_mcx_cs_id, orig_tvb, 0, 0, srtcp_dec.cs_id);
+            proto_item_set_generated(ti);
+        }
+        proto_tree_add_item(rtcp_tree, hf_srtcp_e, orig_tvb, srtcp_dec.index_offset, 4, ENC_BIG_ENDIAN);
+        proto_tree_add_item(rtcp_tree, hf_srtcp_index, orig_tvb, srtcp_dec.index_offset, 4, ENC_BIG_ENDIAN);
+        if (srtcp_dec.mki_len)
+            proto_tree_add_item(rtcp_tree, hf_srtcp_mki, orig_tvb, srtcp_dec.mki_offset, srtcp_dec.mki_len, ENC_NA);
+        if (srtcp_dec.table == SRTCP_KEY_TABLE_MCX && srtcp_dec.mki_len) {
+            /* The MKI is the CSK-ID or SPK-ID */
+            proto_tree *key_id_tree;
+
+            ti = proto_tree_add_item(rtcp_tree, hf_srtcp_mcx_key_id, orig_tvb, srtcp_dec.mki_offset, SRTCP_MCX_KEY_ID_LEN, ENC_BIG_ENDIAN);
+            key_id_tree = proto_item_add_subtree(ti, ett_srtcp_mcx_key_id);
+            proto_tree_add_item(key_id_tree, hf_srtcp_mcx_purpose_tag, orig_tvb, srtcp_dec.mki_offset, SRTCP_MCX_KEY_ID_LEN, ENC_BIG_ENDIAN);
+        }
+        if (srtcp_dec.tag_len)
+            proto_tree_add_item(rtcp_tree, hf_srtcp_auth_tag, orig_tvb, srtcp_dec.tag_offset, srtcp_dec.tag_len, ENC_NA);
+        ti = proto_tree_add_uint(rtcp_tree, hf_srtcp_auth_tag_status, orig_tvb, srtcp_dec.tag_offset, srtcp_dec.tag_len,
+                                 srtcp_dec.authenticated ? SRTCP_AUTH_TAG_GOOD : SRTCP_AUTH_TAG_NOT_VERIFIED);
+        proto_item_set_generated(ti);
+    } else if (srtcp_dec.auth_failed) {
+        proto_tree_add_expert(rtcp_tree, pinfo, &ei_srtcp_auth_failed, tvb, 0, 0);
+    }
+
     /* If the payload was encrypted, the main payload was not dissected.
      */
     if (srtcp_encrypted == true) {
@@ -5231,7 +6155,7 @@ dissect_rtcp_common( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
 
         expert_add_info_format(pinfo, ti, &ei_rtcp_length_check, "Incorrect RTCP packet length information (expected %u bytes, found %d)", total_packet_length, offset);
     }
-    return tvb_captured_length(tvb);
+    return tvb_captured_length(orig_tvb);
 }
 
 static int
@@ -6123,7 +7047,7 @@ proto_register_rtcp(void)
                 0x80,
                 NULL, HFILL
             }
-                },
+        },
         {
             &hf_rtcp_app_mux_cp,
             {
@@ -6148,8 +7072,8 @@ proto_register_rtcp(void)
                 NULL, HFILL
             }
         },
-                {
-                    &hf_rtcp_app_mux_localmuxport,
+        {
+            &hf_rtcp_app_mux_localmuxport,
             {
                 "Local Mux Port",
                 "rtcp.app.mux.muxport",
@@ -7438,8 +8362,8 @@ proto_register_rtcp(void)
             {
                 "Recv Delta Padding",
                 "rtcp.rtpfb.transportcc.recv_delta.padding",
-                FT_UINT16,
-                BASE_HEX,
+                FT_BYTES,
+                BASE_NONE,
                 NULL,
                 0x0,
                 NULL, HFILL
@@ -7493,6 +8417,78 @@ proto_register_rtcp(void)
                 NULL,
                 0,
                 "SRTCP Authentication Tag", HFILL
+            }
+        },
+        {
+            &hf_srtcp_key_entry,
+            {
+                "SRTCP Decryption key",
+                "srtcp.key_entry",
+                FT_UINT32,
+                BASE_DEC,
+                NULL,
+                0x0,
+                "Entry of the SRTP/SRTCP master key table (SRTCP protocol preferences) used for this packet", HFILL
+            }
+        },
+        {
+            &hf_srtcp_auth_tag_status,
+            {
+                "SRTCP Auth Tag status",
+                "srtcp.auth_tag.status",
+                FT_UINT8,
+                BASE_DEC,
+                VALS(srtcp_auth_tag_status_vals),
+                0x0,
+                "Whether the authentication tag was verified with the key", HFILL
+            }
+        },
+        {
+            &hf_srtcp_mcx_key_entry,
+            {
+                "SRTCP Decryption CSK/SPK",
+                "srtcp.mcx.key_entry",
+                FT_UINT32,
+                BASE_DEC,
+                NULL,
+                0x0,
+                "Entry of the CSK/SPK key table (SRTCP protocol preferences) used for this packet", HFILL
+            }
+        },
+        {
+            &hf_srtcp_mcx_cs_id,
+            {
+                "MIKEY CS-ID",
+                "srtcp.mcx.cs_id",
+                FT_UINT8,
+                BASE_DEC,
+                NULL,
+                0x0,
+                "Crypto Session ID with which the SRTCP master key was derived from the CSK or SPK (3GPP TS 33.180 table E.1.3-1)", HFILL
+            }
+        },
+        {
+            &hf_srtcp_mcx_key_id,
+            {
+                "Key ID",
+                "srtcp.mcx.key_id",
+                FT_UINT32,
+                BASE_HEX,
+                NULL,
+                0x0,
+                "CSK-ID or SPK-ID, carried as the MKI (3GPP TS 33.180 clause 9.4.6)", HFILL
+            }
+        },
+        {
+            &hf_srtcp_mcx_purpose_tag,
+            {
+                "Purpose tag",
+                "srtcp.mcx.purpose_tag",
+                FT_UINT32,
+                BASE_DEC,
+                VALS(srtcp_mcx_purpose_tag_vals),
+                0xf0000000,
+                "Type of key (3GPP TS 33.180 annex G)", HFILL
             }
         },
         /* additions for BT XNQ block as defined in RFC5093 */
@@ -8782,6 +9778,7 @@ proto_register_rtcp(void)
     static int *ett[] =
     {
         &ett_rtcp,
+        &ett_srtcp_mcx_key_id,
         &ett_rtcp_sr,
         &ett_rtcp_rr,
         &ett_rtcp_sdes,
@@ -8835,6 +9832,7 @@ proto_register_rtcp(void)
         { &ei_rtcp_missing_block_header, { "rtcp.missing_block_header", PI_PROTOCOL, PI_WARN, "Missing Required Block Headers", EXPFILL }},
         { &ei_rtcp_block_length, { "rtcp.block_length.invalid", PI_PROTOCOL, PI_WARN, "Block length is greater than packet length", EXPFILL }},
         { &ei_srtcp_encrypted_payload, { "srtcp.encrypted_payload", PI_UNDECODED, PI_WARN, "Encrypted RTCP Payload - not dissected", EXPFILL }},
+        { &ei_srtcp_auth_failed, { "srtcp.auth_failed", PI_DECRYPTION, PI_WARN, "SRTCP authentication failed with every configured key for this SSRC and MKI", EXPFILL }},
         { &ei_rtcp_rtpfb_transportcc_bad, { "rtcp.rtpfb.transportcc_bad", PI_MALFORMED, PI_WARN, "Too many packet chunks (more than packet status count)", EXPFILL }},
         { &ei_rtcp_rtpfb_fmt_not_implemented, { "rtcp.rtpfb.fmt_not_implemented", PI_UNDECODED, PI_WARN, "RTPFB FMT not dissected, contact Wireshark developers if you want this to be supported", EXPFILL }},
         { &ei_rtcp_rtpfb_ccfb_too_many_reports, { "rtcp.mcptt.ccfb.invalid_pkt", PI_UNDECODED, PI_WARN, "RTPFB CCFB report block must not include more than 2^14 metric blocks", EXPFILL }},
@@ -8897,6 +9895,83 @@ proto_register_rtcp(void)
         "Decode Application subtype as",
         "Decode the subtype as this application",
         &preferences_application_specific_encoding, rtcp_application_specific_encoding_vals, false);
+
+    static uat_field_t srtcp_key_uat_fields[] = {
+        UAT_FLD_CSTRING_OTHER(srtcp_key_uat, ssrc, "SSRC", srtcp_key_uat_ssrc_chk_cb,
+            "Sender SSRC in hexadecimal (e.g. 0x1a2b3c4d), or empty to try the key on any SSRC"),
+        UAT_FLD_BUFFER(srtcp_key_uat, mki, "MKI",
+            "Master Key Identifier carried in the packets, in hexadecimal, or empty if the packets carry none"),
+        UAT_FLD_BUFFER(srtcp_key_uat, master_key, "Master key",
+            "SRTP master key in hexadecimal (16 bytes for AES-128, 24 for AES-192, 32 for AES-256)"),
+        UAT_FLD_BUFFER(srtcp_key_uat, master_salt, "Master salt",
+            "SRTP master salt in hexadecimal (14 bytes for AES-CM and NULL, 12 bytes for AES-GCM)"),
+        UAT_FLD_VS(srtcp_key_uat, enc_alg, "Encryption", srtcp_key_enc_alg_vals, "Encryption transform"),
+        UAT_FLD_VS(srtcp_key_uat, auth_alg, "Authentication", srtcp_key_auth_alg_vals,
+            "Authentication transform (ignored with AES-GCM, which always uses a 16-byte tag)"),
+        UAT_FLD_CSTRING(srtcp_key_uat, comment, "Comment", "Free text, shown in the packet details"),
+        UAT_END_FIELDS
+    };
+
+    uat_t *srtcp_keys_uat = uat_new("SRTP/SRTCP master keys",
+        sizeof(srtcp_key_uat_record_t),
+        "srtcp_keys",                   /* filename */
+        true,                           /* from_profile */
+        &srtcp_key_records,             /* data_ptr */
+        &num_srtcp_key_records,         /* numitems_ptr */
+        UAT_AFFECTS_DISSECTION,         /* affects dissection of packets, but not set of named fields */
+        NULL,                           /* help */
+        srtcp_key_uat_copy_cb,          /* copy_cb */
+        srtcp_key_uat_update_cb,        /* update_cb */
+        srtcp_key_uat_free_cb,          /* free_cb */
+        NULL,                           /* post_update_cb */
+        NULL,                           /* reset_cb */
+        srtcp_key_uat_fields);
+
+    prefs_register_uat_preference(srtcp_module, "keys",
+        "SRTP/SRTCP master keys",
+        "A table of SRTP master keys and salts used to decrypt and authenticate SRTCP packets, "
+        "for example MCPTT floor control (only a key derivation rate of 0 is supported)",
+        srtcp_keys_uat);
+
+    static uat_field_t srtcp_mcx_key_uat_fields[] = {
+        UAT_FLD_BUFFER(srtcp_mcx_key_uat, key_id, "Key ID",
+            "CSK-ID or SPK-ID in hexadecimal (4 bytes), also the MKI of the packets (packets without an MKI "
+            "are tried with every key). Its first digit, the purpose tag, is 2 for a CSK and 3 for an SPK"),
+        UAT_FLD_BUFFER(srtcp_mcx_key_uat, kfc, "Key",
+            "Client-Server Key (CSK) or Signalling Protection Key (SPK) in hexadecimal (16 bytes)"),
+        UAT_FLD_BUFFER(srtcp_mcx_key_uat, kfc_rand, "RAND",
+            "For a CSK, the RAND of the MIKEY message that distributed it; for an SPK, the SPK-RAND "
+            "(in hexadecimal, at least 16 bytes)"),
+        UAT_FLD_CSTRING_OTHER(srtcp_mcx_key_uat, cs_id, "CS-ID", srtcp_mcx_key_uat_cs_id_chk_cb,
+            "MIKEY Crypto Session ID of the key derivation, or empty to try 6 (MCPTT) and 8 (MCVideo)"),
+        UAT_FLD_CSTRING_OTHER(srtcp_mcx_key_uat, ssrc, "SSRC", srtcp_key_uat_ssrc_chk_cb,
+            "Sender SSRC in hexadecimal (e.g. 0x1a2b3c4d), or empty to decrypt every flow protected by the key"),
+        UAT_FLD_CSTRING(srtcp_mcx_key_uat, comment, "Comment", "Free text, shown in the packet details"),
+        UAT_END_FIELDS
+    };
+
+    uat_t *srtcp_mcx_keys_uat = uat_new("CSK/SPK keys (3GPP TS 33.180)",
+        sizeof(srtcp_mcx_key_uat_record_t),
+        "srtcp_mcx_keys",               /* filename */
+        true,                           /* from_profile */
+        &srtcp_mcx_key_records,         /* data_ptr */
+        &num_srtcp_mcx_key_records,     /* numitems_ptr */
+        UAT_AFFECTS_DISSECTION,         /* affects dissection of packets, but not set of named fields */
+        NULL,                           /* help */
+        srtcp_mcx_key_uat_copy_cb,      /* copy_cb */
+        srtcp_mcx_key_uat_update_cb,    /* update_cb */
+        srtcp_mcx_key_uat_free_cb,      /* free_cb */
+        NULL,                           /* post_update_cb */
+        NULL,                           /* reset_cb */
+        srtcp_mcx_key_uat_fields);
+
+    prefs_register_uat_preference(srtcp_module, "mcx_keys",
+        "CSK/SPK keys (3GPP TS 33.180)",
+        "A table of MCX Client-Server Keys (CSK) and Signalling Protection Keys (SPK) from which the "
+        "SRTCP master keys are derived (3GPP TS 33.180 clause 9.4.6), to decrypt and authenticate "
+        "floor, transmission and media control protected with AES-GCM-128. The key of a packet is "
+        "found from its MKI, the key ID; packets without an MKI are tried with every key",
+        srtcp_mcx_keys_uat);
 
     prefs_register_bool_preference(rtcp_module, "non_final_padding",
         "Dissect padding in packets before the last in a compound packet",

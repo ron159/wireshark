@@ -56,16 +56,65 @@ QLabel[wsValidation="invalid"] {
     color: wstheme(AccentError);
 }
 
+/* Secondary (muted) text.  Set the dynamic property `wsText` to
+ * "muted", in the .ui form or with setProperty(). */
+QLabel[wsText="muted"] {
+    color: wstheme(MutedText);
+}
+
+/* Theme Designer code view. */
+QPlainTextEdit#themeCodeEdit {
+    border: 1px solid wstheme(ControlBorder);
+    background-color: palette(base);
+    color: palette(text);
+}
+
+/* -------------------------------------------------------------------
+ * Notice banners — a framed, tinted message block.  The property
+ * `wsNotice` takes "info" or "error";
+ * helper: ThemeManager::setNoticeState(widget, "info").
+ * ------------------------------------------------------------------- */
+QFrame[wsNotice="info"] {
+    background-color: wstheme(NoticeInfo);
+    border: 1px solid wstheme(NoticeInfoBorder);
+    border-radius: 5px;
+    padding: 6px 9px;
+    color: palette(text);
+}
+
+QFrame[wsNotice="error"] {
+    background-color: wstheme(NoticeError);
+    border: 1px solid wstheme(NoticeErrorBorder);
+    border-radius: 5px;
+    padding: 6px 9px;
+    color: palette(text);
+}
+
 /* -------------------------------------------------------------------
  * SyntaxLineEdit — dedicated tinted backgrounds matching the widget's
  * own `syntaxState` Q_PROPERTY.  Kept as a separate pass from
  * wsValidation because SyntaxLineEdit predates it.
+ *
+ * The base rule gives the field the same 1px rounded BorderField frame
+ * as FilterEdit.  Without an explicit border, the style sheet style
+ * fills the tint and then draws the native frame inset over it, which
+ * shows up as a double frame.  Plain framed QLineEdits share the rule so
+ * they look the same.  It is limited to [frame="true"] because the line
+ * edits Qt embeds in combo boxes, spin boxes and item views have no frame
+ * and would otherwise get a second one inside their parent's frame.
  *
  * Integer values match SyntaxLineEdit::SyntaxState declaration order
  * in syntax_line_edit.h:
  *     Empty=0, Busy=1, Invalid=2, Deprecated=3, Valid=4
  * If that enum is reordered, update these selectors in lock-step.
  * ------------------------------------------------------------------- */
+
+QLineEdit[frame="true"],
+SyntaxLineEdit {
+    border: 1px solid wstheme(BorderField);
+    border-radius: 3px;
+    padding: 0px 1px;
+}
 
 SyntaxLineEdit[syntaxState="4"] {   /* Valid */
     background-color: wstheme(FilterValid);
@@ -86,7 +135,7 @@ SyntaxLineEdit[syntaxState="3"] {   /* Deprecated */
  * (FilterExpressionEdit and its leaves), so the tints live in this one
  * global block.
  *
- * The base rule gives the field the 1px rounded FieldBorder frame.  The
+ * The base rule gives the field the 1px rounded BorderField frame.  The
  * state background-color fills the whole rounded rect; FilterExpressionEdit
  * then repaints its leading (bookmark) and trailing (clear/history/apply)
  * icon strips with the neutral field background in paintEvent(), so the
@@ -99,7 +148,7 @@ SyntaxLineEdit[syntaxState="3"] {   /* Deprecated */
  * ------------------------------------------------------------------- */
 
 FilterEdit {
-    border: 1px solid wstheme(FieldBorder);
+    border: 1px solid wstheme(BorderField);
     border-radius: 3px;
     padding: 0px 1px;
 }

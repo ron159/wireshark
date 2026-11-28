@@ -248,10 +248,13 @@ tvbuff_t * dissect_cbs_data(uint8_t sms_encoding, tvbuff_t *tvb, proto_tree *tre
        * fourth character. Coding group 0000 carries its language in the data
        * coding scheme itself instead, and must not be shortened here.
        */
-      if (sms_encoding == SMS_ENCODING_7BIT_LANG && strlen(text) >= 3) {
+      if (sms_encoding == SMS_ENCODING_7BIT_LANG && g_utf8_strlen(text, -1) >= 3) {
+         /* GSM 7 bit characters can be more than one octet in UTF-8, so
+          * count characters, not octets. */
+         const char *lang_end = g_utf8_offset_to_pointer(text, 2);
          proto_tree_add_string(tree, hf_gsm_cbs_language, tvb, offset, 3,
-                               wmem_strndup(pinfo->pool, text, 2));
-         text += 3;
+                               wmem_strndup(pinfo->pool, text, lang_end - text));
+         text = g_utf8_offset_to_pointer(text, 3);
       }
       tvb_out = tvb_new_child_real_data(tvb, (const uint8_t*)text, (unsigned)strlen(text), (unsigned)strlen(text));
       add_new_data_source(pinfo, tvb_out, "unpacked 7 bit data");
@@ -326,6 +329,13 @@ dissect_gsm_cell_broadcast(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
    total_pages &= 0x0F;
    proto_tree_add_item(cbs_page_tree, hf_gsm_cbs_current_page, tvb, offset, 1, ENC_BIG_ENDIAN);
    proto_tree_add_item(cbs_page_tree, hf_gsm_cbs_total_pages, tvb, offset++, 1, ENC_BIG_ENDIAN);
+   /* 3GPP TS 23.041: treat a page parameter of 0000 0000, and one that is
+    * not valid, as page 1 of 1 rather than reassembling it */
+   if (current_page == 0 || current_page > total_pages)
+   {
+      current_page = 1;
+      total_pages = 1;
+   }
    cbs_page_tvb = dissect_cbs_data(sms_encoding, tvb, cbs_page_tree, pinfo, offset );
 
    if (cbs_page_tvb != NULL)
@@ -407,6 +417,8 @@ int dissect_umts_cell_broadcast_message(tvbuff_t *tvb, packet_info *pinfo, proto
    sms_encoding = dissect_cbs_data_coding_scheme(tvb, pinfo, cbs_tree, 0);
    offset++;
    cbs_msg_tvb = dissect_cbs_data(sms_encoding, tvb, cbs_tree, pinfo, offset );
+   if (cbs_msg_tvb == NULL)
+      return tvb_captured_length(tvb);
 
    msg_len = tvb_reported_length(cbs_msg_tvb);
    cbs_subtree = proto_tree_add_subtree_format(cbs_tree, tvb, offset, -1,

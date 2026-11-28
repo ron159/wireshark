@@ -33,7 +33,7 @@ void proto_register_ieee80211_radio(void);
 void proto_reg_handoff_ieee80211_radio(void);
 
 static dissector_handle_t wlan_radio_handle;
-static dissector_handle_t wlan_noqos_radio_handle;
+//static dissector_handle_t wlan_noqos_radio_handle;
 static dissector_handle_t ieee80211_handle;
 static dissector_handle_t ieee80211_noqos_handle;
 
@@ -995,7 +995,7 @@ dissect_wlan_radio_phdr(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, 
               info_n->has_bandwidth &&
               info_n->has_short_gi) {
             bandwidth_40 = (info_n->bandwidth == PHDR_802_11_BANDWIDTH_40_MHZ) ? 1 : 0;
-            if (info_n->mcs_index < MAX_MCS_INDEX) {
+            if (info_n->mcs_index <= MAX_MCS_INDEX) {
               data_rate = ieee80211_htrate(info_n->mcs_index, bandwidth_40, info_n->short_gi);
               have_data_rate = true;
             }
@@ -1658,6 +1658,9 @@ dissect_wlan_radio (tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void
 {
   struct ieee_802_11_phdr *phdr = (struct ieee_802_11_phdr *)data;
 
+  if (!phdr)
+    return 0;
+
   dissect_wlan_radio_phdr(tvb, pinfo, tree, phdr);
 
   /* Is there anything there? A 0-length-psdu has no frame data. */
@@ -1676,6 +1679,9 @@ static int
 dissect_wlan_noqos_radio (tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void *data)
 {
   struct ieee_802_11_phdr *phdr = (struct ieee_802_11_phdr *)data;
+
+  if (!phdr)
+    return 0;
 
   dissect_wlan_radio_phdr(tvb, pinfo, tree, phdr);
 
@@ -1988,7 +1994,7 @@ void proto_register_ieee80211_radio(void)
   expert_register_field_array(expert_wlan_radio, ei, array_length(ei));
 
   wlan_radio_handle = register_dissector("wlan_radio", dissect_wlan_radio, proto_wlan_radio);
-  wlan_noqos_radio_handle = register_dissector("wlan_noqos_radio", dissect_wlan_noqos_radio, proto_wlan_radio);
+  /* wlan_noqos_radio_handle = */ register_dissector("wlan_noqos_radio", dissect_wlan_noqos_radio, proto_wlan_radio);
 
   wlan_radio_module = prefs_register_protocol(proto_wlan_radio, NULL);
   prefs_register_bool_preference(wlan_radio_module, "always_short_preamble",

@@ -15,6 +15,7 @@
 #include "file_wrappers.h"
 
 #include "logcat.h"
+#include <wsutil/strtoi.h>
 
 struct dumper_t {
     int type;
@@ -165,19 +166,29 @@ static void get_time(char *string, wtap_rec *rec) {
     struct tm date;
     time_t seconds;
 
-    if (6 == sscanf(string, "%d-%d %d:%d:%d.%d", &date.tm_mon, &date.tm_mday, &date.tm_hour,
-                    &date.tm_min, &date.tm_sec, &ms)) {
-        date.tm_year = 70;
-        date.tm_mon -= 1;
-        date.tm_isdst = -1;
-        seconds = mktime(&date);
-        rec->ts.secs = seconds;
-        rec->ts.nsecs = (int) (ms * 1e6);
-        rec->presence_flags = WTAP_HAS_TS;
-    } else {
-        rec->presence_flags = 0;
-        rec->ts.secs = (time_t) 0;
-        rec->ts.nsecs = 0;
+    /* Parse "MM-DD HH:MM:SS.mmm" timestamp */
+    {
+        const char *p = string;
+        const char *end;
+        bool ok = ws_strtoi(p, &end, &date.tm_mon)  && *end == '-' &&
+                  ws_strtoi(end+1, &end, &date.tm_mday) && *end == ' ' &&
+                  ws_strtoi(end+1, &end, &date.tm_hour) && *end == ':' &&
+                  ws_strtoi(end+1, &end, &date.tm_min)  && *end == ':' &&
+                  ws_strtoi(end+1, &end, &date.tm_sec)  && *end == '.' &&
+                  ws_strtoi(end+1, NULL, &ms);
+        if (ok) {
+            date.tm_year = 70;
+            date.tm_mon -= 1;
+            date.tm_isdst = -1;
+            seconds = mktime(&date);
+            rec->ts.secs = seconds;
+            rec->ts.nsecs = (int) (ms * 1e6);
+            rec->presence_flags = WTAP_HAS_TS;
+        } else {
+            rec->presence_flags = 0;
+            rec->ts.secs = (time_t) 0;
+            rec->ts.nsecs = 0;
+        }
     }
 }
 
@@ -273,14 +284,38 @@ static bool logcat_text_seek_read(wtap *wth, int64_t seek_off,
 wtap_open_return_val logcat_text_open(wtap *wth, int *err, char **err_info) {
     char *cbuff;
     char *ret = NULL;
+    int64_t max_read = INT64_MAX;
 
     if (file_seek(wth->fh, 0, SEEK_SET, err) == -1)
         return WTAP_OPEN_ERROR;
 
+    /*
+     * On a pipe, read no farther than the I/O routines guarantee we can
+     * seek back over; otherwise neither we nor the open routines tried
+     * after us could seek back to the beginning. A line cut short by
+     * that is checked as is; the formats below match only its start.
+     */
+    if (wth->ispipe) {
+        max_read = file_bufsize(wth->fh);
+    }
+
+    /*
+     * Skip short and special lines, but give up after 64 KiB of them
+     * (NULs are read as empty lines, too), so that a large file of
+     * them isn't read to its end. A skipped line can't match any of
+     * the formats below.
+     */
     cbuff = (char*)g_malloc(WTAP_MAX_PACKET_SIZE_STANDARD);
     do {
-        ret = file_gets(cbuff, WTAP_MAX_PACKET_SIZE_STANDARD, wth->fh);
+        int64_t left = max_read - file_tell(wth->fh);
+
+        if (left <= 0) {
+            g_free(cbuff);
+            return WTAP_OPEN_NOT_MINE;
+        }
+        ret = file_gets(cbuff, (int)MIN(WTAP_MAX_PACKET_SIZE_STANDARD - 1, left) + 1, wth->fh);
     } while (NULL != ret && !file_eof(wth->fh)
+            && file_tell(wth->fh) <= 65536
             && ((3 > strlen(cbuff))
                     || g_regex_match_simple(SPECIAL_STRING, cbuff, (GRegexCompileFlags)(G_REGEX_ANCHORED | G_REGEX_RAW),
                             G_REGEX_MATCH_NOTEMPTY)));

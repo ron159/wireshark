@@ -1092,7 +1092,7 @@ dissect_per_any_oid(tvbuff_t *tvb, uint32_t offset, asn1_ctx_t *actx, proto_tree
 	}
 
 	hfi = proto_registrar_get_nth(hf_index);
-	if ((is_absolute && hfi->type == FT_OID) || (is_absolute && hfi->type == FT_REL_OID)) {
+	if ((is_absolute && hfi->type == FT_OID) || (!is_absolute && hfi->type == FT_REL_OID)) {
 		actx->created_item = proto_tree_add_item(tree, hf_index, val_tvb, 0, length, ENC_BIG_ENDIAN);
 	} else if (FT_IS_STRING(hfi->type)) {
 		str = oid_encoded2string(actx->pinfo->pool, tvb_get_ptr(val_tvb, 0, length), length);
@@ -1244,9 +1244,15 @@ dissect_per_integer(tvbuff_t *tvb, uint32_t offset, asn1_ctx_t *actx, proto_tree
 	if (! hfi)
 		THROW(ReportedBoundsError);
 	if (FT_IS_INT(hfi->type)) {
-		it=proto_tree_add_int(tree, hf_index, tvb, (offset>>3)-(length+1), length+1, val);
+		if (FT_IS_INT32(hfi->type))
+			it=proto_tree_add_int(tree, hf_index, tvb, (offset>>3)-(length+1), length+1, val);
+		else
+			it=proto_tree_add_int64(tree, hf_index, tvb, (offset>>3)-(length+1), length+1, (int32_t)val);
 	} else if (FT_IS_UINT(hfi->type)) {
-		it=proto_tree_add_uint(tree, hf_index, tvb, (offset>>3)-(length+1), length+1, val);
+		if (FT_IS_UINT32(hfi->type))
+			it=proto_tree_add_uint(tree, hf_index, tvb, (offset>>3)-(length+1), length+1, val);
+		else
+			it=proto_tree_add_uint64(tree, hf_index, tvb, (offset>>3)-(length+1), length+1, val);
 	} else {
 		proto_tree_add_expert_format(tree, actx->pinfo, &ei_per_field_not_integer, tvb, (offset>>3)-(length+1), length+1,
 										"Field is not an integer: %s", hfi->abbrev);
@@ -2794,7 +2800,7 @@ dissect_per_external_type(tvbuff_t *tvb _U_, uint32_t offset, asn1_ctx_t *actx, 
 unsigned
 call_per_oid_callback(const char *oid, tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigned offset, asn1_ctx_t *actx, int hf_index)
 {
-	uint32_t type_length, end_offset, start_offset;
+	uint32_t type_length, type_bit_length, end_offset, start_offset;
 	tvbuff_t *val_tvb = NULL;
 
 	start_offset = offset;
@@ -2803,7 +2809,11 @@ call_per_oid_callback(const char *oid, tvbuff_t *tvb, packet_info *pinfo, proto_
 		dissect_per_not_decoded_yet(tree, actx->pinfo, tvb, "unexpected length");
 	}
 	if (actx->aligned) BYTE_ALIGN_OFFSET(offset);
-	end_offset = offset + type_length;
+	/* offset is in bits, type_length in octets */
+	if (ckd_mul(&type_bit_length, type_length, 8) ||
+	    ckd_add(&end_offset, offset, type_bit_length)) {
+		THROW(ReportedBoundsError);
+	}
 
 
 	/* length in bits */
@@ -2815,7 +2825,7 @@ call_per_oid_callback(const char *oid, tvbuff_t *tvb, packet_info *pinfo, proto_
 	if (oid == NULL ||
 		(dissector_try_string_with_data(per_oid_dissector_table, oid, val_tvb, pinfo, tree, true, actx)) == 0)
 	{
-		proto_tree_add_expert(tree, pinfo, &ei_per_oid_not_implemented, val_tvb, 0, -1);
+		proto_tree_add_expert_remaining(tree, pinfo, &ei_per_oid_not_implemented, val_tvb, 0);
 		dissect_per_open_type(tvb, start_offset, actx, tree, hf_index, NULL);
 	}
 

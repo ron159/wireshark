@@ -85,7 +85,7 @@ static uat_field_t display_filter_uat_flds[] = {
 	UAT_FLD_BOOL(display_filter_macro_uat, enabled, "Show in toolbar",
 		"Checked to add display filter button to toolbar"),
 	UAT_FLD_CSTRING(display_filter_macro_uat, label, "Button Label",
-		"Name of the display filter button"),
+		"Name of the display filter button; use '---' with an empty expression for a separator, e.g. TCP//---"),
 	UAT_FLD_DISPLAY_FILTER(display_filter_macro_uat, expression, "Filter Expression",
 		"Filter expression to be applied by the button"),
 	UAT_FLD_CSTRING(display_filter_macro_uat, comment, "Comment",
@@ -109,6 +109,12 @@ void filter_expression_register_uat(module_t* pref_module)
 			NULL,                       /* post update callback */
 			NULL,                       /* reset callback */
 			display_filter_uat_flds);   /* UAT field definitions */
+
+	/* A button from a parent profile is identified by its label, and is
+	 * not inherited if hidden there */
+	static const unsigned key_fields[] = { 1 };
+	uat_set_key_fields(display_filter_macro_uat, key_fields, 1);
+	uat_set_enabled_field(display_filter_macro_uat, 0);
 
 	prefs_register_uat_preference(pref_module, "expressions",
 			"Display filter expressions",

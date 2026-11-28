@@ -1149,6 +1149,18 @@ print_statistics_loop(bool machine_readable)
         }
 #endif
 
+        /* Opening a D-Bus "interface" (dbus-system, dbus-session or
+         * dbus://<address>) subscribes to all traffic on the bus. We never
+         * read packets here, so that traffic queues up in the bus daemon
+         * and its clients, which can stall the whole system bus. libpcap
+         * only counts the D-Bus messages it has read, so the statistics
+         * would be zero anyway. We avoid collecting stats on them.
+         */
+        if (!strncmp(if_info->name, "dbus", 4)) {
+            ws_debug("Skipping interface %s for stats", if_info->name);
+            continue;
+        }
+
 #ifdef HAVE_PCAP_OPEN
 	/*
 	 * If we're opening a remote device, use pcap_open(); that's currently
@@ -2167,10 +2179,18 @@ cap_pipe_open(char *pipename,
         else
         {
             if (!win32_is_pipe_name(pipename)) {
-                snprintf(errmsg, errmsgl,
-                    "The capture session could not be initiated because\n"
-                    "\"%s\" is neither an interface nor a pipe.", pipename);
-                *secondary_errmsg = '\0'; /* no secondary message */
+                /* This isn't a pipe name, so either the device we tried
+                   to open doesn't exist or we don't have permission to
+                   open capture devices of that sort, otherwise we wouldn't
+                   have been called to try to open the device as a pipe.
+
+                   The error message has already been filled in by
+                   cap_device_open(); don't overwrite it, under
+                   the assumption that the user intended to open
+                   a capture device rather than a pipe. (There's a chance
+                   the user meant to open a pipe and made a typo in the
+                   special named pipe prefix, but it's even less likely
+                   than the UN*X case, which we make the same assumption.) */
                 pcap_src->cap_pipe_err = PIPNEXIST;
                 return false;
             }
@@ -3480,7 +3500,7 @@ capture_loop_init_filter(pcap_t *pcap_h, bool from_cap_pipe,
 {
     struct bpf_program fcode;
 
-    ws_debug("capture_loop_init_filter: %s", cfilter);
+    ws_debug("capture_loop_init_filter: %s", cfilter ? cfilter : "(none)");
 
     /* capture filters only work on real interfaces */
     if (cfilter && !from_cap_pipe) {
@@ -4348,14 +4368,9 @@ capture_loop_start(capture_options *capture_opts, bool *stats_known, struct pcap
         pcap_src = g_array_index(global_ld.pcaps, capture_src *, i);
         interface_opts = &g_array_index(capture_opts->ifaces, interface_options, i);
         /* init the input filter from the network interface (capture pipe will do nothing) */
-        /*
-         * When remote capturing WinPCap crashes when the capture filter
-         * is NULL. This might be a bug in WPCap. Therefore we provide an empty
-         * string.
-         */
         switch (capture_loop_init_filter(pcap_src->pcap_h, pcap_src->from_cap_pipe,
                                          interface_opts->name,
-                                         interface_opts->cfilter?interface_opts->cfilter:"",
+                                         interface_opts->cfilter,
                                          interface_opts->optimize)) {
 
         case INITFILTER_NO_ERROR:
@@ -5465,6 +5480,14 @@ main(int argc, char *argv[])
     }
 #endif
 
+    /*
+     * Reset the options parser, set ws_optreset to 1 and set ws_optind to 1;
+     * the loop above has gone through all the arguments, so otherwise
+     * ws_log_parse_args() wouldn't see any of them.
+     */
+    ws_optreset = 1;
+    ws_optind = 1;
+
     /* Early logging command-line initialization. */
     ws_log_parse_args(&argc, argv, optstring, long_options, vcmdarg_err, WS_EXIT_INVALID_OPTION);
 
@@ -5751,6 +5774,17 @@ main(int argc, char *argv[])
                 do_cleanup();
                 return status;
             }
+#ifdef _WIN32
+            if (opt == 'i' && strcmp(ws_optarg, "-") == 0) {
+                /*
+                 * We'll capture from the standard input and close
+                 * its handle when we stop, so don't let
+                 * create_console() treat it as an invalid handle
+                 * that needs a console.
+                 */
+                set_stdin_capture(true);
+            }
+#endif
             break;
         }
             /*** hidden option: Wireshark child mode (using binary output messages) ***/

@@ -23,8 +23,8 @@ variables:
   GIT_FETCH_EXTRA_FLAGS: "--depth=5000"
   CCACHE_DIR: "${CI_PROJECT_DIR}/ccache"
   # The Qt versions that we ship in the development installers.
-  WINDOWS_QT_VERSION: "6.11.1"
-  MACOS_QT_VERSION: "6.11.1"
+  WINDOWS_QT_VERSION: "6.12.1"
+  MACOS_QT_VERSION: "6.12.1"
   # Enable color output in various tools.
   # CMake, Ninja, and others: https://bixense.com/clicolors/
   CLICOLOR_FORCE: "1"
@@ -192,6 +192,12 @@ workflow:
 
 .build-windows:
   variables:
+    # Keep the ccache cache in the runner's persistent builds directory,
+    # next to the libraries, instead of uploading and downloading it.
+    # The runners run jobs concurrently, and each slot has its own
+    # directory and so its own cache.
+    CCACHE_DIR: "$CI_PROJECT_DIR\\..\\ccache"
+    CCACHE_MAXSIZE: "5G"
     AQT_HOST: "windows"
     AQT_ARCH: "msvc2022_64"
     VCVARS_ARCH: "64"
@@ -285,7 +291,8 @@ workflow:
     - printf "\e[0Ksection_end:%s:cmake_section\r\e[0K" "$( date +%s)"
     - ninja
     - ninja test-programs
-    - pytest --enable-stratoshark --disable-capture --junitxml=../macos_tests.xml
+    - !reference [.changed-since, script]
+    - pytest --enable-stratoshark --disable-capture --junitxml=../macos_tests.xml $CHANGED_SINCE
   needs: []
 
 .build-mingw:
@@ -349,6 +356,66 @@ Source Package:
       - wireshark-*.tar.*
       - wireshark-release-notes-*.html
       - stratoshark-release-notes-*.html
+
+Linux x86_64 Package:
+  extends: .build-ubuntu
+  rules:
+    - !reference [.if-w-w-only-merged]
+    - !reference [.if-2x-daily-schedule]
+  script:
+    # Wireshark only. Stratoshark should get its own installer.
+    - cmake --preset=ninja_ccache $CMAKE_ARGS -DBUILD_stratoshark=OFF -DBUILD_strato=OFF ..
+    - ninja
+    # For convenience create all components in a single installer instead of one installer per component, which is the current default.
+    # Leave out the UserGuide and DeveloperGuide components, for a smaller binary package. The user and developer guides are available online.
+    - cpack -G STGZ
+      -D CPACK_COMPONENTS_GROUPING=ALL_COMPONENTS_IN_ONE
+      -D "CPACK_COMPONENTS_ALL=Unspecified;Development"
+      .
+  artifacts:
+    paths:
+      - build/wireshark-*-linux-x86_64.sh
+      - build/wireshark-*-linux-x86_64.sh.sha256
+    expire_in: 3 days
+
+Plugin Config Test:
+  variables:
+    QT_QPA_PLATFORM: offscreen
+  stage: test
+  image: registry.gitlab.com/wireshark/wireshark-containers/ubuntu-dev
+  tags:
+    - saas-linux-small-amd64
+  needs:
+    - job: 'Linux x86_64 Package'
+  rules:
+    - !reference [.if-w-w-only-merged]
+    - !reference [.if-2x-daily-schedule]
+  before_script:
+    - ls -l build/wireshark-*-linux-x86_64.sh
+    - mkdir -p /opt/wireshark
+    - sh build/wireshark-*-linux-x86_64.sh --prefix=/opt/wireshark --skip-license
+    - cp -r doc/plugins.example /tmp/hello
+    # Remove the source and build trees so that a path in the installed
+    # config that points into them fails here instead of resolving.
+    - cd /
+    - find "$CI_PROJECT_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+  script:
+    - /opt/wireshark/bin/wireshark --version
+    - /opt/wireshark/bin/tshark --version
+    - cmake -S /tmp/hello -B /tmp/hello-build -G Ninja -DCMAKE_PREFIX_PATH=/opt/wireshark
+    - cmake --build /tmp/hello-build
+    - cmake --build /tmp/hello-build --target copy_plugin
+    - /opt/wireshark/bin/tshark -G plugins > /tmp/plugins.txt 2> /tmp/plugins-errors.txt || true
+    - cat /tmp/plugins.txt
+    - |
+      if ! grep -q '^hello\.so' /tmp/plugins.txt; then
+        echo "ERROR: tshark did not load the hello.so plugin."
+        echo "Plugin load errors:"
+        cat /tmp/plugins-errors.txt
+        echo "hello.so installed at:"
+        find /opt/wireshark -name hello.so
+        exit 1
+      fi
 
 # Job to generate packages for Debian stable
 Debian Stable APT Package:
@@ -567,42 +634,52 @@ Windows x64 Package:
     name: windows-package
   script:
     - C:\Windows\py.exe ..\tools\make-version.py --set-release --wireshark-version-file=wireshark_version.txt --stratoshark-version-file=stratoshark_version.txt ..
-    - cmake -G "Visual Studio 18 2026" -A x64
+    - '& "C:\Program Files\WiX Toolset v7.0\bin\wix" eula accept wix7'
+    # Show whether the cache from earlier jobs is there.
+    - ccache --show-stats --verbose | Select-String -Pattern '^(Cache directory:|\s*Cache size|\s*Files:)'
+    - ccache --zero-stats
+    - cmake -G "Ninja Multi-Config"
+      -DENABLE_CCACHE=ON
       -DENABLE_LTO=off
       -DBUILD_stratoshark=on
       -DFALCO_PLUGIN_DIR="$FALCO_PLUGIN_DIR"
       -DFALCO_PLUGINS="cloudtrail.dll;gcpaudit.dll;k8saudit.dll"
       -DFALCO_PLUGIN_DLLS="libunwind.dll"
       -DENABLE_SIGNED_NSIS=on ..
-    - msbuild "/consoleloggerparameters:PerformanceSummary;NoSummary" Wireshark.slnx
-    - msbuild test-programs.vcxproj
-    - msbuild wireshark_nsis_prep.vcxproj
-    - msbuild stratoshark_nsis_prep.vcxproj
-    - msbuild wireshark_wix_prep.vcxproj
+    - cmake --build . --config RelWithDebInfo
+    - cmake --build . --config RelWithDebInfo --target test-programs
+    - cmake --build . --config RelWithDebInfo --target wireshark_nsis_prep
+    - cmake --build . --config RelWithDebInfo --target wireshark_wix_prep
+    - cmake --build . --config RelWithDebInfo --target stratoshark_nsis_prep
     - C:\gitlab-builds\bin\sign-files.ps1 -Recurse -Path run\RelWithDebInfo
-    - msbuild wireshark_nsis.vcxproj
-    - msbuild stratoshark_nsis.vcxproj
-    - msbuild wireshark_wix.vcxproj
+    - cmake --build . --config RelWithDebInfo --target wireshark_nsis
+    - cmake --build . --config RelWithDebInfo --target wireshark_wix
+    - cmake --build . --config RelWithDebInfo --target stratoshark_wix
     - C:\gitlab-builds\bin\sign-files.ps1 -Path packaging\wix\Wireshark-*.msi
-    - msbuild wireshark_portableapps.vcxproj
+    - C:\gitlab-builds\bin\sign-files.ps1 -Path packaging\wix\Stratoshark-*.msi
+    - cmake --build . --config RelWithDebInfo --target stratoshark_nsis
+    - cmake --build . --config RelWithDebInfo --target wireshark_portableapps
     - C:\gitlab-builds\bin\sign-files.ps1 -Path packaging\portableapps\WiresharkPortable*.exe
-    - $plugins = Get-ChildItem run\RelWithDebInfo\plugins\*\*.dll ; signtool verify /q /pa /all run\RelWithDebInfo\*.exe run\RelWithDebInfo\extcap\wireshark\*.exe $plugins run\RelWithDebInfo\libwireshark.dll run\RelWithDebInfo\libwiretap.dll run\RelWithDebInfo\libwsutil.dll packaging\nsis\Wireshark-*-x64.exe packaging\nsis\Stratoshark-*-x64.exe packaging\wix\Wireshark-*-x64.msi packaging\portableapps\WiresharkPortable??_*.paf.exe
-    - msbuild pdb_zip_package.vcxproj
+    - $plugins = Get-ChildItem run\RelWithDebInfo\plugins\*\*.dll ; signtool verify /q /pa /all run\RelWithDebInfo\*.exe run\RelWithDebInfo\extcap\wireshark\*.exe $plugins run\RelWithDebInfo\libwireshark.dll run\RelWithDebInfo\libwiretap.dll run\RelWithDebInfo\libwsutil.dll packaging\nsis\Wireshark-*-x64.exe packaging\nsis\Stratoshark-*-x64.exe packaging\wix\Wireshark-*-x64.msi packaging\wix\Stratoshark-*-x64.msi packaging\portableapps\WiresharkPortable??_*.paf.exe
+    - cmake --build . --config RelWithDebInfo --target pdb_zip_package
     - C:\gitlab-builds\bin\mse-scan.ps1
     - run\RelWithDebInfo\tshark --version
     - rclone config create wireshark @(-split $env:WS_RCLONE_REMOTE_OPTS) --no-output
-    - $packages = Get-ChildItem "packaging\nsis\Wireshark-*-x64.exe", "packaging\nsis\Stratoshark-*-x64.exe", "packaging\wix\Wireshark-*-x64.msi", "packaging\portableapps\WiresharkPortable??_*.paf.exe", "Wireshark-pdb-*x64.zip"
+    - $packages = Get-ChildItem "packaging\nsis\Wireshark-*-x64.exe", "packaging\nsis\Stratoshark-*-x64.exe", "packaging\wix\Wireshark-*-x64.msi", "packaging\wix\Stratoshark-*-x64.msi", "packaging\portableapps\WiresharkPortable??_*.paf.exe", "Wireshark-pdb-*x64.zip"
     - foreach ($package in $packages) { Write-Host $package.name $(Get-Filehash -Algorithm SHA256 $package).Hash.ToLower() $package.length "bytes" }
     - if (Test-Path env:S3_DESTINATION_WINDOWS_X64) { foreach ($package in $packages) { rclone copyto $package "wireshark:$env:S3_DESTINATION_WINDOWS_X64/$($package.Name)" --missing-on-dst - } }
     - $wiresharkVersion = Get-Content .\wireshark_version.txt
     - $wiresharkNsisSha256 = (Get-FileHash -Algorithm SHA256 .\packaging\nsis\Wireshark-*-x64.exe).Hash.ToLower()
     # XXX this should probably be done elsewhere, e.g. in a CMake target or in a script similar to the macOS package.
-    - Set-Content -Path wireshark-release-info-$($wiresharkVersion)-windows-x64.ini -Value ("[DEFAULT]`nminimum_system_version = 10.0-17763`nnsis_sha256 = $wiresharkNsisSha256")
+    - Set-Content -Path wireshark-release-info-$($wiresharkVersion)-windows-x64.ini -Value ("[DEFAULT]`nminimum_system_version = 10.0-19044`nnsis_sha256 = $wiresharkNsisSha256")
     - $stratosharkVersion = Get-Content .\stratoshark_version.txt
     - $stratosharkNsisSha256 = (Get-FileHash -Algorithm SHA256 .\packaging\nsis\Stratoshark-*-x64.exe).Hash.ToLower()
-    - Set-Content -Path stratoshark-release-info-$($stratosharkVersion)-windows-x64.ini -Value ("[DEFAULT]`nminimum_system_version = 10.0-17763`nnsis_sha256 = $stratosharkNsisSha256")
+    - Set-Content -Path stratoshark-release-info-$($stratosharkVersion)-windows-x64.ini -Value ("[DEFAULT]`nminimum_system_version = 10.0-19044`nnsis_sha256 = $stratosharkNsisSha256")
     - if (Test-Path env:S3_DESTINATION_RELEASE) { rclone copy . "wireshark:$env:S3_DESTINATION_RELEASE" --include "*shark-release-info-*-windows-*.ini" --missing-on-dst - }
-    - C:\Windows\py.exe -m pytest --enable-stratoshark --enable-release
+    - !reference [.changed-since-windows, script]
+    - C:\Windows\py.exe -m pytest --enable-stratoshark --enable-release @ChangedSince
+  after_script:
+    - ccache --show-stats --verbose
   artifacts:
     paths:
       - build/*shark-release-info-*-windows-*.ini
@@ -621,36 +698,49 @@ Windows Arm64 Package:
     name: windows-package
   script:
     - C:\Windows\py.exe ..\tools\make-version.py --set-release --wireshark-version-file=wireshark_version.txt --stratoshark-version-file=stratoshark_version.txt ..
-    - cmake -G "Visual Studio 18 2026" -A arm64
+    - '& "C:\Program Files\WiX Toolset v7.0\bin\wix" eula accept wix7'
+    # ccache trims the cache to CCACHE_MAXSIZE only as it adds to it, so
+    # trim it before the build needs the space.
+    - ccache --cleanup
+    # Show whether the cache from earlier jobs is there.
+    - ccache --show-stats --verbose | Select-String -Pattern '^(Cache directory:|\s*Cache size|\s*Files:)'
+    - ccache --zero-stats
+    - cmake -G "Ninja Multi-Config"
+      -DENABLE_CCACHE=ON
       -DENABLE_LTO=off
       -DBUILD_stratoshark=on
       -DFALCO_PLUGIN_DIR="$FALCO_PLUGIN_DIR"
       -DFALCO_PLUGINS="cloudtrail.dll;gcpaudit.dll;k8saudit.dll"
       -DFALCO_PLUGIN_DLLS="libunwind.dll"
       -DENABLE_SIGNED_NSIS=on ..
-    - msbuild "/consoleloggerparameters:PerformanceSummary;NoSummary" Wireshark.slnx
-    - msbuild test-programs.vcxproj
-    - msbuild wireshark_nsis_prep.vcxproj
-    - msbuild stratoshark_nsis_prep.vcxproj
+    - cmake --build . --config RelWithDebInfo
+    - cmake --build . --config RelWithDebInfo --target test-programs
+    - cmake --build . --config RelWithDebInfo --target wireshark_nsis_prep
+    - cmake --build . --config RelWithDebInfo --target stratoshark_nsis_prep
     - C:\gitlab-builds\bin\sign-files.ps1 -Recurse -Path run\RelWithDebInfo
-    - msbuild wireshark_nsis.vcxproj
-    - msbuild stratoshark_nsis.vcxproj
-    - $plugins = Get-ChildItem run\RelWithDebInfo\plugins\*\*.dll ; signtool verify /q /pa /all run\RelWithDebInfo\*.exe run\RelWithDebInfo\extcap\wireshark\*.exe $plugins run\RelWithDebInfo\libwireshark.dll run\RelWithDebInfo\libwiretap.dll run\RelWithDebInfo\libwsutil.dll packaging\nsis\Wireshark-*-arm64.exe packaging\nsis\Stratoshark-*-arm64.exe
-    - msbuild pdb_zip_package.vcxproj
+    - cmake --build . --config RelWithDebInfo --target wireshark_nsis
+    - cmake --build . --config RelWithDebInfo --target stratoshark_wix
+    - C:\gitlab-builds\bin\sign-files.ps1 -Path packaging\wix\Stratoshark-*.msi
+    - cmake --build . --config RelWithDebInfo --target stratoshark_nsis
+    - $plugins = Get-ChildItem run\RelWithDebInfo\plugins\*\*.dll ; signtool verify /q /pa /all run\RelWithDebInfo\*.exe run\RelWithDebInfo\extcap\wireshark\*.exe $plugins run\RelWithDebInfo\libwireshark.dll run\RelWithDebInfo\libwiretap.dll run\RelWithDebInfo\libwsutil.dll packaging\nsis\Wireshark-*-arm64.exe packaging\nsis\Stratoshark-*-arm64.exe packaging\wix\Stratoshark-*-arm64.msi
+    - cmake --build . --config RelWithDebInfo --target pdb_zip_package
     - C:\gitlab-builds\bin\mse-scan.ps1
     - run\RelWithDebInfo\tshark --version
     - rclone config create wireshark @(-split $env:WS_RCLONE_REMOTE_OPTS) --no-output
-    - $packages = Get-ChildItem "packaging\nsis\Wireshark-*-arm64.exe", "packaging\nsis\Stratoshark-*-arm64.exe", "Wireshark-pdb-*arm64.zip"
+    - $packages = Get-ChildItem "packaging\nsis\Wireshark-*-arm64.exe", "packaging\nsis\Stratoshark-*-arm64.exe", "packaging\wix\Stratoshark-*-arm64.msi", "Wireshark-pdb-*arm64.zip"
     - foreach ($package in $packages) { Write-Host $package.name $(Get-Filehash -Algorithm SHA256 $package).Hash.ToLower() $package.length "bytes" }
     - if (Test-Path env:S3_DESTINATION_WINDOWS_ARM64) { foreach ($package in $packages) { rclone copyto $package "wireshark:$env:S3_DESTINATION_WINDOWS_ARM64/$($package.Name)" --missing-on-dst - } }
     - $wiresharkVersion = Get-Content .\wireshark_version.txt
     - $wiresharkNsisSha256 = (Get-FileHash -Algorithm SHA256 .\packaging\nsis\Wireshark-*-arm64.exe).Hash.ToLower()
-    - Set-Content -Path wireshark-release-info-$($wiresharkVersion)-windows-arm64.ini -Value ("[DEFAULT]`nminimum_system_version = 10.0-17763`nnsis_sha256 = $wiresharkNsisSha256")
+    - Set-Content -Path wireshark-release-info-$($wiresharkVersion)-windows-arm64.ini -Value ("[DEFAULT]`nminimum_system_version = 10.0-19044`nnsis_sha256 = $wiresharkNsisSha256")
     - $stratosharkVersion = Get-Content .\stratoshark_version.txt
     - $stratosharkNsisSha256 = (Get-FileHash -Algorithm SHA256 .\packaging\nsis\Stratoshark-*-arm64.exe).Hash.ToLower()
-    - Set-Content -Path stratoshark-release-info-$($stratosharkVersion)-windows-arm64.ini -Value ("[DEFAULT]`nminimum_system_version = 10.0-17763`nnsis_sha256 = $stratosharkNsisSha256")
+    - Set-Content -Path stratoshark-release-info-$($stratosharkVersion)-windows-arm64.ini -Value ("[DEFAULT]`nminimum_system_version = 10.0-19044`nnsis_sha256 = $stratosharkNsisSha256")
     - if (Test-Path env:S3_DESTINATION_RELEASE) { rclone copy . "wireshark:$env:S3_DESTINATION_RELEASE" --include "*shark-release-info-*-windows-*.ini" --missing-on-dst - }
-    - C:\Windows\py.exe -m pytest --enable-stratoshark --enable-release
+    - !reference [.changed-since-windows, script]
+    - C:\Windows\py.exe -m pytest --enable-stratoshark --enable-release @ChangedSince
+  after_script:
+    - ccache --show-stats --verbose
   artifacts:
     paths:
       - build/*shark-release-info-*-windows-*.ini
@@ -709,7 +799,7 @@ macOS Universal Package:
     - printf "\e[0Ksection_start:%s:cmake_section[collapsed=true]\r\e[0KRunning CMake" "$( date +%s)"
     - cmake --preset=ninja_ccache
       -DWIRESHARK_BASE_DIR="$WIRESHARK_BASE_DIR"
-      -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
+      -DCMAKE_OSX_DEPLOYMENT_TARGET=14.4
       -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
       -DBUILD_stratoshark=on
       -DFALCO_PLUGIN_DIR="$FALCO_PLUGIN_DIR"
@@ -755,7 +845,8 @@ macOS Universal Package:
         aws s3 cp stratoshark-release-info-*-macos-intel64.ini "s3://$S3_DESTINATION_RELEASE/" ;
       fi
     - cd ..
-    - ninja test
+    - !reference [.changed-since, script]
+    - PYTEST_ADDOPTS="$CHANGED_SINCE" ninja test
   artifacts:
     paths:
       - build/run/*shark-release-info-*-macos-*.ini
@@ -895,9 +986,96 @@ Commit Check:
     reports:
       junit: commit_checks.xml
 
+# Run only the coverage tests of suite_dissection.py that the changes can
+# affect (see test/dissection_select.py); every other test still runs. In
+# a merged results pipeline, including merge trains, the changes are those
+# since the head of the target branch, so that what the target branch
+# gained after the MR branched off does not count; in other merge request
+# pipelines they are those since the MR's diff base. After a merge (a push
+# to the default branch) they are those since the previous tip of the
+# branch. It sets CHANGED_SINCE, which the test jobs pass to pytest. Other
+# pipelines, and any pipeline whose base is not available, run everything.
+.changed-since:
+  script:
+    - |
+      CHANGED_SINCE=""
+      bases=""
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        bases="${CI_MERGE_REQUEST_TARGET_BRANCH_SHA:-} ${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}"
+      elif [ "$CI_PIPELINE_SOURCE" = "push" ] && [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
+        bases="${CI_COMMIT_BEFORE_SHA:-}"
+      fi
+      if [ -n "$(echo $bases)" ]; then
+        # The clone is shallow; fetch enough history to find the base, both
+        # of the MR and of the checked-out commit (in a merge train that is
+        # a new commit on top of the target branch and the MRs before it).
+        if [ -n "${CI_MERGE_REQUEST_IID:-}" ]; then
+          git -C "$CI_PROJECT_DIR" fetch --quiet --depth 200 origin "refs/merge-requests/$CI_MERGE_REQUEST_IID/head" || true
+        fi
+        git -C "$CI_PROJECT_DIR" fetch --quiet --depth 200 origin "refs/pipelines/$CI_PIPELINE_ID" || true
+        base=""
+        for b in $bases; do
+          [ "$b" = "0000000000000000000000000000000000000000" ] && continue
+          if git -C "$CI_PROJECT_DIR" merge-base --is-ancestor "$b" HEAD 2>/dev/null; then
+            base=$b
+            break
+          fi
+        done
+        if [ -n "$base" ]; then
+          CHANGED_SINCE="--changed-since=$base"
+          # The tests run git as "user" in a checkout owned by root. Git
+          # ignores safe.directory in the repository's own config and "user"
+          # has no home directory, so set it in the environment, which su
+          # passes on.
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$CI_PROJECT_DIR"
+        fi
+      fi
+      echo "CHANGED_SINCE=$CHANGED_SINCE"
+
+# PowerShell version of .changed-since for the Windows jobs. It sets
+# $ChangedSince, the extra pytest arguments (empty: run everything).
+.changed-since-windows:
+  script:
+    - |
+      $ChangedSince = @()
+      $bases = @()
+      if ($env:CI_PIPELINE_SOURCE -eq "merge_request_event") {
+        $bases = @("$env:CI_MERGE_REQUEST_TARGET_BRANCH_SHA", "$env:CI_MERGE_REQUEST_DIFF_BASE_SHA")
+      } elseif ($env:CI_PIPELINE_SOURCE -eq "push" -and $env:CI_COMMIT_BRANCH -eq $env:CI_DEFAULT_BRANCH) {
+        $bases = @("$env:CI_COMMIT_BEFORE_SHA")
+      }
+      $bases = @($bases | Where-Object { $_ -and $_ -ne "0000000000000000000000000000000000000000" })
+      if ($bases.Count -gt 0) {
+        # A failing git command must not stop the job; it only means
+        # that everything runs.
+        $savedPreference = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        # The checkout may belong to another user than the one running
+        # git; Git ignores safe.directory in the repository's own config.
+        $env:GIT_CONFIG_COUNT = "1"
+        $env:GIT_CONFIG_KEY_0 = "safe.directory"
+        $env:GIT_CONFIG_VALUE_0 = "*"
+        if ($env:CI_MERGE_REQUEST_IID) {
+          $null = git -C "$env:CI_PROJECT_DIR" fetch --quiet --depth 200 origin "refs/merge-requests/$($env:CI_MERGE_REQUEST_IID)/head" 2>&1
+        }
+        $null = git -C "$env:CI_PROJECT_DIR" fetch --quiet --depth 200 origin "refs/pipelines/$($env:CI_PIPELINE_ID)" 2>&1
+        foreach ($base in $bases) {
+          $null = git -C "$env:CI_PROJECT_DIR" merge-base --is-ancestor $base HEAD 2>&1
+          if ($LASTEXITCODE -eq 0) {
+            $ChangedSince = @("--changed-since=$base")
+            break
+          }
+        }
+        $ErrorActionPreference = $savedPreference
+      }
+      $global:LASTEXITCODE = 0
+      Write-Output "CHANGED_SINCE=$ChangedSince"
+
 Ubuntu GCC Build:
   extends: .build-ubuntu
-  rules: !reference [.if-merge-request]
+  rules:
+    - !reference [.if-merge-request]
+    - !reference [.if-daily-schedule]
   variables:
     CC: "gcc"
     CXX: "g++"
@@ -923,7 +1101,8 @@ Ubuntu GCC Build:
     - chown -R user .
     - if [ -f run/dumpcap ]; then setcap cap_net_raw,cap_net_admin+eip run/dumpcap; fi
     - if [ -f run/dumpcap ]; then su user -c "run/dumpcap -D" ; fi
-    - PYTEST_ADDOPTS=--skip-missing-programs=dumpcap,falcodump,rawshark,sshdig su user -c "pytest --junitxml=../ubuntu_tests.xml"
+    - !reference [.changed-since, script]
+    - PYTEST_ADDOPTS="--skip-missing-programs=dumpcap,falcodump,rawshark,sshdig $CHANGED_SINCE" su user -c "pytest --junitxml=../ubuntu_tests.xml"
     # Test CMake install code and CPack config code. Select any one of the archive generators.
     - ninja user_guide_html
     - ninja developer_guide_html
@@ -955,6 +1134,9 @@ Clang + Code Checks:
     - source /clang-latest.env
     - export PYTHON_MINOR_VERSION="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
     - apt-get update && apt-get --yes install python3-venv "python${PYTHON_MINOR_VERSION}-venv"
+    # This job builds Stratoshark, so install its dependencies explicitly. The ubuntu-dev image
+    # only has them after it is rebuilt from master, and this also tests MR changes to the list.
+    - DEBIAN_FRONTEND=noninteractive ../tools/os_setup/debian-setup.sh --install-stratoshark --yes --no-install-recommends
     - python3 -m venv $CI_PROJECT_DIR/.venv
     - source $CI_PROJECT_DIR/.venv/bin/activate
     # build-ubuntu puts us in `build`.
@@ -998,7 +1180,7 @@ Clang + Code Checks:
     - cd ..
     - pip3 install pyspellchecker ruff
     # Run Ruff on '.' and Python3 scripts without .py extension because this is a very quick check.
-    - ruff check . tools/idl2deb tools/asn2deb tools/idl2deb tools/pidl/wscript --extend-exclude tools/pkt-from-core.py --extend-exclude tools/WiresharkXML.py --extend-exclude tools/dissector_generators/yacc.py --extend-exclude tools/dissector_generators/generate-ncp2222.py --exit-zero
+    - ruff check . tools/idl2deb tools/idl2deb tools/pidl/wscript --extend-exclude tools/pkt-from-core.py --extend-exclude tools/WiresharkXML.py --extend-exclude tools/dissector_generators/yacc.py --extend-exclude tools/dissector_generators/generate-ncp2222.py --exit-zero
     - ./tools/check_spelling.py --no-wikipedia --comments --commits $NUM_COMMITS | tee spelling_check.txt
     - ./tools/check_typed_item_calls.py --consecutive --label --mask --check-bitmask-fields --commits $NUM_COMMITS | tee item_calls_check.txt
     - ./tools/check_tfs.py --check-value-strings --commits $NUM_COMMITS | tee tfs_check.txt
@@ -1037,12 +1219,17 @@ Clang ASAN Build:
   extends: .build-ubuntu
   tags:
     - saas-linux-medium-amd64
-  rules: !reference [.if-plain-merge-request]
+  rules:
+    - !reference [.if-plain-merge-request]
+    - !reference [.if-daily-schedule]
   needs:
     - job: "Commit Check"
       optional: true
   script:
     - source /clang-latest.env
+    # This job builds Stratoshark, so install its dependencies explicitly. The ubuntu-dev image
+    # only has them after it is rebuilt from master, and this also tests MR changes to the list.
+    - DEBIAN_FRONTEND=noninteractive ../tools/os_setup/debian-setup.sh --install-stratoshark --yes --no-install-recommends
     - printf "\e[0Ksection_start:%s:cmake_section[collapsed=true]\r\e[0KRunning CMake" "$( date +%s)"
     - cmake --preset=ninja_ccache -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=ON -DENABLE_WERROR=ON -DBUILD_stratoshark=ON ..
     - printf "\e[0Ksection_end:%s:cmake_section\r\e[0K" "$( date +%s)"
@@ -1051,7 +1238,8 @@ Clang ASAN Build:
     - chown -R user .
     - if [ -f run/dumpcap ]; then setcap cap_net_raw,cap_net_admin+eip run/dumpcap; fi
     - if [ -f run/dumpcap ]; then su user -c "run/dumpcap -D" ; fi
-    - WIRESHARK_DEBUG_WMEM_OVERRIDE=simple PYTEST_ADDOPTS="--skip-missing-programs=dumpcap,rawshark,falcodump --enable-stratoshark" su user -c "pytest --junitxml=../clang_asan_tests.xml"
+    - !reference [.changed-since, script]
+    - WIRESHARK_DEBUG_WMEM_OVERRIDE=simple LSAN_OPTIONS="suppressions=$CI_PROJECT_DIR/tools/lsan-suppressions" PYTEST_ADDOPTS="--skip-missing-programs=dumpcap,rawshark --enable-stratoshark $CHANGED_SINCE" su user -c "pytest --junitxml=../clang_asan_tests.xml"
   artifacts:
     when: always
     reports:
@@ -1068,21 +1256,62 @@ Windows Build:
     - job: "Commit Check"
       optional: true
   script:
-    - cmake -G "Visual Studio 18 2026" -A x64
+    # Show whether the cache from earlier jobs is there. The runner runs
+    # jobs concurrently, and each of its slots has its own cache.
+    - ccache --show-stats --verbose | Select-String -Pattern '^(Cache directory:|\s*Cache size|\s*Files:)'
+    - ccache --zero-stats
+    - cmake -G "Ninja Multi-Config"
+      -DENABLE_CCACHE=ON
       -DENABLE_LTO=off
       -DBUILD_stratoshark=on
       -DFALCO_PLUGIN_DIR="$FALCO_PLUGIN_DIR"
       -DFALCO_PLUGINS="cloudtrail.dll;gcpaudit.dll;k8saudit.dll"
       -DFALCO_PLUGIN_DLLS="libunwind.dll"
       ..
-    - msbuild -property:Configuration=Debug Wireshark.slnx
-    - msbuild -property:Configuration=Debug test-programs.vcxproj
+    - cmake --build . --config Debug
+    - cmake --build . --config Debug --target test-programs
     - C:\Windows\py.exe -m pip install --quiet jsonschema
-    - C:\Windows\py.exe -m pytest --build-type=Debug --disable-gui --enable-stratoshark --junitxml=../windows_tests.xml
+    - !reference [.changed-since-windows, script]
+    - C:\Windows\py.exe -m pytest --build-type=Debug --disable-gui --enable-stratoshark --junitxml=../windows_tests.xml @ChangedSince
+    # Test CMake install code. The installation is tested in "Windows Install Test".
+    # Run the cpack next to the cmake in use. Chocolatey also has a "cpack" command.
+    - $cpack = Join-Path (Split-Path (Get-Command cmake).Source) cpack.exe
+    - '& $cpack -G ZIP -C Debug -D CPACK_COMPONENTS_ALL=Unspecified'
+  after_script:
+    - ccache --show-stats --verbose
   artifacts:
     when: always
+    paths:
+      - build/Wireshark-*-Windows-x64*.zip
+    expire_in: 3 days
     reports:
       junit: windows_tests.xml
+
+Windows Install Test:
+  stage: test
+  rules: !reference [.if-w-w-only-merge-request]
+  # The installation is a Debug build, which needs the debug C runtime installed with Visual Studio.
+  tags:
+    - wireshark-windows-merge-req
+  needs:
+    - job: 'Windows Build'
+  script:
+    - $installDir = "$env:TEMP\install-test-$env:CI_JOB_ID"
+    - New-Item -Path $installDir -ItemType "directory"
+    - tar -C $installDir -xf (Get-Item build\Wireshark-*-Windows-x64*.zip).FullName
+    - $programDir = (Get-ChildItem -Path $installDir -Recurse -Filter tshark.exe).DirectoryName
+    # Don't run Wireshark.exe. The container is missing system DLLs that Qt GUI programs need.
+    - if (-Not (Test-Path $programDir\Wireshark.exe)) { Write-Host "Wireshark.exe isn't installed" ; Exit 1 }
+    - '& $programDir\tshark.exe --version'
+    - '& $programDir\tshark.exe -G folders | Tee-Object -Variable folders'
+    - $pluginDir = ($folders | Select-String "^Global Plugins:\s+(.+)$").Matches.Groups[1].Value.Trim()
+    - $extcapDir = ($folders | Select-String "^Global Extcap path:\s+(.+)$").Matches.Groups[1].Value.Trim()
+    - if (-Not (Test-Path $pluginDir\*\*.dll)) { Write-Host "No plugins in $pluginDir" ; Exit 1 }
+    - if (-Not (Test-Path $extcapDir\*.exe)) { Write-Host "No extcaps in $extcapDir" ; Exit 1 }
+    - '& $programDir\tshark.exe -G plugins | Tee-Object -Variable plugins'
+    - if (-Not ($plugins | Select-String -Quiet -SimpleMatch ".dll")) { Write-Host "No plugins were loaded" ; Exit 1 }
+  after_script:
+    - Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:TEMP\install-test-$env:CI_JOB_ID"
 
 macOS Build:
   extends: .build-macos
@@ -1114,7 +1343,6 @@ AI Trailer Reminder:
   allow_failure: true
   rules:
     - !reference [.if-plain-merge-request]
-    - if: '$CI_PIPELINE_SOURCE == "push"'
   script:
     - |
       zero="0000000000000000000000000000000000000000"
@@ -1264,9 +1492,17 @@ Visual Studio Code Analysis:
   rules:
     # The wireshark-windows-* tags are only available in wireshark/wireshark.
     - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_TYPE == "daily" && $CI_PROJECT_URL =~ /.*gitlab.com\/wireshark\/wireshark/'
+  variables:
+    # sarif-tools uses matplotlib, force the headless backend instead of Tcl/Tk
+    MPLBACKEND: "Agg"
   script:
     - py -m venv sarif-tools.venv
     - sarif-tools.venv\Scripts\pip.exe install sarif-tools
+    # mcli verifies TLS servers against the Windows root store, which is missing the
+    # Amazon Trust Services roots that S3 now uses. Refresh it from Windows Update.
+    # XXX Remove this once the wireshark-windows-dev image refreshes its roots.
+    - certutil -generateSSTFromWU C:\roots.sst
+    - Import-Certificate -FilePath C:\roots.sst -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
     # https://github.com/minio/mc was archived in July 2026. As of this writing (September 2026), the Pigsty fork appears to be the most active.
     - New-Item -Path C:\mcli -Type "directory"
     - Invoke-Webrequest -OutFile C:\mcli\mcli.tar.gz https://github.com/pgsty/mc/releases/download/RELEASE.2026-09-16T00-00-00Z/mcli_20260916000000.0.0_windows_amd64.tar.gz
@@ -1276,6 +1512,7 @@ Visual Studio Code Analysis:
     - cmake -DENABLE_CODE_ANALYSIS=ON -G "Visual Studio 18 2026" -A x64 -DENABLE_LTO=off ..
     - msbuild /verbosity:minimal "/consoleloggerparameters:PerformanceSummary;NoSummary" -maxcpucount:2 Wireshark.slnx
     - $report = "visual-c++-analyze-" + (Get-Date -format "yyyy-MM-dd") + ".html"
+    - $env:PYTHONFAULTHANDLER = "1"
     - sarif-tools.venv\Scripts\sarif html --output $report
     - if (Test-Path env:MC_DESTINATION_ANALYSIS) { C:\mcli\mcli --quiet cp "$report" "$env:MC_DESTINATION_ANALYSIS/" }
 

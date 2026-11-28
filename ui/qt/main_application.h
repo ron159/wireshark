@@ -248,8 +248,9 @@ public:
      * @brief Sets the active configuration profile.
      * @param profile_name The name of the profile.
      * @param write_recent_file True to save the choice to recent files.
+     * @param reload True to load the profile also when it has the current name.
      */
-    void setConfigurationProfile(const char *profile_name, bool write_recent_file = true);
+    void setConfigurationProfile(const char *profile_name, bool write_recent_file = true, bool reload = false);
 
     /**
      * @brief Triggers a delayed reload of Lua plugins.
@@ -589,17 +590,18 @@ extern MainApplication *mainApp;
 /** Global compile time version info */
 
 /**
- * @brief Gather compiled information for Wireshark Qt components.
+ * @brief Gather compiled information for applications Qt components.
  *
  * @param l Feature list to store the gathered information.
  */
-extern void gather_wireshark_qt_compiled_info(feature_list l);
+extern void gather_application_qt_compiled_info(feature_list l);
+
 /** Global runtime version info */
 
 /**
- * @brief Gather runtime information for Wireshark.
+ * @brief Gather runtime information for the application.
  *
  * @param l Feature list to store the gathered information.
  */
-extern void gather_wireshark_runtime_info(feature_list l);
+extern void gather_application_runtime_info(feature_list l);
 #endif // MAIN_APPLICATION_H

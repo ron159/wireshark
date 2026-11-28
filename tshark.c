@@ -206,8 +206,6 @@ static const char *separator = "";
 /* Per-file comments to be added to the output file. */
 static GPtrArray *capture_comments;
 
-static bool prefs_loaded;
-
 #ifdef HAVE_LIBPCAP
 /*
  * true if we're to print packet counts to keep track of captured packets.
@@ -882,7 +880,7 @@ about_folders(void)
     /* SMI MIBs/PIBs */
     path = oid_get_default_mib_path(application_configuration_environment_prefix());
 
-    resultArray = g_strsplit(path, G_SEARCHPATH_SEPARATOR_S, 20);
+    resultArray = g_strsplit(path, G_SEARCHPATH_SEPARATOR_S, 0);
 
     for(i = 0; resultArray[i]; i++)
         printf("%-21s\t%s\n", "MIB/PIB path:", g_strstrip(resultArray[i]));
@@ -1065,6 +1063,15 @@ capture_opts_get_interface_list(int *err, char **err_str)
     return interface_list_copy(cached_if_list);
 }
 #endif
+
+/* Coloring rules are needed for --color output, for listing every matching
+ * rule in the packet details, and for listing matching disabled rules. */
+static bool
+coloring_rules_wanted(void)
+{
+    return dissect_color || prefs.gui_packet_list_multi_color_details ||
+           prefs.gui_coloring_rules_include_disabled;
+}
 
 int
 main(int argc, char *argv[])
@@ -1263,7 +1270,13 @@ main(int argc, char *argv[])
     while ((opt = ws_getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
         switch (opt) {
             case 'C':        /* Configuration Profile */
-                profile_name = g_strdup(ws_optarg);
+                g_free(profile_name);
+                profile_name = profile_canonical_name(ws_optarg);
+                if (profile_name == NULL) {
+                    cmdarg_err("Configuration Profile \"%s\" does not exist", ws_optarg);
+                    exit_status = WS_EXIT_INVALID_OPTION;
+                    goto clean_exit;
+                }
                 break;
             case LONGOPT_GLOBAL_PROFILE:
                 use_global_profile = true;
@@ -1410,7 +1423,6 @@ main(int argc, char *argv[])
 
     /* Load libwireshark settings from the current profile. */
     prefs_p = epan_load_settings();
-    prefs_loaded = true;
 
 #ifdef HAVE_LIBPCAP
     /* Pick up the temporary directory from the preferences. This has to
@@ -1512,6 +1524,7 @@ main(int argc, char *argv[])
 #endif
                 break;
             case 'w':        /* Write to file x */
+                g_free(output_file_name);
                 output_file_name = g_strdup(ws_optarg);
 #ifdef HAVE_LIBPCAP
                 exit_status = capture_opts_add_opt(application_configuration_environment_prefix(), &global_capture_opts, opt, ws_optarg);
@@ -2052,7 +2065,7 @@ main(int argc, char *argv[])
         goto clean_exit;
     }
 
-    if (dissect_color || prefs.gui_packet_list_multi_color_details) {
+    if (coloring_rules_wanted()) {
         if (!color_filters_init(&err_msg, NULL, application_configuration_environment_prefix())) {
             fprintf(stderr, "%s\n", err_msg);
             g_free(err_msg);
@@ -2578,6 +2591,7 @@ main(int argc, char *argv[])
         exp_pdu_filename = output_file_name;
         output_file_name = NULL;
 #ifdef HAVE_LIBPCAP
+        g_free(global_capture_opts.save_file);
         global_capture_opts.save_file = NULL;
 #endif
         if (exp_pdu_filename == NULL) {
@@ -3602,8 +3616,11 @@ process_packet_first_pass(capture_file *cf, epan_dissect_t *edt,
     }
 
     if (passed) {
+        frame_data *seq_frame;
+
         frame_data_set_after_dissect(&fdlocal, &cum_bytes);
-        cf->provider.prev_cap = cf->provider.prev_dis = frame_data_sequence_add(cf->provider.frames, &fdlocal);
+        seq_frame = frame_data_sequence_add(cf->provider.frames, &fdlocal);
+        cf->provider.prev_cap = cf->provider.prev_dis = seq_frame;
 
         /* If we're not doing dissection then there won't be any dependent frames.
          * More importantly, edt.pi.fd.dependent_frames won't be initialized because
@@ -3613,8 +3630,12 @@ process_packet_first_pass(capture_file *cf, epan_dissect_t *edt,
          */
         if (edt && cf->dfcode) {
             elapsed_start = g_get_monotonic_time();
-            if (dfilter_apply_edt(cf->dfcode, edt) && edt->pi.fd->dependent_frames) {
-                g_hash_table_foreach(edt->pi.fd->dependent_frames, find_and_mark_frame_depended_upon, cf->provider.frames);
+            if (seq_frame->passed_dfilter && dfilter_apply_edt(cf->dfcode, edt)) {
+                if (edt->pi.fd->dependent_frames) {
+                    g_hash_table_foreach(edt->pi.fd->dependent_frames, find_and_mark_frame_depended_upon, cf->provider.frames);
+                }
+            } else {
+                seq_frame->passed_dfilter = 0;
             }
 
             if (selected_frame_number != 0 && selected_frame_number == cf->count + 1) {
@@ -3832,7 +3853,7 @@ process_packet_second_pass(capture_file *cf, epan_dissect_t *edt,
             cf->provider.ref = &ref_frame;
         }
 
-        if (dissect_color || prefs.gui_packet_list_multi_color_details) {
+        if (coloring_rules_wanted()) {
             color_filters_prime_edt(edt);
             fdata->need_colorize = 1;
         }
@@ -4013,12 +4034,6 @@ process_cap_file_second_pass(capture_file *cf, wtap_dumper *pdh,
                     status = PASS_WRITE_ERROR;
                     break;
                 }
-                /* Stop reading if we hit a stop condition */
-                if (max_write_packet_count > 0 && write_framenum >= max_write_packet_count) {
-                    ws_debug("tshark: max_write_packet_count (%d) reached", max_write_packet_count);
-                    *err = 0; /* This is not an error */
-                    break;
-                }
             }
             break;
 
@@ -4034,6 +4049,16 @@ process_cap_file_second_pass(capture_file *cf, wtap_dumper *pdh,
                silently quit; stop processing packets. */
             got_printing_error = true;
             status = PASS_PRINT_ERROR;
+            break;
+        }
+        /* Stop reading if we got an error writing the packet. */
+        if (status == PASS_WRITE_ERROR) {
+            break;
+        }
+        /* Stop reading if we hit a stop condition */
+        if (pdh != NULL && max_write_packet_count > 0 && write_framenum >= max_write_packet_count) {
+            ws_debug("tshark: max_write_packet_count (%d) reached", max_write_packet_count);
+            *err = 0; /* This is not an error */
             break;
         }
     }
@@ -4171,6 +4196,10 @@ process_cap_file_single_pass(capture_file *cf, wtap_dumper *pdh,
                the error, unless it was EPIPE, in which case we just
                silently quit; tell the capture child to stop. */
             got_printing_error = true;
+            break;
+        }
+        /* Stop reading if we got an error writing the packet. */
+        if (status == PASS_WRITE_ERROR) {
             break;
         }
         /* Stop reading if we hit a stop condition */
@@ -4585,7 +4614,7 @@ process_packet_single_pass(capture_file *cf, epan_dissect_t *edt, int64_t offset
             cf->provider.ref = &ref_frame;
         }
 
-        if (dissect_color || prefs.gui_packet_list_multi_color_details) {
+        if (coloring_rules_wanted()) {
             color_filters_prime_edt(edt);
             fdata.need_colorize = 1;
         }

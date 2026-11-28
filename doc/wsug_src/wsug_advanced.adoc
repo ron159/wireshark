@@ -68,7 +68,7 @@ Traffic from the client to the server is colored red, while traffic
 from the server to the client is
 colored blue. These colors are defined by the active theme, which you can
 select by opening menu:Edit[Preferences] and choosing a theme under
-menu:Appearance[Theme and Font].
+menu:Appearance[Theme].
 
 
 
@@ -700,7 +700,7 @@ This affects “Fast Retransmission”, “Out-Of-Order”, or “Retransmission
 [discrete]
 ==== TCP ZeroWindowProbeAck
 
-Set when the all of the following are true:
+Set when all of the following are true:
 
 * The segment size is zero.
 * The window size is zero.
@@ -1049,8 +1049,8 @@ defragmentation, etc.).
 For some of the network protocols Wireshark knows of, a mechanism is implemented
 to find, decode and display these chunks of data. Wireshark will try to find the
 corresponding packets of this chunk, and will show the combined data as
-additional tabs in the “Packet Bytes” pane (for information about this pane.
-See <<ChUsePacketBytesPaneSection>>).
+additional tabs in the “Packet Bytes” pane (for information about this pane,
+see <<ChUsePacketBytesPaneSection>>).
 
 [#ChAdvWiresharkBytesPaneTabs]
 
@@ -1257,6 +1257,11 @@ To get a descriptive name for a VLAN tag ID a vlans file can be used.
 ==== SS7 Point Code Resolution
 
 To get a node name for a SS7 point code a ss7pcs file can be used.
+
+==== TAC Resolution
+
+The Tracking Area Code resolution can be performed by a tac file for the following protocols:
+EPS NAS, EUTRA RRC, S1AP, X2AP and GTPv2-C, and 5GS NAS, NR RRC, NGAP and XnAP.
 
 // XXX - mention the role of the /etc/services file (but don’t forget the files and folders section)!
 

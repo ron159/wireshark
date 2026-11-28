@@ -551,7 +551,7 @@ dissect_h264_exp_golomb_code(proto_tree *tree, packet_info *pinfo, int hf_index,
     proto_item *ti;
 
     int      leading_zero_bits, bit_offset, start_offset, length;
-    uint32_t codenum, mask, value, tmp;
+    uint32_t codenum, mask = 0, value = 0, tmp;
     int32_t  se_value = 0;
     int      b;
     char    *str;
@@ -1382,8 +1382,7 @@ h264_user_data_unregistered(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo 
         offset++;
         if (p_flag == 1)
         {
-            ld_size = tvb_get_uint8 (tvb, offset);
-            proto_tree_add_item (tree, hf_h264_sei_ms_layout_ldsize, tvb, offset, 1, ENC_BIG_ENDIAN);
+            proto_tree_add_item_ret_uint8 (tree, hf_h264_sei_ms_layout_ldsize, tvb, offset, 1, ENC_BIG_ENDIAN, &ld_size);
             offset++;
             /* MS Errata - Microsoft seems to be setting the LD size to 16 but then including 2 layer descriptions which should be 32
              * To compensate for that, keep decoding layers as long as there are 16 or more bytes left in the SEI message.
@@ -1416,8 +1415,7 @@ h264_user_data_unregistered(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo 
     {
         col_append_str(pinfo->cinfo, COL_INFO, ":MS_Cropping");
         proto_item_append_text(uuid_item,"  - Microsoft Cropping Info SEI Message");
-        num_crops = tvb_get_uint8 (tvb, offset);
-        proto_tree_add_item (tree, hf_h264_sei_ms_crop_num_data, tvb, offset, 1, ENC_BIG_ENDIAN);
+        proto_tree_add_item_ret_uint8 (tree, hf_h264_sei_ms_crop_num_data, tvb, offset, 1, ENC_BIG_ENDIAN, &num_crops);
         offset++;
         proto_tree_add_item (tree, hf_h264_sei_ms_crop_info_type, tvb, offset, 1, ENC_BIG_ENDIAN);
         offset++;
@@ -1444,12 +1442,12 @@ h264_user_data_unregistered(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo 
     }
     else
     {
-        proto_tree_add_item(tree, hf_h264_sei_iso_sec_info, tvb, offset, 16, ENC_NA);
     /*  for (i = 16; i < payloadSize; i++)
      *  user_data_payload_byte 5 b(8)
      */
         if (payloadSize > 16)
         {
+            proto_tree_add_item(tree, hf_h264_sei_iso_sec_info, tvb, offset, payloadSize-16, ENC_NA);
             proto_tree_add_expert(tree, pinfo, &ei_h264_undecoded, tvb, offset, payloadSize-16);
             offset+=(payloadSize-16);
         }
@@ -2212,7 +2210,7 @@ dissect_h264_mtap(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo _U_, unsig
         else
         {
             /* Get the 24 bit DOND value */
-            proto_tree_add_item(tree, hf_h264_ts_offset24, tvb, offset, 2, ENC_BIG_ENDIAN);
+            proto_tree_add_item(tree, hf_h264_ts_offset24, tvb, offset, 3, ENC_BIG_ENDIAN);
             offset += 3;
         }
 
@@ -2248,7 +2246,7 @@ dissect_h264_nalu_extension (proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo
     tvbuff_t    *nalu_tvb;
     uint8_t     subtype;
     uint8_t     j_flag;
-    uint8_t     bit_offset = offset << 3;
+    unsigned    bit_offset = offset << 3;
     uint8_t     unit = 1;
     proto_item  *item;
     proto_tree  *nimtap_tree;
@@ -2324,7 +2322,7 @@ startover:
     /* In decoder configuration start code may be pressent
      * B.1.1 Byte stream NAL unit syntax
      */
-    if (tvb_reported_length_remaining(tvb, offset<<3) >= 4) {
+    if (tvb_reported_length_remaining(tvb, offset) >= 4) {
         dword = tvb_get_bits32(tvb, offset<<3, 32, ENC_BIG_ENDIAN);
         if (dword == 1) {
             /* zero_byte + start_code_prefix_one_3bytes */

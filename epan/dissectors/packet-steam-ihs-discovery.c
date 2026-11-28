@@ -23,7 +23,9 @@
 
 #include <epan/packet.h>   /* Should be first Wireshark include (other than config.h) */
 #include <epan/expert.h>   /* Include only as needed */
-#include <epan/prefs.h>    /* Include only as needed */
+
+#include <wsutil/array.h>
+#include "dissectors.h"
 
 /* Prototypes */
 /* (Required to prevent [-Wmissing-prototypes] warnings */
@@ -727,7 +729,6 @@ steamdiscover_dissect_body_status(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
                         pb.offset, len, (uint32_t)value);
                 break;
             default:
-                ws_message("%u: unknown tag: %" PRIu64, pinfo->num, tag.field_number);
                 len = protobuf_dissect_unknown_field(&pb, &tag, pinfo, tree, NULL);
                 break;
         }
@@ -1620,6 +1621,13 @@ proto_register_steam_ihs_discovery(void)
 
     /* Register a preferences module - handled by Decode As. */
     /* steam_ihs_discovery_module = prefs_register_protocol(proto_steam_ihs_discovery, NULL); */
+}
+
+dissector_group_info_t proto_reg_group_steam_ihs_discovery(void)
+{
+    dissector_group_info_t group_info = { PROTOCOL_GROUP_GAMES, "steam_ihs_discovery" };
+
+    return group_info;
 }
 
 void

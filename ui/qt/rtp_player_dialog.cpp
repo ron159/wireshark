@@ -55,7 +55,6 @@
 #endif // QT_MULTIMEDIA_LIB
 
 #include <QPushButton>
-#include <QToolButton>
 
 #include <ui/qt/utils/themes/themed_icon.h>
 #include "main_application.h"
@@ -255,15 +254,8 @@ RtpPlayerDialog::RtpPlayerDialog(QWidget &parent, CaptureFile &cf, bool capture_
     read_btn_->setEnabled(false);
     connect(read_btn_, &QPushButton::pressed, this, &RtpPlayerDialog::on_actionReadCapture_triggered);
 
-    inaudible_btn_ = new QToolButton();
-    ui->buttonBox->addButton(inaudible_btn_, QDialogButtonBox::ActionRole);
-    inaudible_btn_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    inaudible_btn_->setPopupMode(QToolButton::MenuButtonPopup);
-
-    connect(ui->actionInaudibleButton, &QAction::triggered, this, &RtpPlayerDialog::on_actionSelectInaudible_triggered);
-    inaudible_btn_->setDefaultAction(ui->actionInaudibleButton);
-    // Overrides text striping of shortcut undercode in QAction
-    inaudible_btn_->setText(ui->actionInaudibleButton->text());
+    inaudible_btn_ = ui->buttonBox->addButton(ui->actionInaudibleButton->text(), QDialogButtonBox::ActionRole);
+    inaudible_btn_->setToolTip(ui->actionInaudibleButton->toolTip());
     inaudible_btn_->setEnabled(false);
     inaudible_btn_->setMenu(ui->menuInaudible);
 
@@ -277,6 +269,7 @@ RtpPlayerDialog::RtpPlayerDialog(QWidget &parent, CaptureFile &cf, bool capture_
     export_btn_->setToolTip(ui->actionExportButton->toolTip());
     export_btn_->setEnabled(false);
     export_btn_->setMenu(ui->menuExport);
+    ui->buttonBox->button(QDialogButtonBox::Close)->setDefault(true);
 
     // Ordered, unique device names starting with the system default
     QMap<QString, bool> out_device_map; // true == default device
@@ -344,25 +337,16 @@ RtpPlayerDialog::RtpPlayerDialog(QWidget &parent, CaptureFile &cf, bool capture_
 }
 
 // _U_ is used when no QT_MULTIMEDIA_LIB is available
-QToolButton *RtpPlayerDialog::addPlayerButton(QDialogButtonBox *button_box, QDialog *dialog _U_)
+QPushButton *RtpPlayerDialog::addPlayerButton(QDialogButtonBox *button_box, QDialog *dialog _U_)
 {
     if (!button_box) return NULL;
 
-    QAction *ca;
-    QToolButton *player_button = new QToolButton();
-    button_box->addButton(player_button, QDialogButtonBox::ActionRole);
-    player_button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    player_button->setPopupMode(QToolButton::MenuButtonPopup);
-
-    ca = new QAction(tr("&Play Streams"), player_button);
-    ca->setToolTip(tr("Open RTP player dialog"));
-    ca->setIcon(ThemedIcon("media-playback-start"));
-    connect(ca, SIGNAL(triggered()), dialog, SLOT(rtpPlayerReplace()));
-    player_button->setDefaultAction(ca);
-    // Overrides text striping of shortcut undercode in QAction
-    player_button->setText(ca->text());
+    QPushButton *player_button = button_box->addButton(tr("&Play Streams"), QDialogButtonBox::ActionRole);
+    player_button->setToolTip(tr("Open RTP player dialog"));
+    player_button->setIcon(ThemedIcon("media-playback-start"));
 
 #if defined(QT_MULTIMEDIA_LIB)
+    QAction *ca;
     QMenu *button_menu = new QMenu(player_button);
     button_menu->setToolTipsVisible(true);
     ca = button_menu->addAction(tr("&Set playlist"));
@@ -2278,13 +2262,12 @@ qint64 RtpPlayerDialog::saveAudioHeaderWAV(QFile *save_file, quint32 channels, u
 {
     uint8_t pd[4];
     int64_t nchars;
-    int32_t subchunk2Size;
-    int32_t data32;
-    int16_t data16;
+    uint32_t subchunk2Size;
 
-    subchunk2Size = sizeof(SAMPLE) * channels * (int32_t)samples;
+    subchunk2Size = (uint32_t)(sizeof(SAMPLE) * channels * samples);
 
     /* http://soundfile.sapp.org/doc/WaveFormat/ */
+    /* The numeric fields are little-endian. */
 
     /* RIFF header, ChunkID 0x52494646 == RIFF */
     phtonu32(pd, 0x52494646);
@@ -2294,8 +2277,8 @@ qint64 RtpPlayerDialog::saveAudioHeaderWAV(QFile *save_file, quint32 channels, u
     }
 
     /* RIFF header, ChunkSize */
-    data32 = 36 + subchunk2Size;
-    nchars = save_file->write((const char *)&data32, 4);
+    phtoleu32(pd, 36 + subchunk2Size);
+    nchars = save_file->write((const char *)pd, 4);
     if (nchars != 4) {
         return -1;
     }
@@ -2315,50 +2298,50 @@ qint64 RtpPlayerDialog::saveAudioHeaderWAV(QFile *save_file, quint32 channels, u
     }
 
     /* WAVE fmt header, Subchunk1Size */
-    data32 = 16;
-    nchars = save_file->write((const char *)&data32, 4);
+    phtoleu32(pd, 16);
+    nchars = save_file->write((const char *)pd, 4);
     if (nchars != 4) {
         return -1;
     }
 
     /* WAVE fmt header, AudioFormat 1 == PCM */
-    data16 = 1;
-    nchars = save_file->write((const char *)&data16, 2);
+    phtoleu16(pd, 1);
+    nchars = save_file->write((const char *)pd, 2);
     if (nchars != 2) {
         return -1;
     }
 
     /* WAVE fmt header, NumChannels */
-    data16 = channels;
-    nchars = save_file->write((const char *)&data16, 2);
+    phtoleu16(pd, channels);
+    nchars = save_file->write((const char *)pd, 2);
     if (nchars != 2) {
         return -1;
     }
 
     /* WAVE fmt header, SampleRate */
-    data32 = audio_rate;
-    nchars = save_file->write((const char *)&data32, 4);
+    phtoleu32(pd, audio_rate);
+    nchars = save_file->write((const char *)pd, 4);
     if (nchars != 4) {
         return -1;
     }
 
     /* WAVE fmt header, ByteRate */
-    data32 = audio_rate * channels * sizeof(SAMPLE);
-    nchars = save_file->write((const char *)&data32, 4);
+    phtoleu32(pd, audio_rate * channels * sizeof(SAMPLE));
+    nchars = save_file->write((const char *)pd, 4);
     if (nchars != 4) {
         return -1;
     }
 
     /* WAVE fmt header, BlockAlign */
-    data16 = channels * (int16_t)sizeof(SAMPLE);
-    nchars = save_file->write((const char *)&data16, 2);
+    phtoleu16(pd, channels * (int16_t)sizeof(SAMPLE));
+    nchars = save_file->write((const char *)pd, 2);
     if (nchars != 2) {
         return -1;
     }
 
     /* WAVE fmt header, BitsPerSample */
-    data16 = (int16_t)sizeof(SAMPLE) * 8;
-    nchars = save_file->write((const char *)&data16, 2);
+    phtoleu16(pd, (int16_t)sizeof(SAMPLE) * 8);
+    nchars = save_file->write((const char *)pd, 2);
     if (nchars != 2) {
         return -1;
     }
@@ -2371,8 +2354,8 @@ qint64 RtpPlayerDialog::saveAudioHeaderWAV(QFile *save_file, quint32 channels, u
     }
 
     /* WAVE data header, Subchunk2Size */
-    data32 = subchunk2Size;
-    nchars = save_file->write((const char *)&data32, 4);
+    phtoleu32(pd, subchunk2Size);
+    nchars = save_file->write((const char *)pd, 4);
     if (nchars != 4) {
         return -1;
     }

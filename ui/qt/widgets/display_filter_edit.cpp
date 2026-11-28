@@ -20,10 +20,11 @@
 
 #include <ui/qt/widgets/display_filter_edit.h>
 #include "filter_dialog.h"
-#include <ui/qt/widgets/stock_icon_tool_button.h>
 #include <ui/qt/widgets/syntax_line_edit.h>
 #include <ui/qt/utils/wireshark_mime_data.h>
 #include <ui/qt/utils/qt_ui_utils.h>
+#include <ui/qt/utils/font_manager.h>
+#include <ui/qt/utils/zoom_scaling.h>
 #include <ui/qt/utils/themes/contrast_adapt_icon.h>
 #include <ui/qt/utils/theme_manager.h>
 #include <ui/qt/models/pref_models.h>
@@ -38,6 +39,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPainter>
+#include <QToolButton>
 #include <QStringListModel>
 #include <QWidget>
 #include <QObject>
@@ -117,30 +119,45 @@ void DisplayFilterEdit::setType(DisplayFilterEditType type)
             "}"
         );
 
-        bookmark_button_ = new StockIconToolButton(this, "bookmark-display");
+        bookmark_button_ = new QToolButton(this);
+        bookmark_button_->setIcon(ContrastAdaptIcon("bookmark-display"));
+        bookmark_button_->setCursor(Qt::ArrowCursor);
         bookmark_button_->setMenu(new QMenu(bookmark_button_));
         bookmark_button_->setPopupMode(QToolButton::InstantPopup);
         bookmark_button_->setToolTip(tr("Manage saved bookmarks."));
-        bookmark_button_->setIconSize(QSize(14, 14));
         bookmark_button_->setStyleSheet(buttonStyle);
         bookmark_button_->setVisible(false);
 
-        clear_button_ = new StockIconToolButton(this);
+        clear_button_ = new QToolButton(this);
+        clear_button_->setCursor(Qt::ArrowCursor);
         clear_button_->setIcon(ContrastAdaptIcon("filter-clear"));
         clear_button_->setToolTip(tr("Clear display filter"));
-        clear_button_->setIconSize(QSize(14, 14));
         clear_button_->setStyleSheet(buttonStyle);
         clear_button_->setVisible(false);
 
-        apply_button_ = new StockIconToolButton(this);
+        apply_button_ = new QToolButton(this);
+        apply_button_->setCursor(Qt::ArrowCursor);
         apply_button_->setIcon(ContrastAdaptIcon("filter-apply"));
         apply_button_->setToolTip(tr("Apply display filter"));
-        apply_button_->setIconSize(QSize(21, 14));
         apply_button_->setStyleSheet(buttonStyle);
         apply_button_->setVisible(false);
 
-        connect(clear_button_, &StockIconToolButton::clicked, this, &DisplayFilterEdit::clearFilter);
-        connect(apply_button_, &StockIconToolButton::clicked, this, &DisplayFilterEdit::applyDisplayFilter);
+        // The icons are 14x14 (apply 21x14) at zoom level 0. The button size
+        // hints change with them, and the style sheet derives from those.
+        auto update_icon_sizes = [this]() {
+            const QSize square(ZoomScaling::scaledPixels(14), ZoomScaling::scaledPixels(14));
+            bookmark_button_->setIconSize(square);
+            clear_button_->setIconSize(square);
+            apply_button_->setIconSize(QSize(ZoomScaling::scaledPixels(21), ZoomScaling::scaledPixels(14)));
+        };
+        update_icon_sizes();
+        connect(FontManager::instance(), &FontManager::zoomChanged, this, [this, update_icon_sizes]() {
+            update_icon_sizes();
+            alignActionButtons();
+        });
+
+        connect(clear_button_, &QToolButton::clicked, this, &DisplayFilterEdit::clearFilter);
+        connect(apply_button_, &QToolButton::clicked, this, &DisplayFilterEdit::applyDisplayFilter);
         connect(this, &DisplayFilterEdit::returnPressed, this, &DisplayFilterEdit::applyDisplayFilter);
     } else if (apply_button_) {
         disconnect(this, &DisplayFilterEdit::returnPressed, this, &DisplayFilterEdit::applyDisplayFilter);
@@ -202,25 +219,29 @@ void DisplayFilterEdit::triggerAlignementAction()
 
 void DisplayFilterEdit::alignActionButtons()
 {
+    if (type_ != DisplayFilterToApply) {
+        SyntaxLineEdit::setStyleSheet(style_sheet_);
+        update();
+        return;
+    }
+
     int frameWidth = style()->pixelMetric(QStyle::PM_DefaultFrameWidth);
     QSize bksz, cbsz, apsz;
     bksz = apsz = cbsz = QSize(0, 0);
 
-    if (type_ == DisplayFilterToApply) {
-        bookmark_button_->setMinimumHeight(contentsRect().height());
-        bookmark_button_->setMaximumHeight(contentsRect().height());
-        bksz = bookmark_button_->sizeHint();
+    bookmark_button_->setMinimumHeight(contentsRect().height());
+    bookmark_button_->setMaximumHeight(contentsRect().height());
+    bksz = bookmark_button_->sizeHint();
 
-        apsz = apply_button_->sizeHint();
-        apply_button_->setMinimumHeight(contentsRect().height());
-        apply_button_->setMaximumHeight(contentsRect().height());
+    apsz = apply_button_->sizeHint();
+    apply_button_->setMinimumHeight(contentsRect().height());
+    apply_button_->setMaximumHeight(contentsRect().height());
 
-        if (clear_button_->isVisible())
-        {
-            cbsz = clear_button_->sizeHint();
-            clear_button_->setMinimumHeight(contentsRect().height());
-            clear_button_->setMaximumHeight(contentsRect().height());
-        }
+    if (clear_button_->isVisible())
+    {
+        cbsz = clear_button_->sizeHint();
+        clear_button_->setMinimumHeight(contentsRect().height());
+        clear_button_->setMaximumHeight(contentsRect().height());
     }
 
     int leftPadding = frameWidth + 1;
@@ -310,7 +331,7 @@ void DisplayFilterEdit::paintEvent(QPaintEvent *evt) {
         // Draw the borders by hand. We could try to do this in the
         // style sheet but it's a pain.
 #ifdef Q_OS_MACOS
-        QColor divider_color = ThemeManager::instance()->color(ThemeManager::FieldBorder);
+        QColor divider_color = ThemeManager::instance()->color(ThemeManager::ControlBorder);
 #else
         QColor divider_color = palette().shadow().color();
 #endif
@@ -415,7 +436,7 @@ void DisplayFilterEdit::checkFilter(const QString& filter_text)
 
     if (bookmark_button_) {
 
-        bookmark_button_->setIconByName("bookmark-match");
+        bookmark_button_->setIcon(ContrastAdaptIcon("bookmark-match"));
         if (remove_action_ && save_action_)
         {
             remove_action_->setEnabled(false);
@@ -432,13 +453,16 @@ void DisplayFilterEdit::checkFilter(const QString& filter_text)
             if (idx.isValid()) {
                 match = true;
 
-                bookmark_button_->setIconByName("bookmark-match");
+                bookmark_button_->setIcon(ContrastAdaptIcon("bookmark-match"));
                 if (remove_action_) {
+                    // A filter inherited from a parent profile can't be removed here
                     remove_action_->setData(text());
-                    remove_action_->setEnabled(true);
+                    bool inherited = model.isInherited(idx.row());
+                    remove_action_->setEnabled(!inherited);
+                    remove_action_->setToolTip(inherited ? tr("This filter is included from the parent profile. Remove it there.") : QString());
                 }
             } else {
-                bookmark_button_->setIconByName("bookmark-display");
+                bookmark_button_->setIcon(ContrastAdaptIcon("bookmark-display"));
                 if (remove_action_) {
                     remove_action_->setEnabled(false);
                 }
@@ -757,7 +781,7 @@ void DisplayFilterEdit::removeFilter()
     FilterListModel model(FilterListModel::Display);
     QModelIndex idx = model.findByExpression(remove_filter);
 
-    if (idx.isValid())
+    if (idx.isValid() && !model.isInherited(idx.row()))
     {
         model.removeFilter(idx);
         model.saveList();

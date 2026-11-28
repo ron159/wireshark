@@ -684,11 +684,10 @@ static int msg_data_find(struct message_data *a, struct message_data *b)
 	}
 	return 1;
 }
-static  smb_fid_info_t *find_fid_info(smb_info_t *si)
+static  smb_fid_info_t *find_fid_info(smb_info_t *si, uint32_t frame)
 {
 	smb_fid_info_t *fid_info = NULL;
 	smb_transact_info_t *tri = (smb_transact_info_t *)((si->sip && (si->sip->extra_info_type == SMB_EI_TRI)) ? si->sip->extra_info : NULL);
-	GSList *iter;
 	uint32_t fid = 0;
 
 	if (tri == NULL) {
@@ -704,13 +703,7 @@ static  smb_fid_info_t *find_fid_info(smb_info_t *si)
 	if (!fid) {
 		return NULL;
 	}
-	for (iter = si->ct->GSL_fid_info; iter; iter = iter->next) {
-		smb_fid_info_t *info = (smb_fid_info_t *)iter->data;
-		if ((info->tid == si->tid) && (info->fid == fid)) {
-			fid_info = info;
-			break;
-		}
-	}
+	fid_info = smb_fid_tree_lookup(si->ct, si->tid, fid, frame);
 	return fid_info;
 }
 
@@ -726,7 +719,7 @@ static bool get_fid_and_frame(packet_info *pinfo, uint32_t *fid, unsigned *frame
 	if (*p_smb_level == SMB1) {
 		smb_info_t *si = (smb_info_t*)data;
 		smb_fid_info_t *info;
-		info = find_fid_info(si);
+		info = find_fid_info(si, pinfo->num);
 		if (!info) {
 			return false;
 		}
@@ -5300,8 +5293,7 @@ static int dissect_CPMGetRows(tvbuff_t *tvb, packet_info *pinfo, proto_tree *par
 		proto_tree_add_item(tree, hf_mswsp_msg_cpmgetrows_fbwdfetch, tvb, offset, 4, ENC_LITTLE_ENDIAN);
 		offset += 4;
 
-		eType = tvb_get_letohl(tvb, offset);
-		proto_tree_add_item(tree, hf_mswsp_msg_cpmgetrows_etype, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+		proto_tree_add_item_ret_uint(tree, hf_mswsp_msg_cpmgetrows_etype, tvb, offset, 4, ENC_LITTLE_ENDIAN, &eType);
 		offset += 4;
 
 		proto_tree_add_item(tree, hf_mswsp_msg_cpmgetrows_chapt, tvb, offset, 4, ENC_LITTLE_ENDIAN);
@@ -5342,8 +5334,7 @@ static int dissect_CPMGetRows(tvbuff_t *tvb, packet_info *pinfo, proto_tree *par
 		struct rows_data *rowsin = find_rowsin_msg_data(ct, pinfo, private_data);
 		bool b_64bit_mode = false;
 		bool b_has_arch = is_64bit_mode(ct, pinfo, &b_64bit_mode, private_data);
-		num_rows = tvb_get_letohl(tvb, offset);
-		proto_tree_add_item(tree, hf_mswsp_msg_cpmgetrows_crowsreturned, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+		proto_tree_add_item_ret_uint(tree, hf_mswsp_msg_cpmgetrows_crowsreturned, tvb, offset, 4, ENC_LITTLE_ENDIAN, &num_rows);
 		offset += 4;
 
 		eType = tvb_get_letohl(tvb, offset);
@@ -5520,8 +5511,7 @@ static int dissect_CPMSetBindings(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
 
 		ct = get_create_converstation_data(pinfo);
 
-		request.acolumns = (struct CTableColumn*)wmem_alloc0(wmem_file_scope(),
-						   sizeof(struct CTableColumn) * num);
+		request.acolumns = wmem_alloc0_array(wmem_file_scope(), struct CTableColumn, num);
 		for (n=0; n<num; n++) {
 			offset = parse_padding(tvb, offset, 4, pad_tree, wmem_strdup_printf(pinfo->pool, "padding_aColumns[%u]", n));
 			offset = parse_CTableColumn(tvb, pinfo, offset, tree, pad_tree, &request.acolumns[n], wmem_strdup_printf(pinfo->pool, "aColumns[%u]", n));
@@ -7645,10 +7635,16 @@ proto_register_mswsp(void)
 static int dissect_mswsp_smb(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data)
 {
 	smb_info_t *si = (smb_info_t*)data;
-	bool in = si->request;
+	bool in;
 
 	smb_fid_info_t *fid_info = NULL;
-	fid_info = find_fid_info(si);
+
+	if (!si) {
+		return 0;
+	}
+
+	in = si->request;
+	fid_info = find_fid_info(si, pinfo->num);
 
 	if (!fid_info || !fid_info->fsi || !fid_info->fsi->filename) {
 		return 0;

@@ -60,6 +60,15 @@ ReturnData
 		dissect_ansi_map_subaddress(parameter_tvb,actx->pinfo,tree, actx);
 	}
 
+# N.S0009 6.5.2.bu IMSI: TBCD coded, Digit 1 in bits A-D of octet 1
+#.FN_BODY IMSIType VAL_PTR = &parameter_tvb
+	tvbuff_t *parameter_tvb = NULL;
+%(DEFAULT_BODY)s
+	if (parameter_tvb){
+		proto_tree *subtree = proto_item_add_subtree(actx->created_item, ett_imsitype);
+		dissect_e212_imsi(parameter_tvb, actx->pinfo, subtree, 0, tvb_reported_length(parameter_tvb), false);
+	}
+
 # 6.5.2.3 AlertCode
 #.FN_BODY AlertCode VAL_PTR = &parameter_tvb
 	tvbuff_t *parameter_tvb = NULL;
@@ -292,6 +301,8 @@ ReturnData
 		if (ansi_map_sms_tele_id != -1)
 		{
 			dissector_try_uint(is637_tele_id_dissector_table, ansi_map_sms_tele_id, SMS_BearerData_tvb, g_pinfo, g_tree);
+			/* Dissected; a repeated parameter must not dissect it again */
+			SMS_BearerData_tvb = NULL;
 		}
 		else
 		{
@@ -299,9 +310,11 @@ ReturnData
 				case 1: /* CDMA OTASP Service */
 				case 3: /* CDMA OTAPA Service */
 					dissector_try_uint(is683_dissector_table, ansi_map_is_invoke ? 0 : 1, SMS_BearerData_tvb, g_pinfo, g_tree);
+					SMS_BearerData_tvb = NULL;
 					break;
 				case 4: /* CDMA Position Determination Service */
 					dissector_try_uint(is801_dissector_table, ansi_map_is_invoke ? 0 : 1, SMS_BearerData_tvb, g_pinfo, g_tree);
+					SMS_BearerData_tvb = NULL;
 					break;
 				default:
 					break;
@@ -329,14 +342,15 @@ ReturnData
 	if (parameter_tvb){
 		/* A zero length OCTET STRING will return a zero length tvb */
 		length = tvb_reported_length_remaining(parameter_tvb,0);
-		if (length <=0){
+		if (length < 2){
 			proto_item_append_text(actx->created_item, " length %%u",length);
 			return offset;
 		}
-		ansi_map_sms_tele_id = tvb_get_ntohs(tvb,0);
+		ansi_map_sms_tele_id = tvb_get_ntohs(parameter_tvb,0);
 		if ((ansi_map_sms_tele_id != -1)&&(SMS_BearerData_tvb !=NULL))
 		{
 		    dissector_try_uint(is637_tele_id_dissector_table, ansi_map_sms_tele_id, SMS_BearerData_tvb, g_pinfo, g_tree);
+		    SMS_BearerData_tvb = NULL;
 		}
 	}
 
@@ -442,7 +456,7 @@ ReturnData
 #.FN_BODY ServiceIndicator VAL_PTR = &parameter_tvb
 	tvbuff_t *parameter_tvb = NULL;
 %(DEFAULT_BODY)s
-	if (parameter_tvb){
+	if (parameter_tvb && tvb_reported_length(parameter_tvb) > 0){
 		ServiceIndicator = tvb_get_uint8(parameter_tvb,0);
 		if (SMS_BearerData_tvb !=NULL)
 		{
@@ -450,9 +464,11 @@ ReturnData
 				case 1: /* CDMA OTASP Service */
 				case 3: /* CDMA OTAPA Service */
 					dissector_try_uint(is683_dissector_table, ansi_map_is_invoke ? 0 : 1, SMS_BearerData_tvb, g_pinfo, g_tree);
+					SMS_BearerData_tvb = NULL;
 					break;
 				case 4: /* CDMA Position Determination Service */
 					dissector_try_uint(is801_dissector_table, ansi_map_is_invoke ? 0 : 1, SMS_BearerData_tvb, g_pinfo, g_tree);
+					SMS_BearerData_tvb = NULL;
 					break;
 				default:
 					break;
@@ -512,7 +528,7 @@ SetupResult TYPE = FT_UINT8  DISPLAY = BASE_DEC   STRINGS = VALS(ansi_map_SetupR
 UniqueChallengeReport TYPE = FT_UINT8  DISPLAY = BASE_DEC   STRINGS = VALS(ansi_map_UniqueChallengeReport_vals)
 ISLPInformation TYPE = FT_UINT8  DISPLAY = BASE_DEC   STRINGS = VALS(ansi_map_islp_type_vals)
 ServiceRedirectionCause  TYPE = FT_UINT8  DISPLAY = BASE_DEC   STRINGS = VALS(ansi_map_ServiceRedirectionCause_type_vals)
-SSDUpdateReport   TYPE = FT_UINT16  DISPLAY = BASE_DEC   STRINGS = VALS(ansi_map_SSDUpdateReport_vals)
+SSDUpdateReport   TYPE = FT_UINT8   DISPLAY = BASE_DEC   STRINGS = VALS(ansi_map_SSDUpdateReport_vals)
 ReauthenticationReport   TYPE = FT_UINT8  DISPLAY = BASE_DEC   STRINGS = VALS(ansi_map_ReauthenticationReport_vals)
 MSIDUsage TYPE = FT_UINT8  DISPLAY = BASE_DEC  BITMASK = 0x03 STRINGS = VALS(ansi_MSIDUsage_m_or_i_vals)
 BSMCStatus  TYPE = FT_UINT8  DISPLAY = BASE_DEC  BITMASK = 0x03 STRINGS = VALS(ansi_map_BSMCStatus_vals)

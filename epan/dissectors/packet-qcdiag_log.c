@@ -103,7 +103,7 @@
 void proto_register_qcdiag_log(void);
 void proto_reg_handoff_qcdiag_log(void);
 
-static dissector_handle_t data_handle;
+//static dissector_handle_t data_handle;
 static dissector_handle_t text_lines_handle;
 static dissector_handle_t udp_handle;
 static dissector_handle_t gsmtap_handle;
@@ -232,6 +232,7 @@ static int hf_qcdiag_lte_rrc_pci;
 static int hf_qcdiag_lte_rrc_earfcn_v2;
 static int hf_qcdiag_lte_rrc_earfcn_v8;
 static int hf_qcdiag_lte_rrc_sfn;
+static int hf_qcdiag_lte_rrc_subframe;
 static int hf_qcdiag_lte_rrc_pdu;
 static int hf_qcdiag_lte_rrc_sib;
 
@@ -239,8 +240,12 @@ static int hf_qcdiag_nr_rrc_rb_id;
 static int hf_qcdiag_nr_rrc_pci;
 static int hf_qcdiag_nr_rrc_ncgi;
 static int hf_qcdiag_nr_rrc_arfcn;
+static int hf_qcdiag_nr_rrc_sfn_subframe_v9;
+static int hf_qcdiag_nr_rrc_sfn_subframe;
 static int hf_qcdiag_nr_rrc_sfn_v9;
 static int hf_qcdiag_nr_rrc_sfn;
+static int hf_qcdiag_nr_rrc_subframe_v9;
+static int hf_qcdiag_nr_rrc_subframe;
 static int hf_qcdiag_nr_rrc_pdu_v9;
 static int hf_qcdiag_nr_rrc_pdu_v14;
 static int hf_qcdiag_nr_rrc_pdu_v17;
@@ -1211,7 +1216,7 @@ store_uint16(uint8_t **array_ptr, uint16_t value) {
 }
 
 static tvbuff_t*
-get_udp_hdr_tvb(packet_info *pinfo _U_, uint16_t pdu_size, const char *string)
+get_udp_hdr_tvb(tvbuff_t *parent, packet_info *pinfo, uint16_t pdu_size, const char *string)
 {
     tvbuff_t *udp_hdr_tvb;
     uint8_t *udp_bytes, *arr_ptr;
@@ -1231,13 +1236,13 @@ get_udp_hdr_tvb(packet_info *pinfo _U_, uint16_t pdu_size, const char *string)
     store_uint16(&arr_ptr, udp_len);       /* Length */
     store_uint16(&arr_ptr, 0xffff);        /* Checksum */
 
-    udp_hdr_tvb = tvb_new_real_data(udp_bytes, udp_hdr_len, udp_hdr_len);
+    udp_hdr_tvb = tvb_new_child_real_data(parent, udp_bytes, udp_hdr_len, udp_hdr_len);
 
     return udp_hdr_tvb;
 }
 
 static tvbuff_t*
-get_rlc_hdr_tvb(packet_info *pinfo, uint8_t direction)
+get_rlc_hdr_tvb(tvbuff_t *parent, packet_info *pinfo, uint8_t direction)
 {
     tvbuff_t *rlc_hdr_tvb;
     uint8_t *rlc_bytes;
@@ -1255,13 +1260,13 @@ get_rlc_hdr_tvb(packet_info *pinfo, uint8_t direction)
     rlc_bytes[str_len++] = direction;
     rlc_bytes[str_len++] = RLC_PAYLOAD_TAG;
 
-    rlc_hdr_tvb = tvb_new_real_data(rlc_bytes, rlc_hdr_len, rlc_hdr_len);
+    rlc_hdr_tvb = tvb_new_child_real_data(parent, rlc_bytes, rlc_hdr_len, rlc_hdr_len);
 
     return rlc_hdr_tvb;
 }
 
 static tvbuff_t*
-get_gsmtap_hdr_tvb(packet_info *pinfo, uint8_t type, uint16_t arfcn, uint32_t frame_nr, uint8_t subtype, uint8_t subslot)
+get_gsmtap_hdr_tvb(tvbuff_t *parent, packet_info *pinfo, uint8_t type, uint16_t arfcn, uint32_t frame_nr, uint8_t subtype, uint8_t subslot)
 {
     tvbuff_t *gsmtap_hdr_tvb;
     uint8_t *gsmtap_bytes;
@@ -1280,7 +1285,7 @@ get_gsmtap_hdr_tvb(packet_info *pinfo, uint8_t type, uint16_t arfcn, uint32_t fr
     gsmtap_bytes[GSMTAP_HDR_SUB_TYPE]        = subtype;
     gsmtap_bytes[GSMTAP_HDR_SUB_SLOT]        = subslot;
 
-    gsmtap_hdr_tvb = tvb_new_real_data(gsmtap_bytes, 16, 16);
+    gsmtap_hdr_tvb = tvb_new_child_real_data(parent, gsmtap_bytes, 16, 16);
 
     return gsmtap_hdr_tvb;
 }
@@ -1653,7 +1658,7 @@ dissect_qcdiag_log_wcdma_rrc(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo,
         arfcn[1] = umts_last_uarfcn_ul[1];
     }
 
-    if ((subtype = try_val_to_int(chan_type, umts_channel_type_map_v1) != UINT32_MAX)) {
+    if ((subtype = try_val_to_int(chan_type, umts_channel_type_map_v1)) != UINT32_MAX) {
         /* subtype is from umts_channel_type_map_v1 */
 
         /* Set the Channel Type header field */
@@ -1742,7 +1747,7 @@ dissect_qcdiag_log_wcdma_rrc(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo,
         proto_tree_add_item(log_tree, hf_qcdiag_subtype, tvb, offset-1, 1, ENC_NA);
     }
 
-    gsmtap_hdr_tvb = get_gsmtap_hdr_tvb(pinfo, GSMTAP_TYPE_UMTS_RRC, arfcn[0], 0, subtype, 0);
+    gsmtap_hdr_tvb = get_gsmtap_hdr_tvb(tvb, pinfo, GSMTAP_TYPE_UMTS_RRC, arfcn[0], 0, subtype, 0);
     payload_tvb = tvb_new_subset_remaining(tvb, offset);
 
     gsmtap_tvb = tvb_new_composite();
@@ -1935,8 +1940,8 @@ dissect_qcdiag_log_wcdma_rlc_dl_am_signaling_pdu(tvbuff_t *tvb, uint32_t offset,
         proto_tree_add_uint(subtree, hf_qcdiag_wcdma_rlc_pdu_size_bits, tvb, offset, 2, pdu_size);
         offset += 2;
 
-        udp_hdr_tvb = get_udp_hdr_tvb(pinfo, pdu_size, RLC_START_STRING);
-        rlc_hdr_tvb = get_rlc_hdr_tvb(pinfo, DIRECTION_DOWNLINK);
+        udp_hdr_tvb = get_udp_hdr_tvb(tvb, pinfo, pdu_size, RLC_START_STRING);
+        rlc_hdr_tvb = get_rlc_hdr_tvb(tvb, pinfo, DIRECTION_DOWNLINK);
         payload_tvb = tvb_new_subset_length(tvb, offset, pdu_size);
 
         offset += pdu_size;
@@ -1991,8 +1996,8 @@ dissect_qcdiag_log_wcdma_rlc_ul_am_signaling_pdu(tvbuff_t *tvb, uint32_t offset,
         proto_tree_add_uint(subtree, hf_qcdiag_wcdma_rlc_pdu_size_bits, tvb, offset, 2, pdu_size);
         offset += 2;
 
-        udp_hdr_tvb = get_udp_hdr_tvb(pinfo, pdu_size, RLC_START_STRING);
-        rlc_hdr_tvb = get_rlc_hdr_tvb(pinfo, DIRECTION_UPLINK);
+        udp_hdr_tvb = get_udp_hdr_tvb(tvb, pinfo, pdu_size, RLC_START_STRING);
+        rlc_hdr_tvb = get_rlc_hdr_tvb(tvb, pinfo, DIRECTION_UPLINK);
         payload_tvb = tvb_new_subset_length(tvb, offset, pdu_size);
 
         offset += pdu_size;
@@ -2030,8 +2035,8 @@ dissect_qcdiag_log_wcdma_rlc_ul_am_control_pdu(tvbuff_t *tvb, uint32_t offset, p
     proto_tree_add_item_ret_uint16(log_tree, hf_qcdiag_wcdma_rlc_pdu_size, tvb, offset, 2, ENC_LITTLE_ENDIAN, &pdu_size);
     offset += 2;
 
-    udp_hdr_tvb = get_udp_hdr_tvb(pinfo, pdu_size, RLC_START_STRING);
-    rlc_hdr_tvb = get_rlc_hdr_tvb(pinfo, DIRECTION_UPLINK);
+    udp_hdr_tvb = get_udp_hdr_tvb(tvb, pinfo, pdu_size, RLC_START_STRING);
+    rlc_hdr_tvb = get_rlc_hdr_tvb(tvb, pinfo, DIRECTION_UPLINK);
     payload_tvb = tvb_new_subset_length(tvb, offset, pdu_size);
 
     /* To be able to call "RLC over UDP", an UDP header is also required */
@@ -2066,8 +2071,8 @@ dissect_qcdiag_log_wcdma_rlc_dl_am_control_pdu(tvbuff_t *tvb, uint32_t offset, p
     proto_tree_add_item_ret_uint16(log_tree, hf_qcdiag_wcdma_rlc_pdu_size, tvb, offset, 2, ENC_LITTLE_ENDIAN, &pdu_size);
     offset += 2;
 
-    udp_hdr_tvb = get_udp_hdr_tvb(pinfo, pdu_size, RLC_START_STRING);
-    rlc_hdr_tvb = get_rlc_hdr_tvb(pinfo, DIRECTION_DOWNLINK);
+    udp_hdr_tvb = get_udp_hdr_tvb(tvb, pinfo, pdu_size, RLC_START_STRING);
+    rlc_hdr_tvb = get_rlc_hdr_tvb(tvb, pinfo, DIRECTION_DOWNLINK);
     payload_tvb = tvb_new_subset_length(tvb, offset, pdu_size);
 
     /* To be able to call "RLC over UDP", an UDP header is also required */
@@ -2284,7 +2289,7 @@ dissect_qcdiag_log_rr(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo, proto_
         lapdm_bytes[1] = 0x03;           /* Control field */
         lapdm_bytes[2] = length | 0x01;  /* length field */
 
-        lapdm_tvb = tvb_new_real_data(lapdm_bytes, 3, 3);
+        lapdm_tvb = tvb_new_child_real_data(tvb, lapdm_bytes, 3, 3);
     } else if (channel_type == 4) {
         /* SACCH/8 expects SACCH L1/LAPDm header */
         lapdm_bytes = (uint8_t*)wmem_alloc0(pinfo->pool, 5);
@@ -2295,10 +2300,10 @@ dissect_qcdiag_log_rr(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo, proto_
         lapdm_bytes[3] = 0x03;           /* Control field */
         lapdm_bytes[4] = length | 0x01;  /* length field */
 
-        lapdm_tvb = tvb_new_real_data(lapdm_bytes, 5, 5);
+        lapdm_tvb = tvb_new_child_real_data(tvb, lapdm_bytes, 5, 5);
     }
 
-    gsmtap_hdr_tvb = get_gsmtap_hdr_tvb(pinfo, GSMTAP_TYPE_UM, arfcn[0], 0, channel_type, 0);
+    gsmtap_hdr_tvb = get_gsmtap_hdr_tvb(tvb, pinfo, GSMTAP_TYPE_UM, arfcn[0], 0, channel_type, 0);
     payload_tvb = tvb_new_subset_remaining(tvb, offset);
 
     gsmtap_tvb = tvb_new_composite();
@@ -2416,8 +2421,8 @@ dissect_qcdiag_log_gprs_mac(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo, 
         mac_hdr_bytes[0] += mac_hdr_dl_usf;
     }
 
-    gsmtap_hdr_tvb = get_gsmtap_hdr_tvb(pinfo, GSMTAP_TYPE_UM, arfcn[0], 0, channel_type, 0);
-    mac_hdr_tvb = tvb_new_real_data(mac_hdr_bytes, 1, 1);
+    gsmtap_hdr_tvb = get_gsmtap_hdr_tvb(tvb, pinfo, GSMTAP_TYPE_UM, arfcn[0], 0, channel_type, 0);
+    mac_hdr_tvb = tvb_new_child_real_data(tvb, mac_hdr_bytes, 1, 1);
     payload_tvb = tvb_new_subset_remaining(tvb, offset);
 
     gsmtap_tvb = tvb_new_composite();
@@ -2450,7 +2455,7 @@ dissect_qcdiag_log_umts_nas(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo, 
 
     arfcn = (uint16_t)(direction) << 14;
 
-    gsmtap_hdr_tvb = get_gsmtap_hdr_tvb(pinfo, GSMTAP_TYPE_ABIS, arfcn, 0, 0, 0);
+    gsmtap_hdr_tvb = get_gsmtap_hdr_tvb(tvb, pinfo, GSMTAP_TYPE_ABIS, arfcn, 0, 0, 0);
     payload_tvb = tvb_new_subset_remaining(tvb, offset);
 
     gsmtap_tvb = tvb_new_composite();
@@ -2517,8 +2522,11 @@ dissect_qcdiag_log_lte_rrc(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo, p
         offset += 4;
     }
 
-    /* System Frame Number */
+    /* System Frame Number (bits 4-13) and Subframe Number (bits 0-3). The SFN
+     * is 10 bits wide (3GPP TS 36.211); the top 2 bits are not part of it and
+     * are set on some records. */
     proto_tree_add_item_ret_uint(log_tree, hf_qcdiag_lte_rrc_sfn, tvb, offset, 2, ENC_LITTLE_ENDIAN, &sfn);
+    proto_tree_add_item_ret_uint(log_tree, hf_qcdiag_lte_rrc_subframe, tvb, offset, 2, ENC_LITTLE_ENDIAN, &subslot);
     offset += 2;
 
     /* PDU */
@@ -2552,10 +2560,9 @@ dissect_qcdiag_log_lte_rrc(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo, p
     if (direction)
         arfcn = arfcn | GSMTAP_ARFCN_F_UPLINK;
 
-    frame_nr = (sfn & 0xfff0) >> 4;
-    subslot = sfn & 0x000f;
+    frame_nr = sfn;
 
-    gsmtap_hdr_tvb = get_gsmtap_hdr_tvb(pinfo, GSMTAP_TYPE_LTE_RRC, arfcn, frame_nr, subtype, subslot);
+    gsmtap_hdr_tvb = get_gsmtap_hdr_tvb(tvb, pinfo, GSMTAP_TYPE_LTE_RRC, arfcn, frame_nr, subtype, subslot);
     payload_tvb = tvb_new_subset_remaining(tvb, offset);
 
     gsmtap_tvb = tvb_new_composite();
@@ -2570,14 +2577,21 @@ dissect_qcdiag_log_lte_rrc(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo, p
     try_call_dissector(gsmtap_handle, gsmtap_tvb, pinfo, proto_tree_get_parent_tree(tree));
 }
 
+/*
+ * LTE NAS OTA messages. Each log code names its own direction: the even code of
+ * each pair is the "Incoming" (network to UE) message and the odd code is the
+ * "Outgoing" (UE to network) one, e.g. 0xB0EC EMM Plain OTA Incoming and 0xB0ED
+ * EMM Plain OTA Outgoing. The payload cannot tell us: for ESM the second octet
+ * is the procedure transaction identity, and for a security protected message
+ * it is part of the MAC.
+ */
 static void
-dissect_qcdiag_log_lte_nas(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo, proto_tree *log_tree, proto_tree *tree, bool plain)
+dissect_qcdiag_log_lte_nas(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo, proto_tree *log_tree, proto_tree *tree, bool plain, bool direction)
 {
     tvbuff_t *payload_tvb, *gsmtap_hdr_tvb, *gsmtap_tvb;
     uint16_t arfcn;
-    uint8_t msgtype, number, major, minor;
+    uint8_t number, major, minor;
     wmem_strbuf_t *buf;
-    bool direction;
 
     /* Version */
     proto_tree_add_item(log_tree, hf_qcdiag_log_ver, tvb, offset, 1, ENC_NA);
@@ -2594,23 +2608,9 @@ dissect_qcdiag_log_lte_nas(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo, p
     proto_tree_add_string(log_tree, hf_qcdiag_lte_nas_rel, tvb, offset, 3, wmem_strbuf_get_str(buf));
     offset += 3;
 
-    /* Message Type */
-    msgtype = tvb_get_uint8(tvb, offset+1);
-
-    /* Uplink */
-    direction = (msgtype == 0x41 ||  /* Attach request */
-                 msgtype == 0x45 ||  /* Detach request */
-                 msgtype == 0x48 ||  /* Tracking area update request */
-                 msgtype == 0x4c ||  /* Extended service request */
-                 msgtype == 0x4d ||  /* Control plane service request */
-                 msgtype == 0x52 ||  /* Authentication request */
-                 msgtype == 0x55 ||  /* Identity request */
-                 msgtype == 0x63 ||  /* Uplink NAS transport */
-                 msgtype == 0x69);   /* Uplink generic NAS transport */
-
     arfcn = (direction) ? GSMTAP_ARFCN_F_UPLINK : 0;
 
-    gsmtap_hdr_tvb = get_gsmtap_hdr_tvb(pinfo, GSMTAP_TYPE_LTE_NAS, arfcn, 0, !plain, 0);
+    gsmtap_hdr_tvb = get_gsmtap_hdr_tvb(tvb, pinfo, GSMTAP_TYPE_LTE_NAS, arfcn, 0, !plain, 0);
     payload_tvb = tvb_new_subset_remaining(tvb, offset);
 
     gsmtap_tvb = tvb_new_composite();
@@ -2674,12 +2674,36 @@ dissect_qcdiag_log_nr_rrc(tvbuff_t *tvb, uint32_t offset, packet_info *pinfo, pr
     proto_tree_add_item(log_tree, hf_qcdiag_nr_rrc_arfcn, tvb, offset, 4, ENC_LITTLE_ENDIAN);
     offset += 4;
 
-    /* System Frame Number */
+    /* System Frame Number and Subframe Number, packed in one little-endian
+     * word: 4 bytes before version 12, 3 bytes from version 12 on. The
+     * subframe number (1 ms) is in bits 3-6 on both. The 10-bit SFN is in
+     * bits 16-25 of the 4-byte word and in bits 9-18 of the 3-byte word.
+     * The layout was checked against the log timestamps on versions 9, 12,
+     * 14, 17 and 23 (SFN * 10 + subframe advances with the timestamp), and
+     * the SFN only on version 26. Other versions show the raw word. */
     if (version < 12) {
-        proto_tree_add_item(log_tree, hf_qcdiag_nr_rrc_sfn_v9, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+        proto_tree_add_item(log_tree, hf_qcdiag_nr_rrc_sfn_subframe_v9, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+        if (version == 9) {
+            proto_tree_add_item(log_tree, hf_qcdiag_nr_rrc_sfn_v9, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+            proto_tree_add_item(log_tree, hf_qcdiag_nr_rrc_subframe_v9, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+        }
         offset += 4;
     } else {
-        proto_tree_add_item(log_tree, hf_qcdiag_nr_rrc_sfn, tvb, offset, 3, ENC_LITTLE_ENDIAN);
+        proto_tree_add_item(log_tree, hf_qcdiag_nr_rrc_sfn_subframe, tvb, offset, 3, ENC_LITTLE_ENDIAN);
+        switch (version) {
+            case 12:
+            case 14:
+            case 17:
+            case 23:
+                proto_tree_add_item(log_tree, hf_qcdiag_nr_rrc_sfn, tvb, offset, 3, ENC_LITTLE_ENDIAN);
+                proto_tree_add_item(log_tree, hf_qcdiag_nr_rrc_subframe, tvb, offset, 3, ENC_LITTLE_ENDIAN);
+                break;
+            case 26:
+                proto_tree_add_item(log_tree, hf_qcdiag_nr_rrc_sfn, tvb, offset, 3, ENC_LITTLE_ENDIAN);
+                break;
+            default:
+                break;
+        }
         offset += 3;
     }
 
@@ -2856,8 +2880,6 @@ dissect_qcdiag_log(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *da
     offset += 8;
 
     abs_time = qcdiag_parse_timestamp(tvb, offset);
-    pinfo->abs_ts = abs_time;
-    pinfo->fd->abs_ts = abs_time;
 
     /* local time in our time zone, with month and day */
     timestamp = abs_time_to_str(pinfo->pool, &abs_time, ABSOLUTE_TIME_LOCAL, true);
@@ -2942,21 +2964,18 @@ dissect_qcdiag_log(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *da
     case 0xb0c0:
         dissect_qcdiag_log_lte_rrc(tvb, offset, pinfo, diag_log_tree, tree);
         break;
-    case 0xb0e0:
-    case 0xb0e1:
-        dissect_qcdiag_log_lte_nas(tvb, offset, pinfo, diag_log_tree, tree, false);
+    /* LTE NAS OTA: even code = Incoming (downlink), odd code = Outgoing (uplink) */
+    case 0xb0e0:  /* ESM Security Protected OTA Incoming */
+    case 0xb0e1:  /* ESM Security Protected OTA Outgoing */
+    case 0xb0ea:  /* EMM Security Protected OTA Incoming */
+    case 0xb0eb:  /* EMM Security Protected OTA Outgoing */
+        dissect_qcdiag_log_lte_nas(tvb, offset, pinfo, diag_log_tree, tree, false, (code & 1) != 0);
         break;
-    case 0xb0e2:
-    case 0xb0e3:
-        dissect_qcdiag_log_lte_nas(tvb, offset, pinfo, diag_log_tree, tree, true);
-        break;
-    case 0xb0ea:
-    case 0xb0eb:
-        dissect_qcdiag_log_lte_nas(tvb, offset, pinfo, diag_log_tree, tree, false);
-        break;
-    case 0xb0ec:
-    case 0xb0ed:
-        dissect_qcdiag_log_lte_nas(tvb, offset, pinfo, diag_log_tree, tree, true);
+    case 0xb0e2:  /* ESM Plain OTA Incoming */
+    case 0xb0e3:  /* ESM Plain OTA Outgoing */
+    case 0xb0ec:  /* EMM Plain OTA Incoming */
+    case 0xb0ed:  /* EMM Plain OTA Outgoing */
+        dissect_qcdiag_log_lte_nas(tvb, offset, pinfo, diag_log_tree, tree, true, (code & 1) != 0);
         break;
 
     /* NR - 0xB800 log code base (0xB800 - 0xB9FF ) */
@@ -3274,7 +3293,10 @@ proto_register_qcdiag_log(void)
             FT_UINT32, BASE_DEC, NULL, 0, "EARFCN", HFILL } },
         { &hf_qcdiag_lte_rrc_sfn,
           { "System Frame Number", "qcdiag_log.lte_rrc.sfn",
-            FT_UINT16, BASE_DEC, NULL, 0, "SFN", HFILL } },
+            FT_UINT16, BASE_DEC, NULL, 0x3ff0, "SFN", HFILL } },
+        { &hf_qcdiag_lte_rrc_subframe,
+          { "Subframe Number", "qcdiag_log.lte_rrc.subframe",
+            FT_UINT16, BASE_DEC, NULL, 0x000f, NULL, HFILL } },
         { &hf_qcdiag_lte_rrc_pdu,
           { "PDU Number", "qcdiag_log.lte_rrc.pdu",
             FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL } },
@@ -3303,12 +3325,24 @@ proto_register_qcdiag_log(void)
         { &hf_qcdiag_nr_rrc_arfcn,
           { "Frequency", "qcdiag_log.nr_rrc.arfcn",
             FT_UINT32, BASE_DEC, NULL, 0, "ARFCN", HFILL } },
+        { &hf_qcdiag_nr_rrc_sfn_subframe_v9,
+          { "SFN/Subframe", "qcdiag_log.nr_rrc.sfn_subframe",
+            FT_UINT32, BASE_HEX, NULL, 0, "Packed system frame and subframe number", HFILL } },
+        { &hf_qcdiag_nr_rrc_sfn_subframe,
+          { "SFN/Subframe", "qcdiag_log.nr_rrc.sfn_subframe",
+            FT_UINT24, BASE_HEX, NULL, 0, "Packed system frame and subframe number", HFILL } },
         { &hf_qcdiag_nr_rrc_sfn_v9,
           { "System Frame Number", "qcdiag_log.nr_rrc.sfn",
-            FT_UINT32, BASE_DEC, NULL, 0, "SFN", HFILL } },
+            FT_UINT32, BASE_DEC, NULL, 0x03ff0000, "SFN", HFILL } },
         { &hf_qcdiag_nr_rrc_sfn,
           { "System Frame Number", "qcdiag_log.nr_rrc.sfn",
-            FT_UINT24, BASE_DEC, NULL, 0, "SFN", HFILL } },
+            FT_UINT24, BASE_DEC, NULL, 0x07fe00, "SFN", HFILL } },
+        { &hf_qcdiag_nr_rrc_subframe_v9,
+          { "Subframe Number", "qcdiag_log.nr_rrc.subframe",
+            FT_UINT32, BASE_DEC, NULL, 0x00000078, NULL, HFILL } },
+        { &hf_qcdiag_nr_rrc_subframe,
+          { "Subframe Number", "qcdiag_log.nr_rrc.subframe",
+            FT_UINT24, BASE_DEC, NULL, 0x000078, NULL, HFILL } },
         { &hf_qcdiag_nr_rrc_pdu_v9,
           { "PDU Number", "qcdiag_log.nr_rrc.pdu",
             FT_UINT8, BASE_DEC, VALS(nr_rrc_pdu_type_v9_vals), 0, NULL, HFILL } },
@@ -3376,7 +3410,7 @@ proto_reg_handoff_qcdiag_log(void)
     qcdiag_log_handle = create_dissector_handle(dissect_qcdiag_log, proto_qcdiag_log);
     dissector_add_uint("qcdiag.cmd", DIAG_LOG_F, qcdiag_log_handle);
 
-    data_handle = find_dissector("data");
+    // data_handle = find_dissector("data");
     text_lines_handle = find_dissector("data-text-lines");
     udp_handle = find_dissector("udp");
     gsmtap_handle = find_dissector("gsmtap");

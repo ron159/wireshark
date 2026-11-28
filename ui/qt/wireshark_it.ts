@@ -64,22 +64,6 @@
         <translation>Licenza</translation>
     </message>
     <message>
-        <source>The directory does not exist</source>
-        <translation>La cartella non esiste</translation>
-    </message>
-    <message>
-        <source>Should the directory %1 be created?</source>
-        <translation>Dovrebbe essere creata la cartella %1?</translation>
-    </message>
-    <message>
-        <source>The directory could not be created</source>
-        <translation>La cartella non può essere creata</translation>
-    </message>
-    <message>
-        <source>The directory %1 could not be created.</source>
-        <translation>La cartella %1 non può essere creata.</translation>
-    </message>
-    <message>
         <source>Show in Finder</source>
         <translation>Mostra in Finder</translation>
     </message>
@@ -1347,11 +1331,11 @@ Off = solo logpoint (corrisponde alla convenzione storica secondo cui &quot;i lo
     <name>CaptureFilterSyntaxWorker</name>
     <message>
         <source>Unable to check capture filter</source>
-        <translation>Impossibile controllare il filtro di cattura</translation>
+        <translation type="vanished">Impossibile controllare il filtro di cattura</translation>
     </message>
     <message>
         <source>Unable to check capture filter (BPF extensions require a live handle)</source>
-        <translation>Impossibile controllare il filtro di cattura (le estensioni BPF richiedono un handle live)</translation>
+        <translation type="vanished">Impossibile controllare il filtro di cattura (le estensioni BPF richiedono un handle live)</translation>
     </message>
 </context>
 <context>
@@ -1763,6 +1747,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Frame</translation>
     </message>
     <message>
+        <source>Capture</source>
+        <translation>Cattura</translation>
+    </message>
+    <message>
         <source>Default interface</source>
         <translation>Interfaccia predefinita</translation>
     </message>
@@ -2079,6 +2067,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Frame</source>
         <translation>Frame</translation>
+    </message>
+    <message>
+        <source>Columns</source>
+        <translation>Colonne</translation>
     </message>
     <message>
         <source>Add a new column</source>
@@ -3141,24 +3133,131 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
 <context>
     <name>DistributionDialog</name>
     <message>
-        <source>Field Values Distribution</source>
-        <translation>Distribuzione valori di campo</translation>
+        <source>Dialog</source>
+        <translation>Finestra</translation>
     </message>
     <message>
-        <source>Field Value</source>
-        <translation>Valore campo</translation>
+        <source>Fields:</source>
+        <translation>Campi:</translation>
     </message>
     <message>
-        <source>Occurrences</source>
-        <translation>Occorrenze</translation>
+        <source>Apply</source>
+        <translation>Applica</translation>
+    </message>
+    <message>
+        <source>Display filter:</source>
+        <translation>Filtro di visualizzazione:</translation>
+    </message>
+    <message>
+        <source>Resolve values</source>
+        <translation>Risolvi i valori</translation>
+    </message>
+    <message>
+        <source>Show chart</source>
+        <translation>Mostra grafico</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copia</translation>
+    </message>
+    <message>
+        <source>Copy the selected rows as text</source>
+        <translation>Copia le righe selezionate come testo</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>Salva come...</translation>
+    </message>
+    <message>
+        <source>Save the table in various formats</source>
+        <translation>Salva la tabella in diversi formati</translation>
+    </message>
+    <message>
+        <source>Show in I/O Graph</source>
+        <translation>Mostra nel grafico I/O</translation>
+    </message>
+    <message>
+        <source>Distribution</source>
+        <translation>Distribuzione</translation>
+    </message>
+    <message>
+        <source>Open an I/O Graph with a graph for each selected row (at most %1)</source>
+        <translation>Apri un grafico I/O con un grafico per ogni riga selezionata (al massimo %1)</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>Conteggio</translation>
+    </message>
+    <message>
+        <source>%1 distinct values </source>
+        <translation>%1 valori distinti</translation>
+    </message>
+    <message>
+        <source>A packet can contain a field more than once, so the percentages (of packets) add up to more than 100 %.</source>
+        <translation>Un pacchetto può contenere un campo più di una volta, quindi le percentuali (di pacchetti) sommate superano il 100%</translation>
+    </message>
+    <message>
+        <source>An event can contain a field more than once, so the percentages (of events) add up to more than 100 %.</source>
+        <translation>Un evento può contenere un campo più di una volta; di conseguenza, le percentuali (riferite agli eventi) sommano a più del 100%.</translation>
+    </message>
+    <message>
+        <source>Enter one or more fields above and press Apply, for example ip.ttl, or ip.src, tcp.dstport for a joint distribution.</source>
+        <translation>Inserisci uno o più campi qui sopra e premi Applica; ad esempio, ip.ttl, oppure ip.src e tcp.dstport per una distribuzione congiunta.</translation>
+    </message>
+    <message>
+        <source>Enter one or more fields above and press Apply, for example evt.type, or evt.type, proc.name for a joint distribution.</source>
+        <translation>Inserisci uno o più campi qui sopra e premi Applica; ad esempio, evt.type, oppure evt.type, proc.name per una distribuzione congiunta.</translation>
+    </message>
+    <message>
+        <source>Count the field values in the packets matching the display filter</source>
+        <translation>Conta i valori dei campi nei pacchetti che corrispondono al filtro di visualizzazione</translation>
+    </message>
+    <message>
+        <source>Count the field values in the events matching the display filter</source>
+        <translation>Conta i valori dei campi negli eventi che corrispondono al filtro di visualizzazione</translation>
+    </message>
+    <message>
+        <source>Distribution of %1</source>
+        <translation>Distribuzione di %1</translation>
+    </message>
+    <message>
+        <source>Copy as Filter</source>
+        <translation>Copia come filtro</translation>
+    </message>
+</context>
+<context>
+    <name>DistributionModel</name>
+    <message>
+        <source>&quot;%1&quot; cannot be counted.</source>
+        <translation>&quot;%1&quot; non può essere conteggiato. </translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is a protocol and has no values to count. Enter one of its fields, for example %2.</source>
+        <translation>&quot;%1&quot; è un protocollo e non presenta valori da conteggiare. Inserisci uno dei suoi campi, ad esempio %2.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is a protocol and has no values to count.</source>
+        <translation>%1 è un protocollo e non ha valori da conteggiare.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is a label without a value and cannot be counted.</source>
+        <translation>&quot;%1&quot; è un&apos;etichetta priva di valore e non può essere conteggiata.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; has variants of different types and cannot be counted.</source>
+        <translation>&quot;%1&quot; presenta varianti di diverso tipo e non può essere conteggiato.</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>Conteggio</translation>
     </message>
     <message>
         <source>Percent</source>
         <translation>Percento</translation>
     </message>
     <message>
-        <source>Distribution:</source>
-        <translation>Distribuzione:</translation>
+        <source>Value</source>
+        <translation>Valore</translation>
     </message>
 </context>
 <context>
@@ -3237,6 +3336,10 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
     <message>
         <source>Protocol</source>
         <translation>Protocollo</translation>
+    </message>
+    <message>
+        <source>Group</source>
+        <translation>Gruppo</translation>
     </message>
     <message>
         <source>Description</source>
@@ -3692,6 +3795,10 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
         <translation>Filtro di visualizzazione:</translation>
     </message>
     <message>
+        <source>Level:</source>
+        <translation>Livello:</translation>
+    </message>
+    <message>
         <source>Export PDUs</source>
         <translation>Esporta PDU</translation>
     </message>
@@ -3792,8 +3899,32 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
         <translation>Nome campo</translation>
     </message>
     <message>
+        <source>Enter up to %1 fields, separated by commas%2</source>
+        <translation>Inserisci fino a %1 campi, separati da virgole%2</translation>
+    </message>
+    <message>
+        <source>Enter fields, separated by commas%1</source>
+        <translation>Inserisci i campi, separati da virgole%1</translation>
+    </message>
+    <message>
         <source>Enter a field %1</source>
         <translation>Digita un campo %1</translation>
+    </message>
+    <message>
+        <source>Up to %1 fields can be combined (%2 entered).</source>
+        <translation>È possibile combinare fino a %1 campi (%2 inseriti).</translation>
+    </message>
+    <message>
+        <source>Field %1 is empty.</source>
+        <translation>Il campo %1 è vuoto.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is neither a field nor a protocol name.</source>
+        <translation>&quot;%1&quot; non è né un campo né un nome di protocollo.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is deprecated. Use &quot;%2&quot; instead.</source>
+        <translation>&quot;%1&quot; è sconsigliato. Utilizza invece &quot;%2&quot;.</translation>
     </message>
     <message>
         <source>Invalid field: </source>
@@ -4490,16 +4621,16 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
         <translation>Frame</translation>
     </message>
     <message>
-        <source>Main window font:</source>
-        <translation>Carattere per la finestra principale:</translation>
-    </message>
-    <message>
-        <source>Select Font</source>
-        <translation>Seleziona carattere</translation>
-    </message>
-    <message>
         <source>Theme</source>
         <translation>Tema</translation>
+    </message>
+    <message>
+        <source>Contrast:</source>
+        <translation>Contrasto:</translation>
+    </message>
+    <message>
+        <source>Theme Designer…</source>
+        <translation>Creatore di temi...</translation>
     </message>
     <message>
         <source>Theme Author Information</source>
@@ -4508,15 +4639,6 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
     <message>
         <source>Theme Description</source>
         <translation>Descrizione tema</translation>
-    </message>
-    <message>
-        <source>Example GIF query packets have jumbo window sizes</source>
-        <extracomment>These are pangrams. Feel free to replace with nonsense text that spans your alphabet. https://en.wikipedia.org/wiki/Pangram</extracomment>
-        <translation>I pacchetti di query GIF zelanti hanno dimensioni di finestra jumbo</translation>
-    </message>
-    <message>
-        <source>Lazy badgers move unique waxy jellyfish packets</source>
-        <translation>Quel vituperabile xenofobo zelante sposta pacchetti mentre assaggia il whisky ed esclama: alleluja!</translation>
     </message>
     <message>
         <source>System</source>
@@ -4539,12 +4661,146 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
         <translation>Tema:</translation>
     </message>
     <message>
-        <source>Theme by %1</source>
-        <translation>Tema di %1</translation>
+        <source>Standard</source>
+        <translation>Standard</translation>
     </message>
+    <message>
+        <source>High</source>
+        <translation>Alto</translation>
+    </message>
+    <message>
+        <source>System follows the operating system contrast setting (Qt 6.10 or later).</source>
+        <translation>Il sistema segue l&apos;impostazione di contrasto del sistema operativo (Qt 6.10 o versione successiva).</translation>
+    </message>
+    <message>
+        <source>The operating system contrast setting cannot be read with this Qt version; System acts as Standard.</source>
+        <translation>L&apos;impostazione di contrasto del sistema operativo non possono essere lette con questa versione di Qt; Sistema si comporta come Standard.</translation>
+    </message>
+    <message>
+        <source>The selected theme always uses high contrast.</source>
+        <translation>Il tema selezionato utilizza sempre il contrasto alto.</translation>
+    </message>
+    <message>
+        <source>Author: %1</source>
+        <translation>Autore: %1</translation>
+    </message>
+</context>
+<context>
+    <name>FontPreferencesFrame</name>
+    <message>
+        <source>Frame</source>
+        <translation>Frame</translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation>Carattere a larghezza fissa</translation>
+    </message>
+    <message>
+        <source>Used by the packet list, packet details, packet bytes and other text views.</source>
+        <translation>Utilizzato dall&apos;elenco dei pacchetti, dai dettagli dei pacchetti, dai byte dei pacchetti e da altre viste di testo.</translation>
+    </message>
+    <message>
+        <source>%1 is not a monospaced font. Hex bytes and aligned columns will not line up.</source>
+        <translation>%1 non è un carattere a larghezza fissa. I byte esadecimali e le colonne allineate non risulteranno correttamente allineati.</translation>
+    </message>
+    <message>
+        <source>Packet Details underlines links and shows entries of disabled coloring rules in italic. With an italic font only their colors mark them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Packet Details underlines links and shows entries of disabled coloring rules in italic. With an italic or underlined font only their colors mark them.</source>
+        <translation type="vanished">Il pannello Dettagli del pacchetto sottolinea i collegamenti e mostra in corsivo le voci delle regole di colorazione disabilitate. Con un carattere corsivo o sottolineato, si distinguono solo grazie ai loro colori.</translation>
+    </message>
+</context>
+<context>
+    <name>FontSelectionDialog</name>
     <message>
         <source>Font</source>
         <translation>Carattere</translation>
+    </message>
+</context>
+<context>
+    <name>FontSelectionWidget</name>
+    <message>
+        <source>&amp;Family</source>
+        <translation>&amp;Famiglia</translation>
+    </message>
+    <message>
+        <source>St&amp;yle</source>
+        <translation>St&amp;ile</translation>
+    </message>
+    <message>
+        <source>&amp;Size</source>
+        <translation>Dimen&amp;sione</translation>
+    </message>
+    <message>
+        <source>Filter font families</source>
+        <translation>Filtra le famiglie di caratteri</translation>
+    </message>
+    <message>
+        <source>Filter families</source>
+        <translation>Filtra le famiglie</translation>
+    </message>
+    <message>
+        <source>Font style</source>
+        <translation>Stile del carattere</translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation>Dimensione del carattere</translation>
+    </message>
+    <message>
+        <source>Font family</source>
+        <translation>Famiglia del carattere</translation>
+    </message>
+    <message>
+        <source>Font sizes</source>
+        <translation>Dimensioni dei caratteri</translation>
+    </message>
+    <message>
+        <source>Show only &amp;monospaced fonts</source>
+        <translation>&amp;Mostra solo i caratteri a larghezza fissa</translation>
+    </message>
+    <message>
+        <source>Effects</source>
+        <translation type="vanished">Effetti</translation>
+    </message>
+    <message>
+        <source>Stri&amp;keout</source>
+        <translation type="vanished">&amp;Barrato</translation>
+    </message>
+    <message>
+        <source>&amp;Underline</source>
+        <translation type="vanished">&amp;Sottolineato</translation>
+    </message>
+    <message>
+        <source>Sample</source>
+        <translation>Campione</translation>
+    </message>
+    <message>
+        <source>Example GIF query packets have jumbo window sizes</source>
+        <extracomment>These are pangrams. Feel free to replace with nonsense text that spans your alphabet. https://en.wikipedia.org/wiki/Pangram</extracomment>
+        <translation>Zitto, fissa il traffico che blocca quei brevi dump</translation>
+    </message>
+    <message>
+        <source>Lazy badgers move unique waxy jellyfish packets</source>
+        <translation>Quel vituperabile xenofobo zelante sposta pacchetti mentre assaggia il whisky ed esclama: alleluja!</translation>
+    </message>
+    <message>
+        <source>(Platform default)</source>
+        <translation>(Predefinito della piattaforma)</translation>
+    </message>
+    <message>
+        <source>%1 (not installed)</source>
+        <translation>%1 (non installato)</translation>
+    </message>
+    <message>
+        <source>No matching font families</source>
+        <translation>Nessuna famiglia di caratteri corrispondente</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Predefinito</translation>
     </message>
 </context>
 <context>
@@ -5095,6 +5351,14 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
     <message>
         <source>Toggle Y-axis between logarithmic and linear scale</source>
         <translation>Commuta l&apos;asse Y tra scala logaritmica e lineare</translation>
+    </message>
+    <message>
+        <source>EWMA moving average</source>
+        <translation>Media mobile EWMA</translation>
+    </message>
+    <message>
+        <source>Toggle Moving Average algorithm between EWMA and SMA</source>
+        <translation>Alternare l&apos;algoritmo della media mobile tra EWMA e SMA</translation>
     </message>
     <message>
         <source>Crosshairs</source>
@@ -5696,12 +5960,12 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
         <translation>Decimale</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Whether to do extra processing detecting the start of the ASCII representation at the end of a hex+ASCII line even if it looks like hex bytes.&lt;/p&gt;&lt;p&gt;Do not enable if the hex dump does not contain ASCII.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Decidi se eseguire un&apos;elaborazione aggiuntiva durante la rilevazione della rappresentazione ASCII alla fine di una riga hex+ASCII anche se sembrano byte esadecimali.&lt;/p&gt;&lt;p&gt;Non abilitarla se il dump esadecimale non contiene ASCII.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>Direction indication</source>
+        <translation>Indicazione di direzione</translation>
     </message>
     <message>
-        <source>ASCII identification:</source>
-        <translation>Identificazione ASCII:</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Whether to do extra processing detecting the start of the ASCII representation at the end of a hex+ASCII line even if it looks like hex bytes.&lt;/p&gt;&lt;p&gt;Do not enable if the hex dump does not contain ASCII.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Decidi se eseguire un&apos;elaborazione aggiuntiva durante la rilevazione della rappresentazione ASCII alla fine di una riga hex+ASCII anche se sembrano byte esadecimali.&lt;/p&gt;&lt;p&gt;Non abilitarla se il dump esadecimale non contiene ASCII.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Regular Expression</source>
@@ -5756,6 +6020,14 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
         <translation>Il file contiene o meno le informazioni che indicano la direzione (ingresso o uscita) del pacchetto.</translation>
     </message>
     <message>
+        <source>ASCII identification</source>
+        <translation>Identificazione ASCII</translation>
+    </message>
+    <message>
+        <source>Little-endian</source>
+        <translation>Little-endian</translation>
+    </message>
+    <message>
         <source>Direction indication:</source>
         <translation>Indicazione della direzione:</translation>
     </message>
@@ -5799,10 +6071,6 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Whether to treat multiple byte groups as being in little-endian byte order, instead of the default, network (big-endian) order.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Decidi se trattare più gruppi di byte come se fossero in ordine little-endian, anziché nell&apos;ordine di rete predefinito (big-endian).
 &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Little-endian:</source>
-        <translation>Little-endian:</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Perl compatible regular expression capturing a single packet in the file with named groups identifying data to import. Anchors ^ and $ also match before/after newlines &lt;/p&gt;&lt;p&gt;The only required group is data, but time, dir and seqno are also supported.&lt;/p&gt;&lt;p&gt;Regex flags: DUPNAMES, MULTILINE and NOEMPTY&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -6349,6 +6617,13 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
     <message>
         <source>Event JSON</source>
         <translation>JSON evento</translation>
+    </message>
+</context>
+<context>
+    <name>JsoncDocument</name>
+    <message>
+        <source>A block comment is not closed.</source>
+        <translation>Un commento a blocchi non è chiuso.</translation>
     </message>
 </context>
 <context>
@@ -7240,10 +7515,6 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
         <translation>Pannello 3:</translation>
     </message>
     <message>
-        <source>Packet List settings:</source>
-        <translation>Impostazioni elenco pacchetti:</translation>
-    </message>
-    <message>
         <source>Show packet separator</source>
         <translation>Mostra il separatore dei pacchetti</translation>
     </message>
@@ -7268,10 +7539,6 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
         <translation>Abilita la colorazione al passaggio del puntatore</translation>
     </message>
     <message>
-        <source>Status Bar settings:</source>
-        <translation>Impostazioni barra di stato:</translation>
-    </message>
-    <message>
         <source>Show selected packet number</source>
         <translation>Mostra il numero dei pacchetti selezionati</translation>
     </message>
@@ -7282,6 +7549,10 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
     <message>
         <source>Packet list multi-color display mode:</source>
         <translation>Modalità di visualizzazione multicolore dell&apos;elenco dei pacchetti:</translation>
+    </message>
+    <message>
+        <source>Pane Layout</source>
+        <translation>Disposizione dei pannelli</translation>
     </message>
     <message>
         <source>Off</source>
@@ -7338,6 +7609,14 @@ Relativo al riferimento: n/d (al di fuori dell&apos;intervallo di riferimento)</
     <message>
         <source>Display multiple colors in packet details</source>
         <translation>Visualizza più colori nei dettagli del pacchetto</translation>
+    </message>
+    <message>
+        <source>Show disabled coloring rules</source>
+        <translation>Mostra le regole di colorazione disabilitate</translation>
+    </message>
+    <message>
+        <source>Status Bar</source>
+        <translation>Barra di stato</translation>
     </message>
 </context>
 <context>
@@ -8017,30 +8296,6 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
         <source>Clear output</source>
         <translation>Cancella il risultato</translation>
     </message>
-    <message>
-        <source>Settings</source>
-        <translation>Impostazioni</translation>
-    </message>
-    <message>
-        <source>Auto (follow color scheme)</source>
-        <translation>Automatico (segui lo schema di colori)</translation>
-    </message>
-    <message>
-        <source>Dark</source>
-        <translation>Scuro</translation>
-    </message>
-    <message>
-        <source>Light</source>
-        <translation>Chiaro</translation>
-    </message>
-    <message>
-        <source>Color theme for the code editor</source>
-        <translation>Tema di colori per l&apos;editor del codice</translation>
-    </message>
-    <message>
-        <source>Code View Theme:</source>
-        <translation>Tema vista codice:</translation>
-    </message>
     <message numerus="yes">
         <source>Are you sure you want to remove %Ln breakpoint(s)?</source>
         <translation type="vanished">
@@ -8155,12 +8410,20 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
         <translation>Il debugger è disabilitato durante l&apos;esecuzione di una cattura in tempo reale. Interrompi la cattura per riabilitarlo.</translation>
     </message>
     <message>
+        <source>Debugger is disabled while the Preferences dialog is open. Close it to re-enable.</source>
+        <translation>Il debugger è disabilitato mentre la finestra delle preferenze è aperta. Chiudila per riabilitarlo.</translation>
+    </message>
+    <message>
         <source>Debugger is disabled. Check to enable.</source>
         <translation>Il debugger è disabilitato. Seleziona questa opzione per abilitarlo.</translation>
     </message>
     <message>
         <source>Disabled (live capture)</source>
         <translation>Disabilitato (cattura live)</translation>
+    </message>
+    <message>
+        <source>Disabled (preferences)</source>
+        <translation>Disabilitato (preferenze)</translation>
     </message>
     <message>
         <source>Disabled</source>
@@ -8173,6 +8436,18 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
     <message>
         <source>(runtime error)</source>
         <translation>(errore di runtime)</translation>
+    </message>
+    <message>
+        <source>%1 has unsaved changes, so the paused script may not match the editor. Save the file and reload the Lua plugins (Ctrl+Shift+L) to apply the changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 was saved after the Lua plugins were last loaded, so the running script is out of date. Reload the Lua plugins (Ctrl+Shift+L) to apply the changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Editing is disabled while the debugger is paused in this file. Resume to edit.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Running</source>
@@ -8563,6 +8838,13 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
         <oldsource>Selected Personal Profile...</oldsource>
         <translation>Profilo personale selezionato...</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln Personal Profile(s) (including sub-profiles)…</source>
+        <translation type="unfinished">
+            <numerusform>%Ln profilo personale selezionato...</numerusform>
+            <numerusform>%Ln profili personali selezionati...</numerusform>
+        </translation>
+    </message>
     <message>
         <source>All Personal Profiles…</source>
         <oldsource>All Personal Profiles...</oldsource>
@@ -8624,6 +8906,10 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
     <message>
         <source>Frame</source>
         <translation>Frame</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>Aspetto</translation>
     </message>
     <message>
         <source>Checking this will save the size, position, and maximized state of the main window.</source>
@@ -8877,6 +9163,65 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
     <message>
         <source>OK</source>
         <translation>OK</translation>
+    </message>
+</context>
+<context>
+    <name>MkaCaDialog</name>
+    <message>
+        <source>MKA Connectivity Associations</source>
+        <translation>Associazioni di connettività MKA</translation>
+    </message>
+    <message>
+        <source>CA | Peer | Event</source>
+        <translation>CA | Controparte | Evento</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>Dettagli</translation>
+    </message>
+    <message>
+        <source>Install / Activate / Retire Timings | Frames</source>
+        <translation>Installa / Attiva / Tempo di dismissione | Frame</translation>
+    </message>
+    <message>
+        <source>Font…</source>
+        <translation>Carattere…</translation>
+    </message>
+    <message>
+        <source>Choose the font and size for this dialog.</source>
+        <translation>Scegli il carattere e la dimensione per questa finestra.</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Aggiorna</translation>
+    </message>
+    <message>
+        <source>Auto Refresh</source>
+        <translation>Aggiornamento automatico</translation>
+    </message>
+    <message>
+        <source>Re-run the analysis as new packets are captured.</source>
+        <translation>Esegui nuovamente l&apos;analisi man mano che vengono acquisiti nuovi pacchetti.</translation>
+    </message>
+    <message>
+        <source>MKA Connectivity Associations Font</source>
+        <translation>Carattere associazioni di connettività MKA</translation>
+    </message>
+    <message>
+        <source>&lt;CKN not in table&gt;</source>
+        <translation>&lt;CKN not in table&gt;</translation>
+    </message>
+    <message>
+        <source>Peers (%1)</source>
+        <translation>Controparti (%1)</translation>
+    </message>
+    <message>
+        <source>Key Server History (%1)</source>
+        <translation>Cronologia server delle chiavi (%1)</translation>
+    </message>
+    <message>
+        <source>Peer Group Formations (%1)</source>
+        <translation>Formazione di gruppi di controparti (%1)</translation>
     </message>
 </context>
 <context>
@@ -9671,11 +10016,11 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
     <name>PinnedRowsModel</name>
     <message>
         <source>This packet is pinned but doesn&apos;t match the display filter.</source>
-        <translation type="unfinished"></translation>
+        <translation>Questo pacchetto è fissato, ma non corrisponde al filtro di visualizzazione.</translation>
     </message>
     <message>
         <source>This packet is pinned but has been aggregated into a later row with the same key.</source>
-        <translation type="unfinished"></translation>
+        <translation>Questo pacchetto è fissato, ma è stato aggregato in una riga successiva con la stessa chiave.</translation>
     </message>
 </context>
 <context>
@@ -10266,6 +10611,30 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
 <context>
     <name>PreferencesDialog</name>
     <message>
+        <source>Preference pages</source>
+        <translation>Pagine delle preferenze</translation>
+    </message>
+    <message>
+        <source>Show the list of preference pages</source>
+        <translation>Mostra l&apos;elenco delle pagine delle preferenze</translation>
+    </message>
+    <message>
+        <source>Show preference pages</source>
+        <translation>Mostra le pagine delle preferenze</translation>
+    </message>
+    <message>
+        <source>Pages</source>
+        <translation>Pagine</translation>
+    </message>
+    <message>
+        <source>Current preference page</source>
+        <translation>Pagina attuale delle preferenze</translation>
+    </message>
+    <message>
+        <source>Advanced</source>
+        <translation>Avanzate</translation>
+    </message>
+    <message>
         <source>Search:</source>
         <translation>Cerca:</translation>
     </message>
@@ -10312,8 +10681,8 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
         <translation>Colonne</translation>
     </message>
     <message>
-        <source>Theme and Font</source>
-        <translation>Tema e carattere</translation>
+        <source>Theme</source>
+        <translation>Tema</translation>
     </message>
     <message>
         <source>Welcome Page</source>
@@ -10338,6 +10707,10 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
     <message>
         <source>Aggregation</source>
         <translation>Aggregazione</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation>Caratteri</translation>
     </message>
 </context>
 <context>
@@ -10398,20 +10771,29 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
 <context>
     <name>ProfileDialog</name>
     <message>
-        <source>Search for profile …</source>
-        <translation>Cerca profilo...</translation>
+        <source>Search profiles…</source>
+        <oldsource>Search for profile …</oldsource>
+        <translation type="unfinished">Cerca profilo...</translation>
     </message>
     <message>
         <source>Create a new profile using default settings.</source>
         <translation>Crea un nuovo profilo usando le impostazioni predefinite.</translation>
     </message>
     <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Delete this profile. System provided profiles cannot be deleted. The default profile is reset instead.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duplicate this profile.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Remove this profile. System provided profiles cannot be removed. The default profile will be reset upon deletion.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Rimuovi questo profilo. I profili forniti dal sistema non possono essere rimossi. Il profilo predefinito sarà ripristinato dopo l&apos;eliminazione.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Rimuovi questo profilo. I profili forniti dal sistema non possono essere rimossi. Il profilo predefinito sarà ripristinato dopo l&apos;eliminazione.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Copy this profile.</source>
-        <translation>Copia questo profilo.</translation>
+        <translation type="vanished">Copia questo profilo.</translation>
     </message>
     <message>
         <source>The number of packets or events to check for automatic profile switching.</source>
@@ -10446,9 +10828,16 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
         <translation>Da cartella...</translation>
     </message>
     <message numerus="yes">
-        <source>%Ln Selected Personal Profile(s)…</source>
-        <oldsource>%Ln Selected Personal Profile(s)...</oldsource>
-        <translation>
+        <source>%Ln Personal Profile(s)…</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln Personal Profile(s) (including sub-profiles)…</source>
+        <oldsource>%Ln Selected Personal Profile(s)…</oldsource>
+        <translation type="unfinished">
             <numerusform>%Ln profilo personale selezionato...</numerusform>
             <numerusform>%Ln profili personali selezionati...</numerusform>
         </translation>
@@ -10458,13 +10847,67 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
         <oldsource>All Personal Profiles...</oldsource>
         <translation>Tutti i profili personali...</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln personal profile(s) selected</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
         <source>New profile</source>
         <translation>Nuovo profilo</translation>
     </message>
     <message>
+        <source>New sub-profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation type="unfinished">Ripristina</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">Elimina</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation type="unfinished">Importa</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation type="unfinished">Esporta</translation>
+    </message>
+    <message>
+        <source>Show in Finder</source>
+        <translation type="unfinished">Mostra in Finder</translation>
+    </message>
+    <message>
+        <source>Show in Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected profiles cannot be exported. Global, default, deleted and not yet applied profiles are not exported.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Exporting profiles</source>
         <translation>Esportazione profili</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) imported (%1 skipped)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>No profiles found for export</source>
@@ -10495,6 +10938,21 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
             <numerusform>%Ln profili esportati</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) exported (%1 skipped)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Exporting profiles failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exporting profiles failed</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Select zip file for import</source>
         <translation>Seleziona file zip per l&apos;importazione</translation>
@@ -10509,11 +10967,11 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
     </message>
     <message>
         <source>Error</source>
-        <translation>Errore</translation>
+        <translation type="vanished">Errore</translation>
     </message>
     <message>
         <source>An error has occurred while exporting profiles</source>
-        <translation>Si è verificato un errore durante l&apos;esportazione dei profili</translation>
+        <translation type="vanished">Si è verificato un errore durante l&apos;esportazione dei profili</translation>
     </message>
     <message>
         <source>No profiles found for import in %1</source>
@@ -10528,7 +10986,7 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
     </message>
     <message numerus="yes">
         <source>, %Ln profile(s) skipped</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>, %Ln profilo importato</numerusform>
             <numerusform>, %Ln profili importati</numerusform>
         </translation>
@@ -10569,7 +11027,7 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
     </message>
     <message>
         <source>A profile change for this name is pending (See: %1)</source>
-        <translation>Una modifica del profilo per questo nome è in sospeso (Vedi: %1)</translation>
+        <translation type="vanished">Una modifica del profilo per questo nome è in sospeso (Vedi: %1)</translation>
     </message>
     <message>
         <source>%1 (originally %2)</source>
@@ -10582,6 +11040,10 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
     <message>
         <source>Created from default settings</source>
         <translation>Creato dalle impostazioni predefinite</translation>
+    </message>
+    <message>
+        <source>Moved from: %1</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>system provided</source>
@@ -10599,6 +11061,10 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
         <source>copy</source>
         <comment>noun</comment>
         <translation>copia</translation>
+    </message>
+    <message>
+        <source>Several profiles named &quot;%1&quot; cannot be exported together. Export them separately.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No profiles found to export</source>
@@ -10770,16 +11236,12 @@ su un breakpoint esistente, attiva o disattiva il suo stato</translation>
         <translation>Regole di colorazione...</translation>
     </message>
     <message>
-        <source>Resume Coloring Rule</source>
-        <translation>Riprendi regola di colorazione</translation>
+        <source>Enable Coloring Rule</source>
+        <translation>Abilita regola di colorazione</translation>
     </message>
     <message>
-        <source>Pause Coloring Rule</source>
-        <translation>Sospendi regola di colorazione</translation>
-    </message>
-    <message>
-        <source>Resume All Coloring Rules</source>
-        <translation>Riprendi tutte le regole di colorazione</translation>
+        <source>Disable Coloring Rule</source>
+        <translation>Disabilita regola di colorazione</translation>
     </message>
     <message>
         <source>Copied %1</source>
@@ -11779,6 +12241,110 @@ Questo riavvierà tutti gli script Lua e potrebbe influire sull&apos;analisi del
         <translation>Fai clic per disattivare tutti i breakpoint
 %1: aggiungi o rimuovi sulla riga attuale nell&apos;editor</translation>
     </message>
+    <message>
+        <source> [Key Server]</source>
+        <translation>[Server delle chiavi]</translation>
+    </message>
+    <message>
+        <source>SCI</source>
+        <translation>SCI</translation>
+    </message>
+    <message>
+        <source>Detected MIs (%1)</source>
+        <translation>MI rilevati (%1)</translation>
+    </message>
+    <message>
+        <source>no peers</source>
+        <translation>nessuna controparte</translation>
+    </message>
+    <message>
+        <source>no peers activated (0/%1 peers)</source>
+        <translation>nessuna controparte attivata (0/%1 controparti)</translation>
+    </message>
+    <message>
+        <source>Formation Time %1 ms (%2/%3 Peers)</source>
+        <translation>Tempo di formazione %1 ms (%2/%3 controparti)</translation>
+    </message>
+    <message>
+        <source>KN %1  AN %2  Frames %3 - %4</source>
+        <translation>KN %1  AN %2  Frame %3 - %4</translation>
+    </message>
+    <message>
+        <source>Key Server SCI</source>
+        <translation>SCI server delle chiavi</translation>
+    </message>
+    <message>
+        <source>Key Server MI</source>
+        <translation>MI server delle chiavi</translation>
+    </message>
+    <message>
+        <source>Target SAK</source>
+        <translation>SAK obiettivo</translation>
+    </message>
+    <message>
+        <source>&lt;Unable to unwrap SAK&gt;</source>
+        <translation>&lt;Unable to unwrap SAK&gt;</translation>
+    </message>
+    <message>
+        <source>Peers (%1)</source>
+        <translation>Controparti (%1)</translation>
+    </message>
+    <message>
+        <source>not activated</source>
+        <translation>non attivato</translation>
+    </message>
+    <message>
+        <source>not installed</source>
+        <translation>non installato</translation>
+    </message>
+    <message>
+        <source>immediate</source>
+        <translation>immediato</translation>
+    </message>
+    <message>
+        <source>not retired</source>
+        <translation>non dismesso</translation>
+    </message>
+    <message>
+        <source> [KS]</source>
+        <translation> [KS]</translation>
+    </message>
+    <message>
+        <source>%1 / %2 / %3</source>
+        <translation>%1 / %2 / %3</translation>
+    </message>
+    <message>
+        <source>MI</source>
+        <translation>MI</translation>
+    </message>
+    <message>
+        <source>Installation Time</source>
+        <translation>Tempo di installazione</translation>
+    </message>
+    <message>
+        <source>Formation Time</source>
+        <translation>Tempo di formazione</translation>
+    </message>
+    <message>
+        <source>Retirement Time</source>
+        <translation>Tempo di dismissione</translation>
+    </message>
+    <message>
+        <source>The directory does not exist</source>
+        <translation>La cartella non esiste</translation>
+    </message>
+    <message>
+        <source>Should the directory %1 be created?</source>
+        <translation>Dovrebbe essere creata la cartella %1?</translation>
+    </message>
+    <message>
+        <source>The directory could not be created</source>
+        <translation>La cartella non può essere creata</translation>
+    </message>
+    <message>
+        <source>The directory %1 could not be created.</source>
+        <translation>La cartella %1 non può essere creata.</translation>
+    </message>
 </context>
 <context>
     <name>RecentCaptureFilesListModel</name>
@@ -12703,11 +13269,11 @@ Questo riavvierà tutti gli script Lua e potrebbe influire sull&apos;analisi del
     </message>
     <message>
         <source>Solo</source>
-        <translation type="unfinished"></translation>
+        <translation>Solo</translation>
     </message>
     <message>
         <source>Unmute selected streams and mute all other streams</source>
-        <translation type="unfinished"></translation>
+        <translation>Ripristina il volume dei flussi selezionati e silenzia tutti gli altri flussi</translation>
     </message>
     <message>
         <source>Route audio to left channel of selected streams</source>
@@ -14559,6 +15125,25 @@ Questo riavvierà tutti gli script Lua e potrebbe influire sull&apos;analisi del
     </message>
 </context>
 <context>
+    <name>StatTableExporter</name>
+    <message>
+        <source>Save Statistics As…</source>
+        <translation>Salva statistiche come...</translation>
+    </message>
+    <message>
+        <source>Plain text file (*.txt);;Comma separated values (*.csv);;XML document (*.xml);;YAML document (*.yaml)</source>
+        <translation>File di testo (*.txt);;Valori separati da virgole (*.csv);;Documento XML (*.xml);;Documento YAML (*.yaml)</translation>
+    </message>
+    <message>
+        <source>Plain text file (*.txt)</source>
+        <translation>File di testo (*.txt)</translation>
+    </message>
+    <message>
+        <source>Error saving file %1</source>
+        <translation>Errore durante il salvataggio del file %1</translation>
+    </message>
+</context>
+<context>
     <name>StatsTreeDialog</name>
     <message>
         <source>Configuration not found</source>
@@ -14578,6 +15163,10 @@ Questo riavvierà tutti gli script Lua e potrebbe influire sull&apos;analisi del
     <message>
         <source>Display filter:</source>
         <translation>Filtro di visualizzazione:</translation>
+    </message>
+    <message>
+        <source>Encapsulation:</source>
+        <translation>Incapsulamento:</translation>
     </message>
     <message>
         <source>Strip Headers</source>
@@ -15496,8 +16085,7 @@ Questo riavvierà tutti gli script Lua e potrebbe influire sull&apos;analisi del
     </message>
     <message>
         <source>(no tagrules.jsonc file yet — will be created on save)</source>
-        <oldsource>(no tagrules file yet — will be created on save)</oldsource>
-        <translation type="unfinished">(nessun file con le regole di etichettatura ancora presente — sarà creato al salvataggio) </translation>
+        <translation>(ancora nessun file tagrules.jsonc — sarà creato al salvataggio)</translation>
     </message>
     <message>
         <source>Click to edit. Drag to move. Sample Emojis &lt;a href=&quot;https://emojipedia.org&quot;&gt;here&lt;/a&gt;. All matching rules are applied.</source>
@@ -15590,22 +16178,6 @@ Questo riavvierà tutti gli script Lua e potrebbe influire sull&apos;analisi del
         <source>Expand All</source>
         <translation>Espandi tutti</translation>
     </message>
-    <message>
-        <source>Save Statistics As…</source>
-        <translation>Salva statistiche come...</translation>
-    </message>
-    <message>
-        <source>Plain text file (*.txt);;Comma separated values (*.csv);;XML document (*.xml);;YAML document (*.yaml)</source>
-        <translation>File di testo (*.txt);;Valori separati da virgole (*.csv);;Documento XML (*.xml);;Documento YAML (*.yaml)</translation>
-    </message>
-    <message>
-        <source>Plain text file (*.txt)</source>
-        <translation>File di testo (*.txt)</translation>
-    </message>
-    <message>
-        <source>Error saving file %1</source>
-        <translation>Errore durante il salvataggio del file %1</translation>
-    </message>
 </context>
 <context>
     <name>TcpDedupDialog</name>
@@ -15646,6 +16218,149 @@ Preferenze → Protocolli → TCP per utilizzare questa tabella.</translation>
     <message>
         <source>Stream:</source>
         <translation>Flusso:</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeColorEditor</name>
+    <message>
+        <source>Filter colors</source>
+        <translation>Colori dei filtri</translation>
+    </message>
+    <message>
+        <source>Changed only</source>
+        <translation>Solo modificati</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Colore</translation>
+    </message>
+    <message>
+        <source>Value (Light)</source>
+        <translation>Valore (chiaro)</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Stato</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Chiaro</translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Scegli...</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Ripristina</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Scuro</translation>
+    </message>
+    <message>
+        <source>Use Auto</source>
+        <translation>Utilizza Auto</translation>
+    </message>
+    <message>
+        <source>Add Color</source>
+        <translation>Aggiungi colore</translation>
+    </message>
+    <message>
+        <source>Remove Color</source>
+        <translation>Rimuovi colore</translation>
+    </message>
+    <message>
+        <source>Graph color cycle. No backfill from the default theme.</source>
+        <translation>Ciclo di colori del grafico. Nessun riempimento dal tema predefinito.</translation>
+    </message>
+    <message>
+        <source>color %1</source>
+        <translation>colore %1</translation>
+    </message>
+    <message>
+        <source>No graph colors</source>
+        <translation>Nessun colore nel grafico</translation>
+    </message>
+    <message>
+        <source>Derived (read-only)</source>
+        <translation>Derivato (sola lettura)</translation>
+    </message>
+    <message>
+        <source>Value (Dark)</source>
+        <translation>Valore (scuro)</translation>
+    </message>
+    <message>
+        <source>edited</source>
+        <translation>modificato</translation>
+    </message>
+    <message>
+        <source>changed</source>
+        <translation>modificato</translation>
+    </message>
+    <message>
+        <source>required</source>
+        <translation>richiesto</translation>
+    </message>
+    <message>
+        <source>Derived, read-only. Source: %1. Not stored in theme files.</source>
+        <translation>Derivato, in sola lettura. Origine: %1. Non archiviato nei file del tema.</translation>
+    </message>
+    <message>
+        <source> Right-click the row to go to a source color.</source>
+        <translation>Fai clic con il tasto destro sulla riga per passare a un colore di origine.</translation>
+    </message>
+    <message>
+        <source>changed by another color</source>
+        <translation>modificato da un altro colore</translation>
+    </message>
+    <message>
+        <source>Affects: %1.</source>
+        <translation>Interessa: %1.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not a color. Use #rrggbb.</source>
+        <translation>&quot;%1&quot; non è un colore. Usa #rrggbb.</translation>
+    </message>
+    <message>
+        <source>Revert to the saved value</source>
+        <translation>Ripristina il valore salvato</translation>
+    </message>
+    <message>
+        <source>Remove this color; the saved theme does not set it</source>
+        <translation>Rimuovi questo colore; il tema salvato non lo imposta</translation>
+    </message>
+    <message>
+        <source>No source color</source>
+        <translation>Nessun colore di origine</translation>
+    </message>
+    <message>
+        <source>%1 (derived)</source>
+        <translation>%1 (derivato)</translation>
+    </message>
+    <message>
+        <source>Go to %1</source>
+        <translation>Vai a %1</translation>
+    </message>
+    <message>
+        <source>Also uses %1</source>
+        <translation>Utilizza anche %1</translation>
+    </message>
+    <message>
+        <source>Revert Color</source>
+        <translation>Ripristina colore</translation>
+    </message>
+    <message>
+        <source>auto %1</source>
+        <translation>auto %1</translation>
+    </message>
+    <message>
+        <source>auto row background</source>
+        <translation>sfondo riga automatica</translation>
+    </message>
+    <message>
+        <source>Choose %1 (%2)</source>
+        <translation>Scegli %1 (%2)</translation>
     </message>
 </context>
 <context>
@@ -15844,6 +16559,557 @@ Preferenze → Protocolli → TCP per utilizzare questa tabella.</translation>
     </message>
 </context>
 <context>
+    <name>ThemeDesignerDialog</name>
+    <message>
+        <source>Theme Designer</source>
+        <translation>Creatore di temi</translation>
+    </message>
+    <message>
+        <source>Themes</source>
+        <translation>Temi</translation>
+    </message>
+    <message>
+        <source>Bundled themes cannot be modified. Changes are saved as a new personal theme.</source>
+        <translation>I temi predefiniti non possono essere modificati. Le modifiche sono salvate come un nuovo tema personale.</translation>
+    </message>
+    <message>
+        <source>New…</source>
+        <translation>Nuovo...</translation>
+    </message>
+    <message>
+        <source>Copy…</source>
+        <translation>Copia…</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>Rinomina…</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Elimina</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Importa…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Esporta...</translation>
+    </message>
+    <message>
+        <source>Personal themes folder:</source>
+        <translation>Cartella dei temi personali:</translation>
+    </message>
+    <message>
+        <source>Open the folder in the file manager</source>
+        <translation>Apri la cartella nel gestore file</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Nome:</translation>
+    </message>
+    <message>
+        <source>Author:</source>
+        <translation>Autore:</translation>
+    </message>
+    <message>
+        <source>Description:</source>
+        <translation>Descrizione:</translation>
+    </message>
+    <message>
+        <source>Appearance:</source>
+        <translation>Aspetto:</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Chiaro</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Scuro</translation>
+    </message>
+    <message>
+        <source>side to edit and preview</source>
+        <translation>lato per modificare e visualizzare un&apos;anteprima</translation>
+    </message>
+    <message>
+        <source>Colors</source>
+        <translation>Colori</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation>Caratteri</translation>
+    </message>
+    <message>
+        <source>Default values use the platform fonts and are not written to the file, so the theme stays portable.</source>
+        <translation>I valori predefiniti utilizzano i caratteri della piattaforma e non vengono scritti nel file, in modo che il tema rimanga portabile.</translation>
+    </message>
+    <message>
+        <source>Family:</source>
+        <translation>Famiglia:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Dimensione:</translation>
+    </message>
+    <message>
+        <source>Sample:</source>
+        <translation>Esempio:</translation>
+    </message>
+    <message>
+        <source>Packets: 9 · Displayed: 9 (100.0%)</source>
+        <translation>Pacchetti: 9 · Visualizzati: 9 (100,0%)</translation>
+    </message>
+    <message>
+        <source>Example GIF query packets have jumbo window sizes 0123456789</source>
+        <translation>Zitto, fissa il traffico che blocca quei brevi dump 0123456789</translation>
+    </message>
+    <message>
+        <source>Code</source>
+        <translation>Codice</translation>
+    </message>
+    <message>
+        <source>Compare with:</source>
+        <translation>Confronta con:</translation>
+    </message>
+    <message>
+        <source>Previous Change</source>
+        <translation>Modifica precedente</translation>
+    </message>
+    <message>
+        <source>Next Change</source>
+        <translation>Modifica successiva</translation>
+    </message>
+    <message>
+        <source>Copy to Clipboard</source>
+        <translation>Copia negli appunti</translation>
+    </message>
+    <message>
+        <source>Welcome Page</source>
+        <translation>Pagina di benvenuto</translation>
+    </message>
+    <message>
+        <source>Packet List</source>
+        <translation>Elenco pacchetti</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <translation>Aiuto</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Ripristina</translation>
+    </message>
+    <message>
+        <source>Use Theme</source>
+        <translation>Usa tema</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Salva</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Chiudi</translation>
+    </message>
+    <message>
+        <source>%1 Copy</source>
+        <translation>%1 copia</translation>
+    </message>
+    <message>
+        <source>Copy Theme</source>
+        <translation>Copia tema</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copia</translation>
+    </message>
+    <message>
+        <source>Save Theme As</source>
+        <translation>Salva tema come</translation>
+    </message>
+    <message>
+        <source>New Theme</source>
+        <translation>Nuovo tema</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <translation>Crea</translation>
+    </message>
+    <message>
+        <source>Rename Theme</source>
+        <translation>Rinomina temi</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Rinomina</translation>
+    </message>
+    <message>
+        <source>%1 (bundled)</source>
+        <translation>%1 (incluso)</translation>
+    </message>
+    <message>
+        <source>Import Theme</source>
+        <translation>Importa tema</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; could not be imported.</source>
+        <translation>&quot;%1&quot; non può essere importato. </translation>
+    </message>
+    <message>
+        <source>Your monospace font preference on the Fonts page (%1) overrides the theme&apos;s monospace font, so this setting only applies where that preference is not set. The Packet List sample shows the theme&apos;s font, the Lua Code sample your preference.</source>
+        <translation>La preferenza per il carattere a larghezza fissa impostata nella pagina Caratteri (%1) ha la precedenza su quella del tema; pertanto, questa impostazione si applica solo laddove tale preferenza non sia stata definita. l&apos;esempio dell&apos;elenco dei pacchetti mostra il carattere del tema, l&apos;esempio del codice Lua la tua preferenza.</translation>
+    </message>
+    <message>
+        <source>Lua Code</source>
+        <translation>Codice Lua</translation>
+    </message>
+    <message>
+        <source>Save the theme (%1)</source>
+        <translation>Salva il tema (%1)</translation>
+    </message>
+    <message>
+        <source>Bundled</source>
+        <translation>Incluso</translation>
+    </message>
+    <message>
+        <source>Personal</source>
+        <translation>Personale</translation>
+    </message>
+    <message>
+        <source>No personal themes yet</source>
+        <translation>Ancora nessun tema personale</translation>
+    </message>
+    <message>
+        <source>The theme &quot;%1&quot; could not be loaded.</source>
+        <translation>Impossibile caricare il tema &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>Bundled with Wireshark, read-only</source>
+        <translation>Incluso con Wireshark, in sola lettura</translation>
+    </message>
+    <message>
+        <source>Personal theme, %1.jsonc</source>
+        <translation>Tema personale, %1.jsonc</translation>
+    </message>
+    <message>
+        <source>The theme &quot;%1&quot; has unsaved changes.</source>
+        <translation>Il tema &quot;%1&quot; presenta modifiche non salvate.</translation>
+    </message>
+    <message>
+        <source>Platform default</source>
+        <translation>Predefinito della piattaforma</translation>
+    </message>
+    <message>
+        <source>%1 (not installed)</source>
+        <translation>%1 (non installato)</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Predefinito</translation>
+    </message>
+    <message>
+        <source>%1 pt</source>
+        <translation>%1 pt</translation>
+    </message>
+    <message>
+        <source>Revert Font</source>
+        <translation>Ripristina carattere</translation>
+    </message>
+    <message>
+        <source>Regular font</source>
+        <translation>Carattere normale</translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation>Carattere a larghezza fissa</translation>
+    </message>
+    <message>
+        <source>Saved file</source>
+        <translation>File salvato</translation>
+    </message>
+    <message>
+        <source>%1 changed, %2 added, %3 removed</source>
+        <translation>%1 modificato, %2 aggiunto, %3 rimosso</translation>
+    </message>
+    <message>
+        <source>Not valid: %1 is not a color. The theme cannot be saved.</source>
+        <translation>Non valido: %1 non è un colore. Il tema non può essere salvato.</translation>
+    </message>
+    <message>
+        <source>Not valid: %1 is required. The theme cannot be saved.</source>
+        <translation>Non valido: %1 è richiesto. Il tema non può essere salvato.</translation>
+    </message>
+    <message>
+        <source>Not valid: the file does not read back unchanged. The theme cannot be saved.</source>
+        <translation>Non valido: il file, una volta riletto, non risulta identico all&apos;originale. Il tema non può essere salvato.</translation>
+    </message>
+    <message>
+        <source>Valid. Parses with the theme parser and reads back unchanged.</source>
+        <translation>Valido. Viene analizzato dal parser dei temi e, se riletto, risulta invariato.</translation>
+    </message>
+    <message>
+        <source>1 color is not valid. Fix it to save.</source>
+        <translation>1 colore non è valido. Correggilo per salvare.</translation>
+    </message>
+    <message>
+        <source>%1 colors are not valid. Fix them to save.</source>
+        <translation>%1 colori non sono validi. Correggili per salvare.</translation>
+    </message>
+    <message>
+        <source>%1 edited, %2 changed as a consequence. Not saved.</source>
+        <translation>%1 modificato, %2 cambiato di conseguenza. Non salvato.</translation>
+    </message>
+    <message>
+        <source>Loaded with problems. Saving rewrites the file without the invalid entries.</source>
+        <translation>Caricato con problemi. Il salvataggio riscrive il file eliminando le voci non valide.</translation>
+    </message>
+    <message>
+        <source>Bundled theme, no changes.</source>
+        <translation>Tema incluso, nessuna modifica.</translation>
+    </message>
+    <message>
+        <source>No unsaved changes.</source>
+        <translation>Nessuna modifica non salvata.</translation>
+    </message>
+    <message>
+        <source>Save As…</source>
+        <translation>Salva come...</translation>
+    </message>
+    <message>
+        <source>Save the theme first.</source>
+        <translation>Salva prima il tema.</translation>
+    </message>
+    <message>
+        <source>Not a theme color.</source>
+        <translation>Non è il colore di un tema.</translation>
+    </message>
+    <message>
+        <source>Links have no color of their own; they follow %1.</source>
+        <translation>I collegamenti non hanno un colore proprio; seguono %1.</translation>
+    </message>
+    <message>
+        <source>Cleared the color filter to show %1.</source>
+        <translation>Rimosso il filtro colore per mostrare %1.</translation>
+    </message>
+    <message>
+        <source>Not a theme color</source>
+        <translation>Non è il colore di un tema</translation>
+    </message>
+    <message>
+        <source>%1  %2</source>
+        <extracomment>Theme Designer sample context menu entry: the part a color paints (Text, Background, Border, Link text), then the color name.</extracomment>
+        <translation>%1  %2</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; (links follow it) · %2</source>
+        <extracomment>Tooltip over a Theme Designer sample: color name, then the part it paints.</extracomment>
+        <translation>&lt;b&gt;%1&lt;/b&gt; (i collegamenti lo seguono) · %2</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; · %2</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; · %2</translation>
+    </message>
+    <message>
+        <source>Click to select it in Colors. Right-click for all colors here.</source>
+        <translation>Fai clic per selezionarlo in Colori. Fai clic con il tasto destro per tutti i colori qui.</translation>
+    </message>
+    <message>
+        <source>The personal themes folder is not available, so the theme cannot be saved.</source>
+        <translation>La cartella dei temi personali non è disponibile, pertanto non è possibile salvare il tema.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled theme, so the theme cannot be saved under it.</source>
+        <translation>&quot;%1&quot; è il nome di un tema incluso nel pacchetto, pertanto non è possibile salvare il tema con questo nome.</translation>
+    </message>
+    <message>
+        <source>The theme does not read back unchanged, so it was not saved.</source>
+        <translation>Il tema non viene letto correttamente dopo il salvataggio, pertanto non è stato salvato.</translation>
+    </message>
+    <message>
+        <source>The theme could not be saved to %1: %2</source>
+        <translation>Il tema non può essere salvato in %1: %2</translation>
+    </message>
+    <message>
+        <source>The saved file %1 does not load as a theme.</source>
+        <translation>Il file salvato %1 non viene caricato come tema.</translation>
+    </message>
+    <message>
+        <source>The theme has changes that cannot be saved. Fix or revert them before renaming it.</source>
+        <translation>Il tema presenta modifiche che non possono essere salvate. Correggile o annullale prima di rinominarlo.</translation>
+    </message>
+    <message>
+        <source>The theme was saved as %1, but the old file %2 could not be removed.</source>
+        <translation>Il tema è stato salvato come %1, ma non è stato possibile rimuovere il vecchio file %2.</translation>
+    </message>
+    <message>
+        <source>Delete the theme &quot;%1&quot;?</source>
+        <translation>Vuoi eliminare il tema &quot;%1&quot;?</translation>
+    </message>
+    <message>
+        <source>The file %1 is removed. This cannot be undone.</source>
+        <translation>Il file %1 è stato rimosso. L&apos;operazione non può essere annullata.</translation>
+    </message>
+    <message>
+        <source>The file %1 could not be removed.</source>
+        <translation>Impossibile rimuovere il file %1.</translation>
+    </message>
+    <message>
+        <source>Theme files (*.jsonc *.json)</source>
+        <translation>File di tema (*.jsonc *.json)</translation>
+    </message>
+    <message>
+        <source>The file is larger than 1 MiB.</source>
+        <translation>Il file è più grande di 1 MB.</translation>
+    </message>
+    <message>
+        <source>The file could not be read: %1</source>
+        <translation>Il file non può essere letto: %1</translation>
+    </message>
+    <message>
+        <source>The file is not a theme.</source>
+        <translation>Il file non è un tema.</translation>
+    </message>
+    <message>
+        <source>Imported.</source>
+        <translation>Importato.</translation>
+    </message>
+    <message>
+        <source>Imported with 1 note.</source>
+        <translation>Importato con 1 nota.</translation>
+    </message>
+    <message>
+        <source>Imported with %1 notes.</source>
+        <translation>Importato con %1 note.</translation>
+    </message>
+    <message>
+        <source>Export Theme</source>
+        <translation>Esporta tema</translation>
+    </message>
+    <message>
+        <source>The theme could not be exported to %1: %2</source>
+        <translation>Il tema non può essere esportato in %1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeImportErrorDialog</name>
+    <message>
+        <source>Nothing was copied to your personal themes. Imported files are limited in size and may only contain meta data, colors and fonts.</source>
+        <translation>Nulla è stato copiato nei tuoi temi personali. I file importati hanno dimensioni limitate e possono contenere esclusivamente metadati, colori e caratteri.</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeLuaCodePreview</name>
+    <message>
+        <source>Save Image As…</source>
+        <translation>Salva immagine come...</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeManager</name>
+    <message>
+        <source>Theme &quot;%1&quot; not found.</source>
+        <translation>Tema &quot;%1&quot; non trovato.</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeNameDialog</name>
+    <message>
+        <source>Copy of:</source>
+        <translation>Copia di:</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Nome:</translation>
+    </message>
+    <message>
+        <source>File name:</source>
+        <translation>Nome file:</translation>
+    </message>
+    <message>
+        <source>Folder:</source>
+        <translation>Cartella:</translation>
+    </message>
+    <message>
+        <source>The file name is made from the name. A name already used by a bundled or personal theme gets a number appended.</source>
+        <translation>Il nome del file viene generato a partire dal nome. Se un nome è già utilizzato da un tema predefinito o personale, vi viene aggiunto un numero.</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeParser</name>
+    <message>
+        <source>Could not open &quot;%1&quot;.</source>
+        <translation>Impossibile aprire &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>Line %1, column %2: %3</source>
+        <translation>Riga %1, colonna %2: %3</translation>
+    </message>
+    <message>
+        <source>missing required section &quot;%1&quot;</source>
+        <translation>manca la sezione richiesta &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>unknown section &quot;%1&quot;.</source>
+        <translation>sezione sconosciuta &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>Line %1: %2</source>
+        <translation>Riga %1: %2</translation>
+    </message>
+    <message>
+        <source>%1.%2: &quot;%3&quot; is not a color.</source>
+        <translation>%1.%2: &quot;%3&quot; non è un colore.</translation>
+    </message>
+    <message>
+        <source>%1: only one side set, the other side uses the same value.</source>
+        <translation>%1: è impostato solo un lato; l&apos;altro lato utilizza lo stesso valore.</translation>
+    </message>
+    <message>
+        <source>%1.%2: not a color pair.</source>
+        <translation>%1.%2: non è una coppia di colori.</translation>
+    </message>
+    <message>
+        <source>%1.%2: unknown color, skipped.</source>
+        <translation>%1.%2: colore sconosciuto, ignorato.</translation>
+    </message>
+    <message>
+        <source>%1: missing required color &quot;%2&quot;.</source>
+        <translation>%1: manca il colore richiesto &quot;%2&quot;.</translation>
+    </message>
+</context>
+<context>
+    <name>ThemePreviewPick</name>
+    <message>
+        <source>Link text</source>
+        <translation>Testo del collegamento</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Testo</translation>
+    </message>
+    <message>
+        <source>Border</source>
+        <translation>Bordo</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Sfondo</translation>
+    </message>
+    <message>
+        <source>Save Theme Preview</source>
+        <translation>Salva anteprima tema</translation>
+    </message>
+    <message>
+        <source>PNG Image (*.png)</source>
+        <translation>Immagine PNG (*.png)</translation>
+    </message>
+    <message>
+        <source>Could not write the image to &quot;%1&quot;.</source>
+        <translation>Impossibile scrivere l&apos;immagine su &quot;%1&quot;.</translation>
+    </message>
+</context>
+<context>
     <name>ThemePreviewWidget</name>
     <message>
         <source>No.</source>
@@ -15882,18 +17148,6 @@ Preferenze → Protocolli → TCP per utilizzare questa tabella.</translation>
         <translation>Salva immagine come...</translation>
     </message>
     <message>
-        <source>Save Theme Preview</source>
-        <translation>Salva anteprima tema</translation>
-    </message>
-    <message>
-        <source>PNG Image (*.png)</source>
-        <translation>Immagine PNG (*.png)</translation>
-    </message>
-    <message>
-        <source>Could not write the image to &quot;%1&quot;.</source>
-        <translation>Impossibile scrivere l&apos;immagine su &quot;%1&quot;.</translation>
-    </message>
-    <message>
         <source>Info</source>
         <translation>Info</translation>
     </message>
@@ -15909,9 +17163,618 @@ Preferenze → Protocolli → TCP per utilizzare questa tabella.</translation>
         <source>Packets: %1</source>
         <translation>Pacchetti: %1</translation>
     </message>
+</context>
+<context>
+    <name>ThemeTokenHandler</name>
     <message>
-        <source>Displayed: %1 (100.0%)</source>
-        <translation>Visualizzati: %1 (100.0%)</translation>
+        <source>accent.info at 40% opacity</source>
+        <translation>accent.info al 40% di opacità</translation>
+    </message>
+    <message>
+        <source>accent.success at 40% opacity</source>
+        <translation>accent.success al 40% di opacità</translation>
+    </message>
+    <message>
+        <source>accent.warning at 40% opacity</source>
+        <translation>accent.warning al 40% di opacità</translation>
+    </message>
+    <message>
+        <source>accent.error at 40% opacity</source>
+        <translation>accent.error al 40% di opacità</translation>
+    </message>
+    <message>
+        <source>black or white on expert.comment</source>
+        <translation>nero o bianco su expert.comment</translation>
+    </message>
+    <message>
+        <source>palette.base 30% toward brand.primary</source>
+        <translation>palette.base al 30% verso brand.primary</translation>
+    </message>
+    <message>
+        <source>palette.window 40% toward brand.primary</source>
+        <translation>palette.window al 40% verso brand.primary</translation>
+    </message>
+    <message>
+        <source>brand.primary 65% darker</source>
+        <translation>brand.primary 65% più scuro</translation>
+    </message>
+    <message>
+        <source>palette.base 50% toward palette.windowText</source>
+        <translation>palette.base al 50% verso palette.windowText</translation>
+    </message>
+    <message>
+        <source>palette.base 40% toward palette.windowText</source>
+        <translation>palette.base al 40% verso palette.windowText</translation>
+    </message>
+    <message>
+        <source>black or white on packets.selection, kept readable on it</source>
+        <translation>nero o bianco su packets.selection, reso leggibile</translation>
+    </message>
+    <message>
+        <source>black or white on packets.inactive, kept readable on it</source>
+        <translation>nero o bianco su packets.inactive, reso leggibile</translation>
+    </message>
+    <message>
+        <source>black or white on packets.marked, kept readable on it</source>
+        <translation>nero o bianco su packets.marked, reso leggibile</translation>
+    </message>
+    <message>
+        <source>palette.base 40% toward accent.error</source>
+        <translation>palette.base al 40% verso accent.error</translation>
+    </message>
+    <message>
+        <source>palette.base 40% toward brand.primary</source>
+        <translation>palette.base al 40% verso brand.primary</translation>
+    </message>
+    <message>
+        <source>accent.error 30% darker (light) / 50% lighter (dark)</source>
+        <translation>accent.error al 30% più scuro (chiaro) / 50% più chiaro (scuro)</translation>
+    </message>
+    <message>
+        <source>brand.primary 30% darker (light) / 50% lighter (dark)</source>
+        <translation>brand.primary al 30% più scuro (chiaro) / 50% più chiaro (scuro)</translation>
+    </message>
+    <message>
+        <source>palette.base 33% toward accent.success</source>
+        <translation>palette.base al 33% verso accent.success</translation>
+    </message>
+    <message>
+        <source>palette.base 33% toward accent.success, moved until black or white text is readable on it</source>
+        <translation>palette.base al 33% verso accent.success, spostato finché il testo nero o bianco risulti leggibile su di esso</translation>
+    </message>
+    <message>
+        <source>palette.base 33% toward accent.error</source>
+        <translation>palette.base al 33% verso accent.error</translation>
+    </message>
+    <message>
+        <source>palette.base 33% toward accent.error, moved until black or white text is readable on it</source>
+        <translation>palette.base al 33% verso accent.error, spostato finché il testo nero o bianco risulti leggibile su di esso</translation>
+    </message>
+    <message>
+        <source>palette.base 33% toward accent.warning</source>
+        <translation>palette.base al 33% verso accent.warning</translation>
+    </message>
+    <message>
+        <source>palette.base 33% toward accent.warning, moved until black or white text is readable on it</source>
+        <translation>palette.base al 33% verso accent.warning, spostato finché il testo nero o bianco risulti leggibile su di esso</translation>
+    </message>
+    <message>
+        <source>palette.base</source>
+        <translation>palette.base</translation>
+    </message>
+    <message>
+        <source>palette.text 50% toward palette.base, lifted to the large text ratio on filter.busy</source>
+        <translation>palette.text al 50% verso palette.base, elevato al rapporto di contrasto per testo grande su filter.busy</translation>
+    </message>
+    <message>
+        <source>accent.info</source>
+        <translation>accent.info</translation>
+    </message>
+    <message>
+        <source>accent.success</source>
+        <translation>accent.success</translation>
+    </message>
+    <message>
+        <source>accent.warning</source>
+        <translation>accent.warning</translation>
+    </message>
+    <message>
+        <source>accent.error</source>
+        <translation>accent.error</translation>
+    </message>
+    <message>
+        <source>palette.mid</source>
+        <translation>palette.mid</translation>
+    </message>
+    <message>
+        <source>fixed code editor default</source>
+        <translation>predefinito fisso dell&apos;editor di codice</translation>
+    </message>
+    <message>
+        <source>palette.mid, kept readable on palette.base</source>
+        <translation>palette.mid, reso leggibile su palette.base</translation>
+    </message>
+    <message>
+        <source>accent.success 30% darker (light) / lighter (dark)</source>
+        <translation>accent.success al 30% più scuro (chiaro) / più chiaro (scuro)</translation>
+    </message>
+    <message>
+        <source>accent.info 30% darker (light) / lighter (dark)</source>
+        <translation>accent.info al 30% più scuro (chiaro) / più chiaro (scuro)</translation>
+    </message>
+    <message>
+        <source>palette.highlight 40% darker, kept apart from palette.window and readable under HeaderText</source>
+        <translation>palette.highlight, al 40% più scuro, tenuto separato da palette.window e leggibile sotto HeaderText</translation>
+    </message>
+    <message>
+        <source>palette.highlightedText if readable on HeaderBackground, else black or white</source>
+        <translation>palette.highlightedText, se leggibile su HeaderBackground; in caso contrario, nero o bianco</translation>
+    </message>
+    <message>
+        <source>HeaderText 25% toward HeaderBackground, kept at the large text ratio (readable text ratio in high contrast)</source>
+        <translation>HeaderText al 25% verso HeaderBackground, mantenuto al rapporto di contrasto per testo grande (rapporto di leggibilità del testo in alto contrasto)</translation>
+    </message>
+    <message>
+        <source>brand.primary, kept readable on palette.base</source>
+        <translation>brand.primary, reso leggibile su palette.base</translation>
+    </message>
+    <message>
+        <source>palette.mid, kept at the non-text ratio to palette.base</source>
+        <translation>palette.mid, mantenuto al rapporto di contrasto non testuale rispetto a palette.base</translation>
+    </message>
+    <message>
+        <source>ControlBorder</source>
+        <translation>ControlBorder</translation>
+    </message>
+    <message>
+        <source>palette.base 53% toward palette.mid, kept at the divider ratio to palette.base</source>
+        <translation>palette.base al 53% verso palette.mid, mantenendo il rapporto di suddivisione rispetto a palette.base</translation>
+    </message>
+    <message>
+        <source>palette.text 40% toward palette.base, kept readable on palette.base</source>
+        <translation>palette.text al 40% verso palette.base, reso leggibile su palette.base</translation>
+    </message>
+    <message>
+        <source>palette.base 16% (light) / 22% (dark) toward accent.success</source>
+        <translation>palette.base al 16% (chiaro) / 22% (scuro) verso accent.success</translation>
+    </message>
+    <message>
+        <source>palette.base 16% (light) / 30% (dark) toward accent.info</source>
+        <translation>palette.base al 16% (chiaro) / 30% (scuro) verso accent.info</translation>
+    </message>
+    <message>
+        <source>palette.base 10% (light) / 22% (dark) toward accent.error</source>
+        <translation>palette.base al 10% (chiaro) / 22% (scuro) verso accent.error</translation>
+    </message>
+    <message>
+        <source>palette.base 10% (light) / 22% (dark) toward accent.info</source>
+        <translation>palette.base al 10% (chiaro) / 22% (scuro) verso accent.info</translation>
+    </message>
+    <message>
+        <source>palette.base 45% toward accent.info</source>
+        <translation>palette.base al 45% verso accent.info</translation>
+    </message>
+    <message>
+        <source>palette.base 8% (light) / 22% (dark) toward accent.error</source>
+        <translation>palette.base al 8% (chiaro) / 22% (scuro) verso accent.error</translation>
+    </message>
+    <message>
+        <source>palette.base 50% toward accent.error</source>
+        <translation>palette.base al 50% verso accent.error</translation>
+    </message>
+    <message>
+        <source>palette.alternateBase when set, else palette.base; in dark mode kept at the dark card surface ratio to palette.base</source>
+        <translation>palette.alternateBase, se impostato; in caso contrario, palette.base; in modalità scura, viene mantenuto in un rapporto rispetto a palette.base pari a quello tra la superficie scura delle card e palette.base stesso</translation>
+    </message>
+    <message>
+        <source>border.separator, kept at the divider ratio to CardBackground</source>
+        <translation>border.separator, mantenuto secondo il rapporto di suddivisione rispetto a CardBackground</translation>
+    </message>
+    <message>
+        <source>border.separator, kept at the divider ratio to OverlayCardBackground</source>
+        <translation>border.separator, mantenuto secondo il rapporto di suddivisione rispetto a OverlayCardBackground</translation>
+    </message>
+    <message>
+        <source>SectionHeader, kept readable on CardBackground</source>
+        <translation>SectionHeaderHover, reso leggibile su CardBackground</translation>
+    </message>
+    <message>
+        <source>SectionHeaderHover, kept readable on CardBackground</source>
+        <translation>SectionHeaderHover, reso leggibile su CardBackground</translation>
+    </message>
+    <message>
+        <source>the palette link color, kept readable on CardBackground and on CardLinkHover</source>
+        <translation>il colore dei collegamenti della tavolozza, reso leggibile su CardBackground e su CardLinkHover</translation>
+    </message>
+    <message>
+        <source>hover fill of palette.highlight on CardBackground, moved until CardLink reads on it</source>
+        <translation>riempimento al passaggio del puntatore con palette.highlight su CardBackground, spostato in modo che CardLink risulti leggibile su di esso</translation>
+    </message>
+    <message>
+        <source>palette.highlight, kept readable on CardBackground</source>
+        <translation>palette.highlight, reso leggibile su CardBackground</translation>
+    </message>
+    <message>
+        <source>the lighter of palette.base and CardBackground</source>
+        <translation>il più chiaro tra palette.base e CardBackground</translation>
+    </message>
+    <message>
+        <source>black or white on accent.success</source>
+        <translation>nero o bianco su accent.success</translation>
+    </message>
+    <message>
+        <source>black or white on accent.warning</source>
+        <translation>nero o bianco su accent.warning</translation>
+    </message>
+    <message>
+        <source>black or white on accent.error</source>
+        <translation>nero o bianco su accent.error</translation>
+    </message>
+    <message>
+        <source>black or white on accent.info</source>
+        <translation>nero o bianco su accent.info</translation>
+    </message>
+    <message>
+        <source>black or white on filter.valid</source>
+        <translation>nero o bianco su filter.valid</translation>
+    </message>
+    <message>
+        <source>black or white on filter.invalid</source>
+        <translation>nero o bianco su filter.invalid</translation>
+    </message>
+    <message>
+        <source>black or white on filter.deprecated</source>
+        <translation>nero o bianco su filter.deprecated</translation>
+    </message>
+    <message>
+        <source>accent.success 60% darker</source>
+        <translation>accent.success 60% più scuro</translation>
+    </message>
+    <message>
+        <source>accent.success at 20% opacity</source>
+        <translation>accent.success al 20% di opacità</translation>
+    </message>
+    <message>
+        <source>accent.success 50% lighter</source>
+        <translation>accent.success 50% più chiaro</translation>
+    </message>
+    <message>
+        <source>accent.success 70% lighter</source>
+        <translation>accent.success 70% più chiaro</translation>
+    </message>
+    <message>
+        <source>accent.success 30% lighter</source>
+        <translation>accent.success 30% più chiaro</translation>
+    </message>
+    <message>
+        <source>accent.success 20% darker</source>
+        <translation>accent.success 20% più scuro</translation>
+    </message>
+    <message>
+        <source>accent.success 8% darker</source>
+        <translation>accent.success 8% più scuro</translation>
+    </message>
+    <message>
+        <source>accent.success 16% darker</source>
+        <translation>accent.success 16% più scuro</translation>
+    </message>
+    <message>
+        <source>accent.success 40% darker</source>
+        <translation>accent.success al 40% più scuro</translation>
+    </message>
+    <message>
+        <source>black or white faded toward UpdateButtonDisabledBg</source>
+        <translation>nero o bianco sfumato verso UpdateButtonDisabledBg</translation>
+    </message>
+    <message>
+        <source>hover tint on the update bar</source>
+        <translation>colore al passaggio del puntatore sulla barra di aggiornamento</translation>
+    </message>
+    <message>
+        <source>pressed tint on the update bar</source>
+        <translation>colore alla pressione sulla barra dell&apos;aggiornamento</translation>
+    </message>
+    <message>
+        <source>accent.success, kept at the non-text ratio to UpdateBackground in high contrast</source>
+        <translation>accent.success, mantenuto al rapporto di contrasto non testuale per UpdateBackground in alto contrasto</translation>
+    </message>
+    <message>
+        <source>packets.selection when set, else brand.primary</source>
+        <translation>packets.selection, se impostato; altrimenti brand.primary</translation>
+    </message>
+    <message>
+        <source>packets.selectionText when palette.highlight is packets.selection, else black or white on palette.highlight, kept readable on it</source>
+        <translation>packets.selectionText quando palette.highlight corrisponde a packets.selection; altrimenti, nero o bianco su palette.highlight, reso leggibile</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeWelcomePreview</name>
+    <message>
+        <source>Release Notes</source>
+        <translation>Note di rilascio</translation>
+    </message>
+    <message>
+        <source>Download Update</source>
+        <translation>Scarica aggiornamento</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Apri</translation>
+    </message>
+    <message>
+        <source>Capture</source>
+        <translation>Cattura</translation>
+    </message>
+    <message>
+        <source>…using this filter:</source>
+        <translation>...usando questo filtro:</translation>
+    </message>
+    <message>
+        <source>tcp port 443</source>
+        <translation>porta tcp 443</translation>
+    </message>
+    <message>
+        <source>5 interfaces</source>
+        <translation>5 interfacce</translation>
+    </message>
+    <message>
+        <source>Update available: %1 &lt;b&gt;&lt;span style=&quot;color:%2&quot;&gt;%3&lt;/span&gt;&lt;/b&gt;</source>
+        <translation>Aggiornamento disponibile: %1 &lt;b&gt;&lt;span style=&quot;color:%2&quot;&gt;%3&lt;/span&gt;&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Save Image As…</source>
+        <translation>Salva immagine come...</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeWriter</name>
+    <message>
+        <source>Main brand hue: section header hover, link fallback, last selection fallback.</source>
+        <translation>Tonalità principale del marchio: passaggio del puntatore sull&apos;intestazione di sezione, ripiego per i collegamenti, ripiego per l&apos;ultima selezione.</translation>
+    </message>
+    <message>
+        <source>Update bar, valid filter tint fallback, capture bookmark glyph.</source>
+        <translation>Barra do aggiornamento, colore di ripiego dei filtri validi, simbolo dei segnalibri di cattura.</translation>
+    </message>
+    <message>
+        <source>Development Build badge, deprecated filter tint fallback.</source>
+        <translation>Distintivo Versione di sviluppo, ripiego per la colorazione dei filtri obsoleto.</translation>
+    </message>
+    <message>
+        <source>Invalid filter tint fallback, clear glyph, client stream text fallback.</source>
+        <translation>Ripiego per la colorazione del filtro non valido, ripiego per il testo del flusso del client</translation>
+    </message>
+    <message>
+        <source>Bookmark and apply glyphs, expert chat and note fallback.</source>
+        <translation>Segnalibri e applicare simboli, ripiego di conversazioni e note Esperto.</translation>
+    </message>
+    <message>
+        <source>Expert item background without severity.</source>
+        <translation>Sfondo dell&apos;elemento Esperto senza gravità.</translation>
+    </message>
+    <message>
+        <source>Expert comment background.</source>
+        <translation>Sfondo del commento Esperto.</translation>
+    </message>
+    <message>
+        <source>Expert chat background.</source>
+        <translation>Sfondo della conversazione Esperto.</translation>
+    </message>
+    <message>
+        <source>Expert note background.</source>
+        <translation>Sfondo della nota Esperto.</translation>
+    </message>
+    <message>
+        <source>Expert warning background.</source>
+        <translation>Sfondo dell&apos;avviso Esperto.</translation>
+    </message>
+    <message>
+        <source>Expert error background.</source>
+        <translation>Sfondo dell&apos;errore Esperto.</translation>
+    </message>
+    <message>
+        <source>Text on expert backgrounds.</source>
+        <translation>Sfondi del testo Esperto.</translation>
+    </message>
+    <message>
+        <source>Selected packet row background; selection in other lists when palette.highlight is not set.</source>
+        <translation>Sfondo della riga di pacchetto selezionata; selezione in altri elenchi quando palette.highlight non è impostato.</translation>
+    </message>
+    <message>
+        <source>Selected packet row text.</source>
+        <translation>Testo della riga del pacchetto selezionato.</translation>
+    </message>
+    <message>
+        <source>Selection background when the view has no focus.</source>
+        <translation>Sfondo della selezione quando il focus non è sulla vista.</translation>
+    </message>
+    <message>
+        <source>Inactive selection text.</source>
+        <translation>Testo della selezione inattiva.</translation>
+    </message>
+    <message>
+        <source>Marked packet background.</source>
+        <translation>Sfondo del pacchetto marcato.</translation>
+    </message>
+    <message>
+        <source>Marked packet text.</source>
+        <translation>Testo del pacchetto marcato.</translation>
+    </message>
+    <message>
+        <source>Ignored packet background. Auto: the normal row background.</source>
+        <translation>Sfondo del pacchetto ignorato. Auto: lo sfondo predefinito delle righe.</translation>
+    </message>
+    <message>
+        <source>Ignored packet text.</source>
+        <translation>Testo del pacchetto ignorato.</translation>
+    </message>
+    <message>
+        <source>Dimmed text for hidden items.</source>
+        <translation>Testo attenuato per gli elementi nascosti.</translation>
+    </message>
+    <message>
+        <source>Display filter background, valid expression.</source>
+        <translation>Sfondo del filtro di visualizzazione, espressione valida.</translation>
+    </message>
+    <message>
+        <source>Display filter background, invalid expression.</source>
+        <translation>Sfondo del filtro di visualizzazione, espressione non valida.</translation>
+    </message>
+    <message>
+        <source>Display filter background, deprecated syntax.</source>
+        <translation>Sfondo del filtro di visualizzazione, sintassi obsoleta.</translation>
+    </message>
+    <message>
+        <source>Capture filter background while compiling.</source>
+        <translation>Sfondo del filtro di cattura durante la compilazione.</translation>
+    </message>
+    <message>
+        <source>Capture filter text while compiling.</source>
+        <translation>Testo del filtro di cattura durante la compilazione.</translation>
+    </message>
+    <message>
+        <source>Bookmark glyph in the display filter.</source>
+        <translation>Simbolo di segnalibro nel filtro di visualizzazione.</translation>
+    </message>
+    <message>
+        <source>Bookmark glyph in the capture filter.</source>
+        <translation>Simbolo di segnalibro nel filtro di cattura.</translation>
+    </message>
+    <message>
+        <source>Bookmark glyph when the filter matches a saved one.</source>
+        <translation>Simbolo di segnalibro quando il filtro corrisponde a uno salvato.</translation>
+    </message>
+    <message>
+        <source>Clear glyph.</source>
+        <translation>Cancella il simbolo.</translation>
+    </message>
+    <message>
+        <source>Apply glyph.</source>
+        <translation>Applica il simbolo.</translation>
+    </message>
+    <message>
+        <source>Recent filters arrow at rest.</source>
+        <translation>Freccia dei filtri recenti in posizione di riposo.</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: background.</source>
+        <translation>Editor del debugger lua: sfondo.</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: plain text.</source>
+        <translation>Editor del debugger Lua: testo semplice.</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: selection background.</source>
+        <translation>Editor del debugger lua: sfondo della selezione.</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: selected text.</source>
+        <translation>Editor del debugger Lua: testo selezionato.</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: line number gutter and current line background.</source>
+        <translation>Editor del debugger Lua: margine dei numeri di riga e sfondo della riga attuale.</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: line numbers.</source>
+        <translation>Editor del debug Lua: numeri di riga.</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: line the debugger is paused on; may be translucent.</source>
+        <translation>Editor del debugger Lua: riga su cui il debugger è in pausa; può essere trasparente.</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: string literals.</source>
+        <translation>Editor del debugger Lua: stringhe letterali.</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: keywords (drawn bold).</source>
+        <translation>Editor del debugger Lua: parole chiave (in grassetto).</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: numbers.</source>
+        <translation>Editor del debugger lua: numeri.</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: built-in names such as self.</source>
+        <translation>Editor del debugger lua: nomi interni come self.</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: names of called functions.</source>
+        <translation>Editor del debugger Lua: nomi delle funzioni invocate.</translation>
+    </message>
+    <message>
+        <source>Lua Debugger editor: comments.</source>
+        <translation>Editor del debugger Lua: commenti.</translation>
+    </message>
+    <message>
+        <source>Follow Stream client background.</source>
+        <translation>Sfondo del client di Segui flusso.</translation>
+    </message>
+    <message>
+        <source>Follow Stream client text.</source>
+        <translation>Testo del client di Segui flusso.</translation>
+    </message>
+    <message>
+        <source>Follow Stream server background.</source>
+        <translation>Sfondo del server di Segui flusso.</translation>
+    </message>
+    <message>
+        <source>Follow Stream server text.</source>
+        <translation>Testo del server di Segui flusso.</translation>
+    </message>
+    <message>
+        <source>Window background (QPalette::Window).</source>
+        <translation>Sfondo della finestra (QPalette::Window).</translation>
+    </message>
+    <message>
+        <source>View background (lists, editors).</source>
+        <translation>Sfondo della vista (elenchi, editor).</translation>
+    </message>
+    <message>
+        <source>View text.</source>
+        <translation>Testo della vista.</translation>
+    </message>
+    <message>
+        <source>Window text.</source>
+        <translation>Testo della finestra.</translation>
+    </message>
+    <message>
+        <source>Alternate rows in lists and tables.</source>
+        <translation>Righe alternate in elenchi e tabelle.</translation>
+    </message>
+    <message>
+        <source>Mid gray: borders, section headers, separators.</source>
+        <translation>Grigio medio: bordi, intestazioni di sezione, separatori.</translation>
+    </message>
+    <message>
+        <source>Light bevel shade (QPalette::Midlight).</source>
+        <translation>Sfumatura a rilievo chiara (QPalette::Midlight).</translation>
+    </message>
+    <message>
+        <source>Selection in all lists except the packet list; the welcome header and hover fills derive from it. Auto: packets.selection, else brand.primary.</source>
+        <translation>Selezione in tutti gli elenchi, a eccezione dell&apos;elenco dei pacchetti; l&apos;intestazione di benvenuto e i riempimenti al passaggio del mouse ne derivano. Impostazione automatica: packets.selection; in alternativa: brand.primary.</translation>
+    </message>
+    <message>
+        <source>Text on highlight, kept readable on it.</source>
+        <translation>Testo su evidenziazione, reso leggibile.</translation>
+    </message>
+    <message>
+        <source>QPalette::Accent (Qt 6.6 and later). Auto: brand.primary.</source>
+        <translation>QPalette::Accent (Qt 6.6 e successive). Auto: brand.primary.</translation>
+    </message>
+    <message>
+        <source>Frame of text fields. Auto: palette.mid, kept visible on palette.base.</source>
+        <translation>Cornice dei campi di testo. Auto: palette.mid, reso leggibile su palette.base.</translation>
+    </message>
+    <message>
+        <source>Hairline dividers between cards and panes. Auto: palette.base mixed toward palette.mid.</source>
+        <translation>Linee sottili di separazione tra schede e pannelli. Auto: palette.base sfumato verso palette.mid.</translation>
+    </message>
+    <message>
+        <source>Could not create &quot;%1&quot;.</source>
+        <translation>Impossibile creare &quot;%1&quot;.</translation>
     </message>
 </context>
 <context>
@@ -15942,8 +17805,8 @@ Preferenze → Protocolli → TCP per utilizzare questa tabella.</translation>
         <translation>ed estrai l&apos;ora di tutti gli altri pacchetti</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;right&quot;&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;[YYYY-MM-DD] hh:mm:ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;right&quot;&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;[YYYY-MM-DD] hh:mm:ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;[YYYY-MM-DD] hh:mm:ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;[AAAA-MM-GG] hh:mm:ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Undo all shifts</source>
@@ -16585,16 +18448,20 @@ Preferenze → Protocolli → TCP per utilizzare questa tabella.</translation>
         <translation>Frame</translation>
     </message>
     <message>
+        <source>General</source>
+        <translation>Generale</translation>
+    </message>
+    <message>
         <source>Show the Open and Capture sections next to each other when the window is wide enough, otherwise stacked.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra le sezioni Apri e Cattura una accanto all&apos;altra quando alla finestra è sufficientemente larga, altrimenti impilate.</translation>
     </message>
     <message>
         <source>Prefer Open and Capture sections side-by-side</source>
-        <translation type="unfinished"></translation>
+        <translation>Preferisci le sezioni Apri e Cattura affiancate</translation>
     </message>
     <message>
-        <source>Tips Section</source>
-        <translation>Sezione Suggerimenti</translation>
+        <source>Tips</source>
+        <translation>Suggerimenti</translation>
     </message>
     <message>
         <source>Show Tips section in sidebar</source>
@@ -16629,8 +18496,8 @@ Preferenze → Protocolli → TCP per utilizzare questa tabella.</translation>
         <translation> s</translation>
     </message>
     <message>
-        <source>Learn Section</source>
-        <translation>Sezione Impara</translation>
+        <source>Learn</source>
+        <translation>Impara</translation>
     </message>
     <message>
         <source>Show Learn section in sidebar</source>
@@ -18006,6 +19873,10 @@ Preferenze → Protocolli → TCP per utilizzare questa tabella.</translation>
         <translation>Riferimento del filtro di visualizzazione</translation>
     </message>
     <message>
+        <source>Discord</source>
+        <translation>Discord</translation>
+    </message>
+    <message>
         <source>First Packet in Conversation</source>
         <translation>Primo pacchetto in conversazione</translation>
     </message>
@@ -18478,6 +20349,14 @@ Preferenze → Protocolli → TCP per utilizzare questa tabella.</translation>
         <translation>Mostra il tema attivo, la geometria della finestra principale e le informazioni sui widget in tempo reale.</translation>
     </message>
     <message>
+        <source>Theme D&amp;esigner…</source>
+        <translation>Cr&amp;eatore di temi...</translation>
+    </message>
+    <message>
+        <source>Create, copy, edit, import and export personal themes</source>
+        <translation>Crea, copia, modifica, importa ed esporta temi personali</translation>
+    </message>
+    <message>
         <source>MAP Summary</source>
         <translation>Riepilogo MAP</translation>
     </message>
@@ -18552,12 +20431,28 @@ Preferenze → Protocolli → TCP per utilizzare questa tabella.</translation>
         <translation>Vai al pacchetto referenziato dal campo selezionato.</translation>
     </message>
     <message>
+        <source>Appearance Mode</source>
+        <translation>Modalità aspetto</translation>
+    </message>
+    <message>
+        <source>Switch between the System, Light and Dark appearance modes</source>
+        <translation>Passa tra le modalità aspetto sistema, chiaro e scuro</translation>
+    </message>
+    <message>
         <source>TLS Keylog Launcher</source>
         <translation>Esecutore Keylog TLS</translation>
     </message>
     <message>
         <source>Release Notes</source>
         <translation>Note di rilascio</translation>
+    </message>
+    <message>
+        <source>Personal Themes Folder</source>
+        <translation>Cartella dei temi personali</translation>
+    </message>
+    <message>
+        <source>Open the folder that holds your own theme files</source>
+        <translation>Apri la cartella che contiene i file del tuo tema</translation>
     </message>
     <message>
         <source>&amp;VoIP Calls</source>
@@ -18916,6 +20811,18 @@ Preferenze → Protocolli → TCP per utilizzare questa tabella.</translation>
         <source>Quit &amp;without Saving</source>
         <oldsource>Quit without Saving</oldsource>
         <translation>Esci senza sal&amp;vare</translation>
+    </message>
+    <message>
+        <source>Appearance mode: Light. Click to switch to Dark.</source>
+        <translation>Modalità aspetto: chiaro, fai clic per passare a scuro</translation>
+    </message>
+    <message>
+        <source>Appearance mode: Dark. Click to switch to System.</source>
+        <translation>Modalità aspetto: scuro. Fai clic per passare a sistema.</translation>
+    </message>
+    <message>
+        <source>Appearance mode: System. Click to switch to Light.</source>
+        <translation>Modalità aspetto: sistema. Fai clic per passare a chiaro.</translation>
     </message>
     <message>
         <source>USB CDC Data</source>

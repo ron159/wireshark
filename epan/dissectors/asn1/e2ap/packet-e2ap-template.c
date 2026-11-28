@@ -371,8 +371,8 @@ void e2ap_store_ran_function_mapping(packet_info *pinfo, proto_tree *tree, tvbuf
 
             /* Don't know OID yet, so for now, just choose first/only one */
             /* TODO: is latest one likely to be more compatible? First fields (at least) come from E2SM.. */
-            if (g_ran_functions_available_dissectors[table->entries[n].ran_function].num_available_dissectors) {
-                ran_function_dissector = g_ran_functions_available_dissectors[table->entries[n].ran_function].ran_function_dissectors[0];
+            if (g_ran_functions_available_dissectors[n].num_available_dissectors) {
+                ran_function_dissector = g_ran_functions_available_dissectors[n].ran_function_dissectors[0];
             }
             break;
         }
@@ -595,7 +595,9 @@ void e2ap_update_ran_function_mapping(packet_info *pinfo, proto_tree *tree, tvbu
     for (unsigned n=0; n < table->num_entries; n++) {
         if (e2ap_data->ran_function_id == table->entries[n].ran_function_id) {
             ran_function = table->entries[n].ran_function;
-            (void) g_strlcpy(table->entries[n].oid, oid, MAX_OID_LEN);
+            if (!PINFO_FD_VISITED(pinfo)) {
+                (void) g_strlcpy(table->entries[n].oid, oid, MAX_OID_LEN);
+            }
         }
     }
 
@@ -606,7 +608,7 @@ void e2ap_update_ran_function_mapping(packet_info *pinfo, proto_tree *tree, tvbu
 
     /* Can now pick most appropriate dissector for this RAN Function name, based upon this OID and the available dissectors */
     if (ran_function < MAX_RANFUNCTIONS) {
-        if (pinfo->fd->visited) {
+        if (!PINFO_FD_VISITED(pinfo)) {
             update_dissector_using_oid(pinfo, ran_function);
         }
     }
@@ -667,11 +669,11 @@ static int dissect_E2SM_NI_JSON_PDU(tvbuff_t *tvb, packet_info *pinfo, proto_tre
 /* Dissector tables */
 static dissector_table_t e2ap_ies_dissector_table;
 
-static dissector_table_t e2ap_extension_dissector_table;
+//static dissector_table_t e2ap_extension_dissector_table;
 static dissector_table_t e2ap_proc_imsg_dissector_table;
 static dissector_table_t e2ap_proc_sout_dissector_table;
 static dissector_table_t e2ap_proc_uout_dissector_table;
-static dissector_table_t e2ap_n2_ie_type_dissector_table;
+//static dissector_table_t e2ap_n2_ie_type_dissector_table;
 
 static int dissect_ProtocolIEFieldValue(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *);
 
@@ -782,12 +784,12 @@ dissect_e2ap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
   struct e2ap_private_data *priv_data = e2ap_get_private_data(pinfo);
   priv_data->stats_tap = tap_info;
 
-  /* Store top-level tree */
-  priv_data->top_tree = e2ap_tree;
-
   /* create the e2ap protocol tree */
   e2ap_item = proto_tree_add_item(tree, proto_e2ap, tvb, 0, -1, ENC_NA);
   e2ap_tree = proto_item_add_subtree(e2ap_item, ett_e2ap);
+
+  /* Store top-level tree */
+  priv_data->top_tree = e2ap_tree;
 
   dissect_E2AP_PDU_PDU(tvb, pinfo, e2ap_tree, NULL);
 
@@ -1110,11 +1112,11 @@ void proto_register_e2ap(void) {
 
   //  e2ap_ies_p1_dissector_table = register_dissector_table("e2ap.ies.pair.first", "E2AP-PROTOCOL-IES-PAIR FirstValue", proto_e2ap, FT_UINT32, BASE_DEC);
   //  e2ap_ies_p2_dissector_table = register_dissector_table("e2ap.ies.pair.second", "E2AP-PROTOCOL-IES-PAIR SecondValue", proto_e2ap, FT_UINT32, BASE_DEC);
-  e2ap_extension_dissector_table = register_dissector_table("e2ap.extension", "E2AP-PROTOCOL-EXTENSION", proto_e2ap, FT_UINT32, BASE_DEC);
+  /* e2ap_extension_dissector_table = */ register_dissector_table("e2ap.extension", "E2AP-PROTOCOL-EXTENSION", proto_e2ap, FT_UINT32, BASE_DEC);
   e2ap_proc_imsg_dissector_table = register_dissector_table("e2ap.proc.imsg", "E2AP-ELEMENTARY-PROCEDURE InitiatingMessage", proto_e2ap, FT_UINT32, BASE_DEC);
   e2ap_proc_sout_dissector_table = register_dissector_table("e2ap.proc.sout", "E2AP-ELEMENTARY-PROCEDURE SuccessfulOutcome", proto_e2ap, FT_UINT32, BASE_DEC);
   e2ap_proc_uout_dissector_table = register_dissector_table("e2ap.proc.uout", "E2AP-ELEMENTARY-PROCEDURE UnsuccessfulOutcome", proto_e2ap, FT_UINT32, BASE_DEC);
-  e2ap_n2_ie_type_dissector_table = register_dissector_table("e2ap.n2_ie_type", "E2AP N2 IE Type", proto_e2ap, FT_STRING, STRING_CASE_SENSITIVE);
+  /* e2ap_n2_ie_type_dissector_table = */ register_dissector_table("e2ap.n2_ie_type", "E2AP N2 IE Type", proto_e2ap, FT_STRING, STRING_CASE_SENSITIVE);
 
   /* Preference settings */
   e2ap_module = prefs_register_protocol(proto_e2ap, NULL);

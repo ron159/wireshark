@@ -31,6 +31,7 @@
 #include "packet-ber.h"
 #include "packet-per.h"
 #include "packet-sccp.h"
+#include "packet-e212.h"
 
 #define MAX_SSN 254
 
@@ -1504,6 +1505,7 @@ static int hf_pcap_AvailableSubChannelNumbers_subCh0;
 
 /* Initialize the subtree pointers */
 static int ett_pcap;
+static int ett_pcap_IMSI;
 
 static int ett_pcap_PrivateIE_ID;
 static int ett_pcap_TransactionID;
@@ -1940,8 +1942,8 @@ static uint32_t ProtocolIE_ID;
 
 /* Dissector tables */
 static dissector_table_t pcap_ies_dissector_table;
-static dissector_table_t pcap_ies_p1_dissector_table;
-static dissector_table_t pcap_ies_p2_dissector_table;
+//static dissector_table_t pcap_ies_p1_dissector_table;
+//static dissector_table_t pcap_ies_p2_dissector_table;
 static dissector_table_t pcap_extension_dissector_table;
 static dissector_table_t pcap_proc_imsg_dissector_table;
 static dissector_table_t pcap_proc_sout_dissector_table;
@@ -4381,8 +4383,14 @@ dissect_pcap_IMEI(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, 
 
 static unsigned
 dissect_pcap_IMSI(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  tvbuff_t *parameter_tvb;
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
-                                       3, 8, false, NULL);
+                                       3, 8, false, &parameter_tvb);
+
+  if (parameter_tvb) {
+    proto_tree *subtree = proto_item_add_subtree(actx->created_item, ett_pcap_IMSI);
+    dissect_e212_imsi(parameter_tvb, actx->pinfo, subtree, 0, tvb_reported_length(parameter_tvb), false);
+  }
 
   return offset;
 }
@@ -19864,6 +19872,7 @@ void proto_register_pcap(void) {
   /* List of subtrees */
   static int *ett[] = {
 		  &ett_pcap,
+		  &ett_pcap_IMSI,
     &ett_pcap_PrivateIE_ID,
     &ett_pcap_TransactionID,
     &ett_pcap_ProtocolIE_Container,
@@ -20308,8 +20317,8 @@ void proto_register_pcap(void) {
 
   /* Register dissector tables */
   pcap_ies_dissector_table = register_dissector_table("pcap.ies", "PCAP-PROTOCOL-IES", proto_pcap, FT_UINT32, BASE_DEC);
-  pcap_ies_p1_dissector_table = register_dissector_table("pcap.ies.pair.first", "PCAP-PROTOCOL-IES-PAIR FirstValue", proto_pcap, FT_UINT32, BASE_DEC);
-  pcap_ies_p2_dissector_table = register_dissector_table("pcap.ies.pair.second", "PCAP-PROTOCOL-IES-PAIR SecondValue", proto_pcap, FT_UINT32, BASE_DEC);
+  /* pcap_ies_p1_dissector_table = */ register_dissector_table("pcap.ies.pair.first", "PCAP-PROTOCOL-IES-PAIR FirstValue", proto_pcap, FT_UINT32, BASE_DEC);
+  /* pcap_ies_p2_dissector_table = */ register_dissector_table("pcap.ies.pair.second", "PCAP-PROTOCOL-IES-PAIR SecondValue", proto_pcap, FT_UINT32, BASE_DEC);
   pcap_extension_dissector_table = register_dissector_table("pcap.extension", "PCAP-PROTOCOL-EXTENSION", proto_pcap, FT_UINT32, BASE_DEC);
   pcap_proc_imsg_dissector_table = register_dissector_table("pcap.proc.imsg", "PCAP-ELEMENTARY-PROCEDURE InitiatingMessage", proto_pcap, FT_UINT32, BASE_DEC);
   pcap_proc_sout_dissector_table = register_dissector_table("pcap.proc.sout", "PCAP-ELEMENTARY-PROCEDURE SuccessfulOutcome", proto_pcap, FT_UINT32, BASE_DEC);

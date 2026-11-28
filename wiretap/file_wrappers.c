@@ -38,6 +38,9 @@
 #ifndef LZ4F_BLOCK_HEADER_SIZE /* Added in LZ4_VERSION_NUMBER 10902 */
 #define LZ4F_BLOCK_HEADER_SIZE 4
 #endif /* LZ4F_BLOCK_HEADER_SIZE */
+#ifndef LZ4F_BLOCK_CHECKSUM_SIZE /* Added in LZ4_VERSION_NUMBER 10902 */
+#define LZ4F_BLOCK_CHECKSUM_SIZE 4
+#endif /* LZ4F_BLOCK_CHECKSUM_SIZE */
 #endif /* HAVE_LZ4FRAME_H */
 
 static ws_compression_type file_get_compression_type(FILE_T stream);
@@ -48,8 +51,22 @@ wtap_get_compression_type(wtap *wth)
 	return file_get_compression_type((wth->fh == NULL) ? wth->random_fh : wth->fh);
 }
 
-/* #define GZBUFSIZE 8192 */
-#define GZBUFSIZE 4096
+/*
+ * The minimum size of the input buffer (the output buffer is twice as
+ * big). The actual size, which file_bufsize() returns, can be larger,
+ * to suit the file system or, in builds with zstd or LZ4 support, the
+ * decompressors.
+ *
+ * Besides being the unit of I/O, the size determines how far back we're
+ * guaranteed to be able to seek on a pipe (or other stream we can't
+ * seek on): when the output buffer is full, we discard what's before the
+ * mark set by file_set_seek_mark() (initially, the beginning of the file),
+ * but keep up to file_bufsize() bytes from the mark on. The open routines
+ * tried while determining a file's type each start by seeking back to the
+ * beginning, and some (e.g., JSON) read a fair amount of the file before
+ * deciding, so make the minimum large enough for them.
+ */
+#define GZBUFSIZE 65536
 #define LZ4BUFSIZE 4194304 // 4MiB, maximum block size
 
 /* values for wtap_reader compression */
@@ -139,6 +156,9 @@ struct wtap_reader {
     /* fast seeking */
     GPtrArray *fast_seek;
     void *fast_seek_cur;
+
+    /* position we keep data from when making room in the output buffer */
+    int64_t mark;
 };
 
 /* Current read offset within a buffer. */
@@ -178,22 +198,21 @@ buf_reset(struct wtap_reader_buf *buf)
 }
 
 static int
-buf_read(FILE_T state, struct wtap_reader_buf *buf)
+buf_read(FILE_T state, struct wtap_reader_buf *buf, unsigned buf_size)
 {
     unsigned space_left, to_read;
     unsigned char *read_ptr;
     ssize_t ret;
 
-    /* How much space is left at the end of the buffer?
-       XXX - the output buffer actually has state->size * 2 bytes. */
-    space_left = state->size - bytes_in_buffer(buf);
+    /* How much space is left at the end of the buffer? */
+    space_left = buf_size - bytes_in_buffer(buf);
     if (space_left == 0) {
         /* There's no space left, so we start fresh at the beginning
            of the buffer. */
         buf_reset(buf);
 
         read_ptr = buf->buf;
-        to_read = state->size;
+        to_read = buf_size;
     } else {
         /* There's some space left; try to read as much data as we
            can into that space.  We may get less than that if we're
@@ -221,10 +240,41 @@ fill_in_buffer(FILE_T state)
     if (state->err != 0)
         return -1;
     if (!state->eof) {
-        if (buf_read(state, &state->in) < 0)
+        if (buf_read(state, &state->in, state->size) < 0)
             return -1;
     }
     return 0;
+}
+
+/*
+ * Make sure there's room for at least "needed" more bytes at the end of
+ * the output buffer, which must have no unread data. If there isn't,
+ * discard the data before the mark by moving the data from the mark on
+ * to the beginning of the buffer, so we can still seek back to the mark;
+ * or, if the mark is more than state->size bytes back (or isn't in the
+ * buffer), discard everything.
+ *
+ * As the buffer is twice state->size, that leaves room for at least
+ * state->size bytes, and, as we only do this when the buffer is full, we
+ * move no more data than we've read into the buffer since the last time.
+ */
+static void
+out_buf_make_room(FILE_T state, unsigned needed)
+{
+    unsigned in_buf = offset_in_buffer(&state->out);
+    unsigned keep = 0;
+
+    ws_assert(state->out.avail == 0);
+    ws_assert(needed <= state->size);
+    if ((state->size << 1) - in_buf >= needed)
+        return;
+
+    if (state->mark <= state->pos && state->pos - state->mark <= in_buf &&
+        state->pos - state->mark <= state->size) {
+        keep = (unsigned)(state->pos - state->mark);
+    }
+    memmove(state->out.buf, state->out.next - keep, keep);
+    state->out.next = state->out.buf + keep;
 }
 
 #define ZLIB_WINSIZE 32768
@@ -388,7 +438,7 @@ fast_seek_reset(FILE_T state)
 static bool
 uncompressed_fill_out_buffer(FILE_T state)
 {
-    if (buf_read(state, &state->out) < 0)
+    if (buf_read(state, &state->out, state->size << 1) < 0)
         return false;
     return true;
 }
@@ -587,8 +637,8 @@ zlib_fill_out_buffer(FILE_T state)
     int ret = 0;        /* XXX */
     uint32_t crc, len;
     zlib_streamp strm = &(state->strm);
-    unsigned char *buf = state->out.buf;
-    unsigned int count = state->size << 1;
+    unsigned char *buf = state->out.next;
+    unsigned int count = (state->size << 1) - offset_in_buffer(&state->out);
 
     unsigned char *buf2 = buf;
     unsigned int count2 = count;
@@ -893,29 +943,49 @@ zstd_fill_out_buffer(FILE_T state)
 {
     ws_assert(state->out.avail == 0);
 
-    if (state->in.avail == 0 && fill_in_buffer(state) == -1)
-        return false;
+    ZSTD_outBuffer output = {state->out.next, (state->size << 1) - offset_in_buffer(&state->out), 0};
 
-    ZSTD_outBuffer output = {state->out.buf, state->size << 1, 0};
-    ZSTD_inBuffer input = {state->in.next, state->in.avail, 0};
-    const size_t ret = ZSTD_decompressStream(state->zstd_dctx, &output, &input);
-    if (ZSTD_isError(ret)) {
-        state->err = WTAP_ERR_DECOMPRESS;
-        state->err_info = ZSTD_getErrorName(ret);
-        return false;
-    }
+    /*
+     * Fill the output buffer, as the other decompressors do, up to the
+     * end of the frame or an error, rather than stopping after one call,
+     * which produces only as much as one read's worth of input decodes
+     * to (typically about one block). Otherwise, on a pipe, we couldn't
+     * seek back as far as file_bufsize() says.
+     */
+    do {
+        if (state->in.avail == 0 && fill_in_buffer(state) == -1)
+            break;
+        if (state->in.avail == 0) {
+            /* EOF */
+            break;
+        }
 
-    state->in.next = state->in.next + input.pos;
-    state->in.avail -= (unsigned)input.pos;
+        ZSTD_inBuffer input = {state->in.next, state->in.avail, 0};
+        const size_t ret = ZSTD_decompressStream(state->zstd_dctx, &output, &input);
+        if (ZSTD_isError(ret)) {
+            state->err = WTAP_ERR_DECOMPRESS;
+            state->err_info = ZSTD_getErrorName(ret);
+            break;
+        }
 
-    state->out.next = output.dst;
+        state->in.next = state->in.next + input.pos;
+        state->in.avail -= (unsigned)input.pos;
+
+        if (ret == 0) {
+            /* End of the frame */
+            state->last_compression = state->compression;
+            state->compression = UNKNOWN;
+            break;
+        }
+    } while (output.pos < output.size);
+
+    /*
+     * Return what we decompressed, even if we then got an error; as
+     * with the other decompressors, file_read() returns the data before
+     * reporting the error.
+     */
     state->out.avail = (unsigned)output.pos;
-
-    if (ret == 0) {
-        state->last_compression = state->compression;
-        state->compression = UNKNOWN;
-    }
-    return true;
+    return state->err == 0 || output.pos != 0;
 }
 #endif /* HAVE_ZSTD */
 
@@ -1014,15 +1084,13 @@ lz4_fill_out_buffer(FILE_T state)
      * on a block end, add a fast seek point (but *before* the header.)
      */
 
-    unsigned count = state->size << 1;
+    unsigned count = (state->size << 1) - offset_in_buffer(&state->out);
     unsigned char *buf2;
     size_t outBufSize = 0; // Zero so we don't actually consume the block
     size_t inBufSize;
 
     size_t compressedSize = 0;
     size_t ret = SIZE_MAX; // 0 indicates end of frame, initialize to something else
-
-    state->out.next = state->out.buf;
 
     do {
         /* get more input for decompress() */
@@ -1048,13 +1116,19 @@ lz4_fill_out_buffer(FILE_T state)
             break;
         }
 
-        if (compressedSize > state->size) {
+        if (compressedSize > LZ4BUFSIZE + LZ4F_BLOCK_CHECKSUM_SIZE + LZ4F_BLOCK_HEADER_SIZE) {
             /*
-             * What is this? Either bogus, or some new variant of LZ4 Frames with
-             * a larger block size we don't support. We could have a buffer
-             * overrun if we try to process it.
+             * The hint is the rest of the current block (including its
+             * checksum, if any), plus the next block's header. Anything
+             * larger is either bogus, or some new variant of LZ4 Frames
+             * with a larger block size we don't support.
              *
-             * TODO - We could realloc here.
+             * The block doesn't have to fit in our buffers: we pass no
+             * more input than we have, and LZ4F_decompress() buffers
+             * partial blocks, and output that doesn't fit, internally.
+             * (Requiring it to fit in the input buffer rejected a
+             * maximum-size block that's stored uncompressed, as its hint
+             * is a few bytes larger than the maximum block size.)
              */
             state->err = WTAP_ERR_DECOMPRESSION_NOT_SUPPORTED;
             state->err_info = "lz4 compressed block size too large";
@@ -1066,7 +1140,7 @@ lz4_fill_out_buffer(FILE_T state)
         outBufSize = count - state->out.avail;
         inBufSize = MIN(state->in.avail, compressedSize);
 
-        buf2 = state->out.buf + state->out.avail;
+        buf2 = state->out.next + state->out.avail;
         ret = LZ4F_decompress(state->lz4_dctx, buf2, &outBufSize, state->in.next, &inBufSize, NULL);
 
         if (LZ4F_isError(ret)) {
@@ -1170,8 +1244,6 @@ lz4_fill_out_buffer(FILE_T state)
         outBufSize = count - state->out.avail;
     } while (ret != 0 && outBufSize);
 
-    state->out.next  = state->out.buf;
-
     if (ret == 0) {
         /* End of Frame */
         state->last_compression = state->compression;
@@ -1241,12 +1313,6 @@ check_for_lz4_compression(FILE_T state)
             return -1;
         }
 
-        /*
-         * XXX - We could check state->lz4_info.blockSizeID here, and
-         * only realloc the buffers to a larger value if the max
-         * block size is bigger than state->size. Also we could fail
-         * on unknown values?
-         */
         state->in.avail -= (unsigned)inBufSize;
         state->in.next += (unsigned)inBufSize;
 
@@ -1361,11 +1427,11 @@ check_for_compression(FILE_T state)
        input to output -- this assumes that the output buffer is larger than
        the input buffer, which also assures space for gzungetc() */
     state->raw = state->pos;
-    state->out.next = state->out.buf;
     /* not a compressed file -- copy everything we've read into the
        input buffer to the output buffer and fall to raw i/o */
     if (state->in.avail) {
-        memcpy(state->out.buf, state->in.next, state->in.avail);
+        out_buf_make_room(state, state->in.avail);
+        memcpy(state->out.next, state->in.next, state->in.avail);
         state->out.avail = state->in.avail;
 
         /* Now discard everything in the input buffer */
@@ -1381,6 +1447,8 @@ check_for_compression(FILE_T state)
 static int
 fill_out_buffer(FILE_T state)
 {
+    out_buf_make_room(state, 1);
+
     if (state->compression == UNKNOWN) {
         /*
          * We don't yet know whether the file is compressed,
@@ -1481,6 +1549,7 @@ gz_reset(FILE_T state)
     state->err = 0;               /* clear error */
     state->err_info = NULL;
     state->pos = 0;               /* no uncompressed data yet */
+    state->mark = 0;              /* keep data from the beginning */
     buf_reset(&state->in);        /* no input data yet */
 }
 
@@ -1488,26 +1557,19 @@ FILE_T
 file_fdopen(int fd)
 {
     /*
-     * XXX - we now check whether we have st_blksize in struct stat;
-     * it's not available on all platforms.
-     *
-     * I'm not sure why we're testing _STATBUF_ST_BLKSIZE; it's not
-     * set on all platforms that have st_blksize in struct stat.
-     * (Not all platforms have st_blksize in struct stat.)
-     *
-     * Is there some reason *not* to make the buffer size the maximum
-     * of GBUFSIZE and st_blksize?  On most UN*Xes, the standard I/O
-     * library does I/O with st_blksize as the buffer size; on others,
-     * and on Windows, it's a 4K buffer size.  If st_blksize is bigger
-     * than GBUFSIZE (which is currently 4KB), that's probably a
+     * We make the buffer size the maximum of GZBUFSIZE and st_blksize.
+     * On most UN*Xes, the standard I/O library does I/O with st_blksize
+     * as the buffer size; on others, and on Windows, it's a 4K buffer
+     * size.  If st_blksize is bigger than GZBUFSIZE, that's probably a
      * hint that reading in st_blksize chunks is considered a good
-     * idea (e.g., an 8K/1K Berkeley fast file system with st_blksize
-     * being 8K, or APFS, where st_blksize is big on at least some
-     * versions of macOS).
+     * idea (e.g., APFS, where st_blksize is big on at least some
+     * versions of macOS). It can also be smaller (e.g., for a pipe), but
+     * we never use less than GZBUFSIZE (see above). (Not all platforms
+     * have st_blksize in struct stat.)
      */
-#ifdef _STATBUF_ST_BLKSIZE
+#ifdef HAVE_STRUCT_STAT_ST_BLKSIZE
     ws_statb64 st;
-#endif /* _STATBUF_ST_BLKSIZE */
+#endif /* HAVE_STRUCT_STAT_ST_BLKSIZE */
 #ifdef HAVE_ZSTD
     size_t zstd_buf_size;
 #endif /* HAVE_ZSTD */
@@ -1543,7 +1605,7 @@ file_fdopen(int fd)
     /* initialize stream */
     gz_reset(state);
 
-#ifdef _STATBUF_ST_BLKSIZE
+#ifdef HAVE_STRUCT_STAT_ST_BLKSIZE
     /*
      * See what I/O size the file system recommends using, and if
      * it's bigger than what we're using and isn't too big, use
@@ -1575,13 +1637,13 @@ file_fdopen(int fd)
          * so casting it to long won't turn it into a negative number.
          * (We only support 32-bit and 64-bit 2's-complement platforms.)
          */
-        if (st.st_blksize <= (long)MAX_READ_BUF_SIZE)
-            want = (unsigned)st.st_blksize;
-        else
+        if (st.st_blksize > (long)MAX_READ_BUF_SIZE)
             want = MAX_READ_BUF_SIZE;
+        else if (st.st_blksize > (long)want)
+            want = (unsigned)st.st_blksize;
         /* XXX, verify result? */
     }
-#endif /* _STATBUF_ST_BLKSIZE */
+#endif /* HAVE_STRUCT_STAT_ST_BLKSIZE */
 #ifdef HAVE_ZSTD
     /* we should have separate input and output buf sizes */
     zstd_buf_size = ZSTD_DStreamInSize();
@@ -1600,6 +1662,14 @@ file_fdopen(int fd)
     }
 #endif /* HAVE_ZSTD */
 #ifdef HAVE_LZ4FRAME_H
+    /*
+     * LZ4F_decompress() doesn't need our buffers to hold a whole block,
+     * but the larger buffers let us seek back farther on a pipe, which
+     * some heuristics that read a lot before deciding rely on.
+     *
+     * XXX - bound how much those heuristics read on a pipe, and then
+     * this could be dropped, saving memory for every file.
+     */
     if (LZ4BUFSIZE > want) {
         if (LZ4BUFSIZE <= MAX_READ_BUF_SIZE) {
             want = LZ4BUFSIZE;
@@ -2136,6 +2206,18 @@ file_fstat(FILE_T stream, ws_statb64 *statb, int *err)
         return -1;
     }
     return 0;
+}
+
+unsigned
+file_bufsize(FILE_T stream)
+{
+    return stream->size;
+}
+
+void
+file_set_seek_mark(FILE_T stream)
+{
+    stream->mark = file_tell(stream);
 }
 
 bool

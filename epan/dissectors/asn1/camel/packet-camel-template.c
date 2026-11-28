@@ -816,7 +816,7 @@ camelsrt_report_call_matching(tvbuff_t *tvb, packet_info *pinfo,
     if (srt_type==CAMELSRT_VOICE_ACR1) {
       if (p_camelsrt_call->category[CAMELSRT_VOICE_ACR3].req_num != 0
           && p_camelsrt_call->category[CAMELSRT_VOICE_ACR3].req_num < pinfo->num) {
-        srt_type=CAMELSRT_VOICE_ACR1;
+        srt_type=CAMELSRT_VOICE_ACR3;
       } else  if ( p_camelsrt_call->category[CAMELSRT_VOICE_ACR2].req_num != 0
                    && p_camelsrt_call->category[CAMELSRT_VOICE_ACR2].req_num < pinfo->num) {
         srt_type=CAMELSRT_VOICE_ACR2;
@@ -1024,7 +1024,6 @@ camelsrt_razinfo(void)
 
 
 static uint8_t camel_pdu_type;
-static uint8_t camel_pdu_size;
 
 
 static int
@@ -1039,8 +1038,6 @@ dissect_camel_camelPDU(bool implicit_tag _U_, tvbuff_t *tvb, int offset, asn1_ct
     }
 
     camel_pdu_type = tvb_get_uint8(tvb, offset)&0x0f;
-    /* Get the length and add 2 */
-    camel_pdu_size = tvb_get_uint8(tvb, offset+1)+2;
 
     /* Populate the info column with PDU type*/
     col_add_str(actx->pinfo->cinfo, COL_INFO, val_to_str(actx->pinfo->pool, camel_pdu_type, camel_Component_vals, "Unknown Camel (%u)"));

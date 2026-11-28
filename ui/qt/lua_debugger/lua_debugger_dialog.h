@@ -202,12 +202,6 @@ class LuaDebuggerDialog : public GeometryStateDialog
     ~LuaDebuggerDialog();
 
     /**
-     * @brief Get the current theme setting.
-     * @return Theme enum value (WSLUA_DEBUGGER_THEME_AUTO, DARK, or LIGHT).
-     */
-    static int32_t currentTheme();
-
-    /**
      * @brief Retrieve the singleton instance, creating it if needed.
      * @param parent Optional parent widget supplied when instantiating.
      * @return Pointer to the global dialog instance.
@@ -412,6 +406,34 @@ class LuaDebuggerDialog : public GeometryStateDialog
      */
     void updatePausedErrorFrame();
 
+    /** @brief True if @p file has a frame in the paused call stack. */
+    bool isInPausedStack(const QString &file) const { return pausedStackFiles_.contains(file); }
+
+    /**
+     * @brief Show @p message in the warning frame below the editor, or hide
+     *        the frame if it is empty.
+     */
+    void showEditorWarning(const QString &message);
+
+    /**
+     * @brief Show the notice for the current tab (unsaved changes while
+     *        paused, or saved but not reloaded), or hide the warning frame if
+     *        there is none.
+     */
+    void updateEditorWarning();
+
+    /**
+     * @brief Warn that editing is disabled while paused, in addition to any
+     *        notice shown by @ref updateEditorWarning.
+     */
+    void showReadOnlyWarning();
+
+    /** @brief Files with a frame in the paused call stack; empty when running. */
+    QSet<QString> pausedStackFiles_;
+
+    /** @brief Unsaved / not-reloaded notice for the current tab, or empty. */
+    QString editorNotice() const;
+
     /**
      * @brief Schedule a delayed hide to avoid hide/show flicker on rapid re-pauses.
      * @param delayMs Delay in milliseconds before hiding.
@@ -552,7 +574,7 @@ class LuaDebuggerDialog : public GeometryStateDialog
     /** @brief Update code view themes when preferences change. */
     void onPreferencesChanged();
 
-    /** @brief Update code view themes when Wireshark's color scheme changes. */
+    /** @brief Update code view themes when the theme or color scheme changes. */
     void onColorsChanged();
 
     /**
@@ -582,12 +604,6 @@ class LuaDebuggerDialog : public GeometryStateDialog
      * this on the next show to catch up the visible counter.
      */
     void drainBreakpointStateUpdates();
-
-    /**
-     * @brief Handle theme selection changes from the Settings section.
-     * @param idx The selected index.
-     */
-    void onThemeChanged(int idx);
 
     /** @brief Show inline find/replace bar. */
     void onEditorFind();
@@ -648,8 +664,6 @@ class LuaDebuggerDialog : public GeometryStateDialog
     LuaDebuggerKeyRouter keyRouter_;
     /** @brief Global singleton instance pointer. */
     static LuaDebuggerDialog *_instance;
-    /** @brief Currently selected theme. */
-    static int32_t currentTheme_;
 
     /** @brief Wire up signals and slots for the files panel. */
     void wireFilesPanel();
@@ -737,8 +751,6 @@ class LuaDebuggerDialog : public GeometryStateDialog
     CollapsibleSection *filesSection;
     /** @brief Collapsible section for evaluation. */
     CollapsibleSection *evalSection;
-    /** @brief Collapsible section for settings. */
-    CollapsibleSection *settingsSection;
 
     // Tree views and item models (created programmatically)
     /** @brief Tree view for variables. */
@@ -780,10 +792,6 @@ class LuaDebuggerDialog : public GeometryStateDialog
      * (see LuaDebuggerSettingsKeys::EvalSplitter).
      */
     QSplitter *evalSplitter_ = nullptr;
-
-    // Settings panel widgets (created programmatically)
-    /** @brief ComboBox for theme selection. */
-    QComboBox *themeComboBox;
 
     /** @brief Breakpoints section header: toggle at caret, clear all. */
     QToolButton *breakpointHeaderToggleButton_ = nullptr;
@@ -830,6 +838,8 @@ class LuaDebuggerDialog : public GeometryStateDialog
         Paused,
         /** @brief Debugger is disabled due to live capture. */
         DisabledLiveCapture,
+        /** @brief Debugger is disabled while the Preferences dialog is open. */
+        DisabledPreferences,
         /** @brief Debugger is manually disabled. */
         Disabled,
         /** @brief Debugger is currently running. */

@@ -3,14 +3,14 @@
  * toolbar with an inline "apply" button on the right.
  *
  * Rules:
- *   - The field gets the same 1px rounded FieldBorder frame as
+ *   - The field gets the same 1px rounded BorderField frame as
  *     FilterEdit, on every platform, so the frame follows the theme.
  *     (Qt's native macOS style draws no visible frame for embedded
  *     QLineEdits, and a plain padding rule alone would leave the frame
  *     to the platform style instead of the theme.)
  *     The padding matches the line edits in the find / go to packet
  *     frames (accordion-frame.qss), so they all get the same height.
- *   - The apply button is a flat StockIconToolButton with no border,
+ *   - The apply button is a flat QToolButton with no border,
  *     transparent background, and no padding; the explicit
  *     `background: transparent` also disables the platform style on
  *     Windows so the button blends into the line edit.
@@ -25,7 +25,7 @@
  * =================================================================== */
 
 InterfaceToolbarLineEdit {
-    border: 1px solid wstheme(FieldBorder);
+    border: 1px solid wstheme(BorderField);
     border-radius: 3px;
     padding: 1px;
 }

@@ -25,8 +25,11 @@ static int ett_teap_tlv;
 static int ett_pac_attr_tlv;
 
 static expert_field ei_teap_bad_length;
+static expert_field ei_teap_too_deep;
 
-static dissector_handle_t teap_handle;
+#define TEAP_MAX_NESTING 16
+
+//static dissector_handle_t teap_handle;
 
 static dissector_handle_t eap_handle;
 
@@ -335,12 +338,19 @@ static int
 dissect_teap_tlv_pac(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset, uint16_t len)
 {
   int start_offset = offset;
+  unsigned nesting = p_get_proto_depth(pinfo, proto_teap);
 
+  if (nesting >= TEAP_MAX_NESTING) {
+    proto_tree_add_expert_remaining(tree, pinfo, &ei_teap_too_deep, tvb, offset);
+    return len;
+  }
+  p_set_proto_depth(pinfo, proto_teap, nesting + 1);
   increment_dissection_depth(pinfo);
   while (offset - start_offset < len) {
     offset += dissect_pac_attr(tvb, pinfo, tree, offset);
   }
   decrement_dissection_depth(pinfo);
+  p_set_proto_depth(pinfo, proto_teap, nesting);
   return offset - start_offset;
 }
 
@@ -423,7 +433,9 @@ dissect_teap_tlv(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset
 
       if (len > 2) {
         next_tvb = tvb_new_subset_length(tvb, offset, len - 2);
+        increment_dissection_depth(pinfo);
         offset += dissect_teap(next_tvb, pinfo, tlv_tree, NULL);
+        decrement_dissection_depth(pinfo);
       }
 
       break;
@@ -438,7 +450,9 @@ dissect_teap_tlv(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset
 
       if (len > eaplen) {
         next_tvb = tvb_new_subset_length(tvb, offset, len - eaplen);
+        increment_dissection_depth(pinfo);
         offset += dissect_teap(next_tvb, pinfo, tlv_tree, NULL);
+        decrement_dissection_depth(pinfo);
       }
     }
     break;
@@ -449,7 +463,9 @@ dissect_teap_tlv(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset
 
       if (len > 2) {
         next_tvb = tvb_new_subset_length(tvb, offset, len - 2);
+        increment_dissection_depth(pinfo);
         offset += dissect_teap(next_tvb, pinfo, tlv_tree, NULL);
+        decrement_dissection_depth(pinfo);
       }
 
       break;
@@ -493,8 +509,7 @@ dissect_teap_tlv(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset
     case TEAP_BASIC_PWD_AUTH_RESPONSE:
     {
       uint8_t auth_len;
-      auth_len = tvb_get_uint8(tvb, offset);
-      proto_tree_add_item(tlv_tree, hf_teap_user_len, tvb, offset, 1, ENC_BIG_ENDIAN);
+      proto_tree_add_item_ret_uint8(tlv_tree, hf_teap_user_len, tvb, offset, 1, ENC_BIG_ENDIAN, &auth_len);
       offset += 1;
       proto_tree_add_item(tlv_tree, hf_teap_username, tvb, offset, auth_len, ENC_ASCII);
       offset += auth_len;
@@ -530,6 +545,7 @@ dissect_teap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U_
   proto_tree *ti;
   proto_tree *teap_tree;
   int offset = 0;
+  unsigned nesting = p_get_proto_depth(pinfo, proto_teap);
 
   col_set_str(pinfo->cinfo, COL_PROTOCOL, "TEAP");
   col_clear(pinfo->cinfo, COL_INFO);
@@ -537,9 +553,15 @@ dissect_teap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U_
   ti = proto_tree_add_item(tree, proto_teap, tvb, 0, tvb_captured_length(tvb), ENC_NA);
   teap_tree = proto_item_add_subtree(ti, ett_teap);
 
+  if (nesting >= TEAP_MAX_NESTING) {
+    proto_tree_add_expert_remaining(teap_tree, pinfo, &ei_teap_too_deep, tvb, 0);
+    return tvb_captured_length(tvb);
+  }
+  p_set_proto_depth(pinfo, proto_teap, nesting + 1);
   while (offset < (int)tvb_captured_length(tvb)) {
     offset += dissect_teap_tlv(tvb, pinfo, teap_tree, offset, offset == 0);
   }
+  p_set_proto_depth(pinfo, proto_teap, nesting);
 
   return tvb_captured_length(tvb);
 }
@@ -741,6 +763,7 @@ proto_register_teap(void)
   };
   static ei_register_info ei[] = {
      { &ei_teap_bad_length, { "teap.bad_length", PI_PROTOCOL, PI_WARN, "Bad length (too large)", EXPFILL }},
+     { &ei_teap_too_deep, { "teap.too_deep", PI_MALFORMED, PI_ERROR, "TEAP TLVs nested too deeply", EXPFILL }},
   };
 
   expert_module_t* expert_teap;
@@ -752,7 +775,7 @@ proto_register_teap(void)
   expert_teap = expert_register_protocol(proto_teap);
   expert_register_field_array(expert_teap, ei, array_length(ei));
 
-  teap_handle = register_dissector("teap", dissect_teap, proto_teap);
+  /* teap_handle = */ register_dissector("teap", dissect_teap, proto_teap);
 }
 
 void

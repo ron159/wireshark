@@ -1033,13 +1033,6 @@ static const value_string zbncp_deliv_mode[] =
     {0, NULL}
 };
 
-static const value_string zbncp_aps_key_src[] =
-{
-    {0, "Unknown"},
-    {1, "CBKE"},
-    {0, NULL}
-};
-
 static const value_string zbncp_aps_key_used[] =
 {
     {0, "Provisional TCLK"},
@@ -3452,13 +3445,15 @@ dissect_zbncp_high_level_body(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree 
         if (ptype == ZBNCP_HIGH_LVL_PACKET_TYPE_RESPONSE)
         {
             uint8_t group_num;
-            group_num = tvb_get_int8(tvb, offset);
-            proto_tree_add_item(zbncp_hl_body_tree, hf_zbncp_data_aps_group_num, tvb, offset++, 1, ENC_NA);
+            proto_tree_add_item_ret_uint8(zbncp_hl_body_tree, hf_zbncp_data_aps_group_num, tvb, offset++, 1, ENC_NA, &group_num);
 
             if (group_num)
             {
-                proto_tree_add_item(zbncp_hl_body_tree, hf_zbncp_data_aps_group, tvb, offset, group_num * 2, ENC_LITTLE_ENDIAN);
-                offset += group_num * 2;
+                for (uint8_t g = 0; g < group_num; g++)
+                {
+                    proto_tree_add_item(zbncp_hl_body_tree, hf_zbncp_data_aps_group, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+                    offset += 2;
+                }
             }
         }
         break;
@@ -5465,7 +5460,7 @@ void proto_register_zbncp(void)
          {"APS group number", "zbncp.data.aps_group_num", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL}},
 
         {&hf_zbncp_data_aps_group,
-         {"APS group", "zbncp.data.aps_group", FT_UINT8, BASE_HEX, NULL, 0x0, NULL, HFILL}},
+         {"APS group", "zbncp.data.aps_group", FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL}},
 
         {&hf_zbncp_data_src_endpoint,
          {"Source Endpoint", "zbncp.data.src_endpoint", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL}},
@@ -5946,7 +5941,7 @@ void proto_register_zbncp(void)
          {"APS key source & attr", "zbncp.data.aps_key_attr", FT_UINT8, BASE_HEX, NULL, 0x0, NULL, HFILL}},
 
         {&hf_zbncp_data_aps_key_attr_key_src,
-         {"Key source", "zbncp.data.aps_key_attr.key_src", FT_UINT8, BASE_HEX, VALS(zbncp_aps_key_src),
+         {"Key source", "zbncp.data.aps_key_attr.key_src", FT_UINT8, BASE_HEX, VALS(zbncp_key_src),
           0x1, NULL, HFILL}},
 
         {&hf_zbncp_data_aps_key_attr_key_used,
@@ -5957,7 +5952,7 @@ void proto_register_zbncp(void)
          {"Packet length", "zbncp.data.pkt_len", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL}},
 
         {&hf_zbncp_data_pkt,
-         {"Packet", "zbncp.data.pkt", FT_UINT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL}},
+         {"Packet", "zbncp.data.pkt", FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL}},
 
         {&hf_zbncp_data_scan_dur,
          {"Scan Duration", "zbncp.data.scan_dur", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL}},

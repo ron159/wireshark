@@ -1008,8 +1008,7 @@ dissect_sprt_data(tvbuff_t *tvb,
             proto_tree_add_item(sprt_payload_tree, hf_sprt_payload_msg_connect_selmod, tvb, offset, 1, ENC_BIG_ENDIAN);
             proto_tree_add_item(sprt_payload_tree, hf_sprt_payload_msg_connect_compr_dir, tvb, offset, 1, ENC_BIG_ENDIAN);
             offset++;
-            selcompr = (tvb_get_uint8(tvb, offset) & 0xF0) >> 4;
-            proto_tree_add_item(sprt_payload_tree, hf_sprt_payload_msg_connect_selected_compr, tvb, offset, 1, ENC_BIG_ENDIAN);
+            proto_tree_add_item_ret_uint8(sprt_payload_tree, hf_sprt_payload_msg_connect_selected_compr, tvb, offset, 1, ENC_BIG_ENDIAN, &selcompr);
             proto_tree_add_item(sprt_payload_tree, hf_sprt_payload_msg_connect_selected_err_corr, tvb, offset, 1, ENC_BIG_ENDIAN);
             offset++;
             proto_tree_add_item(sprt_payload_tree, hf_sprt_payload_msg_connect_tdsr, tvb, offset, 2, ENC_BIG_ENDIAN);
@@ -1501,16 +1500,16 @@ dissect_sprt_heur(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *dat
         return false;
 
     octet = tvb_get_uint8(tvb, offset + 1);
-    reserved_bit = octet & 80;
+    reserved_bit = octet & 0x80;
     payload_type = octet & 0x7F;
     if (reserved_bit != 0) /* must be 0 */
         return false;
-    if (payload_type < 96 || payload_type > 128) /* value within RTP dynamic payload type range */
+    if (payload_type < 96 || payload_type > 127) /* value within RTP dynamic payload type range */
         return false;
 
     word = tvb_get_ntohs(tvb, offset + 2);
     tc = word >> 14;
-    seqnum = word & 0x3F;
+    seqnum = word & 0x3FFF;
     if ((tc == 0 || tc == 3) && (seqnum != 0)) /* seqnum only applies if tc is 1 or 2 */
         return false;
 

@@ -39,6 +39,7 @@
  * RFC8415 (Dynamic Host Configuration Protocol for IPv6 (DHCPv6))
  * RFC8520 (Manufacturer Usage Descriptions) replaces "draft-ietf-opsawg-mud-02"
  * RFC8947 (Link-Layer Address Assignment Mechanism for DHCPv6)
+ * RFC8948 (Structured Local Address Plan (SLAP) Quadrant Selection Option for DHCPv6)
  * RFC9463 (Discovery of Network-designated Resolvers - DoT, DoH, DoQ)
  * RFC9527 (DHCPv6 Options for the Homenet Naming Authority)
  * RFC9686 (Registering self-generated addresses)
@@ -161,6 +162,9 @@ static int hf_bcmcs_servers_a;
 static int hf_remoteid_enterprise_id;
 static int hf_subscriber_id;
 static int hf_client_fqdn;
+static int hf_slap_quad;
+static int hf_slap_quad_quadrant;
+static int hf_slap_quad_preference;
 static int hf_pana_agent;
 static int hf_opt_timezone;
 static int hf_opt_tzdb;
@@ -420,22 +424,22 @@ static dissector_table_t dhcpv6_enterprise_opts_dissector_table;
 #define DHCPV4_RESPONSE         21  /* [RFC7341] */
 #define ADDR_REG_INFORM         36  /* [RFC9686] */
 #define ADDR_REG_REPLY          37  /* [RFC9686] */
-/* TODO: add support the following message types
-#define ACTIVELEASEQUERY        22  [RFC7653]
-#define STARTTLS                23  [RFC7653]
-#define BNDUPD                  24  [RFC8156]
-#define BNDREPLY                25  [RFC8156]
-#define POOLREQ                 26  [RFC8156]
-#define POOLRESP                27  [RFC8156]
-#define UPDREQ                  28  [RFC8156]
-#define UPDREQALL               29  [RFC8156]
-#define UPDDONE                 30  [RFC8156]
-#define CONNECT                 31  [RFC8156]
-#define CONNECTREPLY            32  [RFC8156]
-#define DISCONNECT              33  [RFC8156]
-#define STATE                   34  [RFC8156]
-#define CONTACT                 35  [RFC8156]
-                                38-255 Unassigned
+/* TODO: add support the following message types */
+#define ACTIVELEASEQUERY        22  /* [RFC7653] */
+#define STARTTLS                23  /* [RFC7653] */
+#define BNDUPD                  24  /* [RFC8156] */
+#define BNDREPLY                25  /* [RFC8156] */
+#define POOLREQ                 26  /* [RFC8156] */
+#define POOLRESP                27  /* [RFC8156] */
+#define UPDREQ                  28  /* [RFC8156] */
+#define UPDREQALL               29  /* [RFC8156] */
+#define UPDDONE                 30  /* [RFC8156] */
+#define CONNECT                 31  /* [RFC8156] */
+#define CONNECTREPLY            32  /* [RFC8156] */
+#define DISCONNECT              33  /* [RFC8156] */
+#define STATE                   34  /* [RFC8156] */
+#define CONTACT                 35  /* [RFC8156] */
+/*                                 38-255 Unassigned
 *********************************************************************************************/
 
 static const value_string msgtype_vals[] = {
@@ -460,6 +464,20 @@ static const value_string msgtype_vals[] = {
     { RECONFIGURE_REPLY,             "Reconfigure-reply" },
     { DHCPV4_QUERY,                  "4o6 Query" },
     { DHCPV4_RESPONSE,               "4o6 Response" },
+    { ACTIVELEASEQUERY,              "Active Leasequery" },
+    { STARTTLS,                      "StartTLS" },
+    { BNDUPD,                        "Binding update" },
+    { BNDREPLY,                      "Binding acknowledgement" },
+    { POOLREQ,                       "Pool request" },
+    { POOLRESP,                      "Pool response" },
+    { UPDREQ,                        "Update request" },
+    { UPDREQALL,                     "Update request all" },
+    { UPDDONE,                       "Update done" },
+    { CONNECT,                       "Connect" },
+    { CONNECTREPLY,                  "Connect acknowledgement" },
+    { DISCONNECT,                    "Disconnect" },
+    { STATE,                         "State" },
+    { CONTACT,                       "Contact" },
     { ADDR_REG_INFORM,               "Address Registration Inform" },
     { ADDR_REG_REPLY,                "Address Registration Reply" },
     { 0, NULL }
@@ -622,10 +640,8 @@ static value_string_ext msgtype_vals_ext = VALUE_STRING_EXT_INIT(msgtype_vals);
 #define OPTION_FORWARD_DIST_MANAGER    146 /* RFC 9527 */
 #define OPTION_REVERSE_DIST_MANAGER    147 /* RFC 9527 */
 #define OPTION_ADDR_REG_ENABLE         148 /* RFC 9686 */
-
-/* temporary value until defined by IETF */
-#define OPTION_IA_SRV6_LOCATOR         149 /* draft-ietf-spring-dhc-distribute-srv6-locator-dhcp-02 */
-#define OPTION_IALOCATOR               150 /* draft-ietf-spring-dhc-distribute-srv6-locator-dhcp-02 */
+#define OPTION_IA_SRV6_LOCATOR         149 /* RFC 10038 */
+#define OPTION_IALOCATOR               150 /* RFC 10038 */
 /********************************************************************************************/
 
 static const value_string opttype_vals[] = {
@@ -766,7 +782,7 @@ static const value_string opttype_vals[] = {
     { OPTION_S46_BIND_IPV6_PREFIX,   "Softwire Source Binding Prefix Hint" },
     { OPTION_IA_LL,                  "Identity Association for Link-Layer Addresses" },
     { OPTION_LLADDR,                 "Link-Layer Address" },
-    { OPTION_SLAP_QUAD,              "QUAD" },
+    { OPTION_SLAP_QUAD,              "SLAP Quadrant" },
     { OPTION_V6_DOTS_RI,             "DOTS Reference Identifier" },
     { OPTION_V6_DOTS_ADDRESS,        "DOTS Address" },
     { OPTION_IPv6_ADDRESS_ANDSF,     "ANDSF IPv6 Address" },
@@ -775,7 +791,6 @@ static const value_string opttype_vals[] = {
     { OPTION_FORWARD_DIST_MANAGER,   "Forward Distribution Manager" },
     { OPTION_REVERSE_DIST_MANAGER,   "Reverse Distribution Manager" },
     { OPTION_ADDR_REG_ENABLE,        "Address Registration Enable" },
-    /* temporary value until defined by IETF */
     { OPTION_IA_SRV6_LOCATOR,        "Identity Association for SRv6 Locator" },
     { OPTION_IALOCATOR,              "IA SRv6 Locator" },
     { 0,        NULL }
@@ -1210,6 +1225,22 @@ static const value_string s46_opt_code_vals[] = {
     { 0, NULL },
 };
 
+static const value_string slap_quadrant_short_id_vals[] = {
+    { 0,       "AAI" },
+    { 1,       "ELI" },
+    { 2,       "Reserved" },
+    { 3,       "SAI" },
+    { 0, NULL }
+};
+
+static const value_string slap_quadrant_id_vals[] = {
+    { 0,       "Administratively Assigned Identifier" },
+    { 1,       "Extended Local Identifier" },
+    { 2,       "Reserved by IEEE" },
+    { 3,       "Standard Assigned Identifier" },
+    { 0, NULL }
+};
+
 static const value_string failover_binding_status_vals[] = {
     { 0,       "reserved" },
     { 1,       "ACTIVE" },
@@ -1542,6 +1573,7 @@ dhcpv6_domain(proto_tree *subtree, proto_item *v_item _U_, packet_info *pinfo, i
                 proto_tree_add_expert(ex_subtree, pinfo, &ei_dhcpv6_tld_lookup, tvb, first_lab_off, total_label_ascii_len+1);
 
                 num_labels = 0;
+                wmem_strbuf_truncate(decoded_name_buf, 0);
                 total_label_ascii_len = 0;
                 fqdn_seen = true;
                 continue;   /* This was only a COMMENT/WARNING so continue */
@@ -1553,6 +1585,7 @@ dhcpv6_domain(proto_tree *subtree, proto_item *v_item _U_, packet_info *pinfo, i
              */
             proto_tree_add_string(subtree, hfindex, tvb, first_lab_off, total_label_ascii_len+1, decoded_name_buf->str);
             num_labels = 0;
+            wmem_strbuf_truncate(decoded_name_buf, 0);
             total_label_ascii_len = 0;
             fqdn_seen = true;
             continue;   /* Decode the next FQDN, if any */
@@ -1575,7 +1608,11 @@ dhcpv6_domain(proto_tree *subtree, proto_item *v_item _U_, packet_info *pinfo, i
          * for more info.
          */
         if (offset + label_len - 1 == final_field_off) {
-            label_str = (char*)tvb_get_string_enc(pinfo->pool, tvb, first_lab_off + 1, label_len, ENC_ASCII);
+            if (num_labels) {
+                wmem_strbuf_append_c(decoded_name_buf, '.');
+                total_label_ascii_len++;
+            }
+            label_str = (char*)tvb_get_string_enc(pinfo->pool, tvb, offset, label_len, ENC_ASCII);
             wmem_strbuf_append(decoded_name_buf, label_str);
             total_label_ascii_len += label_len;
             num_labels++;
@@ -1588,13 +1625,13 @@ dhcpv6_domain(proto_tree *subtree, proto_item *v_item _U_, packet_info *pinfo, i
                 col_append_str(pinfo->cinfo, COL_INFO, " [PROTOCOL VIOLATION]");
 
                 exi = proto_tree_add_string_format(subtree, hf_dhcpv6_partial_name_preceded_by_fqdn,
-                        tvb, first_lab_off, label_len, decoded_name_buf->str,
+                        tvb, first_lab_off, total_label_ascii_len+1, decoded_name_buf->str,
                         "Partial name: %s\n"
                         "ERROR: A single or multi-part partial name must be the only name in "
                         "the domain field", decoded_name_buf->str);
                 ex_subtree = proto_item_add_subtree(exi, ett_clientfqdn_expert);
                 proto_tree_add_expert(ex_subtree, pinfo, &ei_dhcpv6_partial_name_preceded_by_fqdn,
-                    tvb, first_lab_off, label_len);
+                    tvb, first_lab_off, total_label_ascii_len+1);
                 return;
             }
 
@@ -1675,6 +1712,10 @@ dissect_packetcable_cccV6_option(proto_tree *v_tree, proto_item *v_item, packet_
         suboptoff += subopt_len;
         break;
     case PKT_CCCV6_IETF_PROV_SRV:
+        if (subopt_len < 1) {
+            expert_add_info_format(pinfo, vti, &ei_dhcpv6_bogus_length, "Bogus length: %d", subopt_len);
+            break;
+        }
         proto_tree_add_item_ret_uint8(pkt_s_tree, hf_packetcable_cccV6_prov_srv_type, tvb, suboptoff, 1, ENC_BIG_ENDIAN, &type);
 
         /** Type 0 is FQDN **/
@@ -1683,11 +1724,12 @@ dissect_packetcable_cccV6_option(proto_tree *v_tree, proto_item *v_item, packet_
 
             /** Type 1 is IPv6 **/
         } else if (type == 1) {
-            if ((subopt_len % 16) == 0) {
-                for (i = 0; i < subopt_len/16; i++) {
-                    proto_tree_add_item(pkt_s_tree, hf_packetcable_cccV6_prov_srv_ipv6, tvb, suboptoff+1, 4, ENC_NA);
-                    suboptoff += 16;
+            if (((subopt_len - 1) % 16) == 0) {
+                for (i = 0; i < (subopt_len - 1)/16; i++) {
+                    proto_tree_add_item(pkt_s_tree, hf_packetcable_cccV6_prov_srv_ipv6, tvb, suboptoff+1+16*i, 16, ENC_NA);
                 }
+            } else {
+                expert_add_info_format(pinfo, vti, &ei_dhcpv6_bogus_length, "Bogus length: %d", subopt_len);
             }
         } else {
             expert_add_info_format(pinfo, vti, &ei_dhcpv6_invalid_type, "Invalid type: %u (%u byte%s)",
@@ -1743,8 +1785,8 @@ dissect_packetcable_cccV6_option(proto_tree *v_tree, proto_item *v_item, packet_
         suboptoff += subopt_len;
         break;
     case PKT_CCCV6_IETF_SEC_TKT:
-        proto_tree_add_item(pkt_s_tree, hf_packetcable_cccV6_sec_tcm, tvb, suboptoff, 2, ENC_BIG_ENDIAN);
         if (subopt_len == 2) {
+            proto_tree_add_item(pkt_s_tree, hf_packetcable_cccV6_sec_tcm, tvb, suboptoff, 2, ENC_BIG_ENDIAN);
             proto_tree_add_item(pkt_s_tree, hf_packetcable_cccV6_sec_tcm_provisioning_server, tvb, suboptoff, 2, ENC_BIG_ENDIAN);
             proto_tree_add_item(pkt_s_tree, hf_packetcable_cccV6_sec_tcm_call_manager_server, tvb, suboptoff, 2, ENC_BIG_ENDIAN);
         } else {
@@ -1789,10 +1831,9 @@ dissect_cablelabs_specific_opts(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
     /* Enterprise */
     v_item = proto_tree_add_item(tree, hf_vendoropts_enterprise, tvb, off, 4, ENC_BIG_ENDIAN);
     off += 4;
-    len -= 4;
 
-    if (len > 4) {
-        while (off < len) {
+    if (len >= 8) {
+        while (off + 4 <= len) {
 
             /* Type */
             type = tvb_get_ntohs(tvb, off);
@@ -2191,12 +2232,16 @@ dhcpv6_option(tvbuff_t *tvb, packet_info *pinfo, proto_tree *bp_tree,
     {
         temp_optlen = 0;
         while (optlen > temp_optlen) {
+            if (optlen - temp_optlen < 2) {
+                expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "User Class: suboption too short");
+                break;
+            }
             subopt_len = tvb_get_ntohs(tvb,  off + temp_optlen);
-            if (subopt_len > optlen - temp_optlen) {
+            if (subopt_len + 2 > optlen - temp_optlen) {
                 expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "User Class: suboption too long");
                 break;
             }
-            subtree_2 = proto_tree_add_subtree(subtree, tvb, off+temp_optlen, subopt_len, ett_dhcpv6_userclass_option, &ti, "User Class suboption");
+            subtree_2 = proto_tree_add_subtree(subtree, tvb, off+temp_optlen, subopt_len + 2, ett_dhcpv6_userclass_option, &ti, "User Class suboption");
             proto_tree_add_item(subtree_2, hf_option_userclass_length, tvb, off + temp_optlen, 2, ENC_BIG_ENDIAN);
             proto_tree_add_item(subtree_2, hf_option_userclass_opaque_data, tvb, off + temp_optlen + 2, subopt_len, ENC_NA);
 
@@ -2211,9 +2256,13 @@ dhcpv6_option(tvbuff_t *tvb, packet_info *pinfo, proto_tree *bp_tree,
         }
         temp_optlen = 0;
         while (optlen > temp_optlen) {
+            if (optlen - temp_optlen < 4) {
+                expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "NTP Server: suboption too short");
+                break;
+            }
             subopt_type = tvb_get_ntohs(tvb, off + temp_optlen);
             subopt_len = tvb_get_ntohs(tvb,  off + 2 + temp_optlen);
-            if (subopt_len > optlen - temp_optlen) {
+            if (subopt_len + 4 > optlen - temp_optlen) {
                 expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "NTP Server: suboption too long");
                 break;
             }
@@ -2224,9 +2273,17 @@ dhcpv6_option(tvbuff_t *tvb, packet_info *pinfo, proto_tree *bp_tree,
             temp_optlen += 4;
             switch (subopt_type) {
             case NTP_SUBOPTION_SRV_ADDR:
+                if (subopt_len != 16) {
+                    expert_add_info_format(pinfo, ti, &ei_dhcpv6_malformed_option, "NTP Server: address suboption is not 16 bytes long");
+                    break;
+                }
                 proto_tree_add_item(subtree_2, hf_option_ntpserver_addr,    tvb, off + temp_optlen, 16, ENC_NA);
                 break;
             case NTP_SUBOPTION_MC_ADDR:
+                if (subopt_len != 16) {
+                    expert_add_info_format(pinfo, ti, &ei_dhcpv6_malformed_option, "NTP Server: multicast address suboption is not 16 bytes long");
+                    break;
+                }
                 proto_tree_add_item(subtree_2, hf_option_ntpserver_mc_addr, tvb, off + temp_optlen, 16, ENC_NA);
                 break;
             case NTP_SUBOPTION_SRV_FQDN:
@@ -2521,8 +2578,10 @@ dhcpv6_option(tvbuff_t *tvb, packet_info *pinfo, proto_tree *bp_tree,
             break;
         }
         proto_tree_add_item(subtree, hf_vendorclass_enterprise, tvb, off, 4, ENC_BIG_ENDIAN);
-        if (optlen > 4)
+        if (optlen > 6)
             proto_tree_add_item(subtree, hf_vendorclass_data, tvb, off+6, optlen-6, ENC_ASCII);
+        else if (optlen > 4)
+            expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "VENDOR_CLASS: malformed option");
         break;
     case OPTION_VENDOR_OPTS:
     {
@@ -2536,10 +2595,20 @@ dhcpv6_option(tvbuff_t *tvb, packet_info *pinfo, proto_tree *bp_tree,
         // Find a per-vendor dissector or fallback to the generic-enterprise-dissector.
         if (!dissector_try_uint_with_data(dhcpv6_enterprise_opts_dissector_table, enterprise_no, opt_tvb, pinfo, subtree, false, &msgtype)) {
             proto_tree_add_item(subtree, hf_vendoropts_enterprise, tvb, off, 4, ENC_BIG_ENDIAN);
-            int optoffset = 0;
+            unsigned optoffset = 0;
 
-            while ((optlen - 4 - optoffset) > 0) {
-                int olen = tvb_get_ntohs(tvb, off + optoffset + 6);
+            while (optlen - 4 > optoffset) {
+                unsigned olen;
+
+                if (optlen - 4 - optoffset < 4) {
+                    expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "VENDOR_OPTS: suboption too short");
+                    break;
+                }
+                olen = tvb_get_ntohs(tvb, off + optoffset + 6);
+                if (olen > optlen - 8 - optoffset) {
+                    expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "VENDOR_OPTS: suboption too long");
+                    break;
+                }
                 subtree_2 = proto_tree_add_subtree(subtree, tvb, off + optoffset + 4,
                                          4 + olen, ett_dhcpv6_option_vsoption, NULL, "option");
                 proto_tree_add_item(subtree_2, hf_vendoropts_enterprise_option_code, tvb, off + optoffset + 4, 2, ENC_BIG_ENDIAN);
@@ -2971,9 +3040,13 @@ dhcpv6_option(tvbuff_t *tvb, packet_info *pinfo, proto_tree *bp_tree,
         break;
     case OPTION_BOOTFILE_PARAM:
         temp_optlen = 0;
-        while (tvb_reported_length_remaining(opt_tvb, temp_optlen)) {
+        while (optlen > temp_optlen) {
+            if (optlen - temp_optlen < 2) {
+                expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "Boot file parameter: suboption too short");
+                break;
+            }
             subopt_len = tvb_get_ntohs(opt_tvb, temp_optlen);
-            if (subopt_len > optlen - temp_optlen) {
+            if (subopt_len + 2 > optlen - temp_optlen) {
                 expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "Boot file parameter: suboption too long");
                 break;
             }
@@ -3006,8 +3079,12 @@ dhcpv6_option(tvbuff_t *tvb, packet_info *pinfo, proto_tree *bp_tree,
     case OPTION_IPV6_ADDRESS_MOS:
         temp_optlen = 0;
         while (optlen > temp_optlen) {
+            if (optlen - temp_optlen < 4) {
+                expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "MoS IPv6 Address: suboption too short");
+                break;
+            }
             subopt_len = tvb_get_ntohs(tvb, off + temp_optlen + 2);
-            if (subopt_len > optlen - temp_optlen) {
+            if (subopt_len + 4 > optlen - temp_optlen) {
                 expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "MoS IPv6 Address: suboption too long");
                 break;
             }
@@ -3017,7 +3094,7 @@ dhcpv6_option(tvbuff_t *tvb, packet_info *pinfo, proto_tree *bp_tree,
             }
             proto_tree_add_item(subtree, hf_mos_address_code, tvb, off + temp_optlen, 2, ENC_BIG_ENDIAN);
             proto_tree_add_item(subtree, hf_mos_address_len, tvb, off + temp_optlen + 2, 2, ENC_BIG_ENDIAN);
-            for (i = 0; i < (subopt_len - 4); i += 16) {
+            for (i = 0; i < subopt_len; i += 16) {
                 proto_tree_add_item(subtree, hf_mos_address_ipv6_addr, tvb, off + temp_optlen + 4 + i, 16, ENC_NA);
             }
 
@@ -3085,8 +3162,12 @@ dhcpv6_option(tvbuff_t *tvb, packet_info *pinfo, proto_tree *bp_tree,
     case OPTION_IPV6_FQDN_MOS:
         temp_optlen = 0;
         while (optlen > temp_optlen) {
+            if (optlen - temp_optlen < 4) {
+                expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "MoS IPv6 FQDN: suboption too short");
+                break;
+            }
             subopt_len = tvb_get_ntohs(tvb, off + temp_optlen + 2);
-            if (subopt_len > optlen - temp_optlen) {
+            if (subopt_len + 4 > optlen - temp_optlen) {
                 expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "MoS IPv6 FQDN: suboption too long");
                 break;
             }
@@ -3153,6 +3234,10 @@ dhcpv6_option(tvbuff_t *tvb, packet_info *pinfo, proto_tree *bp_tree,
         const char *dns_name;
         int dns_name_len;
 
+        if (optlen == 0) {
+            expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "Failover: malformed option");
+            break;
+        }
         get_dns_name(pinfo->pool, tvb, off, optlen, off, &dns_name, &dns_name_len);
         proto_tree_add_string(subtree, hf_option_failover_dns_hostname, tvb, off, optlen, format_text(pinfo->pool, dns_name, dns_name_len));
         break;
@@ -3162,6 +3247,10 @@ dhcpv6_option(tvbuff_t *tvb, packet_info *pinfo, proto_tree *bp_tree,
         const char *dns_name;
         int dns_name_len;
 
+        if (optlen == 0) {
+            expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option, "Failover: malformed option");
+            break;
+        }
         get_dns_name(pinfo->pool, tvb, off, optlen, off, &dns_name, &dns_name_len);
         proto_tree_add_string(subtree, hf_option_failover_dns_zonename, tvb, off, optlen, format_text(pinfo->pool, dns_name, dns_name_len));
         break;
@@ -3296,6 +3385,21 @@ dhcpv6_option(tvbuff_t *tvb, packet_info *pinfo, proto_tree *bp_tree,
             if (DHCPV6_HW_IS_ETHER(hwtype, optlen-2)) {
                 proto_tree_add_item(subtree, hf_client_link_layer_addr_ether, tvb, off+2, optlen-2, ENC_NA);
             }
+        }
+        break;
+    case OPTION_SLAP_QUAD:
+        if (optlen == 0 || optlen % 2 != 0) {
+            expert_add_info_format(pinfo, option_item, &ei_dhcpv6_malformed_option,
+                                   "SLAP QUAD: malformed option");
+            break;
+        }
+        for (i = 0; i < optlen; i += 2) {
+            unsigned q = tvb_get_uint8(tvb, off+i);
+            unsigned p = tvb_get_uint8(tvb, off+i+1);
+            proto_tree_add_subtree_format(subtree, tvb, off+i, 2, hf_slap_quad, &subtree_2, "SLAP Quadrant: %s, preference %u",
+                val_to_str_const(q, slap_quadrant_short_id_vals, "Unknown"), p);
+            proto_tree_add_uint(subtree_2, hf_slap_quad_quadrant, tvb, off+i, 1, q);
+            proto_tree_add_uint(subtree_2, hf_slap_quad_preference, tvb, off+i+1, 1, p);
         }
         break;
     case OPTION_V6_DNR: {
@@ -3750,6 +3854,12 @@ proto_register_dhcpv6(void)
           { "Remote-ID", "dhcpv6.remoteid_enterprise_id", FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL}},
         { &hf_subscriber_id,
           { "Subscriber-ID", "dhcpv6.subscriber_id", FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
+        { &hf_slap_quad,
+          { "SLAP Quadrant", "dhcpv6.slap_quad", FT_NONE, BASE_NONE, NULL, 0, NULL, HFILL }},
+        { &hf_slap_quad_quadrant,
+          { "Quadrant", "dhcpv6.slap_quad.quadrant", FT_UINT8, BASE_DEC, VALS(slap_quadrant_id_vals), 0, NULL, HFILL }},
+        { &hf_slap_quad_preference,
+          { "Preference", "dhcpv6.slap_quad.preference", FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
         { &hf_client_fqdn,
           { "Client Domain Name", "dhcpv6.client_domain", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_pana_agent,

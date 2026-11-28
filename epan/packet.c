@@ -2244,8 +2244,8 @@ void dissector_add_guid(const char *name, guid_key* guid_val, dissector_handle_t
 }
 
 /* Look for a given value in a given guid dissector table and, if found,
-   call the dissector with the arguments supplied, and return true,
-   otherwise return false. */
+   call the dissector with the arguments supplied, and return the number
+   of bytes consumed, otherwise return 0. */
 int dissector_try_guid_with_data(dissector_table_t sub_dissectors,
     guid_key* guid_val, tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, const bool add_proto_name, void *data)
 {
@@ -3133,6 +3133,16 @@ dissector_try_heuristic(heur_dissector_list_t sub_dissectors, tvbuff_t *tvb,
 	unsigned           saved_desegment_len;
 	unsigned           saved_tree_count = tree ? tree->tree_data->count : 0;
 
+	if (G_UNLIKELY(wmem_list_count(pinfo->layers) >= prefs.gui_max_tree_depth)) {
+		/*
+		 * Bad packet data, not a dissector bug: see call_dissector_work().
+		 */
+		THROW_MESSAGE(DissectorError,
+		    wmem_strdup_printf(pinfo->pool,
+		        "Maximum protocol layer depth %u exceeded for heuristic dissectors (Maximum depth can be increased in advanced preferences)",
+		        prefs.gui_max_tree_depth));
+	}
+
 	/* can_desegment is set to 2 by anyone which offers this api/service.
 	   then every time a subdissector is called it is decremented by one.
 	   thus only the subdissector immediately on top of whoever offers this
@@ -3153,8 +3163,6 @@ dissector_try_heuristic(heur_dissector_list_t sub_dissectors, tvbuff_t *tvb,
 
 	saved_layers_len = wmem_list_count(pinfo->layers);
 	*heur_dtbl_entry = NULL;
-
-	DISSECTOR_ASSERT(saved_layers_len < prefs.gui_max_tree_depth);
 
 	for (entry = sub_dissectors->dissectors; entry != NULL;
 	    entry = g_slist_next(entry)) {

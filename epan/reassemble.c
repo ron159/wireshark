@@ -2130,6 +2130,10 @@ fragment_add_seq_work(fragment_head *fd_head, tvbuff_t *tvb, const int offset,
 				LINK_FRAG(fd_head,fd);
 				return true;
 			}
+			/* Link the fragment first so it is owned by fd_head
+			 * and not leaked if the assertion or the tvb accesses
+			 * below throw an exception. */
+			LINK_FRAG(fd_head,fd);
 			DISSECTOR_ASSERT(fd_head->len >= dfpos + fd->len);
 			if (tvb_memeql(fd_head->tvb_data, dfpos,
 				tvb_get_ptr(tvb,offset,fd->len),fd->len) ){
@@ -2139,11 +2143,8 @@ fragment_add_seq_work(fragment_head *fd_head, tvbuff_t *tvb, const int offset,
 				 */
 				fd->flags	|= FD_OVERLAPCONFLICT;
 				fd_head->flags	|= FD_OVERLAPCONFLICT;
-				LINK_FRAG(fd_head,fd);
-				return true;
 			}
-			/* it was just an overlap, link it and return */
-			LINK_FRAG(fd_head,fd);
+			/* otherwise it was just an overlap */
 			return true;
 		} else {
 			/*
@@ -2340,9 +2341,15 @@ fragment_add_seq_common(reassembly_table *table, tvbuff_t *tvb,
 			 * use the next expected fragment number as the fragment
 			 * number for this fragment.
 			 *
-			 * XXX - Use fd_head->first_gap to speed this up?
+			 * That is one past the last fragment of the sorted list.
+			 * Start looking at first_gap, the last fragment before
+			 * the first gap: the list has no gaps when the fragment
+			 * numbers are generated here, so it is the last one, and
+			 * walking the whole list for each fragment made a long
+			 * sequence quadratic.
 			 */
-			for (fd = fd_head->next; fd != NULL; fd = fd->next) {
+			fd = fd_head->first_gap ? fd_head->first_gap : fd_head->next;
+			for (; fd != NULL; fd = fd->next) {
 				if (fd->next == NULL)
 					frag_number = fd->offset + 1;
 			}

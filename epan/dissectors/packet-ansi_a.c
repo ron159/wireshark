@@ -39,6 +39,7 @@
 
 #include "packet-rtp.h"
 #include "packet-bssap.h"
+#include "packet-e212.h"
 #include "packet-ansi_a.h"
 
 /*
@@ -1666,7 +1667,7 @@ content_fill_aux(
 
     if (fill_bits)
     {
-        proto_tree_add_bits_item(tree, hf_content_fill_bits, tvb, (offset - 1)*8, fill_bits-1, ENC_NA);
+        proto_tree_add_bits_item(tree, hf_content_fill_bits, tvb, ((offset - 1)*8) + (8 - fill_bits), fill_bits, ENC_NA);
     }
 }
 
@@ -2174,7 +2175,7 @@ elem_cm_info_type_2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_
     uint8_t     num_bands, band_class_count, band_class_entry_len, p_rev;
     uint32_t    curr_offset;
     int         band_class;
-    proto_item  *item;
+    proto_item  *item, *entry_item;
     proto_tree  *subtree;
 
     curr_offset = offset;
@@ -2269,9 +2270,11 @@ elem_cm_info_type_2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_
         num_bands = 0;
         do
         {
+            uint32_t entry_start = curr_offset;
+
             subtree =
                 proto_tree_add_subtree_format(tree, tvb, curr_offset, band_class_entry_len,
-                    ett_cm2_band_class, NULL, "Band Class Entry [%u]", num_bands + 1);
+                    ett_cm2_band_class, &entry_item, "Band Class Entry [%u]", num_bands + 1);
 
             proto_tree_add_item(subtree, hf_ansi_a_reserved_bits_8_e0, tvb, curr_offset, 1, ENC_BIG_ENDIAN);
             proto_tree_add_item(subtree, hf_ansi_a_scm_band_class_entry_band_class, tvb, curr_offset, 1, ENC_BIG_ENDIAN);
@@ -2317,7 +2320,12 @@ elem_cm_info_type_2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_
 
             curr_offset++;
 
-            proto_item_append_text(item, ": (%d)", band_class);
+            if (band_class_entry_len > 3)
+            {
+                curr_offset = entry_start + band_class_entry_len;
+            }
+
+            proto_item_append_text(entry_item, ": (%d)", band_class);
 
             num_bands++;
         }
@@ -2459,6 +2467,7 @@ elem_mid(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_t offset, u
         str = tvb_bcd_dig_to_str(pinfo->pool, tvb, curr_offset, len - (curr_offset - offset), &Dgt_msid, true);
         proto_tree_add_string_format(tree, hf_ansi_a_imsi, tvb, curr_offset, len - (curr_offset - offset),
                                      str, "BCD Digits: %s", str);
+        add_assoc_imsi_item(tvb, pinfo, tree, str);
 
         proto_item_append_text(data_p->elem_item, " - IMSI (%s)", str);
         if (data_p->message_item)
@@ -2861,7 +2870,7 @@ elem_cell_id_list(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_t 
 
         num_cells++;
     }
-    while ((len - (curr_offset - offset)) > 0);
+    while ((curr_offset - offset) < len);
 
     proto_item_append_text(data_p->elem_item, " - %u cell%s", num_cells, plurality(num_cells, "", "s"));
 
@@ -3077,7 +3086,7 @@ elem_downlink_re_list(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint3
 
     num_envs = 0;
 
-    while ((len - (curr_offset - offset)) > 0)
+    while ((curr_offset - offset) < len)
     {
         subtree =
             proto_tree_add_subtree_format(tree, tvb, curr_offset, -1,
@@ -3279,7 +3288,7 @@ elem_info_rec_req(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_t 
 
     num_recs = 0;
 
-    while ((len - (curr_offset - offset)) > 0)
+    while ((curr_offset - offset) < len)
     {
         oct = tvb_get_uint8(tvb, curr_offset);
 
@@ -4545,8 +4554,8 @@ elem_acc_net_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_t of
 
     proto_tree_add_item(tree, hf_ansi_a_reserved_bits_16_8000, tvb, curr_offset, 2, ENC_BIG_ENDIAN);
     proto_tree_add_item(tree, hf_ansi_a_sid, tvb, curr_offset, 2, ENC_BIG_ENDIAN);
-    proto_tree_add_item(tree, hf_ansi_a_nid, tvb, curr_offset, 2, ENC_BIG_ENDIAN);
-    proto_tree_add_item(tree, hf_ansi_a_pzid, tvb, curr_offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item(tree, hf_ansi_a_nid, tvb, curr_offset + 2, 2, ENC_BIG_ENDIAN);
+    proto_tree_add_item(tree, hf_ansi_a_pzid, tvb, curr_offset + 4, 1, ENC_BIG_ENDIAN);
 
     sid = tvb_get_ntohs(tvb, curr_offset) & 0x7fff;
 
@@ -4562,7 +4571,9 @@ elem_acc_net_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_t of
 
     curr_offset += 1;
 
-    EXTRANEOUS_DATA_CHECK(len, curr_offset - offset);
+    /* The length is unknown, (unsigned) -1, when called as a TV element */
+    if (len != UINT_MAX)
+        EXTRANEOUS_DATA_CHECK(len, curr_offset - offset);
 
     return curr_offset - offset;
 }
@@ -5662,6 +5673,7 @@ elem_rev_ms_info_recs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint3
                     i++;
                     curr_offset += 2;
                 }
+                curr_offset = saved_offset2 + oct_len;
                 break;
 
             default:
@@ -6598,12 +6610,8 @@ elem_a2p_bearer_format(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint
     bool                                format_assigned;
     bool                                in_band_format_assigned;
     bool                                first_assigned_found;
-    bool                                rtp_dyn_payload_used;
     uint8_t                             rtp_payload_type;
-    rtp_dyn_payload_t                  *rtp_dyn_payload;
-
-    rtp_dyn_payload = rtp_dyn_payload_new();
-    rtp_dyn_payload_used = false;
+    rtp_dyn_payload_t                  *rtp_dyn_payload = NULL;
 
     first_assigned_found = false;
 
@@ -6754,8 +6762,9 @@ elem_a2p_bearer_format(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint
         if (format_assigned &&
             (first_assigned_found == false))
         {
+            if (rtp_dyn_payload == NULL)
+                rtp_dyn_payload = rtp_dyn_payload_new();
             rtp_dyn_payload_insert(rtp_dyn_payload, rtp_payload_type, mime_type, sample_rate, 1);
-            rtp_dyn_payload_used = true;
 
             first_assigned_found = true;
             rtp_add_address(pinfo, PT_UDP, &data_p->rtp_src_addr, data_p->rtp_port, 0, "IOS5",
@@ -6764,17 +6773,16 @@ elem_a2p_bearer_format(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint
 
         if (in_band_format_assigned)
         {
+            if (rtp_dyn_payload == NULL)
+                rtp_dyn_payload = rtp_dyn_payload_new();
             rtp_dyn_payload_insert(rtp_dyn_payload, rtp_payload_type, "telephone-event", sample_rate, 1);
-            rtp_dyn_payload_used = true;
         }
 
         num_bearers++;
     }
 
-    if (rtp_dyn_payload_used == false)
-    {
-        rtp_dyn_payload_free(rtp_dyn_payload);
-    }
+    /* rtp_add_address() keeps its own reference */
+    rtp_dyn_payload_free(rtp_dyn_payload);
 
     EXTRANEOUS_DATA_CHECK(len, curr_offset - offset);
 
@@ -6797,7 +6805,7 @@ elem_ms_des_freq(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_t o
     proto_item_append_text(data_p->elem_item, " - (CDMA Channel: %u)",
         tvb_get_ntohs(tvb, curr_offset) & 0x07ff);
 
-    curr_offset++;
+    curr_offset += 2;
 
     EXTRANEOUS_DATA_CHECK(len, curr_offset - offset);
 
@@ -7171,8 +7179,8 @@ elem_tlv(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, elem_idx_t idx, ui
 
     if ((int) idx < 0 || idx >= ansi_a_elem_1_max-1)
     {
-        /* Unknown index, skip the element */
-        return tvb_reported_length_remaining(tvb, offset);
+        /* Not in this variant, e.g. an IOS 5 element in IOS 4 */
+        return 0;
     }
 
     oct = tvb_get_uint8(tvb, curr_offset);
@@ -7235,8 +7243,8 @@ elem_tv(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, elem_idx_t idx, uin
 
     if ((int) idx < 0 || idx >= ansi_a_elem_1_max-1)
     {
-        /* Unknown index, skip the element */
-        return tvb_reported_length_remaining(tvb, offset);
+        /* Not in this variant, e.g. an IOS 5 element in IOS 4 */
+        return 0;
     }
 
     oct = tvb_get_uint8(tvb, curr_offset);
@@ -7295,8 +7303,8 @@ elem_t(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, elem_idx_t idx, 
 
     if ((int) idx < 0 || idx >= ansi_a_elem_1_max-1)
     {
-        /* Unknown index, skip the element */
-        return tvb_reported_length_remaining(tvb, offset);
+        /* Not in this variant, e.g. an IOS 5 element in IOS 4 */
+        return 0;
     }
 
     oct = tvb_get_uint8(tvb, curr_offset);
@@ -7332,8 +7340,8 @@ elem_lv(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, elem_idx_t idx, uin
 
     if ((int) idx < 0 || idx >= ansi_a_elem_1_max-1)
     {
-        /* Unknown index, skip the element */
-        return tvb_reported_length_remaining(tvb, offset);
+        /* Not in this variant, e.g. an IOS 5 element in IOS 4 */
+        return 0;
     }
 
     dec_idx = ansi_a_elem_1_strings[idx].dec_index;
@@ -7384,8 +7392,8 @@ elem_v(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, elem_idx_t idx, uint
 
     if ((int) idx < 0 || idx >= ansi_a_elem_1_max-1)
     {
-        /* Unknown index, skip the element */
-        return tvb_reported_length_remaining(tvb, offset) ;
+        /* Not in this variant, e.g. an IOS 5 element in IOS 4 */
+        return 0;
     }
 
     dec_idx = ansi_a_elem_1_strings[idx].dec_index;
@@ -10114,7 +10122,8 @@ dissect_cdma2000_a1_elements(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
          */
         oct = tvb_get_uint8(tvb, curr_offset);
 
-        for (idx=0; idx < (unsigned) ansi_a_elem_1_max; idx++)
+        /* not the terminator, which elem_tlv() does not step over */
+        for (idx=0; idx < (unsigned) ansi_a_elem_1_max - 1; idx++)
         {
             if (oct == (uint8_t) ansi_a_elem_1_strings[idx].value)
             {
@@ -10123,7 +10132,7 @@ dissect_cdma2000_a1_elements(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
             }
         }
 
-        if (idx == (elem_idx_t) ansi_a_elem_1_max)
+        if (idx == (elem_idx_t) ansi_a_elem_1_max - 1)
         {
             /*
              * didn't recognize the T(ype)
@@ -10143,9 +10152,7 @@ dissect_cdma2000_a1_elements(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 static void
 dissect_bsmap_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool from_sip)
 {
-    static ansi_a_tap_rec_t     tap_rec[16];
-    static ansi_a_tap_rec_t     *tap_p;
-    static int                  tap_current = 0;
+    ansi_a_tap_rec_t            *tap_p;
     uint8_t                     oct;
     uint32_t                    offset;
     uint32_t                    len;
@@ -10170,12 +10177,7 @@ dissect_bsmap_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool f
     /*
      * set tap record pointer
      */
-    tap_current++;
-    if (tap_current == array_length(tap_rec))
-    {
-        tap_current = 0;
-    }
-    tap_p = &tap_rec[tap_current];
+    tap_p = wmem_new0(pinfo->pool, ansi_a_tap_rec_t);
 
     len = tvb_reported_length(tvb);
     offset = 0;
@@ -10250,9 +10252,7 @@ dissect_bsmap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
 static void
 dissect_dtap_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool from_sip)
 {
-    static ansi_a_tap_rec_t     tap_rec[16];
-    static ansi_a_tap_rec_t     *tap_p;
-    static int                  tap_current = 0;
+    ansi_a_tap_rec_t            *tap_p;
     uint8_t                     oct, oct_1 = 0;
     uint32_t                    offset;
     uint32_t                    len;
@@ -10291,12 +10291,7 @@ dissect_dtap_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool fr
     /*
      * set tap record pointer
      */
-    tap_current++;
-    if (tap_current == array_length(tap_rec))
-    {
-        tap_current = 0;
-    }
-    tap_p = &tap_rec[tap_current];
+    tap_p = wmem_new0(pinfo->pool, ansi_a_tap_rec_t);
 
     offset = 0;
 
@@ -10565,6 +10560,10 @@ ansi_a_dtap_stat_packet(void *tapdata, packet_info *pinfo _U_, epan_dissect_t *e
 
         table = g_array_index(stat_data->stat_tap_data->tables, stat_tap_table*, 0);
 
+        /* The table was built for the variant in use when it was opened */
+        if ((unsigned)idx >= table->num_elements)
+            return TAP_PACKET_DONT_REDRAW;
+
         dtap_data = stat_tap_get_field_data(table, (unsigned)idx, COUNT_COLUMN);
         dtap_data->value.uint_value++;
         stat_tap_set_field_data(table, (unsigned)idx, COUNT_COLUMN, dtap_data);
@@ -10644,6 +10643,10 @@ ansi_a_bsmap_stat_packet(void *tapdata, packet_info *pinfo _U_, epan_dissect_t *
             return TAP_PACKET_DONT_REDRAW;
 
         table = g_array_index(stat_data->stat_tap_data->tables, stat_tap_table*, 0);
+
+        /* The table was built for the variant in use when it was opened */
+        if ((unsigned)idx >= table->num_elements)
+            return TAP_PACKET_DONT_REDRAW;
 
         dtap_data = stat_tap_get_field_data(table, (unsigned)idx, COUNT_COLUMN);
         dtap_data->value.uint_value++;
@@ -12604,7 +12607,7 @@ proto_register_ansi_a(void)
         },
         { &hf_ansi_a_plcm42,
             { "PLCM_42", "ansi_a_bsmap.plcm42",
-            FT_BOOLEAN, 56, NULL, UINT64_C(0x3FFFFFFFFFF),
+            FT_UINT48, BASE_HEX, NULL, UINT64_C(0x3FFFFFFFFFF),
             NULL, HFILL }
         },
     };

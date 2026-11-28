@@ -24,6 +24,7 @@
 #include <wsutil/json_dumper.h>
 #include <wsutil/ws_assert.h>
 #include <wsutil/wsgcrypt.h>
+#include <wsutil/pint.h>
 
 #include <file.h>
 #include <epan/epan_dissect.h>
@@ -84,7 +85,6 @@ struct sharkd_filter_item
 
 static GHashTable *filter_table;
 
-static int mode;
 static uint32_t rpcid;
 
 static json_dumper dumper;
@@ -2268,6 +2268,7 @@ sharkd_session_process_tap_rtp_free_cb(void *tapdata)
     struct sharkd_analyse_rtp *rtp_req = (struct sharkd_analyse_rtp *) tapdata;
 
     g_slist_free_full(rtp_req->packets, g_free);
+    rtpstream_id_free(&rtp_req->id);
     g_free(rtp_req);
 }
 
@@ -5752,6 +5753,21 @@ sharkd_rtp_download_free_items(void *ptr)
     g_free(rtp_packet);
 }
 
+/* WAV files are little-endian; the decoders produce samples in host byte order. */
+static void
+sharkd_rtp_samples_to_le(SAMPLE *buf, size_t nbytes)
+{
+#if G_BYTE_ORDER == G_BIG_ENDIAN
+    for (size_t i = 0; i < nbytes / SAMPLE_BYTES; i++)
+    {
+        phtoleu16((uint8_t *)&buf[i], (uint16_t)buf[i]);
+    }
+#else
+    (void)buf;
+    (void)nbytes;
+#endif
+}
+
 static void
 sharkd_rtp_download_decode(struct sharkd_download_rtp *req)
 {
@@ -5791,8 +5807,6 @@ sharkd_rtp_download_decode(struct sharkd_download_rtp *req)
 
         if (audio_out_rate_ == 0)
         {
-            uint32_t tmp32;
-            uint16_t tmp16;
             uint8_t wav_hdr[44];
 
             /* First non-zero wins */
@@ -5810,20 +5824,15 @@ sharkd_rtp_download_decode(struct sharkd_download_rtp *req)
             memcpy(&wav_hdr[16], "\x10\x00\x00\x00", 4); /* PCM */
             memcpy(&wav_hdr[20], "\x01\x00", 2);         /* PCM */
             /* # channels */
-            tmp16 = channels;
-            memcpy(&wav_hdr[22], &tmp16, 2);
+            phtoleu16(&wav_hdr[22], channels);
             /* sample rate */
-            tmp32 = sample_rate;
-            memcpy(&wav_hdr[24], &tmp32, 4);
+            phtoleu32(&wav_hdr[24], sample_rate);
             /* byte rate */
-            tmp32 = sample_rate * channels * sample_bytes_;
-            memcpy(&wav_hdr[28], &tmp32, 4);
+            phtoleu32(&wav_hdr[28], sample_rate * channels * sample_bytes_);
             /* block align */
-            tmp16 = channels * sample_bytes_;
-            memcpy(&wav_hdr[32], &tmp16, 2);
+            phtoleu16(&wav_hdr[32], channels * sample_bytes_);
             /* bits per sample */
-            tmp16 = 8 * sample_bytes_;
-            memcpy(&wav_hdr[34], &tmp16, 2);
+            phtoleu16(&wav_hdr[34], 8 * sample_bytes_);
 
             memcpy(&wav_hdr[36], "data", 4);
             memcpy(&wav_hdr[40], "\xFF\xFF\xFF\xFF", 4); /* XXX, unknown */
@@ -5857,8 +5866,8 @@ sharkd_rtp_download_decode(struct sharkd_download_rtp *req)
                     RTP_STREAM_DEBUG("Changed input rate from %u to %u Hz. Out is %u.", cur_in_rate, sample_rate, audio_out_rate_);
                 }
             }
-            in_len = (spx_uint32_t)rtp_packet->info->info_payload_len;
-            out_len = (spx_uint32_t)((audio_out_rate_ * (uint64_t)rtp_packet->info->info_payload_len / sample_rate) + (audio_out_rate_ % sample_rate != 0));
+            in_len = (spx_uint32_t)(decoded_bytes / sample_bytes_);
+            out_len = (spx_uint32_t)(((uint64_t)in_len * audio_out_rate_ / sample_rate) + (audio_out_rate_ % sample_rate != 0));
             if (out_len * sample_bytes_ > resample_buff_len)
             {
                 while ((out_len * sample_bytes_ > resample_buff_len))
@@ -5872,12 +5881,15 @@ sharkd_rtp_download_decode(struct sharkd_download_rtp *req)
         }
 
         /* Write the decoded, possibly-resampled audio */
+        sharkd_rtp_samples_to_le((SAMPLE *)write_buff, write_bytes);
         json_dumper_write_base64(&dumper, (const uint8_t*)write_buff, write_bytes);
 
         g_free(decode_buff);
     }
 
     g_free(resample_buff);
+    if (audio_resampler_)
+        speex_resampler_destroy(audio_resampler_);
     g_hash_table_destroy(decoders_hash_);
 }
 
@@ -6084,11 +6096,13 @@ sharkd_session_process_download(char *buf, const jsmntok_t *tokens, int count)
                     "sharkd_session_process_download() rtp error %s", tap_error->str
                     );
             g_string_free(tap_error, TRUE);
+            rtpstream_id_free(&rtp_req.id);
             return;
         }
 
         sharkd_retap();
         remove_tap_listener(&rtp_req);
+        rtpstream_id_free(&rtp_req.id);
 
         if (rtp_req.packets)
         {
@@ -6194,13 +6208,11 @@ sharkd_session_process(char *buf, const jsmntok_t *tokens, int count)
 }
 
 int
-sharkd_session_main(int mode_setting)
+sharkd_session_main(int mode_setting _U_)
 {
     char buf[8 * 1024];
     jsmntok_t *tokens = NULL;
     int tokens_max = -1;
-
-    mode = mode_setting;
 
     fprintf(stderr, "Hello in child.\n");
 

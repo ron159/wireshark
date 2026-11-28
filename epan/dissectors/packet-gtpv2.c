@@ -9,7 +9,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Ref: 3GPP TS 29.274 V18.7.0 (2024-06-26)
+ * Ref: 3GPP TS 29.274 V20.0.0 (2026-09)
  */
 
 #include "config.h"
@@ -26,6 +26,8 @@
 #include <epan/tap.h>
 #include <epan/srt_table.h>
 #include <epan/tfs.h>
+#include <epan/proto_data.h>
+#include <epan/prefs.h>
 #include <proto.h>
 #include <unit_strings.h>
 
@@ -59,10 +61,11 @@ static int hf_gtpv2_response_to;
 static int hf_gtpv2_response_time;
 static int hf_gtpv2_spare_half_octet;
 //static int hf_gtpv2_spare_b7_b1;
+static int hf_gtpv2_spare_b7;
 static int hf_gtpv2_spare_b7_b2;
 static int hf_gtpv2_spare_b7_b3;
-static int hf_gtpv2_spare_b7_b4;
 static int hf_gtpv2_spare_b7_b5;
+static int hf_gtpv2_spare_b7_b6;
 
 static int hf_gtpv2_spare_bits;
 static int hf_gtpv2_flags;
@@ -190,6 +193,9 @@ static int hf_gtpv2_nsenbi;
 static int hf_gtpv2_idfupf;
 static int hf_gtpv2_emci;
 
+static int hf_gtpv2_uhrrsi;
+static int hf_gtpv2_disrei;
+static int hf_gtpv2_ppri;
 static int hf_gtpv2_lapcosi;
 static int hf_gtpv2_ltemsai;
 static int hf_gtpv2_srtpi;
@@ -357,6 +363,9 @@ static int hf_gtpv2_charging_id;
 static int hf_gtpv2_charging_characteristic;
 static int hf_gtpv2_bearer_flag_ppc;
 static int hf_gtpv2_bearer_flag_vb;
+static int hf_gtpv2_bearer_flag_vind;
+static int hf_gtpv2_bearer_flag_asi;
+static int hf_gtpv2_bearer_flag_uhrrei;
 static int hf_gtpv2_ue_time_zone_dst;
 static int hf_gtpv2_fq_csid_type;
 static int hf_gtpv2_fq_csid_nr;
@@ -445,6 +454,7 @@ static int hf_gtpv2_mm_context_nrna;
 static int hf_gtpv2_mm_context_ussrna;
 static int hf_gtpv2_mm_context_nrsrna;
 static int hf_gtpv2_mm_context_ensct;
+static int hf_gtpv2_mm_context_tridi;
 
 static int hf_gtpv2_mm_context_samb_ri;
 static int hf_gtpv2_mm_context_unipa;
@@ -461,6 +471,7 @@ static int hf_gtpv2_rai_rac;
 static int hf_gtpv2_tai_tac;
 static int hf_gtpv2_tai_tac_name;
 static int hf_gtpv2_5gs_tai_tac;
+static int hf_gtpv2_5gs_tai_tac_name;
 static int hf_gtpv2_ecgi_eci;
 static int hf_gtpv2_ncgi_nrci;
 static int hf_gtpv2_uli_lai_lac;
@@ -842,6 +853,32 @@ static int hf_gtpv2_ie_up_security_policy_spare;
 static int hf_gtpv2_nf_instance_id_nf_instance_id;
 static int hf_gtpv2_nf_timer_in_seconds_timer_value;
 
+static int hf_gtpv2_mdt_configuration_nr_job_type;
+static int hf_gtpv2_mdt_configuration_nr_list_of_measurements;
+static int hf_gtpv2_mdt_configuration_nr_reporting_trigger;
+static int hf_gtpv2_mdt_configuration_nr_report_interval;
+static int hf_gtpv2_mdt_configuration_nr_report_amount;
+static int hf_gtpv2_mdt_configuration_nr_event_threshold_rsrp;
+static int hf_gtpv2_mdt_configuration_nr_event_threshold_rsrq;
+static int hf_gtpv2_mdt_configuration_nr_event_threshold_sinr;
+static int hf_gtpv2_mdt_configuration_nr_length_of_area_scope;
+static int hf_gtpv2_mdt_configuration_nr_area_scope;
+static int hf_gtpv2_mdt_configuration_nr_flags_pli;
+static int hf_gtpv2_mdt_configuration_nr_flags_smi;
+static int hf_gtpv2_mdt_configuration_nr_flags_pmi;
+static int hf_gtpv2_mdt_configuration_nr_flags_cm7i;
+static int hf_gtpv2_mdt_configuration_nr_flags_cm6i;
+static int hf_gtpv2_mdt_configuration_nr_flags_crrmi;
+static int hf_gtpv2_mdt_configuration_nr_collection_period_rrm_nr;
+static int hf_gtpv2_mdt_configuration_nr_collection_period_m6_nr;
+static int hf_gtpv2_mdt_configuration_nr_collection_period_m7_nr;
+static int hf_gtpv2_mdt_configuration_nr_positioning_method;
+static int hf_gtpv2_mdt_configuration_nr_number_of_sensor_measurements;
+static int hf_gtpv2_mdt_configuration_nr_sensor_measurement;
+static int hf_gtpv2_mdt_configuration_nr_number_of_mdt_plmns;
+
+static int hf_gtpv2_uri;
+
 
 static int ett_gtpv2;
 static int ett_gtpv2_flags;
@@ -939,6 +976,7 @@ static expert_field ei_gtpv2_mbms_session_duration_secs;
 static expert_field ei_gtpv2_ie;
 static expert_field ei_gtpv2_int_size_not_handled;
 static expert_field ei_gtpv2_apn_too_long;
+static expert_field ei_gtpv2_ie_nesting_too_deep;
 
 static int gtpv2_tap;
 
@@ -1314,8 +1352,10 @@ static int ett_gtpv2_ies[NUM_GTPV2_IES];
 #define GTPV2_IE_ALT_IMSI                            219
 #define GTPV2_IE_NF_INSTANCE_ID                      220
 #define GTPV2_IE_TIMER_IN_SECONDS                    221
+#define GTPV2_IE_MDT_CONFIGURATION_NR                222
+#define GTPV2_IE_URI                                 223
 /*
-220 to 253    Spare. For future use.
+224 to 253    Spare. For future use.
 254    Special IE type for IE Type Extension
 255    Private Extension
 256 to 65535    Spare. For future use.
@@ -1514,7 +1554,9 @@ static const value_string gtpv2_element_type_vals[] = {
     {219, "Alternative IMSI" },                                                 /* Variable Length / 8.150 */
     {220, "NF Instance ID" },                                                   /* Fixed Length / 8.151 */
     {221, "Timer in Seconds"},                                                  /* Variable Length / 8.152 */
-                                                                                /* 222 to 254    Spare. For future use.    */
+    {222, "MDT Configuration NR"},                                              /* Extendable / 8.153 */
+    {223, "URI"},                                                               /* Variable Length / 8.154 */
+                                                                                /* 224 to 254    Spare. For future use.    */
     {255, "Private Extension"},                                                 /* Variable Length / 8.67 */
     {0, NULL}
 };
@@ -1898,8 +1940,12 @@ static const gtpv2_information_element_instance_t gtpv2_information_element_inst
     {  GTPV2_FORWARD_RELOCATION_REQ, 0, GTPV2_IE_FQDN, 2, "MME FQDN" },
     {  GTPV2_FORWARD_RELOCATION_REQ, 0, GTPV2_IE_ADDITIONAL_RRM_POLICY_INDEX, 0, "Subscribed Additional RRM Policy Index" },
     {  GTPV2_FORWARD_RELOCATION_REQ, 0, GTPV2_IE_ADDITIONAL_RRM_POLICY_INDEX, 1, "Additional RRM Policy Index in Use" },
+    {  GTPV2_FORWARD_RELOCATION_REQ, 0, GTPV2_IE_PLMN_ID, 0, "Selected PLMN ID" },
+    {  GTPV2_FORWARD_RELOCATION_REQ, 0, GTPV2_IE_PLMN_ID, 1, "Disaster PLMN" },
+    {  GTPV2_FORWARD_RELOCATION_REQ, GTPV2_IE_PDN_CONNECTION, GTPV2_IP_ADDRESS, 2, "New PGW-C/SMF IP Address" },
     {  GTPV2_FORWARD_RELOCATION_REQ, GTPV2_IE_PDN_CONNECTION, GTPV2_IE_FQDN, 0, "PGW FQDN" },
     {  GTPV2_FORWARD_RELOCATION_REQ, GTPV2_IE_PDN_CONNECTION, GTPV2_IE_FQDN, 1, "Local Home Network ID" },
+    {  GTPV2_FORWARD_RELOCATION_REQ, GTPV2_IE_PDN_CONNECTION, GTPV2_IE_FQDN, 2, "New PGW Node Name" },
     {  GTPV2_FORWARD_RELOCATION_REQ, GTPV2_IE_V2X_CONTEXT, GTPV2_IE_SERVICES_AUTHORIZED, 0, "LTE V2X Service Authorized" },
     {  GTPV2_FORWARD_RELOCATION_REQ, GTPV2_IE_V2X_CONTEXT, GTPV2_IE_SERVICES_AUTHORIZED, 1, "NR V2X Service Authorized" },
     {  GTPV2_FORWARD_RELOCATION_REQ, GTPV2_IE_V2X_CONTEXT, GTPV2_IE_BIT_RATE, 0, "LTE UE Sidelink Aggregate Maximum Bit Rate" },
@@ -1948,8 +1994,10 @@ static const gtpv2_information_element_instance_t gtpv2_information_element_inst
     {  GTPV2_CONTEXT_RESPONSE, 0, GTPV2_IE_INTEGER_NUMBER, 1, "Remaining Running Service Gap Timer" },
     {  GTPV2_CONTEXT_RESPONSE, 0, GTPV2_IE_ADDITIONAL_RRM_POLICY_INDEX, 0, "Subscribed Additional RRM Policy Index" },
     {  GTPV2_CONTEXT_RESPONSE, 0, GTPV2_IE_ADDITIONAL_RRM_POLICY_INDEX, 1, "Additional RRM Policy Index in Use" },
+    {  GTPV2_CONTEXT_RESPONSE, GTPV2_IE_PDN_CONNECTION, GTPV2_IP_ADDRESS, 2, "New PGW-C/SMF IP Address" },
     {  GTPV2_CONTEXT_RESPONSE, GTPV2_IE_PDN_CONNECTION, GTPV2_IE_FQDN, 0, "PGW FQDN" },
     {  GTPV2_CONTEXT_RESPONSE, GTPV2_IE_PDN_CONNECTION, GTPV2_IE_FQDN, 1, "Local Home Network ID" },
+    {  GTPV2_CONTEXT_RESPONSE, GTPV2_IE_PDN_CONNECTION, GTPV2_IE_FQDN, 2, "New PGW Node Name" },
     {  GTPV2_CONTEXT_RESPONSE, GTPV2_IE_PGW_CHANGE_INFO, GTPV2_IE_PGW_FQDN, 0, "PGW Set FQDN" },
     {  GTPV2_CONTEXT_RESPONSE, GTPV2_IE_PGW_CHANGE_INFO, GTPV2_IE_PGW_FQDN, 1, "Alternative PGW-C/SMF FQDN" },
     {  GTPV2_CONTEXT_RESPONSE, GTPV2_IE_PGW_CHANGE_INFO, GTPV2_IP_ADDRESS, 0, "Alternative PGW-C/SMF Address" },
@@ -1997,7 +2045,7 @@ dissect_gtpv2_imsi(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, prot
     imsi_str =  dissect_e212_imsi(tvb, pinfo, tree,  offset, length, false);
     proto_item_append_text(item, "%s", imsi_str);
 
-    if (g_gtp_session) {
+    if (g_gtp_session && args) {
         args->imsi = imsi_str;
     }
 }
@@ -2165,7 +2213,7 @@ dissect_gtpv2_cause(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, pro
 
     /* Cause value octet 5 */
     tmp = tvb_get_uint8(tvb, offset);
-    if (g_gtp_session) {
+    if (g_gtp_session && args) {
         args->last_cause = tmp;
     }
     proto_tree_add_item(tree, hf_gtpv2_cause, tvb, offset, 1, ENC_BIG_ENDIAN);
@@ -2354,8 +2402,7 @@ dissect_gtpv2_mm_con_eutran_srvcc(tvbuff_t *tvb, packet_info *pinfo _U_, proto_t
      then the associated length field shall be set to zero, and the particular parameter field shall not be present.
      */
   /* Length of Mobile Station Classmark2  */
-    elm_len = tvb_get_uint8(tvb, offset);
-    proto_tree_add_item(tree, hf_gtpv2_len_ms_classmark2, tvb, offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint8(tree, hf_gtpv2_len_ms_classmark2, tvb, offset, 1, ENC_BIG_ENDIAN, &elm_len);
     offset += 1;
     if (elm_len) {
         fi = proto_tree_add_item(tree, hf_gtpv2_mobile_station_classmark2, tvb, offset, elm_len, ENC_NA);
@@ -2365,8 +2412,7 @@ dissect_gtpv2_mm_con_eutran_srvcc(tvbuff_t *tvb, packet_info *pinfo _U_, proto_t
     }
 
   /* Length of Mobile Station Classmark3  */
-    elm_len = tvb_get_uint8(tvb, offset);
-    proto_tree_add_item(tree, hf_gtpv2_len_ms_classmark3, tvb, offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint8(tree, hf_gtpv2_len_ms_classmark3, tvb, offset, 1, ENC_BIG_ENDIAN, &elm_len);
     offset += 1;
     if (elm_len) {
         fi = proto_tree_add_item(tree, hf_gtpv2_mobile_station_classmark3, tvb, offset, elm_len, ENC_NA);
@@ -2376,8 +2422,7 @@ dissect_gtpv2_mm_con_eutran_srvcc(tvbuff_t *tvb, packet_info *pinfo _U_, proto_t
     }
 
    /*Length of Supported Codec List  */
-    elm_len = tvb_get_uint8(tvb, offset);
-    proto_tree_add_item(tree, hf_gtpv2_len_supp_codec_list, tvb, offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint8(tree, hf_gtpv2_len_supp_codec_list, tvb, offset, 1, ENC_BIG_ENDIAN, &elm_len);
     offset += 1;
     if (elm_len) {
         fi = proto_tree_add_item(tree, hf_gtpv2_supported_codec_list, tvb, offset, elm_len, ENC_NA);
@@ -2411,8 +2456,7 @@ dissect_gtpv2_mm_con_utran_srvcc(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
    */
 
     /*Length of Mobile Station Classmark2  */
-    elm_len = tvb_get_uint8(tvb, offset);
-    proto_tree_add_item(tree, hf_gtpv2_len_ms_classmark2, tvb, offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint8(tree, hf_gtpv2_len_ms_classmark2, tvb, offset, 1, ENC_BIG_ENDIAN, &elm_len);
     offset += 1;
     if (elm_len) {
         fi = proto_tree_add_item(tree, hf_gtpv2_mobile_station_classmark2, tvb, offset, elm_len, ENC_NA);
@@ -2422,8 +2466,7 @@ dissect_gtpv2_mm_con_utran_srvcc(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
     }
 
     /*Length of Mobile Station Classmark3  */
-    elm_len = tvb_get_uint8(tvb, offset);
-    proto_tree_add_item(tree, hf_gtpv2_len_ms_classmark3, tvb, offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint8(tree, hf_gtpv2_len_ms_classmark3, tvb, offset, 1, ENC_BIG_ENDIAN, &elm_len);
     offset += 1;
     if (elm_len) {
         fi = proto_tree_add_item(tree, hf_gtpv2_mobile_station_classmark3, tvb, offset, elm_len, ENC_NA);
@@ -2433,8 +2476,7 @@ dissect_gtpv2_mm_con_utran_srvcc(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
     }
 
     /*Length of Supported Codec List  */
-    elm_len = tvb_get_uint8(tvb, offset);
-    proto_tree_add_item(tree, hf_gtpv2_len_supp_codec_list, tvb, offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint8(tree, hf_gtpv2_len_supp_codec_list, tvb, offset, 1, ENC_BIG_ENDIAN, &elm_len);
     offset += 1;
     if (elm_len) {
         fi = proto_tree_add_item(tree, hf_gtpv2_supported_codec_list, tvb, offset, elm_len, ENC_NA);
@@ -2979,7 +3021,10 @@ dissect_gtpv2_ind(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_ite
     }
 
     static int* const oct14_flags[] = {
-        &hf_gtpv2_spare_b7_b4,
+        &hf_gtpv2_spare_b7,
+        &hf_gtpv2_uhrrsi,
+        &hf_gtpv2_disrei,
+        &hf_gtpv2_ppri,
         &hf_gtpv2_lapcosi,
         &hf_gtpv2_ltemsai,
         &hf_gtpv2_srtpi,
@@ -2987,7 +3032,7 @@ dissect_gtpv2_ind(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_ite
         NULL
     };
 
-    /* Octet 13 Spare LAPCOSI LTEMSAI SRTPI UPIPSI */
+    /* Octet 14 Spare UHRRSI DISREI PPRI LAPCOSI LTEMSAI SRTPI UPIPSI */
     proto_tree_add_bitmask_list(tree, tvb, offset, 1, oct14_flags, ENC_NA);
     offset += 1;
 
@@ -3274,6 +3319,10 @@ dissect_gtpv2_tai(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigned 
     *offset += 3;
     if (is_5gs) {
         proto_tree_add_item_ret_uint(tree, hf_gtpv2_5gs_tai_tac, tvb, *offset, 3, ENC_BIG_ENDIAN, &tac);
+        if (gbl_resolv_flags.tac_name && (tac_name_str = tac_name_lookup(tac)) != NULL) {
+            item = proto_tree_add_string(tree, hf_gtpv2_5gs_tai_tac_name, tvb, *offset, 3, tac_name_str);
+            proto_item_set_generated(item);
+        }
         *offset += 3;
     } else {
         proto_tree_add_item_ret_uint(tree, hf_gtpv2_tai_tac, tvb, *offset, 2, ENC_BIG_ENDIAN, &tac);
@@ -3877,6 +3926,22 @@ dissect_gtpv2_f_teid(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_
                 copy_address_wmem(pinfo->pool, &args->last_ip, ipv6);
                 wmem_list_prepend(args->ip_list, ipv6);
             }
+            /* The reserved TEID 0 (ex the PGW S5/S8 F-TEID on S11 on an
+             * initial attach) is not of a tunnel */
+            if (args->fteid_list && teid_cp != 0) {
+                if (ipv4 != NULL) {
+                    gtp_fteid_t *fteid = wmem_new(pinfo->pool, gtp_fteid_t);
+                    fteid->teid = teid_cp;
+                    copy_address_shallow(&fteid->addr, ipv4);
+                    wmem_list_append(args->fteid_list, fteid);
+                }
+                if (ipv6 != NULL) {
+                    gtp_fteid_t *fteid = wmem_new(pinfo->pool, gtp_fteid_t);
+                    fteid->teid = teid_cp;
+                    copy_address_shallow(&fteid->addr, ipv6);
+                    wmem_list_append(args->fteid_list, fteid);
+                }
+            }
         }
     }
 }
@@ -4072,18 +4137,30 @@ dissect_gtpv2_char_char(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
 }
 
 /*
- * 8.30 Bearer Flag
+ * 8.32 Bearer Flags
  */
 static void
-dissect_gtpv2_bearer_flag(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, uint16_t length, uint8_t message_type _U_, uint8_t instance _U_, session_args_t * args _U_)
+dissect_gtpv2_bearer_flag(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, uint16_t length, uint8_t message_type _U_, uint8_t instance _U_, session_args_t * args _U_)
 {
-
     unsigned offset = 0;
 
-    /* Octet 5 Spare VB PPC */
-    proto_tree_add_item(tree, hf_gtpv2_bearer_flag_ppc, tvb, offset, length, ENC_BIG_ENDIAN);
-    proto_tree_add_item(tree, hf_gtpv2_bearer_flag_vb, tvb, offset, length, ENC_BIG_ENDIAN);
+    static int * const bearer_flags[] = {
+        &hf_gtpv2_spare_b7_b5,
+        &hf_gtpv2_bearer_flag_uhrrei,
+        &hf_gtpv2_bearer_flag_asi,
+        &hf_gtpv2_bearer_flag_vind,
+        &hf_gtpv2_bearer_flag_vb,
+        &hf_gtpv2_bearer_flag_ppc,
+        NULL
+    };
 
+    /* Octet 5 Spare UHRREI ASI Vind VB PPC */
+    proto_tree_add_bitmask_list(tree, tvb, offset, 1, bearer_flags, ENC_NA);
+    offset += 1;
+
+    if (length > offset) {
+        proto_tree_add_expert_format(tree, pinfo, &ei_gtpv2_ie_data_not_dissected, tvb, offset, length - offset, "The rest of the IE not dissected yet");
+    }
 }
 /*
  * 8.34 PDN Type
@@ -4102,8 +4179,7 @@ dissect_gtpv2_pdn_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, prot
     }
 
     proto_tree_add_bits_item(tree, hf_gtpv2_spare_bits, tvb, offset << 3, 5, ENC_BIG_ENDIAN);
-    pdn = tvb_get_uint8(tvb, offset)& 0x7;
-    proto_tree_add_item(tree, hf_gtpv2_pdn_type, tvb, offset, length, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint8(tree, hf_gtpv2_pdn_type, tvb, offset, length, ENC_BIG_ENDIAN, &pdn);
     proto_item_append_text(item, "%s", val_to_str_ext_const(pdn, &gtpv2_pdn_type_vals_ext, "Unknown"));
 
 }
@@ -4790,7 +4866,7 @@ dissect_gtpv2_mm_context_gsm_t(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
 
     /* 16 to h Authentication Triplet [0..4] */
     if (num_triplet) {
-        dissect_gtpv2_authentication_triplets(tvb, tree, offset, num_triplet);
+        offset = dissect_gtpv2_authentication_triplets(tvb, tree, offset, num_triplet);
     }
 
     /*
@@ -4891,9 +4967,8 @@ dissect_gtpv2_mm_context_utms_cq(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
     }
 
     /* s+1 Length of Higher bitrates than 16 Mbps flag */
-    if (offset ==length) {
-        hbr_len = tvb_get_uint8(tvb, offset);
-        proto_tree_add_item(tree, hf_gtpv2_mm_context_higher_br_16mb_flg_len, tvb, offset, 1, ENC_BIG_ENDIAN);
+    if (offset < length) {
+        proto_tree_add_item_ret_uint8(tree, hf_gtpv2_mm_context_higher_br_16mb_flg_len, tvb, offset, 1, ENC_BIG_ENDIAN, &hbr_len);
         offset += 1;
         /* s+2 Higher bitrates than 16 Mbps flag */
         if (hbr_len) {
@@ -4990,8 +5065,7 @@ dissect_gtpv2_mm_context_gsm_cq(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 
     /* s+1 Length of Higher bitrates than 16 Mbps flag */
     if (offset <length) {
-        hbr_len = tvb_get_uint8(tvb, offset);
-        proto_tree_add_item(tree, hf_gtpv2_mm_context_higher_br_16mb_flg_len, tvb, offset, 1, ENC_BIG_ENDIAN);
+        proto_tree_add_item_ret_uint8(tree, hf_gtpv2_mm_context_higher_br_16mb_flg_len, tvb, offset, 1, ENC_BIG_ENDIAN, &hbr_len);
         offset += 1;
         /* s+2 Higher bitrates than 16 Mbps flag */
         if (hbr_len) {
@@ -5092,8 +5166,7 @@ dissect_gtpv2_mm_context_utms_q(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 
     /* s+1 Length of Higher bitrates than 16 Mbps flag */
     if (offset <length) {
-        hbr_len = tvb_get_uint8(tvb, offset);
-        proto_tree_add_item(tree, hf_gtpv2_mm_context_higher_br_16mb_flg_len, tvb, offset, 1, ENC_BIG_ENDIAN);
+        proto_tree_add_item_ret_uint8(tree, hf_gtpv2_mm_context_higher_br_16mb_flg_len, tvb, offset, 1, ENC_BIG_ENDIAN, &hbr_len);
         offset += 1;
         /* s+2 Higher bitrates than 16 Mbps flag */
         if (hbr_len) {
@@ -5433,8 +5506,14 @@ dissect_gtpv2_mm_context_eps_qq(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
         return;
     }
 
-    /*(a) ENSCT */
-    proto_tree_add_item(tree, hf_gtpv2_mm_context_ensct, tvb, offset, 1, ENC_BIG_ENDIAN);
+    /* (a) Spare TRIDI ENSCT */
+    static int * const octet_a_flags[] = {
+        &hf_gtpv2_spare_b7_b3,
+        &hf_gtpv2_mm_context_tridi,
+        &hf_gtpv2_mm_context_ensct,
+        NULL
+    };
+    proto_tree_add_bitmask_list(tree, tvb, offset, 1, octet_a_flags, ENC_NA);
     offset += 1;
 
     if (offset <length){
@@ -5565,11 +5644,11 @@ dissect_gtpv2_pdn_numbers(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tre
     uint8_t     nsapi;
     unsigned offset = 0;
 
-    nsapi = (tvb_get_uint8(tvb, offset) & 0x08);
-    nsapi_ti = proto_tree_add_item(tree, hf_gtpv2_nsapi08, tvb, offset, 1, ENC_BIG_ENDIAN);
+    nsapi_ti = proto_tree_add_item_ret_uint8(tree, hf_gtpv2_nsapi08, tvb, offset, 1, ENC_BIG_ENDIAN, &nsapi);
     nsapi_tree = proto_item_add_subtree(nsapi_ti, ett_gtpv2_pdn_numbers_nsapi);
     proto_tree_add_bits_item(nsapi_tree, hf_gtpv2_spare_bits, tvb, offset << 3, 4, ENC_BIG_ENDIAN);
     proto_tree_add_item(nsapi_tree, hf_gtpv2_pdn_numbers_nsapi, tvb, offset, 1, ENC_BIG_ENDIAN);
+    /* TODO: value not shifted by 3 bits to lsb.. */
     proto_item_append_text(item, "NSAPI: %u", nsapi);
     offset += 1;
 
@@ -6166,7 +6245,17 @@ dissect_gtpv2_target_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, pro
         dissect_gtpv2_macro_enodeb_id(tvb, pinfo, tree, &offset);
 
         /* Tracking Area Code (TAC) */
-        proto_tree_add_item(tree, hf_gtpv2_tai_tac, tvb, offset, 2, ENC_BIG_ENDIAN);
+        {
+            uint32_t tac_val;
+            const char *tac_name_str;
+            proto_item *tac_item;
+
+            proto_tree_add_item_ret_uint(tree, hf_gtpv2_tai_tac, tvb, offset, 2, ENC_BIG_ENDIAN, &tac_val);
+            if (gbl_resolv_flags.tac_name && tac_val && (tac_name_str = tac_name_lookup(tac_val)) != NULL) {
+                tac_item = proto_tree_add_string(tree, hf_gtpv2_tai_tac_name, tvb, offset, 2, tac_name_str);
+                proto_item_set_generated(tac_item);
+            }
+        }
 
         return;
 
@@ -6370,8 +6459,7 @@ dissect_gtpv2_selec_mode(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
     unsigned offset = 0;
     uint8_t ss_mode;
 
-    ss_mode = tvb_get_uint8(tvb, offset) & 0x03;
-    proto_tree_add_item(tree, hf_gtpv2_selec_mode, tvb, offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint8(tree, hf_gtpv2_selec_mode, tvb, offset, 1, ENC_BIG_ENDIAN, &ss_mode);
     proto_item_append_text(item, "%s", val_to_str_const(ss_mode, gtpv2_selec_mode_vals, "Unknown"));
 }
 
@@ -6445,9 +6533,8 @@ dissect_gtpv2_bearer_control_mode(tvbuff_t *tvb, packet_info *pinfo _U_, proto_t
 {
     uint8_t bcm;
 
-    proto_tree_add_item(tree, hf_gtpv2_bearer_control_mode, tvb, 0, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint8(tree, hf_gtpv2_bearer_control_mode, tvb, 0, 1, ENC_BIG_ENDIAN, &bcm);
     /* Add Bearer Control Mode to tree */
-    bcm = tvb_get_uint8(tvb, 0);
     proto_item_append_text(item, "%s", val_to_str_const(bcm, gtpv2_bearer_control_mode_short_vals, "Unknown"));
 
 }
@@ -6741,8 +6828,7 @@ dissect_gtpv2_mbms_service_area(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
     /* A consecutive list of MBMS Service Area Identities follow, each with a length of two octets. */
     while (offset < length) {
         /* 3GPP TS 23.003 15.3 Structure of MBMS SAI */
-        sai = tvb_get_ntohs(tvb, offset);
-        sai_item = proto_tree_add_item(tree, hf_gtpv2_mbms_service_area_id, tvb, offset, 2, ENC_BIG_ENDIAN);
+        sai_item = proto_tree_add_item_ret_uint16(tree, hf_gtpv2_mbms_service_area_id, tvb, offset, 2, ENC_BIG_ENDIAN, &sai);
         /* The value 0 denotes the whole of PLMN as the MBMS Service Area */
         if (sai == 0) {
             proto_item_append_text(sai_item, " Entire PLMN");
@@ -7157,8 +7243,7 @@ dissect_gtpv2_add_mm_cont_for_srvcc(tvbuff_t *tvb, packet_info *pinfo _U_, proto
     uint8_t     elm_len;
 
     /* Length of Mobile Station Classmark 2 */
-    elm_len = tvb_get_uint8(tvb, offset);
-    proto_tree_add_item(tree, hf_gtpv2_len_ms_classmark2, tvb, offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint8(tree, hf_gtpv2_len_ms_classmark2, tvb, offset, 1, ENC_BIG_ENDIAN, &elm_len);
     offset += 1;
 
     /* For each of the Mobile Station Classmark 2, Mobile Station Classmark 3 and Supported Codec List parameters,
@@ -7174,8 +7259,7 @@ dissect_gtpv2_add_mm_cont_for_srvcc(tvbuff_t *tvb, packet_info *pinfo _U_, proto
     }
 
     /* Length of Mobile Station Classmark 3 */
-    elm_len = tvb_get_uint8(tvb, offset);
-    proto_tree_add_item(tree, hf_gtpv2_len_ms_classmark3, tvb, offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint8(tree, hf_gtpv2_len_ms_classmark3, tvb, offset, 1, ENC_BIG_ENDIAN, &elm_len);
     offset += 1;
     if (elm_len > 0) {
         ms_cm_item = proto_tree_add_item(tree, hf_gtpv2_mobile_station_classmark3, tvb, offset, elm_len, ENC_NA);
@@ -7186,8 +7270,7 @@ dissect_gtpv2_add_mm_cont_for_srvcc(tvbuff_t *tvb, packet_info *pinfo _U_, proto
     }
 
     /* Length of Supported Codec List */
-    elm_len = tvb_get_uint8(tvb, offset);
-    proto_tree_add_item(tree, hf_gtpv2_len_supp_codec_list, tvb, offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint8(tree, hf_gtpv2_len_supp_codec_list, tvb, offset, 1, ENC_BIG_ENDIAN, &elm_len);
     offset += 1;
     if (elm_len > 0) {
         ms_cm_item = proto_tree_add_item(tree, hf_gtpv2_supported_codec_list, tvb, offset, elm_len, ENC_NA);
@@ -8953,6 +9036,141 @@ dissect_gtpv2_timer_in_seconds(tvbuff_t* tvb, packet_info* pinfo _U_, proto_tree
     }
 }
 
+/* 222 MDT Configuration NR / 8.153 */
+static void
+dissect_gtpv2_mdt_configuration_nr(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, proto_item* item _U_, uint16_t length, uint8_t message_type _U_, uint8_t instance _U_, session_args_t* args _U_)
+{
+    unsigned offset = 0;
+    uint32_t area_scope_length, number_of_entries;
+    uint64_t flags;
+
+    static int * const mdt_configuration_nr_flags[] = {
+        &hf_gtpv2_spare_b7_b6,
+        &hf_gtpv2_mdt_configuration_nr_flags_pli,
+        &hf_gtpv2_mdt_configuration_nr_flags_smi,
+        &hf_gtpv2_mdt_configuration_nr_flags_pmi,
+        &hf_gtpv2_mdt_configuration_nr_flags_cm7i,
+        &hf_gtpv2_mdt_configuration_nr_flags_cm6i,
+        &hf_gtpv2_mdt_configuration_nr_flags_crrmi,
+        NULL
+    };
+
+    /*
+     * Parameters in octets 5 to 16, a to b, d, e, f, g, h, i to j, k and l to m
+     * shall be encoded as specified in 3GPP TS 32.422.
+     */
+    /* 5 Job Type */
+    proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_job_type, tvb, offset, 1, ENC_BIG_ENDIAN);
+    offset += 1;
+    /* 6 to 9 List of Measurements */
+    proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_list_of_measurements, tvb, offset, 4, ENC_BIG_ENDIAN);
+    offset += 4;
+    /* 10 Reporting Trigger */
+    proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_reporting_trigger, tvb, offset, 1, ENC_BIG_ENDIAN);
+    offset += 1;
+    /* 11 Report Interval */
+    proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_report_interval, tvb, offset, 1, ENC_BIG_ENDIAN);
+    offset += 1;
+    /* 12 Report Amount */
+    proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_report_amount, tvb, offset, 1, ENC_BIG_ENDIAN);
+    offset += 1;
+    /* 13 Event Threshold for RSRP */
+    proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_event_threshold_rsrp, tvb, offset, 1, ENC_BIG_ENDIAN);
+    offset += 1;
+    /* 14 Event Threshold for RSRQ */
+    proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_event_threshold_rsrq, tvb, offset, 1, ENC_BIG_ENDIAN);
+    offset += 1;
+    /* 15 Event Threshold for SINR */
+    proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_event_threshold_sinr, tvb, offset, 1, ENC_BIG_ENDIAN);
+    offset += 1;
+    /* 16 Length of Area Scope */
+    proto_tree_add_item_ret_uint(tree, hf_gtpv2_mdt_configuration_nr_length_of_area_scope, tvb, offset, 1, ENC_BIG_ENDIAN, &area_scope_length);
+    offset += 1;
+    /* a to b Area Scope, not present if Length of Area Scope equals zero */
+    if (area_scope_length > 0) {
+        proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_area_scope, tvb, offset, area_scope_length, ENC_NA);
+        offset += area_scope_length;
+    }
+
+    if (offset >= length) {
+        proto_tree_add_expert(tree, pinfo, &ei_gtpv2_ie_len_invalid, tvb, 0, length);
+        return;
+    }
+
+    /* c Spare PLI SMI PMI CM7I CM6I CRRMI */
+    proto_tree_add_bitmask_list_ret_uint64(tree, tvb, offset, 1, mdt_configuration_nr_flags, ENC_NA, &flags);
+    offset += 1;
+
+    /* d Collection period for RRM measurements NR, present if CRRMI is set */
+    if (flags & 0x01) {
+        proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_collection_period_rrm_nr, tvb, offset, 1, ENC_BIG_ENDIAN);
+        offset += 1;
+    }
+    /* e Collection period M6 in NR, present if CM6I is set */
+    if (flags & 0x02) {
+        proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_collection_period_m6_nr, tvb, offset, 1, ENC_BIG_ENDIAN);
+        offset += 1;
+    }
+    /* f Collection period M7 in NR, present if CM7I is set */
+    if (flags & 0x04) {
+        proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_collection_period_m7_nr, tvb, offset, 1, ENC_BIG_ENDIAN);
+        offset += 1;
+    }
+    /* g Positioning Method, present if PMI is set */
+    if (flags & 0x08) {
+        proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_positioning_method, tvb, offset, 1, ENC_BIG_ENDIAN);
+        offset += 1;
+    }
+    /* h Number of Sensor Measurements and i to j Sensor Measurement List, present if SMI is set */
+    if (flags & 0x10) {
+        proto_tree_add_item_ret_uint(tree, hf_gtpv2_mdt_configuration_nr_number_of_sensor_measurements, tvb, offset, 1, ENC_BIG_ENDIAN, &number_of_entries);
+        offset += 1;
+        if (offset + number_of_entries > length) {
+            proto_tree_add_expert(tree, pinfo, &ei_gtpv2_ie_len_invalid, tvb, 0, length);
+            return;
+        }
+        for (uint32_t i = 0; i < number_of_entries; i++) {
+            proto_tree_add_item(tree, hf_gtpv2_mdt_configuration_nr_sensor_measurement, tvb, offset, 1, ENC_BIG_ENDIAN);
+            offset += 1;
+        }
+    }
+    /* k Number of MDT PLMNs and l to m MDT PLMN List, present if PLI is set */
+    if (flags & 0x20) {
+        proto_tree_add_item_ret_uint(tree, hf_gtpv2_mdt_configuration_nr_number_of_mdt_plmns, tvb, offset, 1, ENC_BIG_ENDIAN, &number_of_entries);
+        offset += 1;
+        if (offset + (number_of_entries * 3) > length) {
+            proto_tree_add_expert(tree, pinfo, &ei_gtpv2_ie_len_invalid, tvb, 0, length);
+            return;
+        }
+        /* Each PLMN ID is encoded as octets 5 to 7 of the Serving Network IE (8.18) */
+        for (uint32_t i = 0; i < number_of_entries; i++) {
+            dissect_e212_mcc_mnc(tvb, pinfo, tree, offset, E212_NONE, true);
+            offset += 3;
+        }
+    }
+
+    if (offset < length) {
+        proto_tree_add_expert_format(tree, pinfo, &ei_gtpv2_ie_data_not_dissected, tvb, offset, length - offset, "The rest of the IE not dissected yet");
+    }
+}
+
+/* 223 URI / 8.154 */
+static void
+dissect_gtpv2_uri(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, proto_item* item, uint16_t length, uint8_t message_type _U_, uint8_t instance _U_, session_args_t* args _U_)
+{
+    /*
+     * The URI field shall contain an octet string representing the URI formatted
+     * according to IETF RFC 3986.
+     * NOTE: Figure 8.154-1 in 3GPP TS 29.274 V20.0.0 shows a 2 octet Type and no
+     * Instance octet. This is assumed to be an error in the figure; the IE is
+     * dissected with the common GTPv2 IE header described in clause 8.2.1.
+     */
+    char *uri_str;
+
+    proto_tree_add_item_ret_display_string(tree, hf_gtpv2_uri, tvb, 0, length, ENC_ASCII, pinfo->pool, &uri_str);
+    proto_item_append_text(item, "%s", uri_str);
+}
+
 /* Table 8.1-1: Information Element types for GTPv2 */
 
 typedef struct _gtpv2_ie {
@@ -9131,6 +9349,8 @@ static const gtpv2_ie_t gtpv2_ies[] = {
     {GTPV2_IE_ALT_IMSI, dissect_gtpv2_ie_alternative_imsi },                 /* 219 Alternative IMSI Variable Length / 8.150 */
     {GTPV2_IE_NF_INSTANCE_ID, dissect_gtpv2_ie_nf_instance_id },              /* 220 NF Instance ID*/
     {GTPV2_IE_TIMER_IN_SECONDS, dissect_gtpv2_timer_in_seconds },             /* 221 Timer in Seconds*/
+    {GTPV2_IE_MDT_CONFIGURATION_NR, dissect_gtpv2_mdt_configuration_nr },     /* 222 MDT Configuration NR / 8.153 */
+    {GTPV2_IE_URI, dissect_gtpv2_uri },                                       /* 223 URI / 8.154 */
     {GTPV2_IE_PRIVATE_EXT, dissect_gtpv2_private_ext },
     {0, dissect_gtpv2_unknown}
 };
@@ -9170,7 +9390,7 @@ gtpv2_match_response(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, uns
         gcr.rep_frame = 0;
 
         conv = find_conversation_strat(pinfo, CONVERSATION_IP, NO_PORT_X, false);
-        gcr.conv_id = conv->conv_index;
+        gcr.conv_id = conv ? conv->conv_index : 0;
 
         break;
     case GTPV2_CREATE_SESSION_RESPONSE:
@@ -9198,15 +9418,12 @@ gtpv2_match_response(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, uns
         gcr.rep_frame = pinfo->num;
 
         conv = find_conversation_strat(pinfo, CONVERSATION_IP, NO_PORT_X, false);
-        gcr.conv_id = conv->conv_index;
+        gcr.conv_id = conv ? conv->conv_index : 0;
 
         break;
     default:
-        gcr.is_request = false;
-        gcr.req_frame = 0;
-        gcr.rep_frame = 0;
-        gcr.conv_id = 0;
-        break;
+        /* Not a request or a response we track */
+        return NULL;
     }
 
     gcrp = (gtpv2_msg_hash_t *)wmem_map_lookup(gtpv2_info->matched, &gcr);
@@ -9254,7 +9471,7 @@ gtpv2_match_response(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, uns
             gcrp->is_request = true;
 
             conv = find_conversation_strat(pinfo, CONVERSATION_IP, NO_PORT_X, false);
-            gcrp->conv_id = conv->conv_index;
+            gcrp->conv_id = conv ? conv->conv_index : 0;
 
             wmem_map_insert(gtpv2_info->unmatched, gcrp, gcrp);
             return NULL;
@@ -9288,7 +9505,7 @@ gtpv2_match_response(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, uns
                     gcrp->is_request = false;
 
                     conv = find_conversation_strat(pinfo, CONVERSATION_IP, NO_PORT_X, false);
-                    gcrp->conv_id = conv->conv_index;
+                    gcrp->conv_id = conv ? conv->conv_index : 0;
 
                     wmem_map_insert(gtpv2_info->matched, gcrp, gcrp);
                 }
@@ -9335,6 +9552,26 @@ gtpv2_match_response(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, uns
     return gcrp;
 }
 
+/* Maps the TEID of the header and the destination to the frame, so that
+ * the next messages to that TEID get the session that the frame starts.
+ */
+static void
+map_header_teid(packet_info *pinfo, uint32_t teid, uint32_t convid, bool ignore_conv)
+{
+    wmem_list_t *fteid_list;
+    gtp_fteid_t *fteid;
+
+    if (teid == 0) {
+        return;
+    }
+    fteid_list = wmem_list_new(pinfo->pool);
+    fteid = wmem_new(pinfo->pool, gtp_fteid_t);
+    fteid->teid = teid;
+    copy_address_shallow(&fteid->addr, &pinfo->dst);
+    wmem_list_append(fteid_list, fteid);
+    fill_map_fteids(fteid_list, pinfo->num, convid, ignore_conv, pinfo->pool, NULL);
+}
+
 static void
 track_gtpv2_session(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, gtpv2_hdr_t * gtpv2_hdr, session_args_t * args)
 {
@@ -9347,26 +9584,20 @@ track_gtpv2_session(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, gtpv
         /* If the message does not have any session ID */
         session = GPOINTER_TO_UINT(wmem_map_lookup(session_table, GUINT_TO_POINTER(pinfo->num)));
         if (!session) {
-            /* If the message is not a CSESRES, CSESREQ, UBEAREQ, UBEARES, CBEAREQ, CBEARES, MBEAREQ or MBEARES then we remove its information from teid and ip lists */
-            if ((gtpv2_hdr->message != GTPV2_CREATE_SESSION_RESPONSE && gtpv2_hdr->message != GTPV2_CREATE_SESSION_REQUEST && gtpv2_hdr->message != GTPV2_UPDATE_BEARER_RESPONSE
-                && gtpv2_hdr->message != GTPV2_UPDATE_BEARER_REQUEST && gtpv2_hdr->message != GTPV2_CREATE_BEARER_REQUEST && gtpv2_hdr->message != GTPV2_CREATE_BEARER_RESPONSE
-                && gtpv2_hdr->message != GTPV2_MODIFY_BEARER_REQUEST && gtpv2_hdr->message != GTPV2_MODIFY_BEARER_RESPONSE)) {
-                /* If the lists are not empty*/
-                if (wmem_list_count(args->teid_list) && wmem_list_count(args->ip_list)) {
-                    remove_frame_info(pinfo->num);
-                }
-            }
-
             if (gtpv2_hdr->message == GTPV2_CREATE_SESSION_REQUEST){
                 /* If CPDPCREQ and not already in the list then we create a new session*/
                 add_gtp_session(pinfo->num, gtp_session_count);
 
                 if (args->imsi) {
                     imsi = wmem_strdup(wmem_file_scope(), args->imsi);
-                    wmem_map_insert(session_imsi, GUINT_TO_POINTER(gtp_session_count++), imsi);
+                    wmem_map_insert(session_imsi, GUINT_TO_POINTER(gtp_session_count), imsi);
                 }
+                gtp_session_count++;
             }
-            else if (gtpv2_hdr->message != GTPV2_CREATE_SESSION_RESPONSE) {
+            else if (gtpv2_hdr->message != GTPV2_CREATE_SESSION_RESPONSE && gtpv2_hdr->teid >= 0) {
+                /* A message without a TEID in its header (ex an Echo Request) is not of a session */
+                uint32_t teid = (uint32_t)gtpv2_hdr->teid;
+
                 /* We have to check if its teid == teid_cp and ip.dst == gsn_ipv4 from the lists, if that is the case then we have to assign
                 the corresponding session ID */
 
@@ -9375,7 +9606,7 @@ track_gtpv2_session(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, gtpv
                     conversation_t  *conversation;
                     conversation = find_conversation_strat(pinfo, CONVERSATION_IP, NO_PORT_X, false);
 
-                    if ((get_gtp_session_frame(pinfo->dst, (uint32_t)gtpv2_hdr->teid, conversation->conv_index, &frame_teid_cp, 0) == 1)) {
+                    if ((get_gtp_session_frame(pinfo->dst, teid, conversation ? conversation->conv_index : 0, &frame_teid_cp) == 1)) {
 
                         /* Then we have to set its session ID */
                         session = GPOINTER_TO_UINT(wmem_map_lookup(session_table, GUINT_TO_POINTER(frame_teid_cp)));
@@ -9392,26 +9623,28 @@ track_gtpv2_session(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, gtpv
                     else if (gtpv2_hdr->message == GTPV2_MODIFY_BEARER_REQUEST) {
                         /* If MBEAREQ and not already in the list then we create a new session*/
                         add_gtp_session(pinfo->num, gtp_session_count);
+                        map_header_teid(pinfo, teid, conversation ? conversation->conv_index : 0, false);
 
                         if (args->imsi) {
                             imsi = wmem_strdup(wmem_file_scope(), args->imsi);
-                            wmem_map_insert(session_imsi, GUINT_TO_POINTER(gtp_session_count++), imsi);
+                            wmem_map_insert(session_imsi, GUINT_TO_POINTER(gtp_session_count), imsi);
                         } else {
                             /* If handover from 5G, look up referenceid from earlier HTTP2 streams */
                             static char to_str_back_buf[32];
                             #define BACK_PTR (&to_str_back_buf[31]) /* pointer to NUL string terminator */
 
-                            char* referenceid = uint_to_str_back(BACK_PTR, (uint32_t)gtpv2_hdr->teid);
+                            char* referenceid = uint_to_str_back(BACK_PTR, teid);
                             imsi = http2_get_imsi_from_location(referenceid);
                             if(imsi) {
-                                wmem_map_insert(session_imsi, GUINT_TO_POINTER(gtp_session_count++), imsi);
+                                wmem_map_insert(session_imsi, GUINT_TO_POINTER(gtp_session_count), imsi);
                             }
                         }
+                        gtp_session_count++;
                     }
                 }
 
                 else { // no deinterlacing supported/asked
-                    if ((get_frame(pinfo->dst, (uint32_t)gtpv2_hdr->teid, &frame_teid_cp) == 1)) {
+                    if ((get_frame(pinfo->dst, teid, &frame_teid_cp) == 1)) {
                         /* Then we have to set its session ID */
                         session = GPOINTER_TO_UINT(wmem_map_lookup(session_table, GUINT_TO_POINTER(frame_teid_cp)));
                         if (session) {
@@ -9427,43 +9660,62 @@ track_gtpv2_session(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, gtpv
                     else if (gtpv2_hdr->message == GTPV2_MODIFY_BEARER_REQUEST) {
                         /* If MBEAREQ and not already in the list then we create a new session*/
                         add_gtp_session(pinfo->num, gtp_session_count);
+                        map_header_teid(pinfo, teid, 0, true);
 
                         if (args->imsi) {
                             imsi = wmem_strdup(wmem_file_scope(), args->imsi);
-                            wmem_map_insert(session_imsi, GUINT_TO_POINTER(gtp_session_count++), imsi);
+                            wmem_map_insert(session_imsi, GUINT_TO_POINTER(gtp_session_count), imsi);
                         } else {
                             /* If handover from 5G, look up location from earlier HTTP2 streams */
                             static char to_str_back_buf[32];
                             #define BACK_PTR (&to_str_back_buf[31]) /* pointer to NUL string terminator */
 
-                            char* location = uint_to_str_back(BACK_PTR, (uint32_t)gtpv2_hdr->teid);
+                            char* location = uint_to_str_back(BACK_PTR, teid);
                             imsi = http2_get_imsi_from_location(location);
                             if(imsi) {
-                                wmem_map_insert(session_imsi, GUINT_TO_POINTER(gtp_session_count++), imsi);
+                                wmem_map_insert(session_imsi, GUINT_TO_POINTER(gtp_session_count), imsi);
                             }
                         }
+                        gtp_session_count++;
                     }
                 }
             }
         }
     }
 
-    if (tree) {
-        session = GPOINTER_TO_UINT(wmem_map_lookup(session_table, GUINT_TO_POINTER(pinfo->num)));
-        if (session) {
-            it = proto_tree_add_uint(tree, hf_gtpv2_session, tvb, 0, 0, session);
-            proto_item_set_generated(it);
+    if (!PINFO_FD_VISITED(pinfo)) {
+        /* If the message has no session (also not from its TEID) and is not
+         * a CSESRES, CSESREQ, UBEAREQ, UBEARES, CBEAREQ, CBEARES, MBEAREQ or
+         * MBEARES, then we remove its information from teid and ip lists */
+        if (!GPOINTER_TO_UINT(wmem_map_lookup(session_table, GUINT_TO_POINTER(pinfo->num)))
+            && gtpv2_hdr->message != GTPV2_CREATE_SESSION_RESPONSE && gtpv2_hdr->message != GTPV2_CREATE_SESSION_REQUEST && gtpv2_hdr->message != GTPV2_UPDATE_BEARER_RESPONSE
+            && gtpv2_hdr->message != GTPV2_UPDATE_BEARER_REQUEST && gtpv2_hdr->message != GTPV2_CREATE_BEARER_REQUEST && gtpv2_hdr->message != GTPV2_CREATE_BEARER_RESPONSE
+            && gtpv2_hdr->message != GTPV2_MODIFY_BEARER_REQUEST && gtpv2_hdr->message != GTPV2_MODIFY_BEARER_RESPONSE
+            && wmem_list_count(args->fteid_list)) {
+            remove_frame_info_fteids(args->fteid_list, pinfo->num);
+        }
+        /* Do not let a message without a session take over the TEIDs of a session */
+        restore_frame_info(pinfo->num, args->replaced_list);
+    }
 
-            imsi = wmem_map_lookup(session_imsi, GUINT_TO_POINTER(session));
-            if (imsi) {
-                add_assoc_imsi_item(tvb, pinfo, tree, imsi);
-            }
+    /* Add the IMSI without a tree as well, so that the "imsi" tap gets it */
+    session = GPOINTER_TO_UINT(wmem_map_lookup(session_table, GUINT_TO_POINTER(pinfo->num)));
+    if (session) {
+        it = proto_tree_add_uint(tree, hf_gtpv2_session, tvb, 0, 0, session);
+        proto_item_set_generated(it);
+
+        imsi = wmem_map_lookup(session_imsi, GUINT_TO_POINTER(session));
+        if (imsi) {
+            add_assoc_imsi_item(tvb, pinfo, tree, imsi);
         }
     }
 }
 
-void
-dissect_gtpv2_ie_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, unsigned offset, uint8_t message_type, session_args_t * args, uint8_t parent_ie)
+#define GTPV2_MAX_IE_NESTING 16
+
+static void
+// NOLINTNEXTLINE(misc-no-recursion)
+dissect_gtpv2_ie_common_impl(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, unsigned offset, uint8_t message_type, session_args_t * args, uint8_t parent_ie)
 {
     proto_tree *ie_tree;
     proto_item *ti;
@@ -9490,7 +9742,12 @@ dissect_gtpv2_ie_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, 
         }
         type    = tvb_get_uint8(tvb, offset);
         length  = tvb_get_ntohs(tvb, offset + 1);
-        remaining_length = remaining_length -4;
+        if (remaining_length < 4) {
+            proto_tree_add_expert_format(tree, pinfo, &ei_gtpv2_ie_len_invalid, tvb, offset, remaining_length,
+                "Not enough data left for IE header, %u bytes", remaining_length);
+            return;
+        }
+        remaining_length = remaining_length - 4;
         if (remaining_length < length) {
             proto_tree_add_expert_format(tree, pinfo, &ei_gtpv2_ie_len_invalid, tvb, offset+4, remaining_length,
                 "Less data left than indicated by length %u, remaining length %i", length, remaining_length);
@@ -9565,6 +9822,24 @@ dissect_gtpv2_ie_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, 
     }
 }
 
+void
+// NOLINTNEXTLINE(misc-no-recursion)
+dissect_gtpv2_ie_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, unsigned offset, uint8_t message_type, session_args_t * args, uint8_t parent_ie)
+{
+    unsigned depth = p_get_proto_depth(pinfo, proto_gtpv2);
+
+    /* Grouped IEs can nest without limit; stop well before the generic
+     * dissection depth limit (which would raise an assertion). */
+    if (depth >= GTPV2_MAX_IE_NESTING ||
+        pinfo->dissection_depth + 16 >= prefs.gui_max_tree_depth) {
+        proto_tree_add_expert_remaining(tree, pinfo, &ei_gtpv2_ie_nesting_too_deep, tvb, offset);
+        return;
+    }
+    p_set_proto_depth(pinfo, proto_gtpv2, depth + 1);
+    dissect_gtpv2_ie_common_impl(tvb, pinfo, tree, offset, message_type, args, parent_ie);
+    p_set_proto_depth(pinfo, proto_gtpv2, depth);
+}
+
 static int
 // NOLINTNEXTLINE(misc-no-recursion)
 dissect_gtpv2(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void* data _U_)
@@ -9615,6 +9890,8 @@ dissect_gtpv2(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void* data
         /* We create the auxiliary lists */
         args->teid_list = wmem_list_new(pinfo->pool);
         args->ip_list = wmem_list_new(pinfo->pool);
+        args->replaced_list = wmem_list_new(pinfo->pool);
+        args->fteid_list = wmem_list_new(pinfo->pool);
     }
 
     /*
@@ -9728,11 +10005,11 @@ dissect_gtpv2(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void* data
     if (args && !PINFO_FD_VISITED(pinfo)) {
         /* We insert the lists inside the table*/
         if(is_deinterlacing_supported(pinfo)) {
-            fill_map(args->teid_list, args->ip_list, pinfo->num, conversation->conv_index, 0);
+            fill_map_fteids(args->fteid_list, pinfo->num, conversation->conv_index, 0, pinfo->pool, args->replaced_list);
         }
         else {
             // no deinterlacing supported/asked
-            fill_map(args->teid_list, args->ip_list, pinfo->num, 0, 1);
+            fill_map_fteids(args->fteid_list, pinfo->num, 0, 1, pinfo->pool, args->replaced_list);
         }
         cause_aux = args->last_cause;
     }
@@ -9811,14 +10088,19 @@ void proto_register_gtpv2(void)
             FT_UINT8, BASE_DEC, NULL, 0xf8,
             NULL, HFILL }
         },
-        { &hf_gtpv2_spare_b7_b4,
-        { "Spare", "gtpv2.spare.b7_b4",
-            FT_UINT8, BASE_HEX, NULL, 0xf0,
+        { &hf_gtpv2_spare_b7,
+        { "Spare", "gtpv2.spare.b7",
+            FT_UINT8, BASE_HEX, NULL, 0x80,
             NULL, HFILL }
         },
         { &hf_gtpv2_spare_b7_b5,
         { "Spare", "gtpv2.spare.b7_b5",
             FT_UINT8, BASE_HEX, NULL, 0xe0,
+            NULL, HFILL }
+        },
+        { &hf_gtpv2_spare_b7_b6,
+        { "Spare", "gtpv2.spare.b7_b6",
+            FT_UINT8, BASE_HEX, NULL, 0xc0,
             NULL, HFILL }
         },
         {&hf_gtpv2_flags,
@@ -10379,6 +10661,18 @@ void proto_register_gtpv2(void)
         { &hf_gtpv2_emci,
          {"EMCI (Emergency PDU Session Indication)", "gtpv2.emci",
           FT_BOOLEAN, 8, NULL, 0x01, NULL, HFILL}
+        },
+        { &hf_gtpv2_uhrrsi,
+         {"UHRRSI (UHRR Support Indication)", "gtpv2.uhrrsi",
+          FT_BOOLEAN, 8, NULL, 0x40, "UDP/IP Header Removal & Restoration Support Indication", HFILL}
+        },
+        { &hf_gtpv2_disrei,
+         {"DISREI (Disaster Roaming service in EPS Indication)", "gtpv2.disrei",
+          FT_BOOLEAN, 8, NULL, 0x20, NULL, HFILL}
+        },
+        { &hf_gtpv2_ppri,
+         {"PPRI (Pending PDN connection Restoration Indication)", "gtpv2.ppri",
+          FT_BOOLEAN, 8, NULL, 0x10, NULL, HFILL}
         },
         { &hf_gtpv2_lapcosi,
          {"LAPCOSI (Large Additional Protocol Configuration Options Support Indication)", "gtpv2.lapcosi",
@@ -11055,6 +11349,11 @@ void proto_register_gtpv2(void)
            FT_UINT24, BASE_HEX_DEC, NULL, 0x0,
            NULL, HFILL}
         },
+        { &hf_gtpv2_5gs_tai_tac_name,
+          {"5GS Tracking Area Name", "gtpv2.5gs_tai_tac_name",
+           FT_STRING, BASE_NONE, NULL, 0x0,
+           NULL, HFILL}
+        },
         {&hf_gtpv2_ecgi_eci,
          {"ECI (E-UTRAN Cell Identifier)", "gtpv2.ecgi_eci",
           FT_UINT32, BASE_DEC, NULL, 0x0,
@@ -11174,6 +11473,21 @@ void proto_register_gtpv2(void)
          {"VB (Voice Bearer)", "gtpv2.bearer_flag.vb",
           FT_BOOLEAN, 8, NULL, 0x02,
           NULL, HFILL}
+        },
+        {&hf_gtpv2_bearer_flag_vind,
+         {"Vind (vSRVCC indicator)", "gtpv2.bearer_flag.vind",
+          FT_BOOLEAN, 8, NULL, 0x04,
+          NULL, HFILL}
+        },
+        {&hf_gtpv2_bearer_flag_asi,
+         {"ASI (Activity Status Indicator)", "gtpv2.bearer_flag.asi",
+          FT_BOOLEAN, 8, NULL, 0x08,
+          NULL, HFILL}
+        },
+        {&hf_gtpv2_bearer_flag_uhrrei,
+         {"UHRREI (UHRR Enabled Indication)", "gtpv2.bearer_flag.uhrrei",
+          FT_BOOLEAN, 8, NULL, 0x10,
+          "UDP/IP Header Removal & Restoration Enabled Indication", HFILL}
         },
         {&hf_gtpv2_pti,
          {"Procedure Transaction Id", "gtpv2.pti",
@@ -11498,6 +11812,11 @@ void proto_register_gtpv2(void)
         { &hf_gtpv2_mm_context_ensct,
           {"ENSCT (EPS NAS Security Context Type)", "gtpv2.mm_context_ensct",
            FT_UINT8, BASE_DEC, VALS(gtpv2_mm_context_eps_nas_security_context_type_vals), 0x03,
+           NULL, HFILL}
+        },
+        { &hf_gtpv2_mm_context_tridi,
+          {"TRIDI (Time Reference Information Distribution Indication)", "gtpv2.mm_context_tridi",
+           FT_BOOLEAN, 8, NULL, 0x04,
            NULL, HFILL}
         },
         { &hf_gtpv2_mm_context_samb_ri,
@@ -13143,6 +13462,128 @@ void proto_register_gtpv2(void)
           FT_UINT32, BASE_DEC, NULL, 0x0,
           NULL, HFILL}
       },
+
+      { &hf_gtpv2_mdt_configuration_nr_job_type,
+      { "Job Type", "gtpv2.mdt_configuration_nr.job_type",
+          FT_UINT8, BASE_DEC, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_list_of_measurements,
+      { "List of Measurements", "gtpv2.mdt_configuration_nr.list_of_measurements",
+          FT_UINT32, BASE_HEX, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_reporting_trigger,
+      { "Reporting Trigger", "gtpv2.mdt_configuration_nr.reporting_trigger",
+          FT_UINT8, BASE_HEX, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_report_interval,
+      { "Report Interval", "gtpv2.mdt_configuration_nr.report_interval",
+          FT_UINT8, BASE_DEC, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_report_amount,
+      { "Report Amount", "gtpv2.mdt_configuration_nr.report_amount",
+          FT_UINT8, BASE_DEC, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_event_threshold_rsrp,
+      { "Event Threshold for RSRP", "gtpv2.mdt_configuration_nr.event_threshold_rsrp",
+          FT_UINT8, BASE_DEC, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_event_threshold_rsrq,
+      { "Event Threshold for RSRQ", "gtpv2.mdt_configuration_nr.event_threshold_rsrq",
+          FT_UINT8, BASE_DEC, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_event_threshold_sinr,
+      { "Event Threshold for SINR", "gtpv2.mdt_configuration_nr.event_threshold_sinr",
+          FT_UINT8, BASE_DEC, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_length_of_area_scope,
+      { "Length of Area Scope", "gtpv2.mdt_configuration_nr.length_of_area_scope",
+          FT_UINT8, BASE_DEC, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_area_scope,
+      { "Area Scope", "gtpv2.mdt_configuration_nr.area_scope",
+          FT_BYTES, BASE_NONE, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_flags_pli,
+      { "PLI (PLMN List Indicator)", "gtpv2.mdt_configuration_nr.flags.pli",
+          FT_BOOLEAN, 8, NULL, 0x20,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_flags_smi,
+      { "SMI (Sensor Measurement Indicator)", "gtpv2.mdt_configuration_nr.flags.smi",
+          FT_BOOLEAN, 8, NULL, 0x10,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_flags_pmi,
+      { "PMI (Positioning Method Indicator)", "gtpv2.mdt_configuration_nr.flags.pmi",
+          FT_BOOLEAN, 8, NULL, 0x08,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_flags_cm7i,
+      { "CM7I (Collection period M7 in NR Indicator)", "gtpv2.mdt_configuration_nr.flags.cm7i",
+          FT_BOOLEAN, 8, NULL, 0x04,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_flags_cm6i,
+      { "CM6I (Collection period M6 in NR Indicator)", "gtpv2.mdt_configuration_nr.flags.cm6i",
+          FT_BOOLEAN, 8, NULL, 0x02,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_flags_crrmi,
+      { "CRRMI (Collection period for RRM measurements NR Indicator)", "gtpv2.mdt_configuration_nr.flags.crrmi",
+          FT_BOOLEAN, 8, NULL, 0x01,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_collection_period_rrm_nr,
+      { "Collection period for RRM measurements NR", "gtpv2.mdt_configuration_nr.collection_period_rrm_nr",
+          FT_UINT8, BASE_DEC, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_collection_period_m6_nr,
+      { "Collection period M6 in NR", "gtpv2.mdt_configuration_nr.collection_period_m6_nr",
+          FT_UINT8, BASE_DEC, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_collection_period_m7_nr,
+      { "Collection period M7 in NR", "gtpv2.mdt_configuration_nr.collection_period_m7_nr",
+          FT_UINT8, BASE_DEC, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_positioning_method,
+      { "Positioning Method", "gtpv2.mdt_configuration_nr.positioning_method",
+          FT_UINT8, BASE_HEX, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_number_of_sensor_measurements,
+      { "Number of Sensor Measurements", "gtpv2.mdt_configuration_nr.number_of_sensor_measurements",
+          FT_UINT8, BASE_DEC, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_sensor_measurement,
+      { "Sensor Measurement", "gtpv2.mdt_configuration_nr.sensor_measurement",
+          FT_UINT8, BASE_HEX, NULL, 0x0,
+          NULL, HFILL}
+      },
+      { &hf_gtpv2_mdt_configuration_nr_number_of_mdt_plmns,
+      { "Number of MDT PLMNs", "gtpv2.mdt_configuration_nr.number_of_mdt_plmns",
+          FT_UINT8, BASE_DEC, NULL, 0x0,
+          NULL, HFILL}
+      },
+
+      { &hf_gtpv2_uri,
+      { "URI", "gtpv2.uri",
+          FT_STRING, BASE_NONE, NULL, 0x0,
+          NULL, HFILL}
+      },
     };
 
     /* Setup protocol subtree array */
@@ -13250,6 +13691,7 @@ void proto_register_gtpv2(void)
         { &ei_gtpv2_mbms_session_duration_secs, { "gtpv2.mbms_session_duration_secs.unknown", PI_PROTOCOL, PI_WARN, "Seconds out of allowed range", EXPFILL }},
         { &ei_gtpv2_ie, { "gtpv2.ie_type.reserved", PI_PROTOCOL, PI_WARN, "IE type Zero is Reserved and should not be used", EXPFILL }},
         { &ei_gtpv2_int_size_not_handled, { "gtpv2.ie_type.int_size_not_handled", PI_PROTOCOL, PI_WARN, "Integer size not handled yet", EXPFILL } },
+        { &ei_gtpv2_ie_nesting_too_deep, { "gtpv2.ie_nesting_too_deep", PI_PROTOCOL, PI_ERROR, "Grouped IE nesting too deep", EXPFILL }},
         { &ei_gtpv2_apn_too_long, { "gtpv2.apn_too_long", PI_PROTOCOL, PI_WARN, "APN encoding has more than 100 octets", EXPFILL } },
     };
 

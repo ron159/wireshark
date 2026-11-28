@@ -29,6 +29,7 @@
 #include <wsutil/pint.h>
 #include <wsutil/str_util.h>
 #include <epan/strutil.h>
+#include <epan/addr_resolv.h>
 #include <wsutil/wsgcrypt.h>
 #include "packet-gsm_map.h"
 #include "packet-gsm_a_common.h"
@@ -148,6 +149,7 @@ static int hf_nas_eps_emm_short_mac;
 static int hf_nas_eps_emm_tai_tol;
 static int hf_nas_eps_emm_tai_n_elem;
 static int hf_nas_eps_emm_tai_tac;
+static int hf_nas_eps_emm_tai_tac_name;
 static int hf_nas_eps_emm_eea0;
 static int hf_nas_eps_emm_128eea1;
 static int hf_nas_eps_emm_128eea2;
@@ -497,6 +499,7 @@ static int ett_nas_eps_ciph_data_set;
 static int ett_nas_eps_wus_assist_info_type;
 
 static expert_field ei_nas_eps_extraneous_data;
+static expert_field ei_nas_eps_replayed_nesting;
 static expert_field ei_nas_eps_unknown_identity;
 static expert_field ei_nas_eps_unknown_type_of_list;
 static expert_field ei_nas_eps_wrong_nb_of_elems;
@@ -729,9 +732,11 @@ deciphering_eea2_msg(packet_info *pinfo, tvbuff_t *tvb, int offset, int len)
 {
     gcry_cipher_hd_t cipher;
     gcry_error_t err = 0;
-    GByteArray *decipher_msg = NULL;
+    uint8_t *decipher_msg;
     tvbuff_t *clear_tvb = NULL;
 
+    if (len <= 0)
+        return NULL;
     if (!g_nas_eps_decipher_key)
         return NULL;
     if (!g_nas_eps_decipher_key->data)
@@ -771,18 +776,15 @@ deciphering_eea2_msg(packet_info *pinfo, tvbuff_t *tvb, int offset, int len)
         return NULL;
     }
 
-    decipher_msg = g_byte_array_sized_new(len);
-    g_byte_array_set_size(decipher_msg, len);
+    decipher_msg = (uint8_t *)wmem_alloc(pinfo->pool, len);
     const uint8_t *ciphered_msg = tvb_get_ptr(tvb, offset, len);
-    err = gcry_cipher_decrypt(cipher, decipher_msg->data, decipher_msg->len, ciphered_msg, len);
+    err = gcry_cipher_decrypt(cipher, decipher_msg, len, ciphered_msg, len);
     if (gcry_err_code(err))
     {
-        g_byte_array_free(decipher_msg, TRUE);
         gcry_cipher_close(cipher);
         return NULL;
     }
-    clear_tvb = tvb_new_child_real_data(tvb,
-                                        (const uint8_t *)decipher_msg->data, decipher_msg->len, decipher_msg->len);
+    clear_tvb = tvb_new_child_real_data(tvb, decipher_msg, len, len);
     gcry_cipher_close(cipher);
     return clear_tvb;
 }
@@ -2162,6 +2164,21 @@ de_emm_nas_short_mac(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
  * 9.9.3.31 TMSI status
  * See subclause 10.5.5.4 in 3GPP TS 24.008 [6].
  */
+static void
+nas_eps_add_tac_name(proto_tree *tree, tvbuff_t *tvb, uint32_t offset, uint32_t tac)
+{
+    const char *tac_name_str;
+    proto_item *item;
+
+    if (!gbl_resolv_flags.tac_name || !tac)
+        return;
+    tac_name_str = tac_name_lookup(tac);
+    if (tac_name_str == NULL)
+        return;
+    item = proto_tree_add_string(tree, hf_nas_eps_emm_tai_tac_name, tvb, offset, 2, tac_name_str);
+    proto_item_set_generated(item);
+}
+
 /*
  * 9.9.3.32 Tracking area identity
  */
@@ -2171,12 +2188,13 @@ de_emm_trac_area_id(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
                     uint32_t offset, unsigned len _U_,
                     char *add_string _U_, int string_len _U_)
 {
-    uint32_t curr_offset;
+    uint32_t curr_offset, tac;
 
     curr_offset = offset;
 
     curr_offset = dissect_e212_mcc_mnc(tvb, pinfo, tree, curr_offset, E212_TAI, true);
-    proto_tree_add_item(tree, hf_nas_eps_emm_tai_tac, tvb, curr_offset, 2, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint(tree, hf_nas_eps_emm_tai_tac, tvb, curr_offset, 2, ENC_BIG_ENDIAN, &tac);
+    nas_eps_add_tac_name(tree, tvb, curr_offset, tac);
     curr_offset+=2;
 
     return curr_offset-offset;
@@ -2247,8 +2265,10 @@ de_emm_trac_area_id_lst(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
                     proto_tree_add_expert(tree, pinfo, &ei_nas_eps_wrong_nb_of_elems, tvb, curr_offset, len-(curr_offset-offset));
                     return len;
                 }
-                for (i=0; i < n_elem; i++, curr_offset+=2)
-                    proto_tree_add_item(tree, hf_nas_eps_emm_tai_tac, tvb, curr_offset, 2, ENC_BIG_ENDIAN);
+                for (i=0; i < n_elem; i++, curr_offset+=2) {
+                    proto_tree_add_item_ret_uint(tree, hf_nas_eps_emm_tai_tac, tvb, curr_offset, 2, ENC_BIG_ENDIAN, &tac);
+                    nas_eps_add_tac_name(tree, tvb, curr_offset, tac);
+                }
                 break;
             case 1:
                 /* type of list = "001" */
@@ -2258,10 +2278,12 @@ de_emm_trac_area_id_lst(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
                 */
                 curr_offset = dissect_e212_mcc_mnc(tvb, pinfo, tree, curr_offset, E212_TAI, true);
                 proto_tree_add_item_ret_uint(tree, hf_nas_eps_emm_tai_tac, tvb, curr_offset, 2, ENC_BIG_ENDIAN, &tac);
+                nas_eps_add_tac_name(tree, tvb, curr_offset, tac);
                 curr_offset+=2;
                 for (i = 1; i < n_elem; i++) {
                     it = proto_tree_add_uint(tree, hf_nas_eps_emm_tai_tac, tvb, curr_offset, 0, tac+i);
                     proto_item_set_generated(it);
+                    nas_eps_add_tac_name(tree, tvb, curr_offset, tac + (uint32_t)i);
                 }
                 break;
             case 2:
@@ -2276,7 +2298,8 @@ de_emm_trac_area_id_lst(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
                     * MNC digit 2 MNC digit 1 octet 4
                     */
                     curr_offset = dissect_e212_mcc_mnc(tvb, pinfo, tree, curr_offset, E212_TAI, true);
-                    proto_tree_add_item(tree, hf_nas_eps_emm_tai_tac, tvb, curr_offset, 2, ENC_BIG_ENDIAN);
+                    proto_tree_add_item_ret_uint(tree, hf_nas_eps_emm_tai_tac, tvb, curr_offset, 2, ENC_BIG_ENDIAN, &tac);
+                    nas_eps_add_tac_name(tree, tvb, curr_offset, tac);
                     curr_offset+=2;
                 }
                 break;
@@ -2912,12 +2935,22 @@ de_emm_replayed_nas_msg_cont(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo
     item = proto_tree_add_item(tree, hf_nas_eps_replayed_nas_msg_cont, tvb, offset, len, ENC_NA);
     sub_tree = proto_item_add_subtree(item, ett_nas_eps_replayed_nas_msg_cont);
 
+    /* The specification allows one level only; stop deeper nesting */
+    if (p_get_proto_depth(pinfo, proto_nas_eps) >= 1) {
+        expert_add_info(pinfo, item, &ei_nas_eps_replayed_nesting);
+        return len;
+    }
+
     tvbuff_t *replayed_tvb = tvb_new_subset_length(tvb, offset, len);
+    p_set_proto_depth(pinfo, proto_nas_eps, p_get_proto_depth(pinfo, proto_nas_eps) + 1);
+    increment_dissection_depth(pinfo);
     TRY {
         dissect_nas_eps_emm_msg(replayed_tvb, pinfo, sub_tree, 0, true);
     } CATCH_BOUNDS_ERRORS {
         show_exception(replayed_tvb, pinfo, sub_tree, EXCEPT_CODE, GET_MESSAGE);
     } ENDTRY
+    decrement_dissection_depth(pinfo);
+    p_set_proto_depth(pinfo, proto_nas_eps, p_get_proto_depth(pinfo, proto_nas_eps) - 1);
 
     return len;
 }
@@ -3508,7 +3541,7 @@ de_emm_sf_sat_op_params(tvbuff_t* tvb, proto_tree* tree, packet_info* pinfo _U_,
                             tvb, offset, 2, ENC_BIG_ENDIAN);
         offset += 2;
     }
-    if (sfwtpi) {
+    if (esfudtpi) {
         proto_tree_add_item(tree, hf_nas_eps_emm_sf_sat_op_params_est_sf_ul_deliv_time_duration,
                             tvb, offset, 3, ENC_BIG_ENDIAN);
         offset += 3;
@@ -7571,10 +7604,6 @@ dissect_nas_eps(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data 
             offset++;
             if (msg_auth_code != 0 && len > 6) {
                 proto_tree_add_item(nas_eps_tree, hf_nas_eps_ciphered_msg, tvb, offset, len - 6, ENC_NA);
-                if (!g_nas_eps_null_decipher)  {
-                    col_append_sep_str(pinfo->cinfo, COL_INFO, NULL, "Ciphered message");
-                    return tvb_captured_length(tvb);
-                }
                 if (g_nas_eps_decipher_key != NULL) {
                     tvbuff_t *tvb_deciphered = deciphering_eea2_msg(pinfo, tvb, offset - 1, len - 6);
 
@@ -7585,6 +7614,9 @@ dissect_nas_eps(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data 
                     tvb = tvb_deciphered;
                     offset = 0;
                     proto_tree_add_item(nas_eps_tree, hf_nas_eps_deciphered_msg, tvb, offset, tvb_reported_length(tvb_deciphered), ENC_NA);
+                } else if (!g_nas_eps_null_decipher) {
+                    col_append_sep_str(pinfo->cinfo, COL_INFO, NULL, "Ciphered message");
+                    return tvb_captured_length(tvb);
                 }
             }
             nas_emm_transport(tvb, nas_eps_tree, pinfo, offset, tvb_reported_length(tvb)-offset);
@@ -7610,24 +7642,16 @@ dissect_nas_eps(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data 
                 /* Integrity protected and ciphered = 2, Integrity protected and ciphered with new EPS security context = 4 */
                 /* Use preferences settings to override this behavior */
                 /* No decipher mechanism selected, returning without trying to decipher */
-                if (!g_nas_eps_null_decipher)
-                {
-                    col_append_sep_str(pinfo->cinfo, COL_INFO, NULL, "Ciphered message");
-                    return tvb_captured_length(tvb);
-                }
-                /* Force deciphering with EEA2*/
-                else if (g_nas_eps_decipher_key != NULL)
-                {
+                if (g_nas_eps_decipher_key != NULL) {
+                    /* Force deciphering with EEA2*/
                     tvbuff_t *tvb_deciphered = deciphering_eea2_msg(pinfo, tvb, offset - 1, len - 6);
 
-                    if (!tvb_deciphered)
-                    {
+                    if (!tvb_deciphered) {
                         col_append_sep_str(pinfo->cinfo, COL_INFO, NULL, "Ciphered message");
                         return tvb_captured_length(tvb);
                     }
                     uint32_t pd_deciphered = tvb_get_uint8(tvb_deciphered, 0);
-                    if ((pd_deciphered != 7) && (pd_deciphered != 15) && ((pd_deciphered & 0x0f) != 2))
-                    {
+                    if ((pd_deciphered != 7) && (pd_deciphered != 15) && ((pd_deciphered & 0x0f) != 2)) {
                         col_append_sep_str(pinfo->cinfo, COL_INFO, NULL, "Ciphered message");
                         return tvb_captured_length(tvb);
                     }
@@ -7635,10 +7659,14 @@ dissect_nas_eps(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data 
                     tvb = tvb_deciphered;
                     offset = 0;
                     proto_tree_add_item(nas_eps_tree, hf_nas_eps_deciphered_msg, tvb, offset, len, ENC_NA);
+                } else {
+                    pd = tvb_get_uint8(tvb,offset);
+                    if (!g_nas_eps_null_decipher || ((pd != 7) && (pd != 15) && ((pd&0x0f) != 2))) {
+                        col_append_sep_str(pinfo->cinfo, COL_INFO, NULL, "Ciphered message");
+                        return tvb_captured_length(tvb);
+                    }
                 }
-            }
-            else
-            {
+            } else {
                 /* msg_auth_code == 0, probably not ciphered */
                 /* Sequence number  Sequence number 9.6 M   V   1 */
                 proto_tree_add_item(nas_eps_tree, hf_nas_eps_seq_no, tvb, offset, 1, ENC_BIG_ENDIAN);
@@ -8133,6 +8161,11 @@ proto_register_nas_eps(void)
     { &hf_nas_eps_emm_tai_tac,
         { "Tracking area code (TAC)","nas-eps.emm.tai_tac",
         FT_UINT16, BASE_DEC,  NULL, 0x0,
+        NULL, HFILL }
+    },
+    { &hf_nas_eps_emm_tai_tac_name,
+        { "Tracking area name", "nas-eps.emm.tai_tac_name",
+        FT_STRING, BASE_NONE, NULL, 0x0,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_eea0,
@@ -9786,6 +9819,7 @@ proto_register_nas_eps(void)
   };
 
     static ei_register_info ei[] = {
+        { &ei_nas_eps_replayed_nesting, { "nas-eps.replayed_nesting", PI_MALFORMED, PI_ERROR, "Nested Replayed NAS message container not dissected", EXPFILL }},
         { &ei_nas_eps_extraneous_data, { "nas-eps.extraneous_data", PI_PROTOCOL, PI_NOTE, "Extraneous Data, dissector bug or later version spec (report to wireshark.org)", EXPFILL }},
         { &ei_nas_eps_unknown_identity, { "nas-eps.emm.unknown_identity", PI_PROTOCOL, PI_WARN, "Type of identity not known", EXPFILL }},
         { &ei_nas_eps_unknown_type_of_list, { "nas-eps.emm.tai_unknown_list_type", PI_PROTOCOL, PI_WARN, "Unknown type of list", EXPFILL }},
@@ -9949,11 +9983,17 @@ proto_reg_handoff_nas_eps(void)
         non_ip_data_handle = NULL;
     }
 
+    if (g_nas_eps_decipher_key) {
+        g_byte_array_free(g_nas_eps_decipher_key, TRUE);
+        g_nas_eps_decipher_key = NULL;
+    }
     if (g_nas_eps_decipher_key_str[0] != '\0')
     {
         g_nas_eps_decipher_key = g_byte_array_sized_new(AES_KEY_LEN);
-        if (!hex_str_to_bytes_encoding(g_nas_eps_decipher_key_str, g_nas_eps_decipher_key, NULL,  ENC_STR_HEX | ENC_SEP_SPACE , FALSE))
+        if (!hex_str_to_bytes_encoding(g_nas_eps_decipher_key_str, g_nas_eps_decipher_key, NULL,  ENC_STR_HEX | ENC_SEP_SPACE , FALSE)) {
+            g_byte_array_free(g_nas_eps_decipher_key, TRUE);
             g_nas_eps_decipher_key = NULL;
+        }
     }
 }
 

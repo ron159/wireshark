@@ -85,6 +85,7 @@
 #include "packet-ber.h"
 #include "packet-ansi_map.h"
 #include "packet-ansi_a.h"
+#include "packet-e212.h"
 #include "packet-gsm_map.h"
 #include "packet-tcap.h"
 #include "packet-ansi_tcap.h"
@@ -318,6 +319,7 @@ static int hf_ansi_map_win_trigger_list;
 /* Initialize the subtree pointers */
 static int ett_ansi_map;
 static int ett_mintype;
+static int ett_imsitype;
 static int ett_digitstype;
 static int ett_billingid;
 static int ett_sms_bearer_data;
@@ -359,8 +361,6 @@ static packet_info *g_pinfo;
 static proto_tree *g_tree;
 static tvbuff_t *SMS_BearerData_tvb;
 static int32_t   ansi_map_sms_tele_id = -1;
-static bool is683_ota;
-static bool is801_pld;
 static bool ansi_map_is_invoke;
 static uint32_t OperationCode;
 static uint8_t ServiceIndicator;
@@ -1523,10 +1523,11 @@ dissect_ansi_map_controlchanneldata(tvbuff_t *tvb, packet_info *pinfo _U_, proto
 
 /* 6.5.2.52 CountUpdateReport */
 static const value_string ansi_map_CountUpdateReport_vals[]  = {
-    {   0, "Class I"},
-    {   1, "Class II"},
-    {   2, "Class III"},
-    {   3, "Reserved"},
+    {   0, "Not used"},
+    {   1, "COUNT Update not attempted"},
+    {   2, "COUNT Update no response"},
+    {   3, "COUNT Update successful"},
+    {   4, "COUNT Update failed"},
     {   0, NULL }
 };
 
@@ -1627,11 +1628,6 @@ static const value_string ansi_map_GeographicAuthorization_vals[]  = {
     {   2, "Authorized for this MarketID only"},
     {   3, "Authorized for this MarketID and Switch Number only"},
     {   4, "Authorized for this LocationAreaID within a MarketID only"},
-    {   5, "VLR"},
-    {   6, "EIR (reserved)"},
-    {   7, "AC"},
-    {   8, "Border MSC"},
-    {   9, "Originating MSC"},
     {   0, NULL }
 };
 
@@ -1780,7 +1776,8 @@ dissect_ansi_map_mslocation(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *t
     proto_tree_add_item(subtree, hf_ansi_map_mslocation_long, tvb, offset, 3, ENC_BIG_ENDIAN);
     offset = offset + 3;
     /* Resolution in units of 1 foot octet 7, octet 8 optional */
-    proto_tree_add_item(subtree, hf_ansi_map_mslocation_res, tvb, offset, -1, ENC_BIG_ENDIAN);
+    proto_tree_add_item(subtree, hf_ansi_map_mslocation_res, tvb, offset,
+        tvb_reported_length_remaining(tvb, offset) >= 2 ? 2 : 1, ENC_BIG_ENDIAN);
 
 }
 /* 6.5.2.85 NAMPSCallMode */
@@ -2423,22 +2420,12 @@ static const value_string ansi_map_SMS_TeleserviceIdentifier_vals[]  = {
 
 /* 6.5.2.142 SSDUpdateReport */
 static const value_string ansi_map_SSDUpdateReport_vals[]  = {
-    {       0, "Not used"},
-    {    4096, "AMPS Extended Protocol Enhanced Services"},
-    {    4097, "CDMA Cellular Paging Teleservice"},
-    {    4098, "CDMA Cellular Messaging Teleservice"},
-    {   32513, "TDMA Cellular Messaging Teleservice"},
-    {   32514, "TDMA Cellular Paging Teleservice (CPT-136)"},
-    {   32515, "TDMA Over-the-Air Activation Teleservice (OATS)"},
-    {   32516, "TDMA Over-the-Air Programming Teleservice (OPTS)"},
-    {   32517, "TDMA General UDP Transport Service (GUTS)"},
-    {   32576, "Reserved"},
-    {   32577, "TDMA Segmented Cellular MessagingTeleservice"},
-    {   32578, "TDMA Segmented Cellular Paging Teleservice"},
-    {   32579, "TDMA Segmented Over-the-Air Activation Teleservice (OATS)"},
-    {   32580, "TDMA Segmented Over-the-Air Programming Teleservice (OPTS)."},
-    {   32581, "TDMA Segmented General UDP Transport Service (GUTS)"},
-    {       0, NULL }
+    {   0, "Not used"},
+    {   1, "SSD Update not attempted"},
+    {   2, "SSD Update no response"},
+    {   3, "SSD Update successful"},
+    {   4, "SSD Update failed"},
+    {   0, NULL }
 };
 
 /* 6.5.2.143 StationClassMark */
@@ -2510,7 +2497,7 @@ static const value_string ansi_map_TerminationAccessType_vals[]  = {
     { 160, "Reserved for TIA/EIA-41 protocol extension. If unknown, treat the same as value 253, Land-to-Mobile Directory Number access"},
     { 161, "Reserved for this Standard"},
     /* 161 through  251 */
-    { 151, "Reserved for this Standard"},
+    { 251, "Reserved for this Standard"},
     { 252, "Mobile-to-Mobile Directory Number access"},
     { 253, "Land-to-Mobile Directory Number access"},
     { 254, "Remote Feature Control port access"},
@@ -3635,20 +3622,13 @@ dissect_ansi_map_win_trigger_list(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
 
 
 static unsigned dissect_invokeData(proto_tree *tree, tvbuff_t *tvb, unsigned offset, asn1_ctx_t *actx) {
-    static bool                   opCodeKnown = true;
-    static ansi_map_tap_rec_t     tap_rec[16];
-    static ansi_map_tap_rec_t     *tap_p;
-    static int                    tap_current=0;
+    bool                          opCodeKnown = true;
+    ansi_map_tap_rec_t            *tap_p;
 
     /*
      * set tap record pointer
      */
-    tap_current++;
-    if (tap_current == array_length(tap_rec))
-    {
-        tap_current = 0;
-    }
-    tap_p = &tap_rec[tap_current];
+    tap_p = wmem_new0(actx->pinfo->pool, ansi_map_tap_rec_t);
 
     switch(OperationCode){
     case 1: /*Handoff Measurement Request*/
@@ -4014,20 +3994,13 @@ static unsigned dissect_invokeData(proto_tree *tree, tvbuff_t *tvb, unsigned off
 }
 
 static unsigned dissect_returnData(proto_tree *tree, tvbuff_t *tvb, unsigned offset, asn1_ctx_t *actx) {
-    static bool                   opCodeKnown = true;
-    static ansi_map_tap_rec_t     tap_rec[16];
-    static ansi_map_tap_rec_t     *tap_p;
-    static int                    tap_current=0;
+    bool                          opCodeKnown = true;
+    ansi_map_tap_rec_t            *tap_p;
 
     /*
      * set tap record pointer
      */
-    tap_current++;
-    if (tap_current == array_length(tap_rec))
-    {
-        tap_current = 0;
-    }
-    tap_p = &tap_rec[tap_current];
+    tap_p = wmem_new0(actx->pinfo->pool, ansi_map_tap_rec_t);
 
     switch(OperationCode){
     case 1: /*Handoff Measurement Request*/
@@ -4293,6 +4266,12 @@ find_saved_invokedata(asn1_ctx_t *actx, struct ansi_tcap_private_t *p_private_tc
     const char *dst_str;
     char *buf;
 
+    /* No transaction ID (unidirectional): use what TCAP matched */
+    if (p_private_tcap->TransactionID_str == NULL) {
+        OperationCode = p_private_tcap->d.OperationCode_private & 0x00ff;
+        return OperationCode;
+    }
+
     buf=(char *)wmem_alloc(actx->pinfo->pool, 1024);
 
     /* Data from the TCAP dissector */
@@ -4314,12 +4293,14 @@ find_saved_invokedata(asn1_ctx_t *actx, struct ansi_tcap_private_t *p_private_tc
     }
 
     /*ws_warning("Find Hash string %s pkt: %u",buf,actx->pinfo->num);*/
-    ansi_map_saved_invokedata = (struct ansi_map_invokedata_t *)wmem_multimap_lookup32_le(TransactionId_table, buf, actx->pinfo->num);
+    /* An invoke of an earlier frame: this frame's are not all saved yet in the first pass */
+    ansi_map_saved_invokedata = (struct ansi_map_invokedata_t *)wmem_multimap_lookup32_le(TransactionId_table, buf, actx->pinfo->num - 1);
     if(ansi_map_saved_invokedata){
         OperationCode = ansi_map_saved_invokedata->opcode & 0xff;
         ServiceIndicator = ansi_map_saved_invokedata->ServiceIndicator;
     }else{
-        OperationCode = OperationCode & 0x00ff;
+        /* Not the OperationCode of the last packet dissected */
+        OperationCode = p_private_tcap->d.OperationCode_private & 0x00ff;
     }
 
     return OperationCode;
@@ -4353,8 +4334,6 @@ dissect_ansi_map(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data
     ansi_map_item = proto_tree_add_item(tree, proto_ansi_map, tvb, 0, -1, ENC_NA);
     ansi_map_tree = proto_item_add_subtree(ansi_map_item, ett_ansi_map);
     ansi_map_is_invoke = false;
-    is683_ota = false;
-    is801_pld = false;
     ServiceIndicator = 0;
 
     switch(p_private_tcap->d.pdu){
@@ -4379,9 +4358,11 @@ dissect_ansi_map(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data
         dissect_returnData(ansi_map_tree, tvb, 0, &asn1_ctx);
         break;
     case 3:
+        OperationCode = find_saved_invokedata(&asn1_ctx, p_private_tcap);
         col_add_fstr(pinfo->cinfo, COL_INFO,"%s ReturnError ", val_to_str_ext(pinfo->pool, OperationCode, &ansi_map_opr_code_strings_ext, "Unknown ANSI-MAP PDU (%u)"));
         break;
     case 4:
+        OperationCode = find_saved_invokedata(&asn1_ctx, p_private_tcap);
         col_add_fstr(pinfo->cinfo, COL_INFO,"%s Reject ", val_to_str_ext(pinfo->pool, OperationCode, &ansi_map_opr_code_strings_ext, "Unknown ANSI-MAP PDU (%u)"));
         break;
     default:
@@ -4836,7 +4817,7 @@ void proto_register_ansi_map(void) {
             "Switch Number (SWNO)", HFILL }},
         { &hf_ansi_map_mslocation_res,
           { "Resolution in units of 1 foot", "ansi_map.mslocation.res",
-            FT_UINT8, BASE_DEC, NULL, 0,
+            FT_UINT16, BASE_DEC, NULL, 0,
             NULL, HFILL }},
         { &hf_ansi_map_nampscallmode_namps,
           { "Call Mode", "ansi_map.nampscallmode.namps",
@@ -5365,6 +5346,7 @@ void proto_register_ansi_map(void) {
     static int *ett[] = {
         &ett_ansi_map,
         &ett_mintype,
+        &ett_imsitype,
         &ett_digitstype,
         &ett_billingid,
         &ett_sms_bearer_data,
@@ -5438,7 +5420,7 @@ void proto_register_ansi_map(void) {
 
     is637_tele_id_dissector_table =
         register_dissector_table("ansi_map.tele_id", "IS-637 Teleservice ID", proto_ansi_map,
-                                 FT_UINT8, BASE_DEC);
+                                 FT_UINT16, BASE_DEC);
 
     is683_dissector_table =
         register_dissector_table("ansi_map.ota", "IS-683-A (OTA)", proto_ansi_map,

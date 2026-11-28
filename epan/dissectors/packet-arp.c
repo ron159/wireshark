@@ -117,6 +117,13 @@ static uint32_t arp_request_count;
 static nstime_t time_at_start_of_count;
 
 
+static void
+arp_storm_cleanup(void)
+{
+  arp_request_count = 0;
+  nstime_set_zero(&time_at_start_of_count);
+}
+
 /* Map of (IP address -> MAC address) to detect duplicate IP addresses
    Key is unsigned32 */
 static wmem_map_t *address_hash_table;
@@ -371,6 +378,13 @@ tvb_arphrdaddr_to_str(wmem_allocator_t *scope, tvbuff_t *tvb, int offset, int ad
     /* Ethernet address (or IEEE 802.x address, which is the same type of
        address). */
     return tvb_ether_to_str(scope, tvb, offset);
+  }
+  if (ARP_HW_IS_AX25(type, ad_len)) {
+    /* AX.25 address (callsign + SSID), e.g. "N0CALL-8" */
+    address addr;
+
+    set_address_tvb(&addr, AT_AX25, ad_len, tvb, offset);
+    return address_to_str(scope, &addr);
   }
   return tvb_bytes_to_str(scope, tvb, offset, ad_len);
 }
@@ -785,8 +799,8 @@ check_for_duplicate_addresses(packet_info *pinfo, proto_tree *tree,
 static void
 request_seen(packet_info *pinfo)
 {
-  /* Don't count frame again after already recording first time around. */
-  if (p_get_proto_data(wmem_file_scope(), pinfo, proto_arp, 0) == 0)
+  /* Count each frame only on the first pass, whatever happens afterwards. */
+  if (!PINFO_FD_VISITED(pinfo))
   {
     arp_request_count++;
   }
@@ -798,20 +812,21 @@ check_for_storm_count(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
 {
   bool report_storm = false;
 
-  if (p_get_proto_data(wmem_file_scope(), pinfo, proto_arp, 0) != 0)
+  if (PINFO_FD_VISITED(pinfo))
   {
-    /* Read any previous stored packet setting */
+    /* Read any previous stored packet setting; a frame that threw before
+       its setting was stored is treated as no storm. */
     report_storm = (p_get_proto_data(wmem_file_scope(), pinfo, proto_arp, 0) == (void*)STORM);
   }
   else
   {
     /* Seeing packet for first time - check against preference settings */
-    int seconds_delta  = (int) (pinfo->abs_ts.secs - time_at_start_of_count.secs);
-    int nseconds_delta = pinfo->abs_ts.nsecs - time_at_start_of_count.nsecs;
-    int gap = (seconds_delta*1000) + (nseconds_delta / 1000000);
+    nstime_t delta;
+    nstime_delta(&delta, &pinfo->abs_ts, &time_at_start_of_count);
+    int64_t gap = ((int64_t)delta.secs * 1000) + (delta.nsecs / 1000000);
 
     /* Reset if gap exceeds period or -ve gap (indicates we're rescanning from start) */
-    if ((gap > (int)global_arp_detect_request_storm_period) ||
+    if ((gap > (int64_t)global_arp_detect_request_storm_period) ||
         (gap < 0))
     {
       /* Time period elapsed without threshold being exceeded */
@@ -842,7 +857,8 @@ check_for_storm_count(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
                            "ARP packet storm detected (%u packets in < %u ms)",
                            global_arp_detect_request_storm_packets,
                            global_arp_detect_request_storm_period);
-    arp_request_count = 0;
+    if (!PINFO_FD_VISITED(pinfo))
+      arp_request_count = 0;
   }
 }
 
@@ -1553,7 +1569,7 @@ dissect_arp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
       /* If Gratuitous, don't report duplicate for same IP address twice */
       if (global_arp_detect_duplicate_ip_addresses && (duplicate_ip!=ip))
       {
-        duplicate_detected =
+        duplicate_detected |=
           check_for_duplicate_addresses(pinfo, tree, tvb, mac, ip,
                                         &duplicate_ip);
       }
@@ -1572,12 +1588,13 @@ dissect_arp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
   if (((ar_op == ARPOP_REQUEST) || (ar_op == ARPOP_REPLY)) &&
       (tvb_memeql(tvb, spa_offset, tvb_get_ptr(tvb, tpa_offset, ar_pln), ar_pln) == 0)) {
     is_gratuitous = true;
-    if ((ar_op == ARPOP_REQUEST) && (tvb_memeql(tvb, tha_offset, mac_allzero, 6) == 0))
+    if ((ar_op == ARPOP_REQUEST) && (ar_hln == 6) && (tvb_memeql(tvb, tha_offset, mac_allzero, 6) == 0))
       is_announcement = true;
   }
   else {
     is_gratuitous = false;
-    if ((ar_op == ARPOP_REQUEST) && (tvb_get_ipv4(tvb, spa_offset) == 0))
+    if ((ar_op == ARPOP_REQUEST) && ARP_PRO_IS_IPv4(ar_pro, ar_pln) &&
+        (tvb_get_ipv4(tvb, spa_offset) == 0))
       is_probe = true;
   }
   switch (ar_op) {
@@ -2083,6 +2100,8 @@ proto_register_arp(void)
   address_hash_table = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), address_hash_func, address_equal_func);
   duplicate_result_hash_table = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), duplicate_result_hash_func,
                                                  duplicate_result_equal_func);
+
+  register_cleanup_routine(arp_storm_cleanup);
 
   arp_cap_handle = register_capture_dissector("arp", capture_arp, proto_arp);
 }

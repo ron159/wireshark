@@ -24,6 +24,7 @@
 #include <epan/address_types.h>
 #include <epan/to_str.h>
 #include <epan/expert.h>
+#include <epan/proto_data.h>
 #include "packet-llc.h"
 #include <epan/capture_dissectors.h>
 #include "packet-atalk.h"
@@ -754,7 +755,8 @@ dissect_rtmp_data(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* dat
      * not a tuple; the version number field may have the 0x80 bit set,
      * but it's not a 6-octet tuple.
      */
-    if (tvb_get_ntohs(tvb, offset) == 0) {
+    if (tvb_reported_length_remaining(tvb, offset) >= 2 &&
+        tvb_get_ntohs(tvb, offset) == 0) {
       proto_tree_add_item(rtmp_tree, hf_rtmp_version, tvb, offset+2, 1, ENC_BIG_ENDIAN);
       offset += 3;
     }
@@ -1202,6 +1204,11 @@ get_transaction(tvbuff_t *tvb, packet_info *pinfo, struct atp_asp_dsi_info *atp_
   asp_request_val *request_val;
   uint8_t          fn;
 
+  /* The request/reply matching depends on the frames seen so far, so keep
+   * the result of the first pass for later passes over this frame. */
+  if (PINFO_FD_VISITED(pinfo))
+    return (asp_request_val *) p_get_proto_data(wmem_file_scope(), pinfo, proto_asp, 0);
+
   conversation = find_or_create_conversation(pinfo);
 
   request_key.conversation = conversation->conv_index;
@@ -1219,6 +1226,9 @@ get_transaction(tvbuff_t *tvb, packet_info *pinfo, struct atp_asp_dsi_info *atp_
 
     wmem_map_insert(asp_request_hash, new_request_key, request_val);
   }
+
+  if (request_val && !p_get_proto_data(wmem_file_scope(), pinfo, proto_asp, 0))
+    p_add_proto_data(wmem_file_scope(), pinfo, proto_asp, 0, request_val);
 
   return request_val;
 }
@@ -1243,13 +1253,13 @@ dissect_asp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
     return 0;
   }
 
-  col_set_str(pinfo->cinfo, COL_PROTOCOL, "ASP");
-  col_clear(pinfo->cinfo, COL_INFO);
-
   atp_asp_dsi_info = (struct atp_asp_dsi_info *)data;
   request_val = get_transaction(tvb, pinfo, atp_asp_dsi_info);
   if (!request_val)
      return 0;
+
+  col_set_str(pinfo->cinfo, COL_PROTOCOL, "ASP");
+  col_clear(pinfo->cinfo, COL_INFO);
 
   fn = (uint8_t) request_val->value;
 
@@ -1677,7 +1687,7 @@ dissect_atp_macip(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, void* dat
     proto_tree_add_item(macip_tree, hf_macip_other, tvb, offset, 4, ENC_BIG_ENDIAN);
     offset += 4;
     /* Some MacIP servers (ex: macipgw) don't output the full list of IPs, so handle that here */
-    if (offset < captured) {
+    if (fn != MACIP_ERROR && offset < captured) {
       proto_tree_add_item(macip_tree, hf_macip_other, tvb, offset, 4, ENC_BIG_ENDIAN);
       offset += 4;
       proto_tree_add_item(macip_tree, hf_macip_other, tvb, offset, 4, ENC_BIG_ENDIAN);
@@ -1687,7 +1697,7 @@ dissect_atp_macip(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, void* dat
     }
     /* Variable length error messages are attached to the end of the reply block */
     if (fn == MACIP_ERROR) {
-      proto_tree_add_item(macip_tree, hf_macip_error, tvb, offset, -1, ENC_STRING);
+      proto_tree_add_item(macip_tree, hf_macip_error, tvb, offset, -1, ENC_ASCII);
     }
   }
   return tvb_captured_length(tvb);
@@ -1703,7 +1713,7 @@ typedef struct ddp_nodes
 static int
 dissect_ddp_short(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data)
 {
-  uint16_t               len;
+  uint32_t               len;
   uint8_t                dport;
   uint8_t                sport;
   uint8_t                type;
@@ -1714,6 +1724,9 @@ dissect_ddp_short(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* dat
   tvbuff_t              *new_tvb;
   ddp_nodes_t           *ddp_node = (ddp_nodes_t*)data;
 
+  if (ddp_node == NULL)
+    return 0;
+
   col_set_str(pinfo->cinfo, COL_PROTOCOL, "DDP");
   col_clear(pinfo->cinfo, COL_INFO);
 
@@ -1722,8 +1735,7 @@ dissect_ddp_short(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* dat
                              ENC_NA);
     ddp_tree = proto_item_add_subtree(ti, ett_ddp);
   }
-  len = tvb_get_ntohs(tvb, 0);
-  len_item = proto_tree_add_uint(ddp_tree, hf_ddp_len, tvb, 0, 2, len);
+  len_item = proto_tree_add_item_ret_uint(ddp_tree, hf_ddp_len, tvb, 0, 2, ENC_BIG_ENDIAN, &len);
   if (len < DDP_SHORT_HEADER_SIZE) {
     expert_add_info_format(pinfo, len_item, &ei_ddp_len_invalid,
                            "Length field is shorter than the DDP header size");
@@ -1799,14 +1811,6 @@ dissect_ddp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
   ti = proto_tree_add_item(tree, proto_ddp, tvb, 0, DDP_HEADER_SIZE, ENC_NA);
   ddp_tree = proto_item_add_subtree(ti, ett_ddp);
 
-  hidden_item = proto_tree_add_string(ddp_tree, hf_ddp_src, tvb,
-                                        4, 3, address_to_str(pinfo->pool, &pinfo->src));
-  proto_item_set_hidden(hidden_item);
-
-  hidden_item = proto_tree_add_string(ddp_tree, hf_ddp_dst, tvb,
-                                        6, 3, address_to_str(pinfo->pool, &pinfo->dst));
-  proto_item_set_hidden(hidden_item);
-
   proto_tree_add_item(ddp_tree, hf_ddp_hopcount,   tvb, 0, 2, ENC_BIG_ENDIAN);
   len_item = proto_tree_add_item_ret_uint(ddp_tree, hf_ddp_len, tvb, 0, 2, ENC_BIG_ENDIAN, &len);
   if (len < DDP_HEADER_SIZE) {
@@ -1843,6 +1847,14 @@ dissect_ddp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
   copy_address_shallow(&pinfo->src, &pinfo->net_src);
   set_address(&pinfo->net_dst, atalk_address_type, sizeof(struct atalk_ddp_addr), dst);
   copy_address_shallow(&pinfo->dst, &pinfo->net_dst);
+
+  hidden_item = proto_tree_add_string(ddp_tree, hf_ddp_src, tvb,
+                                        4, 3, address_to_str(pinfo->pool, &pinfo->src));
+  proto_item_set_hidden(hidden_item);
+
+  hidden_item = proto_tree_add_string(ddp_tree, hf_ddp_dst, tvb,
+                                        6, 3, address_to_str(pinfo->pool, &pinfo->dst));
+  proto_item_set_hidden(hidden_item);
 
   new_tvb = tvb_new_subset_remaining(tvb, DDP_HEADER_SIZE);
 
@@ -2390,7 +2402,7 @@ proto_register_atalk(void)
         NULL, HFILL}},
 
   { &hf_macip_error,
-      { "Error",    "macip.error",FT_STRINGZ, BASE_SHOW_ASCII_PRINTABLE, NULL, 0x0,
+      { "Error",    "macip.error",FT_STRINGZ, BASE_NONE, NULL, 0x0,
         "Error Message", HFILL}},
 
   { &hf_macip_pad,

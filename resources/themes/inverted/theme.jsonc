@@ -15,7 +15,7 @@
 //   - Expert: inverted intensity (dark on light, light on dark)
 //   - Packets: high-contrast, unusual color choices
 //   - Conversation: swapped warm/cool assignments
-//   - Palette: distinctly tinted surfaces (warm cream light, deep indigo dark)
+//   - Palette: distinctly tinted surfaces (cyan window light, steel blue dark)
 //   - Graphs: reversed order + complementary hues
 //
 // If any UI element looks the same with this theme as with the default,
@@ -109,34 +109,59 @@
 	},
 
 	// -----------------------------------------------------------------
+	// Code — Lua Debugger editor, every color moved off the default
+	//
+	// Purple strings, orange keywords, pink numbers, olive self, blue
+	// function calls, brown comments, a cyan gutter and a green paused
+	// line (the default is amber), so any editor color that ignores the
+	// theme stands out.
+	// -----------------------------------------------------------------
+	"code": {
+		"background":    { "light": "#fff3e0", "dark": "#1a0a20" },
+		"text":          { "light": "#3e2723", "dark": "#ffe0b2" },
+		"selection":     { "light": "#f8bbd0", "dark": "#4a148c" },
+		"selectionText": { "light": "#311b92", "dark": "#fff176" },
+		"gutter":        { "light": "#b2ebf2", "dark": "#12304a" },
+		"gutterText":    { "light": "#00695c", "dark": "#80cbc4" },
+		"pausedLine":    { "light": "#c8e6c9", "dark": "#7000c853" },
+		"string":        { "light": "#6a1b9a", "dark": "#ce93d8" },
+		"keyword":       { "light": "#bf360c", "dark": "#ffab40" },
+		"number":        { "light": "#ad1457", "dark": "#f48fb1" },
+		"builtIn":       { "light": "#827717", "dark": "#e6ee9c" },
+		"functionCall":  { "light": "#1565c0", "dark": "#90caf9" },
+		"comment":       { "light": "#795548", "dark": "#bcaaa4" }
+	},
+
+	// -----------------------------------------------------------------
 	// Palette — distinctly tinted surfaces
 	//
-	// Light mode: warm cream/sand tones (Solarized-esque)
-	// Dark mode: deep indigo/navy tones (clearly not system gray)
+	// Light mode: a cyan window around warm cream panes, brown text
+	// Dark mode: a steel blue window around deep indigo panes, cream text
 	//
 	// These should make it immediately obvious whether a widget is
 	// reading from QPalette or has hardcoded surface colors.
 	// -----------------------------------------------------------------
 	"palette": {
-		"window":        { "light": "#f5f0e0", "dark": "#121228" },
+		"window":        { "light": "#3db9d1", "dark": "#335e8f" },
 		"windowText":    { "light": "#3e2723", "dark": "#e8d5b5" },
 		"base":          { "light": "#faf5e8", "dark": "#0a0a20" },
-		"text":          { "light": "#33241a", "dark": "#e0d0b8" },
+		"text":          { "light": "#5f4936", "dark": "#fff3df" },
 		"alternateBase": { "light": "#efe8d5", "dark": "#181835" },
 		"mid":           { "light": "#c8b898", "dark": "#2a2a50" },
 		"midlight":      { "light": "#e8e0cc", "dark": "#1e1e40" },
 		// Lists, the details tree, the bytes pane and the welcome header
-		// select in the brand orange; without this key they would follow
-		// the pale packets.selection amber.
-		"highlight":     { "light": "#e65100", "dark": "#ffab40" }
+		// select in gold (light) and green (dark), apart from both the
+		// brand orange and the pale packets.selection amber they would
+		// otherwise follow.
+		"highlight":     { "light": "#dda239", "dark": "#7fb047" }
 	},
 
 	// -----------------------------------------------------------------
 	// Graphs — reversed order + shifted hues
 	//
-	// Instead of the Tango palette, uses a completely different
-	// color set so any graph that still shows Tango colors is
-	// clearly not reading from the theme.
+	// Uses a color set unrelated to the default theme's graph colors,
+	// so any graph that still shows the default colors is clearly
+	// not reading from the theme.
 	// -----------------------------------------------------------------
 	"graphs": [
 		{ "light": "#d81b60", "dark": "#f48fb1" },

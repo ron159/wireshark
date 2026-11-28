@@ -1681,7 +1681,7 @@ in the second column.
 
 Example: *-z h225,counter*.
 
-Example: use *-z "h225,counter,ip.addr==1.2.3.4"* to only collect stats for
+Example: *-z "h225,counter,ip.addr==1.2.3.4"* to only collect stats for
 H.225 packets exchanged by the host at IP address 1.2.3.4 .
 
 This option can be used multiple times on the command line.
@@ -2034,6 +2034,22 @@ Example: *-z "mac-3gpp,stat,mac-lte.rnti>3000"* will only collect stats for
 LTE UEs with an assigned RNTI whose value is more than 3000.
 --
 
+*-z* mka,ca[,__filter__]::
++
+--
+Analyze EAPOL-MKA (MACsec Key Agreement) traffic and report the
+Connectivity Associations (CAs) found in the capture.
+
+For each CA (identified by its CA Key Name, CKN) the output lists the
+detected peers (by Secure Channel Identifier and the Member Identifiers
+they used), the key server history, and each peer group formation. A
+formation is a single key distribution, classified as a key server startup,
+a rekey, a new-peer event, or a key server change, and reports per-peer
+installation, formation, and retirement times.
+
+Example: *tshark -r file.pcapng -q -z mka,ca*.
+--
+
 *-z* megaco,rtd[,__filter__]::
 +
 --
@@ -2262,7 +2278,7 @@ Example: *-z smb,srt*
 
 The data will be presented as separate tables for all normal SMB commands,
 all Transaction2 commands and all NT Transaction commands.
-Only those commands that are seen in the capture will have its stats
+Only those commands that are seen in the capture will have their stats
 displayed.
 Only the first command in a xAndX command chain will be used in the
 calculation.  So for common SessionSetupAndX + TreeConnectAndX chains,

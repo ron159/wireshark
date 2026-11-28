@@ -32,6 +32,7 @@
 #include <epan/strutil.h>
 #include <epan/to_str.h>
 #include <epan/expert.h>
+#include <epan/proto_data.h>
 
 #include "packet-tcp.h"
 #include "data-dmx-manfid.h"
@@ -79,6 +80,9 @@ static dissector_handle_t acn_handle;
 #define ACN_DMP_ADT_A_2         1
 #define ACN_DMP_ADT_A_4         2
 #define ACN_DMP_ADT_A_R         3
+
+/* Most addresses shown for a range that has a single data item */
+#define ACN_DMP_MAX_RANGE_ITEMS 1024
 
 #define ACN_PROTOCOL_ID_SDT           0x00000001
 #define ACN_PROTOCOL_ID_DMP           0x00000002
@@ -426,6 +430,10 @@ static dissector_handle_t acn_handle;
                                                                  /* through some means outside the scope of this  */
                                                                  /* standard (i.e. front panel configuration)     */
 
+/* Bytes of inherited PDU data (D flag clear) that may be dissected again
+   in one packet */
+#define ACN_MAX_INHERITED_DATA 65536
+
 typedef struct
 {
   uint32_t start;
@@ -512,6 +520,8 @@ static int ett_rdmnet_ept_status_pdu;
 static int ett_rdmnet_uid;
 
 static expert_field ei_acn_dmx_discovery_outofseq;
+static expert_field ei_acn_dmp_range_truncated;
+static expert_field ei_acn_inherited_data_limit;
 
 /*  Register fields */
 /* In alphabetical order */
@@ -3033,7 +3043,7 @@ is_magic(tvbuff_t *tvb)
 {
   static const uint8_t magic_protocol_id = 15;
 
-  if (tvb_get_uint8(tvb, 0) == magic_protocol_id)
+  if (tvb_captured_length(tvb) >= 1 && tvb_get_uint8(tvb, 0) == magic_protocol_id)
     return true;
 
   return false;
@@ -3274,7 +3284,7 @@ is_rdmnet_over_tcp(tvbuff_t *tvb)
   uint32_t protocol_id;
   uint8_t  pdu_flags;
 
-  if (tvb_captured_length(tvb) < (4+sizeof(acn_packet_id))) {
+  if (tvb_captured_length(tvb) < (5+sizeof(acn_packet_id))) {
     return false;
   }
 
@@ -3291,6 +3301,10 @@ is_rdmnet_over_tcp(tvbuff_t *tvb)
   } else {
     /* length bit is clear: there are two length bytes */
     offset += 2;
+  }
+
+  if (tvb_captured_length(tvb) < offset + 4) {
+    return false;
   }
 
   protocol_id = tvb_get_ntohl(tvb, offset);
@@ -3439,6 +3453,7 @@ acn_add_channel_owner_info_block(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
   offset = acn_add_address(tvb, pinfo, this_tree, offset, "Source Address:");
 
   session_count = tvb_get_ntohs(tvb, offset);
+  offset += 2;
   for (x=0; x<session_count; x++) {
     pi = proto_tree_add_item(this_tree, hf_acn_protocol_id, tvb, offset, 4, ENC_BIG_ENDIAN);
     proto_item_append_text(pi, " #%d",  x+1);
@@ -3472,6 +3487,7 @@ acn_add_channel_member_info_block(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
   offset += 2;
 
   session_count = tvb_get_ntohs(tvb, offset);
+  offset += 2;
   for (x=0; x<session_count; x++) {
     pi = proto_tree_add_item(this_tree, hf_acn_protocol_id, tvb, offset, 4, ENC_BIG_ENDIAN);
     proto_item_append_text(pi, " #%d",  x+1);
@@ -3683,11 +3699,11 @@ acn_add_dmp_address(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, int
 
       if (adt->flags & ACN_DMP_ADT_FLAG_V) {
         proto_tree_add_uint_format_value(tree, hf_acn_dmp_virtual_address_first, tvb, start_offset, bytes_used,
-                            adt->address, "0x%X, inc: %d, count: %d",
+                            adt->address, "0x%X, inc: %u, count: %u",
                             adt->address, adt->increment, adt->count);
       } else {
         proto_tree_add_uint_format_value(tree, hf_acn_dmp_actual_address_first, tvb, start_offset, bytes_used,
-                            adt->address, "0x%X, inc: %d, count: %d",
+                            adt->address, "0x%X, inc: %u, count: %u",
                             adt->address, adt->increment, adt->count);
       }
       break;
@@ -3727,11 +3743,11 @@ acn_add_dmp_address(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, int
 
       if (adt->flags & ACN_DMP_ADT_FLAG_V) {
         proto_tree_add_uint_format_value(tree, hf_acn_dmp_virtual_address_first, tvb, start_offset, bytes_used,
-                            adt->address, "0x%X, inc: %d, count: %d",
+                            adt->address, "0x%X, inc: %u, count: %u",
                             adt->address, adt->increment, adt->count);
       } else {
         proto_tree_add_uint_format_value(tree, hf_acn_dmp_actual_address_first, tvb, start_offset, bytes_used,
-                            adt->address, "0x%X, inc: %d, count: %d",
+                            adt->address, "0x%X, inc: %u, count: %u",
                             adt->address, adt->increment, adt->count);
       }
       break;
@@ -3771,11 +3787,11 @@ acn_add_dmp_address(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, int
 
       if (adt->flags & ACN_DMP_ADT_FLAG_V) {
         proto_tree_add_uint_format_value(tree, hf_acn_dmp_virtual_address_first, tvb, start_offset, bytes_used,
-                            adt->address, "0x%X, inc: %d, count: %d",
+                            adt->address, "0x%X, inc: %u, count: %u",
                             adt->address, adt->increment, adt->count);
       } else {
         proto_tree_add_uint_format_value(tree, hf_acn_dmp_actual_address_first, tvb, start_offset, bytes_used,
-                            adt->address, "0x%X, inc: %d, count: %d",
+                            adt->address, "0x%X, inc: %u, count: %u",
                             adt->address, adt->increment, adt->count);
       }
       break;
@@ -3825,7 +3841,8 @@ acn_add_dmp_data(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, int of
       }
       break;
     case ACN_DMP_ADT_D_RE:
-      if (adt->count == 0) {
+      /* each of the count items must be at least one byte */
+      if (adt->count == 0 || adt->count > adt->data_length) {
         break;
       }
       if (adt->data_length <= adt->count + 4) {
@@ -3891,7 +3908,6 @@ acn_add_dmp_data(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, int of
           }
           /* add the item */
           ti = proto_tree_add_item(tree, hf_acn_data, tvb, offset, data_size, ENC_NA);
-          offset += data_size;
           /* change the text */
           proto_item_set_text(ti, "%s", wmem_strbuf_get_str(default_buffer));
           break;
@@ -3905,6 +3921,12 @@ acn_add_dmp_data(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, int of
       data_address = adt->address;
 
       for (x=0; x<adt->count; x++) {
+        /* the same data item is shown for every address, so the count alone */
+        /* would decide how long this takes                                  */
+        if (x == ACN_DMP_MAX_RANGE_ITEMS) {
+          expert_add_info(pinfo, tree, &ei_acn_dmp_range_truncated);
+          break;
+        }
         switch (A) {
           case ACN_DMP_ADT_A_1: /* One octet address, (range: one octet address, increment, and count). */
             buffer = wmem_strdup_printf(pinfo->pool, "Addr 0x%2.2X ->", data_address);
@@ -4063,6 +4085,11 @@ acn_add_dmp_reason_codes(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
     case ACN_DMP_ADT_D_RS: /* Range address, Single data item */
       data_address = adt->address;
       for (x=0; x<adt->count; x++) {
+        /* the same reason code is shown for every address */
+        if (x == ACN_DMP_MAX_RANGE_ITEMS) {
+          expert_add_info(pinfo, tree, &ei_acn_dmp_range_truncated);
+          break;
+        }
         switch (A) {
           case ACN_DMP_ADT_A_1: /* One octet address, (range: one octet address, increment, and count). */
             buffer = wmem_strdup_printf(pinfo->pool, "Addr 0x%2.2X ->", data_address);
@@ -4119,7 +4146,7 @@ acn_add_dmp_reason_codes(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
 /******************************************************************************/
 /* Get Field Type Parameters */
 static void
-get_field_type_parameters(tvbuff_t *tvb, int blob_offset, uint8_t field_type, uint8_t *field_length, uint8_t *blob_offset1, uint8_t *blob_offset2, uint8_t *blob_offset3)
+get_field_type_parameters(tvbuff_t *tvb, int blob_offset, uint8_t field_type, uint16_t *field_length, uint8_t *blob_offset1, uint8_t *blob_offset2, uint16_t *blob_offset3)
 {
   /* Switch Over Field Type to Determine Data */
   switch (field_type) {
@@ -4173,10 +4200,11 @@ get_field_type_parameters(tvbuff_t *tvb, int blob_offset, uint8_t field_type, ui
       break;
     case ACN_BLOB_FIELD_TYPE11:
       /* Set field length and blob_offsets to use */
-      *field_length = tvb_get_uint8(tvb, blob_offset + 2);
-      *blob_offset1 = 2;
-      *blob_offset2 = 1;
-      *blob_offset3 = (*field_length) - 2;
+      /* two octet length that includes the length itself */
+      *field_length = tvb_get_ntohs(tvb, blob_offset + 1);
+      *blob_offset1 = 1;
+      *blob_offset2 = 2;
+      *blob_offset3 = (*field_length >= 2) ? (*field_length - 2) : 0;
       break;
     case ACN_BLOB_FIELD_TYPE12:
       /* Set field length and blob_offsets to use for ignores */
@@ -4327,7 +4355,7 @@ get_field_name(wmem_allocator_t* scope, uint8_t blob_type, uint16_t field_number
 /******************************************************************************/
 /* Display Blob Field Value */
 static void
-display_blob_field_value(tvbuff_t *tvb, packet_info* pinfo, proto_tree *field_tree, uint16_t field_number, uint8_t blob_type, uint8_t field_type, uint8_t field_length, int blob_offset, uint8_t blob_offset3, int display_variblob_as_CID)
+display_blob_field_value(tvbuff_t *tvb, packet_info* pinfo, proto_tree *field_tree, uint16_t field_number, uint8_t blob_type, uint8_t field_type, uint16_t field_length, int blob_offset, uint16_t blob_offset3, int display_variblob_as_CID)
 {
   int8_t            field_value8;
   int32_t           field_value32;
@@ -4340,10 +4368,10 @@ display_blob_field_value(tvbuff_t *tvb, packet_info* pinfo, proto_tree *field_tr
     proto_tree_add_string(field_tree, hf_acn_blob_field_value_string, tvb, blob_offset, field_length, "Ignore");
   }
   else if (blob_type == ACN_BLOB_IPV4) {
-    proto_tree_add_item(field_tree, hf_acn_blob_field_value_ipv4, tvb, blob_offset, field_length-2, ENC_BIG_ENDIAN);
+    proto_tree_add_item(field_tree, hf_acn_blob_field_value_ipv4, tvb, blob_offset, blob_offset3, ENC_BIG_ENDIAN);
   }
   else if (blob_type == ACN_BLOB_IPV6) {
-    proto_tree_add_item(field_tree, hf_acn_blob_field_value_ipv6, tvb, blob_offset, field_length-2, ENC_NA);
+    proto_tree_add_item(field_tree, hf_acn_blob_field_value_ipv6, tvb, blob_offset, blob_offset3, ENC_NA);
   }
   else if ((blob_type == ACN_BLOB_TIME3) && (field_number == 2)) {
     /* time zone index */
@@ -4424,10 +4452,11 @@ display_blob_field_value(tvbuff_t *tvb, packet_info* pinfo, proto_tree *field_tr
         break;
       case ACN_BLOB_FIELD_TYPE3:
         /* Need special code to display signed data */
-        ti = proto_tree_add_item(field_tree, hf_acn_blob_field_value_number, tvb, blob_offset, 3, ENC_BIG_ENDIAN);
+        ti = proto_tree_add_item(field_tree, hf_acn_blob_field_value_number, tvb, blob_offset, 4, ENC_BIG_ENDIAN);
         proto_item_set_len(ti, blob_offset3);
         break;
       case ACN_BLOB_FIELD_TYPE4:
+      case ACN_BLOB_FIELD_TYPE8:
         /* Need special code to display signed data */
         ti = proto_tree_add_item(field_tree, hf_acn_blob_field_value_number64, tvb, blob_offset, 8, ENC_BIG_ENDIAN);
         proto_item_set_len(ti, blob_offset3);
@@ -4444,8 +4473,8 @@ display_blob_field_value(tvbuff_t *tvb, packet_info* pinfo, proto_tree *field_tr
         if (blob_offset3 == 0) {
           proto_tree_add_string(field_tree, hf_acn_blob_field_value_string, tvb, blob_offset, 0, "<none>");
         }
-        else if (display_variblob_as_CID) {
-          proto_tree_add_item(field_tree, hf_acn_blob_field_value_guid, tvb, blob_offset, field_length, ENC_BIG_ENDIAN);
+        else if (display_variblob_as_CID && blob_offset3 == 16) {
+          proto_tree_add_item(field_tree, hf_acn_blob_field_value_guid, tvb, blob_offset, 16, ENC_BIG_ENDIAN);
         }
         else {
           proto_tree_add_item(field_tree, hf_acn_blob_field_value_string, tvb, blob_offset, blob_offset3, ENC_UTF_8);
@@ -4468,10 +4497,10 @@ static void
 display_blob_field(tvbuff_t *tvb, packet_info* pinfo, proto_tree *blob_tree, uint8_t blob_type, int *blob_offset, uint16_t *field_number, int display_variblob_as_CID)
 {
   uint8_t           field_type;
-  uint8_t           field_length;
+  uint16_t           field_length;
   uint8_t           blob_offset1;
   uint8_t           blob_offset2;
-  uint8_t           blob_offset3;
+  uint16_t           blob_offset3;
   uint16_t          temp_field_number;
 
   proto_item       *fi;
@@ -4540,7 +4569,7 @@ display_blob_field(tvbuff_t *tvb, packet_info* pinfo, proto_tree *blob_tree, uin
     *blob_offset += blob_offset1;
 
     /* Add field length to field sub tree */
-    proto_tree_add_uint(field_tree, hf_acn_blob_field_length, tvb, *blob_offset, 1, field_length);
+    proto_tree_add_uint(field_tree, hf_acn_blob_field_length, tvb, *blob_offset, (blob_offset2 > 1) ? blob_offset2 : 1, field_length);
     *blob_offset += blob_offset2;
 
     display_blob_field_value(tvb, pinfo, field_tree, *field_number, blob_type, field_type, field_length, *blob_offset, blob_offset3, display_variblob_as_CID);
@@ -4582,10 +4611,10 @@ dissect_acn_blob_preset_properties(tvbuff_t *tvb, packet_info* pinfo, proto_tree
 {
   uint8_t      blob_type = ACN_BLOB_PRESET_PROPERTIES;
   uint8_t      field_type;
-  uint8_t      field_length;
+  uint16_t      field_length;
   uint8_t      blob_offset1;
   uint8_t      blob_offset2;
-  uint8_t      blob_offset3;
+  uint16_t      blob_offset3;
   uint8_t      sub_blob_index;
   uint16_t     field_number = 1;
   uint8_t      max_sub_blobs = 192;
@@ -4660,10 +4689,10 @@ dissect_acn_blob_dimming_rack_status_properties_v2(tvbuff_t *tvb, packet_info* p
 {
   uint8_t      blob_type;
   uint8_t      field_type;
-  uint8_t      field_length;
+  uint16_t      field_length;
   uint8_t      blob_offset1;
   uint8_t      blob_offset2;
-  uint8_t      blob_offset3;
+  uint16_t      blob_offset3;
   uint8_t      sub_blob_index;
   uint16_t     field_number;
 
@@ -4721,10 +4750,10 @@ static uint8_t
 get_blob_type_from_fields(tvbuff_t *tvb, int blob_offset, int end_offset)
 {
   uint8_t field_type;
-  uint8_t field_length;
+  uint16_t field_length;
   uint8_t blob_offset1;
   uint8_t blob_offset2;
-  uint8_t blob_offset3;
+  uint16_t blob_offset3;
   uint16_t field_number = 1;
 
   while (blob_offset < end_offset) {
@@ -4738,7 +4767,7 @@ get_blob_type_from_fields(tvbuff_t *tvb, int blob_offset, int end_offset)
       return ACN_BLOB_PRESET_PROPERTIES;
     }
     get_field_type_parameters(tvb, blob_offset, field_type, &field_length, &blob_offset1, &blob_offset2, &blob_offset3);
-    blob_offset += blob_offset2 + blob_offset3;
+    blob_offset += blob_offset1 + blob_offset2 + blob_offset3;
     field_number += 1;
   }
 
@@ -4878,7 +4907,7 @@ dissect_pdu_bit_flag_h(int *offset, uint8_t pdu_flags, uint32_t *header_offset, 
 /******************************************************************************/
 /* Dissect PDU D bit flag                                                     */
 static void
-dissect_pdu_bit_flag_d(int offset, uint8_t pdu_flags, uint32_t pdu_length, uint32_t *data_offset, uint32_t *data_length, acn_pdu_offsets *last_pdu_offsets, uint32_t pdu_flvh_length, bool set_last_value_length)
+dissect_pdu_bit_flag_d(packet_info *pinfo, int offset, uint8_t pdu_flags, uint32_t pdu_length, uint32_t *data_offset, uint32_t *data_length, acn_pdu_offsets *last_pdu_offsets, uint32_t pdu_flvh_length, bool set_last_value_length)
 {
   /* Adjust data */
   if (pdu_flags & ACN_PDU_FLAG_D) {
@@ -4889,9 +4918,26 @@ dissect_pdu_bit_flag_d(int offset, uint8_t pdu_flags, uint32_t pdu_length, uint3
     last_pdu_offsets->data_length = *data_length;
   } else {
     /* use last values */
+    uint32_t *budget = (uint32_t *)p_get_proto_data(pinfo->pool, pinfo, proto_acn, 0);
+    if (budget == NULL) {
+      budget = wmem_new0(pinfo->pool, uint32_t);
+      p_add_proto_data(pinfo->pool, pinfo, proto_acn, 0, budget);
+    }
     *data_offset                  = last_pdu_offsets->data;
-    if (set_last_value_length) {
-      *data_length                = last_pdu_offsets->data_length;
+    if (*budget > ACN_MAX_INHERITED_DATA ||
+        last_pdu_offsets->data_length >= ACN_MAX_INHERITED_DATA - *budget) {
+      /* Every PDU without the D flag dissects the data of an earlier PDU
+         again, stop before this costs more than the packet is worth. */
+      if (*budget <= ACN_MAX_INHERITED_DATA) {
+        expert_add_info(pinfo, NULL, &ei_acn_inherited_data_limit);
+        *budget = ACN_MAX_INHERITED_DATA + 1;
+      }
+      *data_length                = 0;
+    } else {
+      *budget                    += last_pdu_offsets->data_length + 1;
+      if (set_last_value_length) {
+        *data_length              = last_pdu_offsets->data_length;
+      }
     }
   }
 }
@@ -4991,19 +5037,34 @@ dissect_acn_dmp_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int off
   /* header contains address and data type */
   acn_add_dmp_address_type(tvb, pinfo, pdu_tree, header_offset, &adt);
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 1);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 1);
   end_offset = data_offset + data_length;
 
   /* Check if blob exists, find beginning offset */
   blob_offset = data_offset;
   blob_exists = 0;
-  while ((blob_offset < (end_offset - 4)) && (blob_exists != 1)) {
-    if (tvb_get_ntohl(tvb, blob_offset) == 0x426c6f62) {
-      /* 0x426c6f62 == "Blob" */
-      blob_exists = 1;
-      break;
+  {
+    uint32_t blob_limit = tvb_captured_length(tvb);
+    if (blob_limit >= 4)
+      blob_limit -= 4;   /* the 4 octets of "Blob" must be captured */
+    else
+      blob_limit = 0;
+    if (end_offset > 4 && end_offset - 4 < blob_limit)
+      blob_limit = end_offset - 4;
+    else if (end_offset <= 4)
+      blob_limit = 0;
+    while (blob_offset < blob_limit) {
+      unsigned found;
+      if (!tvb_find_uint8_length(tvb, blob_offset, blob_limit - blob_offset, 'B', &found))
+        break;
+      blob_offset = found;
+      if (tvb_memeql(tvb, blob_offset, (const uint8_t *)"Blob", 4) == 0) {
+        /* 0x426c6f62 == "Blob" */
+        blob_exists = 1;
+        break;
+      }
+      blob_offset += 1;
     }
-    blob_offset += 1;
   }
 
   /* Fix the end_offset for finding Address-Data pair if blob exists*/
@@ -5098,7 +5159,9 @@ dissect_acn_dmp_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int off
 
         /* virtual */
         while (address_count > 0) {
-          data_offset = acn_add_dmp_address(tvb, pinfo, pdu_tree, data_offset, &adt2);
+          old_offset      = data_offset;
+          data_offset     = acn_add_dmp_address(tvb, pinfo, pdu_tree, data_offset, &adt2);
+          if (old_offset == data_offset) break;
           address_count--;
         }
       }
@@ -5269,7 +5332,7 @@ dissect_acn_sdt_wrapped_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
 
   switch (vector) {
     case ACN_SDT_VECTOR_ACK:
@@ -5396,7 +5459,7 @@ dissect_acn_sdt_client_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
   proto_tree_add_uint(pdu_tree, hf_acn_association, tvb, header_offset, 2, association);
   /*header_offset += 2;*/
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 1);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 1);
   end_offset = data_offset + data_length;
 
   bool use_root_tree = (protocol_id == ACN_PROTOCOL_ID_SDT) ? global_acn_sdt_use_root_tree_wrap :
@@ -5532,7 +5595,7 @@ dissect_acn_dmx_data_pdu(uint32_t protocol_id, tvbuff_t *tvb, packet_info *pinfo
   /* process based on vector */
   acn_add_dmp_address_type(tvb, pinfo, pdu_tree, header_offset, &adt);
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 1);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 1);
   end_offset = data_offset + data_length;
 
   switch (vector) {
@@ -5638,8 +5701,8 @@ dissect_acn_dmx_data_pdu(uint32_t protocol_id, tvbuff_t *tvb, packet_info *pinfo
           /* add leader... */
           proto_tree_add_string_format(pdu_tree, hf_acn_dmx_data, tvb, data_offset, item_cnt, buffer, "%s", buffer);
           data_offset += perline;
-          snprintf(buffer, BUFFER_SIZE, "%03d-%03d: ",total_cnt, total_cnt+perline);
-          buf_ptr = buffer + 9;
+          /* the numbers have more than three digits past 999 */
+          buf_ptr = buffer + snprintf(buffer, BUFFER_SIZE, "%03d-%03d: ",total_cnt, total_cnt+perline);
           item_cnt = 0;
         } else {
           /* add separator character */
@@ -5687,7 +5750,6 @@ dissect_acn_common_base_pdu(tvbuff_t *tvb, proto_tree *tree, int *offset, acn_pd
 /* Dissect sACN Discovery PDU*/
 #define DMX_UNIV_LIST_MAX_DIGITS 5
 #define DMX_UNIV_LIST_MAX_ITEMS_PER_LINE 16
-#define DMX_UNIV_LIST_BUF_SIZE (DMX_UNIV_LIST_MAX_DIGITS + 1) * DMX_UNIV_LIST_MAX_ITEMS_PER_LINE + 1
 static uint32_t
 dissect_acn_dmx_discovery_pdu(uint32_t protocol_id, tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset, acn_pdu_offsets *last_pdu_offsets)
 {
@@ -5708,8 +5770,7 @@ dissect_acn_dmx_discovery_pdu(uint32_t protocol_id, tvbuff_t *tvb, packet_info *
 /* this pdu */
   const char       *name;
   uint32_t          vector;
-  char             *buffer;
-  char             *buf_ptr;
+  wmem_strbuf_t    *buffer;
   unsigned          x;
   uint16_t          universe;
   uint16_t          last_universe;
@@ -5717,20 +5778,18 @@ dissect_acn_dmx_discovery_pdu(uint32_t protocol_id, tvbuff_t *tvb, packet_info *
   uint32_t          page;
   uint32_t          lastpage;
   uint32_t          current_universe_idx;
-  uint32_t          bytes_printed;
   bool              warned_unorder_once;
 
   (void)protocol_id;
   warned_unorder_once = false;
 
-  buffer = (char*)wmem_alloc(pinfo->pool, DMX_UNIV_LIST_BUF_SIZE);
-  buffer[0] = '\0';
+  buffer = wmem_strbuf_new(pinfo->pool, "");
 
   data_length = 0;
 
    //discovery pdu
   dissect_acn_common_base_pdu(tvb, tree, &offset, last_pdu_offsets, &pdu_flags, &pdu_start, &pdu_length, &pdu_flvh_length, &vector_offset, &ti, &pdu_tree, ett_acn_dmx_pdu, 4, 1);
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
   end_offset = data_offset + data_length;
 
   /* Add Vector item */
@@ -5748,8 +5807,6 @@ dissect_acn_dmx_discovery_pdu(uint32_t protocol_id, tvbuff_t *tvb, packet_info *
 
   switch (vector) {
     case ACN_DMX_DISCOVERY_UNIVERSE_LIST_VECTOR:
-      buf_ptr = buffer;
-
       /* add a snippet to info (this may be slow) */
       col_append_fstr(pinfo->cinfo,COL_INFO, ",[Universe Page %u/%u: ", page+1, lastpage+1);
       current_universe_idx = 0;
@@ -5777,18 +5834,17 @@ dissect_acn_dmx_discovery_pdu(uint32_t protocol_id, tvbuff_t *tvb, packet_info *
           expert_add_info(pinfo, pdu_tree, &ei_acn_dmx_discovery_outofseq);
           warned_unorder_once = true;
         }
-        bytes_printed = snprintf(buf_ptr, DMX_UNIV_LIST_BUF_SIZE, "%*u ", DMX_UNIV_LIST_MAX_DIGITS /*max 5 digits (1-63999), align right*/, universe);
-        if(bytes_printed > 0)
-          buf_ptr += bytes_printed;
+        wmem_strbuf_append_printf(buffer, "%*u ", DMX_UNIV_LIST_MAX_DIGITS /*max 5 digits (1-63999), align right*/, universe);
 
         item_cnt++;
         if((item_cnt % DMX_UNIV_LIST_MAX_ITEMS_PER_LINE) == 0 || x+2 >= end_offset)
         {
-          proto_tree_add_string_format(pdu_tree, hf_acn_dmx_discovery_universe_list, tvb, data_offset, item_cnt*2, buffer, "%s", buffer);
+          proto_tree_add_string_format(pdu_tree, hf_acn_dmx_discovery_universe_list, tvb, data_offset, item_cnt*2,
+                                       wmem_strbuf_get_str(buffer), "%s", wmem_strbuf_get_str(buffer));
           data_offset += item_cnt * 2;
           item_cnt = 0;
 
-          buf_ptr = buffer;
+          wmem_strbuf_truncate(buffer, 0);
         }
 
         last_universe = universe;
@@ -5821,6 +5877,7 @@ dissect_acn_dmx_extension_base_pdu(uint32_t protocol_id, tvbuff_t *tvb, packet_i
   /* this pdu */
   const char      *name;
   uint32_t         vector;
+  acn_pdu_offsets  discovery_offsets = {0,0,0,0,0};
 
   dissect_acn_common_base_pdu(tvb, tree, &offset, last_pdu_offsets, &pdu_flags, &pdu_start, &pdu_length, &pdu_flvh_length, &vector_offset, &ti, &pdu_tree, ett_acn_dmx_pdu, 4, 1);
 
@@ -5833,7 +5890,7 @@ dissect_acn_dmx_extension_base_pdu(uint32_t protocol_id, tvbuff_t *tvb, packet_i
 
   ///* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
 
   ///* process based on vector */
   switch (vector) {
@@ -5844,7 +5901,8 @@ dissect_acn_dmx_extension_base_pdu(uint32_t protocol_id, tvbuff_t *tvb, packet_i
       proto_tree_add_item(pdu_tree, hf_acn_dmx_discovery_framing_reserved, tvb, data_offset, 4, ENC_BIG_ENDIAN);
       data_offset += 4;
 
-      dissect_acn_dmx_discovery_pdu(protocol_id, tvb, pinfo, pdu_tree, data_offset, last_pdu_offsets);
+      /* the discovery PDU is a new PDU block, it does not inherit from this one */
+      dissect_acn_dmx_discovery_pdu(protocol_id, tvb, pinfo, pdu_tree, data_offset, &discovery_offsets);
 
       break;
 
@@ -5905,7 +5963,7 @@ dissect_acn_dmx_base_pdu(uint32_t protocol_id, tvbuff_t *tvb, packet_info *pinfo
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
 
   /* process based on vector */
   switch (vector) {
@@ -5996,7 +6054,7 @@ dissect_acn_sdt_base_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, in
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 1);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 1);
   end_offset = data_offset + data_length;
 
   /* process based on vector */
@@ -6160,7 +6218,7 @@ dissect_llrp_probe_request_pdu(tvbuff_t *tvb, proto_tree *tree, int offset, acn_
   /* common to all pdu */
   uint8_t          pdu_flags;
   uint8_t          vector;
-  uint8_t          filter_flags;
+  uint16_t         filter_flags;
   uint32_t         pdu_start;
   uint32_t         pdu_length;
   uint32_t         pdu_flvh_length; /* flags, length, vector, header */
@@ -6196,11 +6254,11 @@ dissect_llrp_probe_request_pdu(tvbuff_t *tvb, proto_tree *tree, int offset, acn_
   data_offset += 6;
 
   /* filter */
-  filter_flags = tvb_get_uint8(tvb, data_offset);
+  filter_flags = tvb_get_ntohs(tvb, data_offset);
   filter_flags = filter_flags & 0x03;
-  pi = proto_tree_add_uint(pdu_tree, hf_rdmnet_llrp_probe_request_filter, tvb, data_offset, 1, filter_flags);
+  pi = proto_tree_add_uint(pdu_tree, hf_rdmnet_llrp_probe_request_filter, tvb, data_offset, 2, filter_flags);
   flag_tree = proto_item_add_subtree(pi, ett_rdmnet_llrp_probe_request_filter_flags);
-  proto_tree_add_item(flag_tree, hf_rdmnet_llrp_probe_request_filter_brokers_only, tvb, data_offset, 1, ENC_BIG_ENDIAN);
+  proto_tree_add_item(flag_tree, hf_rdmnet_llrp_probe_request_filter_brokers_only, tvb, data_offset, 2, ENC_BIG_ENDIAN);
   proto_tree_add_item(flag_tree, hf_rdmnet_llrp_probe_request_filter_client_tcp_inactive, tvb, data_offset, 2, ENC_BIG_ENDIAN);
   data_offset += 2;
 
@@ -6368,7 +6426,7 @@ dissect_acn_llrp_base_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, i
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
   data_offset += 3;
 
   /* get destination (CID) 16 bytes */
@@ -6433,7 +6491,7 @@ dissect_broker_client_entry_pdu(tvbuff_t *tvb, packet_info* pinfo, proto_tree *t
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
   data_offset += 3;
 
   /* client protocol cid */
@@ -6456,13 +6514,13 @@ dissect_broker_client_entry_pdu(tvbuff_t *tvb, packet_info* pinfo, proto_tree *t
     data_offset += 16;
     break;
   case RDMNET_CLIENT_PROTOCOL_EPT:
-    while ((unsigned)offset + 36 < pdu_end) {
+    while (data_offset + 36 <= pdu_end) {
       /* protocol vector (manufacturer id + protocol id) */
       ti2 = proto_tree_add_item(pdu_tree, hf_rdmnet_broker_client_ept_protocol_vector, tvb, data_offset, 4, ENC_NA);
       pdu_tree2 = proto_item_add_subtree(ti2, ett_rdmnet_broker_client_entry_manufacturer_protocol_ids);
-      proto_tree_add_item(pdu_tree2, hf_rdmnet_broker_client_ept_protocol_manufacturer_id, tvb, 0, 2, ENC_BIG_ENDIAN);
-      proto_tree_add_item(pdu_tree2, hf_rdmnet_broker_client_ept_protocol_protocol_id, tvb, 2, 2, ENC_BIG_ENDIAN);
-      offset += 4;
+      proto_tree_add_item(pdu_tree2, hf_rdmnet_broker_client_ept_protocol_manufacturer_id, tvb, data_offset, 2, ENC_BIG_ENDIAN);
+      proto_tree_add_item(pdu_tree2, hf_rdmnet_broker_client_ept_protocol_protocol_id, tvb, data_offset + 2, 2, ENC_BIG_ENDIAN);
+      data_offset += 4;
 
       /* protocol string */
       proto_tree_add_item(pdu_tree, hf_rdmnet_broker_client_ept_protocol_string, tvb, data_offset, 32, ENC_ASCII);
@@ -6611,7 +6669,7 @@ static uint32_t
 dissect_broker_request_dynamic_uids(tvbuff_t *tvb, proto_tree *tree, uint32_t offset, uint32_t pdu_end)
 {
   /* packed list of dynamic uid request (6 bytes) and rid (16 bytes) */
-  while (offset + 22 < pdu_end) {
+  while (offset + 22 <= pdu_end) {
     /* dynamic uid request (6 bytes) */
     proto_tree_add_item(tree, hf_rdmnet_broker_dynamic_uid_request, tvb, offset, 6, ENC_NA);
     offset += 6;
@@ -6631,7 +6689,7 @@ static uint32_t
 dissect_broker_assigned_dynamic_uids(tvbuff_t *tvb, proto_tree *tree, uint32_t offset, uint32_t pdu_end)
 {
   /* packed list of dynamic uid request (6 bytes), rid (16 bytes), and status_code (2 bytes) */
-  while (offset + 24 < pdu_end) {
+  while (offset + 24 <= pdu_end) {
     /* dynamic uid request (6 bytes) */
     proto_tree_add_item(tree, hf_rdmnet_broker_assigned_dynamic_uid, tvb, offset, 6, ENC_NA);
     offset += 6;
@@ -6655,7 +6713,7 @@ static uint32_t
 dissect_broker_fetch_dynamic_uids(tvbuff_t *tvb, proto_tree *tree, uint32_t offset, uint32_t pdu_end)
 {
   /* packed list of dynamic uid request (6 bytes) */
-  while (offset + 6 < pdu_end) {
+  while (offset + 6 <= pdu_end) {
     /* dynamic uid request (6 bytes) */
     proto_tree_add_item(tree, hf_rdmnet_broker_fetch_dynamic_uid, tvb, offset, 6, ENC_NA);
     offset += 6;
@@ -6701,7 +6759,7 @@ dissect_acn_broker_base_pdu(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree,
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
   data_offset += 1;
 
   /* process based on vector */
@@ -6787,7 +6845,7 @@ dissect_rpt_request_rdm_command(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
   /* data_offset += 3; */
 
   pdu_end = pdu_start + pdu_length;
@@ -6829,7 +6887,7 @@ dissect_rpt_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int off
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
   data_offset += 3;
 
   /* rdm command */
@@ -6860,7 +6918,7 @@ dissect_rpt_status(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, int offs
   const char      *name;
   uint16_t         vector;
 
-  dissect_acn_common_base_pdu(tvb, tree, &offset, last_pdu_offsets, &pdu_flags, &pdu_start, &pdu_length, &pdu_flvh_length, &vector_offset, &ti, &pdu_tree, ett_rdmnet_rpt_status_pdu, 1, 0);
+  dissect_acn_common_base_pdu(tvb, tree, &offset, last_pdu_offsets, &pdu_flags, &pdu_start, &pdu_length, &pdu_flvh_length, &vector_offset, &ti, &pdu_tree, ett_rdmnet_rpt_status_pdu, 2, 0);
 
   /* Add Vector item */
   vector = tvb_get_ntohs(tvb, vector_offset);
@@ -6873,8 +6931,7 @@ dissect_rpt_status(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, int offs
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
-  data_offset += 3;
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
 
   pdu_end = pdu_start + pdu_length;
   switch (vector) {
@@ -6956,7 +7013,7 @@ dissect_rpt_notification_rdm_command(tvbuff_t *tvb, packet_info *pinfo, proto_tr
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
   /* data_offset += 3; */
 
   pdu_end = pdu_start + pdu_length;
@@ -7000,7 +7057,7 @@ dissect_rpt_notification(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, in
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
   data_offset += 3;
 
   /* rdm command */
@@ -7047,7 +7104,7 @@ dissect_acn_rpt_base_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, in
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
   data_offset += 3;
 
   /* source uid (6 bytes) */
@@ -7109,24 +7166,26 @@ dissect_ept_data(tvbuff_t *tvb, proto_tree *tree, int offset, acn_pdu_offsets *l
   proto_tree      *pdu_tree;
   proto_tree      *pdu_tree2;
 
-  dissect_acn_common_base_pdu(tvb, tree, &offset, last_pdu_offsets, &pdu_flags, &pdu_start, &pdu_length, &pdu_flvh_length, &vector_offset, &ti, &pdu_tree, ett_rdmnet_ept_data_pdu, 1, 0);
+  dissect_acn_common_base_pdu(tvb, tree, &offset, last_pdu_offsets, &pdu_flags, &pdu_start, &pdu_length, &pdu_flvh_length, &vector_offset, &ti, &pdu_tree, ett_rdmnet_ept_data_pdu, 2, 0);
 
   /* Add PDU Length item */
   proto_tree_add_uint(pdu_tree, hf_rdmnet_ept_data_pdu_length, tvb, pdu_start, pdu_flvh_length, pdu_length);
 
-  dissect_pdu_bit_flag_v(&offset, pdu_flags, &data_offset, last_pdu_offsets, &pdu_flvh_length, 2);
-  /* offset should now be pointing to header (if one exists) */
+  /* the vector was stepped over by dissect_acn_common_base_pdu() */
+  data_offset = vector_offset;
 
   /* esta manufacturer id + protocol id (4 bytes) */
   ti2 = proto_tree_add_item(pdu_tree, hf_rdmnet_ept_data_vector, tvb, data_offset, 4, ENC_BIG_ENDIAN);
   pdu_tree2 = proto_item_add_subtree(ti2, ett_rdmnet_ept_data_vector_pdu);
-  proto_tree_add_item(pdu_tree2, hf_rdmnet_ept_data_vector_manufacturer_id, tvb, 0, 2, ENC_BIG_ENDIAN);
-  proto_tree_add_item(pdu_tree2, hf_rdmnet_ept_data_vector_protocol_id, tvb, 2, 2, ENC_BIG_ENDIAN);
+  proto_tree_add_item(pdu_tree2, hf_rdmnet_ept_data_vector_manufacturer_id, tvb, data_offset, 2, ENC_BIG_ENDIAN);
+  proto_tree_add_item(pdu_tree2, hf_rdmnet_ept_data_vector_protocol_id, tvb, data_offset + 2, 2, ENC_BIG_ENDIAN);
   data_offset += 4;
 
   /* opaque data */
   pdu_end = pdu_start + pdu_length;
-  proto_tree_add_item(pdu_tree, hf_rdmnet_ept_data_opaque_data, tvb, data_offset, (pdu_end - data_offset), ENC_NA);
+  if (pdu_end > data_offset) {
+    proto_tree_add_item(pdu_tree, hf_rdmnet_ept_data_opaque_data, tvb, data_offset, (pdu_end - data_offset), ENC_NA);
+  }
 
   return pdu_start + pdu_length;
 }
@@ -7149,13 +7208,13 @@ dissect_ept_status(tvbuff_t *tvb, proto_tree *tree, int offset, acn_pdu_offsets 
   proto_item      *ti;
   proto_tree      *pdu_tree;
 
-  dissect_acn_common_base_pdu(tvb, tree, &offset, last_pdu_offsets, &pdu_flags, &pdu_start, &pdu_length, &pdu_flvh_length, &vector_offset, &ti, &pdu_tree, ett_rdmnet_ept_status_pdu, 1, 0);
+  dissect_acn_common_base_pdu(tvb, tree, &offset, last_pdu_offsets, &pdu_flags, &pdu_start, &pdu_length, &pdu_flvh_length, &vector_offset, &ti, &pdu_tree, ett_rdmnet_ept_status_pdu, 2, 0);
 
   /* Add PDU Length item */
   proto_tree_add_uint(pdu_tree, hf_rdmnet_ept_status_pdu_length, tvb, pdu_start, pdu_flvh_length, pdu_length);
 
-  dissect_pdu_bit_flag_v(&offset, pdu_flags, &data_offset, last_pdu_offsets, &pdu_flvh_length, 2);
-  /* offset should now be pointing to header (if one exists) */
+  /* the vector was stepped over by dissect_acn_common_base_pdu() */
+  data_offset = vector_offset;
 
   vector = tvb_get_ntohs(tvb, data_offset);
   proto_tree_add_item(pdu_tree, hf_rdmnet_ept_status_vector, tvb, data_offset, 2, ENC_NA);
@@ -7170,7 +7229,9 @@ dissect_ept_status(tvbuff_t *tvb, proto_tree *tree, int offset, acn_pdu_offsets 
 
       /* status string */
       pdu_end = pdu_start + pdu_length;
-      proto_tree_add_item(pdu_tree, hf_rdmnet_ept_status_status_string, tvb, data_offset, (pdu_end - data_offset), ENC_ASCII);
+      if (pdu_end > data_offset) {
+        proto_tree_add_item(pdu_tree, hf_rdmnet_ept_status_status_string, tvb, data_offset, (pdu_end - data_offset), ENC_ASCII);
+      }
       break;
   case RDMNET_EPT_VECTOR_UNKNOWN_VECTOR:
       /* unknown cid (4 bytes) */
@@ -7179,7 +7240,9 @@ dissect_ept_status(tvbuff_t *tvb, proto_tree *tree, int offset, acn_pdu_offsets 
 
       /* vector string */
       pdu_end = pdu_start + pdu_length;
-      proto_tree_add_item(pdu_tree, hf_rdmnet_ept_status_vector_string, tvb, data_offset, (pdu_end - data_offset), ENC_ASCII);
+      if (pdu_end > data_offset) {
+        proto_tree_add_item(pdu_tree, hf_rdmnet_ept_status_vector_string, tvb, data_offset, (pdu_end - data_offset), ENC_ASCII);
+      }
       break;
   }
 
@@ -7219,7 +7282,7 @@ dissect_acn_ept_base_pdu(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, in
 
   /* NO HEADER DATA ON THESE* (at least so far) */
 
-  dissect_pdu_bit_flag_d(offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
+  dissect_pdu_bit_flag_d(pinfo, offset, pdu_flags, pdu_length, &data_offset, &data_length, last_pdu_offsets, pdu_flvh_length, 0);
   data_offset += 3;
 
   /* destination cid (16 bytes) */
@@ -7269,7 +7332,7 @@ dissect_acn_root_pdu_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *pdu_t
   }
   /* header_offset += 16; */
 
-  dissect_pdu_bit_flag_d(*offset, pdu_flags, pdu_length, data_offset, data_length, last_pdu_offsets, *pdu_flvh_length, 1);
+  dissect_pdu_bit_flag_d(pinfo, *offset, pdu_flags, pdu_length, data_offset, data_length, last_pdu_offsets, *pdu_flvh_length, 1);
 
   return (*data_offset) + (*data_length);
 }
@@ -7550,7 +7613,7 @@ proto_register_acn(void)
     /* Blob Field Length */
     { &hf_acn_blob_field_length,
       { "Field Length", "acn.blob_field_length",
-        FT_UINT8, BASE_DEC, NULL, 0x0,
+        FT_UINT16, BASE_DEC, NULL, 0x0,
         NULL, HFILL }
     },
     /* Blob Field Type */
@@ -8504,12 +8567,12 @@ proto_register_acn(void)
     },
     { &hf_rdmnet_llrp_probe_request_filter_brokers_only,
       { "Brokers Only", "rdmnet.llrp.probe_request.filter_brokers_only",
-        FT_BOOLEAN, 8, NULL, RDMNET_LLRP_VECTOR_PROBE_REQUEST_BROKERS_ONLY,
+        FT_BOOLEAN, 16, NULL, RDMNET_LLRP_VECTOR_PROBE_REQUEST_BROKERS_ONLY,
         "Brokers only flag", HFILL }
     },
     { &hf_rdmnet_llrp_probe_request_filter_client_tcp_inactive,
       { "Client TCP Inactive", "rdmnet.llrp.probe_request.filter_client_tcp_inactive",
-        FT_BOOLEAN, 8, NULL, RDMNET_LLRP_VECTOR_PROBE_REQUEST_CLIENT_TCP_INACTIVE,
+        FT_BOOLEAN, 16, NULL, RDMNET_LLRP_VECTOR_PROBE_REQUEST_CLIENT_TCP_INACTIVE,
         "Client TCP inactive flag", HFILL }
     },
     /* LLRP Probe Request Unknown UID */
@@ -9058,6 +9121,8 @@ proto_register_acn(void)
   static ei_register_info ei[] = {
     { &ei_magic_reply_invalid_type, { "magic.reply.invalid_type", PI_PROTOCOL, PI_WARN, "Invalid type", EXPFILL }},
     { &ei_acn_dmx_discovery_outofseq, { "acn.dmx.discovery.out_of_order_universes", PI_PROTOCOL, PI_WARN, "Universe list is unordered, E1.31 Sec. 8.5 requires sorted lists", EXPFILL }},
+    { &ei_acn_inherited_data_limit, { "acn.inherited_data_limit", PI_PROTOCOL, PI_WARN, "Too much inherited PDU data in this packet, remaining PDUs not decoded", EXPFILL }},
+    { &ei_acn_dmp_range_truncated, { "acn.dmp.range_truncated", PI_UNDECODED, PI_NOTE, "Range has more addresses than are shown", EXPFILL }},
   };
 
   module_t *acn_module;

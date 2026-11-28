@@ -80,10 +80,12 @@ DIAG_ON(frame-larger-than=)
 
 #include <ui/qt/utils/color_utils.h>
 #include <ui/qt/utils/font_manager.h>
+#include <ui/qt/utils/zoom_scaling.h>
 #include <ui/qt/utils/profile_switcher.h>
 #include <ui/qt/utils/qt_ui_utils.h>
 #include <ui/qt/utils/themes/contrast_adapt_icon.h>
 #include <ui/qt/utils/themes/themed_icon.h>
+#include <ui/qt/utils/theme_manager.h>
 #include <ui/qt/utils/variant_pointer.h>
 #include <ui/qt/utils/workspace_state.h>
 #include "analysis_session_controller.h"
@@ -432,6 +434,10 @@ WiresharkMainWindow::WiresharkMainWindow(QWidget *parent) :
             << REGISTER_TOOLS_GROUP_UNSORTED;
 
     setWindowIcon(mainApp->normalIcon());
+    // The Website and Wiki help items lead to the project's own pages, so they carry
+    // the application icon.
+    main_ui_->actionHelpWebsite->setIcon(mainApp->normalIcon());
+    main_ui_->actionHelpWiki->setIcon(mainApp->normalIcon());
     updateTitlebar();
     setMenusForCaptureFile();
     setForCapturedPackets(false);
@@ -482,6 +488,18 @@ WiresharkMainWindow::WiresharkMainWindow(QWidget *parent) :
 
     initMainToolbarIcons();
 
+    // Here rather than in initMainToolbarIcons(), which runs again on every
+    // palette change and would add another spacer each time.
+    QWidget *appearance_spacer = new QWidget(main_ui_->mainToolBar);
+    appearance_spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    appearance_mode_spacer_ = main_ui_->mainToolBar->addWidget(appearance_spacer);
+    main_ui_->mainToolBar->addAction(main_ui_->actionViewAppearanceMode);
+    connect(ThemeManager::instance(), &ThemeManager::themeChanged,
+            this, &WiresharkMainWindow::updateAppearanceModeAction);
+    connect(mainApp, &MainApplication::preferencesChanged,
+            this, &WiresharkMainWindow::updateAppearanceModeButton);
+    updateAppearanceModeButton();
+
     main_ui_->displayFilterToolBar->insertWidget(main_ui_->actionNewDisplayFilterExpression, df_combo_box_);
 
     // Make sure filter expressions overflow into a menu instead of a
@@ -528,16 +546,27 @@ WiresharkMainWindow::WiresharkMainWindow(QWidget *parent) :
     main_ui_->actionViewFullScreen->setShortcut(QKeySequence(Qt::Key_F11));
 #endif
 
+    // Ctrl+= zooms in as well, so the user does not need Shift on
+    // keyboards where '+' shares a key with '='. Set once here: the
+    // palette change handler re-runs initMainToolbarIcons(), and
+    // appending there would duplicate the sequence and make it ambiguous.
+    QList<QKeySequence> zi_seq = main_ui_->actionViewZoomIn->shortcuts();
+    zi_seq << QKeySequence(Qt::CTRL | Qt::Key_Equal);
+    main_ui_->actionViewZoomIn->setShortcuts(zi_seq);
+
 #if defined(Q_OS_MACOS)
 
-    main_ui_->goToPacketLabel->setAttribute(Qt::WA_MacSmallSize, true);
-    main_ui_->goToLineEdit->setAttribute(Qt::WA_MacSmallSize, true);
-    main_ui_->goToGo->setAttribute(Qt::WA_MacSmallSize, true);
-    main_ui_->goToCancel->setAttribute(Qt::WA_MacSmallSize, true);
+    ZoomScaling::scaleMacControlSize(main_ui_->goToPacketLabel);
+    ZoomScaling::scaleMacControlSize(main_ui_->goToLineEdit);
+    ZoomScaling::scaleMacControlSize(main_ui_->goToGo);
+    ZoomScaling::scaleMacControlSize(main_ui_->goToCancel);
 
     main_ui_->actionEditPreferences->setMenuRole(QAction::PreferencesRole);
 
 #endif // Q_OS_MACOS
+
+    ZoomScaling::scaleSizeLimits(main_ui_->goToGo);
+    ZoomScaling::scaleSizeLimits(main_ui_->goToCancel);
 
     connect(main_ui_->goToGo, &QPushButton::pressed, this, &WiresharkMainWindow::goToGoClicked);
     connect(main_ui_->goToCancel, &QPushButton::pressed, this, &WiresharkMainWindow::goToCancelClicked);
@@ -716,7 +745,7 @@ WiresharkMainWindow::WiresharkMainWindow(QWidget *parent) :
             this, &WiresharkMainWindow::redissectPackets);
 
     connect(proto_tree_, &ProtoTree::showDistributionDialog,
-            this, qOverload<const QString&>(&WiresharkMainWindow::showDistributionDialog));
+            this, &MainWindow::showDistributionDialog);
 
     connect(main_ui_->statusBar, &MainStatusBar::showExpertInfo, this, [=]() {
         statCommandExpertInfo(NULL, NULL);
@@ -777,6 +806,7 @@ WiresharkMainWindow::WiresharkMainWindow(QWidget *parent) :
     main_ui_->actionHelpContents->setToolTip(gchar_free_to_qstring(topic_action_url(HELP_CONTENT)));
     main_ui_->actionHelpWebsite->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_WIRESHARK_HOME)));
     main_ui_->actionHelpFAQ->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_FAQ)));
+    main_ui_->actionHelpDiscord->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_DISCORD)));
     main_ui_->actionHelpAsk->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_ASK)));
     main_ui_->actionHelpDownloads->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_WIRESHARK_DOWNLOAD)));
     main_ui_->actionHelpWiki->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_WIRESHARK_WIKI)));
@@ -1957,7 +1987,6 @@ bool WiresharkMainWindow::tryClosingCaptureFile(QString before_what, FileCloseCo
             msg_dialog.setText(question);
             msg_dialog.setInformativeText(infotext);
 
-            // XXX Text comes from ui/gtk/stock_icons.[ch]
             // Note that the button roles differ from the GTK+ version.
             // Cancel = RejectRole
             // Save = AcceptRole
@@ -2128,10 +2157,12 @@ void WiresharkMainWindow::captureStop(bool discard) {
 }
 
 // Toolbar icons scale with the application zoom level.  The zoom is owned by
-// FontManager (it also drives text); the toolbar — as the consumer of the icons
-// — listens and re-sizes, rather than the icon scaling itself (which would
+// FontManager (it also drives text); the toolbars — as the consumers of the
+// icons — listen and re-size, rather than the icon scaling itself (which would
 // double-apply for widgets like FilterExpressionEdit that already size their
-// inline icons from the zoomed font).
+// inline icons from the zoomed font).  The style's icon metric already follows
+// the zoom (ThemeStyler::pixelMetric), so it is used as is.  The display filter
+// toolbar shares its icon size with the status bar icons.
 void WiresharkMainWindow::updateMainToolbarIconSize()
 {
     // Normally 16 px. Reflects current GTK+ behavior and other Windows apps.
@@ -2142,11 +2173,9 @@ void WiresharkMainWindow::updateMainToolbarIconSize()
     // large IMHO.
     icon_size = icon_size * 3 / 2;
 #endif
-    icon_size = qRound(icon_size * FontManager::zoomFactor());
     main_ui_->mainToolBar->setIconSize(QSize(icon_size, icon_size));
 
-    // Base size matches the iconSize set in wireshark_main_window.ui.
-    const int filter_icon_size = qRound(14 * FontManager::zoomFactor());
+    const int filter_icon_size = ZoomScaling::barIconSize();
     main_ui_->displayFilterToolBar->setIconSize(QSize(filter_icon_size, filter_icon_size));
 }
 
@@ -2196,10 +2225,7 @@ void WiresharkMainWindow::initMainToolbarIcons()
 
     main_ui_->actionViewColorizePacketList->setIcon(ContrastAdaptIcon("view-colorize"));
 
-    QList<QKeySequence> zi_seq = main_ui_->actionViewZoomIn->shortcuts();
-    zi_seq << QKeySequence(Qt::CTRL | Qt::Key_Equal);
     main_ui_->actionViewZoomIn->setIcon(ThemedIcon("zoom-in"));
-    main_ui_->actionViewZoomIn->setShortcuts(zi_seq);
     main_ui_->actionViewZoomOut->setIcon(ThemedIcon("zoom-out"));
     main_ui_->actionViewNormalSize->setIcon(ThemedIcon("zoom-reset"));
     main_ui_->actionViewResizeColumns->setIcon(ThemedIcon("view-resize-columns"));
@@ -2209,6 +2235,59 @@ void WiresharkMainWindow::initMainToolbarIcons()
     //main_ui_->actionViewRedissect->setIcon(ContrastAdaptIcon("file-reload"));
 
     main_ui_->actionNewDisplayFilterExpression->setIcon(ThemedIcon("list-add"));
+
+    updateAppearanceModeAction();
+}
+
+void WiresharkMainWindow::cycleAppearanceMode()
+{
+    ThemeManager::ThemeMode next;
+    switch (ThemeManager::instance()->mode()) {
+    case ThemeManager::ThemeMode::System:
+        recent.gui_color_scheme = COLOR_SCHEME_LIGHT;
+        next = ThemeManager::ThemeMode::Light;
+        break;
+    case ThemeManager::ThemeMode::Light:
+        recent.gui_color_scheme = COLOR_SCHEME_DARK;
+        next = ThemeManager::ThemeMode::Dark;
+        break;
+    case ThemeManager::ThemeMode::Dark:
+    default:
+        recent.gui_color_scheme = COLOR_SCHEME_DEFAULT;
+        next = ThemeManager::ThemeMode::System;
+        break;
+    }
+    write_recent();
+    ThemeManager::instance()->setMode(next);
+}
+
+void WiresharkMainWindow::updateAppearanceModeAction()
+{
+    QString icon_name;
+    QString tool_tip;
+    switch (ThemeManager::instance()->mode()) {
+    case ThemeManager::ThemeMode::Light:
+        icon_name = QStringLiteral("appearance-light");
+        tool_tip = tr("Appearance mode: Light. Click to switch to Dark.");
+        break;
+    case ThemeManager::ThemeMode::Dark:
+        icon_name = QStringLiteral("appearance-dark");
+        tool_tip = tr("Appearance mode: Dark. Click to switch to System.");
+        break;
+    case ThemeManager::ThemeMode::System:
+    default:
+        icon_name = QStringLiteral("appearance-system");
+        tool_tip = tr("Appearance mode: System. Click to switch to Light.");
+        break;
+    }
+    main_ui_->actionViewAppearanceMode->setIcon(ThemedIcon(icon_name));
+    main_ui_->actionViewAppearanceMode->setToolTip(tool_tip);
+}
+
+void WiresharkMainWindow::updateAppearanceModeButton()
+{
+    appearance_mode_spacer_->setVisible(prefs.gui_appearance_mode_toolbar_button);
+    main_ui_->actionViewAppearanceMode->setVisible(prefs.gui_appearance_mode_toolbar_button);
 }
 
 void WiresharkMainWindow::initShowHideMainWidgets()

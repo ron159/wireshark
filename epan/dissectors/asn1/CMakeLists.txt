@@ -69,7 +69,9 @@ set(ASN1_SRC_DIRS
 	kpm-v2
 	lcsap
 	ldap
+	li-ps-pdu
 	lix2
+	lixer
 	llc-v1
 	lnpdqp
 	logotypecertextn

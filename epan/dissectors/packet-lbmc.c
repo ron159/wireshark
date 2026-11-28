@@ -140,6 +140,20 @@ static void lbm_stream_init(void)
     domain_stream_table = wmem_tree_new_autoreset(wmem_epan_scope(), wmem_file_scope());
 }
 
+/* Return the first four bytes of an address, or 0 if it does not have them
+   (e.g. AT_NONE from Exported PDU without address tags). memcpy avoids
+   alignment issues. */
+static uint32_t lbmc_addr_key(const address * addr)
+{
+    uint32_t val = 0;
+
+    if ((addr->data != NULL) && (addr->len >= (int)sizeof(uint32_t)))
+    {
+        memcpy((void *) &val, (const void *) addr->data, sizeof(uint32_t));
+    }
+    return (val);
+}
+
 static void lbm_istream_stream_build_key(uint32_t * key_value, wmem_tree_key_t * key, const lbm_istream_entry_t * stream)
 {
     uint32_t val;
@@ -226,10 +240,10 @@ static void lbm_istream_substream_build_key(uint32_t * key_value, wmem_tree_key_
        has any particular alignment) to prevent any alignment issues with assigning to a 32-bit unsigned int
        on certain platforms.
     */
-    memcpy((void *) &val, (const void *) substream->src_addr.data, sizeof(uint32_t));
+    val = lbmc_addr_key(&substream->src_addr);
     key_value[LBM_ISTREAM_SUBSTREAM_KEY_ELEMENT_SRC_ADDR] = val;
     key_value[LBM_ISTREAM_SUBSTREAM_KEY_ELEMENT_SRC_PORT] = (uint32_t) substream->src_port;
-    memcpy((void *) &val, (const void *) substream->dst_addr.data, sizeof(uint32_t));
+    val = lbmc_addr_key(&substream->dst_addr);
     key_value[LBM_ISTREAM_SUBSTREAM_KEY_ELEMENT_DST_ADDR] = val;
     key_value[LBM_ISTREAM_SUBSTREAM_KEY_ELEMENT_DST_PORT] = (uint32_t) substream->dst_port;
     key_value[LBM_ISTREAM_SUBSTREAM_KEY_ELEMENT_LBM_STREAM_ID] = substream->lbm_stream_id;
@@ -319,10 +333,10 @@ static void lbm_dstream_stream_build_key(uint32_t * key_value, wmem_tree_key_t *
        on certain platforms.
     */
     key_value[LBM_DSTREAM_STREAM_KEY_ELEMENT_DOMAIN_1] = stream->domain_1;
-    memcpy((void *) &val, (const void *) (stream->addr_1.data), sizeof(uint32_t));
+    val = lbmc_addr_key(&stream->addr_1);
     key_value[LBM_DSTREAM_STREAM_KEY_ELEMENT_ADDR_1] = val;
     key_value[LBM_DSTREAM_STREAM_KEY_ELEMENT_DOMAIN_2] = stream->domain_2;
-    memcpy((void *) &val, (const void *) (stream->addr_2.data), sizeof(uint32_t));
+    val = lbmc_addr_key(&stream->addr_2);
     key_value[LBM_DSTREAM_STREAM_KEY_ELEMENT_ADDR_2] = val;
     key_value[LBM_DSTREAM_STREAM_KEY_ELEMENT_PORT_1] = (uint32_t) stream->port_1;
     key_value[LBM_DSTREAM_STREAM_KEY_ELEMENT_PORT_2] = (uint32_t) stream->port_2;
@@ -435,10 +449,10 @@ static void lbm_dstream_substream_build_key(uint32_t * key_value, wmem_tree_key_
        has any particular alignment) to prevent any alignment issues with assigning to a 32-bit unsigned int
        on certain platforms.
     */
-    memcpy((void *) &val, (const void *) substream->src_addr.data, sizeof(uint32_t));
+    val = lbmc_addr_key(&substream->src_addr);
     key_value[LBM_DSTREAM_SUBSTREAM_KEY_ELEMENT_SRC_ADDR] = val;
     key_value[LBM_DSTREAM_SUBSTREAM_KEY_ELEMENT_SRC_PORT] = (uint32_t) substream->src_port;
-    memcpy((void *) &val, (const void *) substream->dst_addr.data, sizeof(uint32_t));
+    val = lbmc_addr_key(&substream->dst_addr);
     key_value[LBM_DSTREAM_SUBSTREAM_KEY_ELEMENT_DST_ADDR] = val;
     key_value[LBM_DSTREAM_SUBSTREAM_KEY_ELEMENT_DST_PORT] = (uint32_t) substream->dst_port;
     key_value[LBM_DSTREAM_SUBSTREAM_KEY_ELEMENT_LBM_STREAM_ID] = substream->lbm_stream_id;
@@ -4249,13 +4263,14 @@ static const value_string lbmc_next_header[] =
     { LBMC_NHDR_UME_STORE_GROUP, "Store group" },
     { LBMC_NHDR_UME_STORE_INFO, "Store info" },
     { LBMC_NHDR_UME_LJ_INFO, "UME late-join info" },
+    { LBMC_NHDR_UME_RANGED_RXREQ, "UME ranged retransmission request" },
     { LBMC_NHDR_TSNI, "Topic sequence info" },
     { LBMC_NHDR_UMQ_REG, "UMQ registration" },
     { LBMC_NHDR_UMQ_REG_RESP, "UMQ registration response" },
     { LBMC_NHDR_UMQ_ACK, "UMQ ACK" },
     { LBMC_NHDR_UMQ_RCR, "UMQ receiver control record" },
     { LBMC_NHDR_UMQ_KA, "UMQ keepalive" },
-    { LBMC_NHDR_UMQ_RXREQ, "UME retransmission request" },
+    { LBMC_NHDR_UMQ_RXREQ, "UMQ retransmission request" },
     { LBMC_NHDR_UMQ_QMGMT, "UMQ queue management" },
     { LBMC_NHDR_UMQ_RESUB_REQ, "UMQ resubmission request" },
     { LBMC_NHDR_UMQ_RESUB_RESP, "UMQ resubmission response" },
@@ -4290,7 +4305,6 @@ static const value_string lbmc_next_header[] =
     { LBMC_NHDR_SRI, "Source registration information" },
     { LBMC_NHDR_ROUTE_INFO, "Route information" },
     { LBMC_NHDR_ROUTE_INFO_NEIGHBOR, "Route information neighbor" },
-    { LBMC_NHDR_ROUTE_INFO_NBR_EXT, "Route information neighbor extended (route groups)" },
     { LBMC_NHDR_GATEWAY_NAME, "Gateway name" },
     { LBMC_NHDR_AUTHENTICATION, "Authentication" },
     { LBMC_NHDR_HMAC, "HMAC" },
@@ -4299,12 +4313,13 @@ static const value_string lbmc_next_header[] =
     { LBMC_NHDR_TOPIC_IDX, "Topic index" },
     { LBMC_NHDR_TOPIC_SOURCE, "Topic source" },
     { LBMC_NHDR_TOPIC_SOURCE_EXFUNC, "Topic source extended functionality" },
-    { LBMC_NHDR_EXTOPT, "Extended option" },
     { LBMC_NHDR_UME_STORE_INFO_EXT, "Store extended information" },
     { LBMC_NHDR_UME_PSRC_ELECTION_TOKEN, "Proxy source election token" },
-    { LBMC_NHDR_NONE, "None" },
     { LBMC_NHDR_TCP_SID, "TCP session ID" },
     { LBMC_NHDR_TRANSPORT_SECURITY, "Transport security" },
+    { LBMC_NHDR_ROUTE_INFO_NBR_EXT, "Route information neighbor extended (route groups)" },
+    { LBMC_NHDR_EXTOPT, "Extended option" },
+    { LBMC_NHDR_NONE, "None" },
     { 0x0, NULL }
 };
 
@@ -6401,7 +6416,7 @@ static void lbmc_message_build_key(uint32_t * key_value, wmem_tree_key_t * key, 
 
     key_value[LBMC_MESSAGE_KEY_ELEMENT_CHANNEL_HIGH] = (uint32_t) ((message->channel >> 32) & 0xffffffff);
     key_value[LBMC_MESSAGE_KEY_ELEMENT_CHANNEL_LOW] = (uint32_t) (message->channel & 0xffffffff);
-    memcpy((void *) &val, (const void *) message->addr.data, sizeof(uint32_t));
+    val = lbmc_addr_key(&message->addr);
     key_value[LBMC_MESSAGE_KEY_ELEMENT_ADDR] = val;
     key_value[LBMC_MESSAGE_KEY_ELEMENT_PORT] = (uint32_t) message->port;
     key_value[LBMC_MESSAGE_KEY_ELEMENT_FIRST_SQN] = message->first_sqn;
@@ -6472,6 +6487,22 @@ static bool lbmc_message_add_fragment(lbmc_message_entry_t * message, tvbuff_t *
      * the reassembly API. */
     unsigned frag_len = tvb_reported_length_remaining(tvb, data_offset);
     uint32_t total_len, accumulated_len;
+    /* Duplicates (e.g. on a second pass) are accepted before any length check,
+     * overlapping fragments are rejected. */
+    for (cur = message->entry; cur != NULL; cur = cur->next)
+    {
+        if (info->offset == cur->fragment_start)
+        {
+            /* Already have this fragment */
+            return true;
+        }
+        if (((uint64_t)info->offset < (uint64_t)cur->fragment_start + cur->fragment_len) &&
+            (cur->fragment_start < (uint64_t)info->offset + frag_len))
+        {
+            return false;
+        }
+    }
+    cur = NULL;
     if (ckd_add(&total_len, info->offset, frag_len) || total_len > message->total_len) {
         return false;
     }
@@ -6554,7 +6585,6 @@ static void lbmc_init_extopt_reassembled_data(lbmc_extopt_reassembled_data_t * r
     reassembly->reassembly_in_progress = false;
     reassembly->subtype = 0;
     reassembly->len = 0;
-    memset((void *)&(reassembly->data), 0, sizeof(reassembly->data));
 }
 
 /*----------------------------------------------------------------------------*/
@@ -6635,7 +6665,7 @@ static int dissect_nhdr_request(tvbuff_t * tvb, unsigned offset, packet_info * p
     return (L_LBMC_TCP_REQUEST_HDR_T);
 }
 
-static int dissect_nhdr_topicname(tvbuff_t * tvb, unsigned offset, packet_info * pinfo _U_, proto_tree * tree)
+static int dissect_nhdr_topicname(tvbuff_t * tvb, unsigned offset, packet_info * pinfo, proto_tree * tree)
 {
     proto_item * subtree_item = NULL;
     proto_tree * subtree = NULL;
@@ -6659,7 +6689,7 @@ static int dissect_nhdr_topicname(tvbuff_t * tvb, unsigned offset, packet_info *
     namelen = (int) hdrlen - len_dissected;
     if (namelen > 0)
     {
-        proto_tree_add_item(subtree, hf_lbmc_topicname_topicname, tvb, offset + O_LBMC_TOPICNAME_HDR_T_FLAGS + L_LBMC_TOPICNAME_HDR_T_FLAGS, namelen, ENC_ASCII | ENC_NA);
+        proto_tree_add_item(subtree, hf_lbmc_topicname_topicname, tvb, offset + O_LBMC_TOPICNAME_HDR_T_FLAGS + L_LBMC_TOPICNAME_HDR_T_FLAGS, namelen, ENC_ASCII);
         len_dissected += namelen;
     }
     else
@@ -6670,7 +6700,7 @@ static int dissect_nhdr_topicname(tvbuff_t * tvb, unsigned offset, packet_info *
     return (len_dissected);
 }
 
-static int dissect_nhdr_apphdr(tvbuff_t * tvb, unsigned offset, packet_info * pinfo _U_, proto_tree * tree)
+static int dissect_nhdr_apphdr(tvbuff_t * tvb, unsigned offset, packet_info * pinfo, proto_tree * tree)
 {
     proto_item * subtree_item = NULL;
     proto_tree * subtree = NULL;
@@ -6767,19 +6797,19 @@ static int dissect_nhdr_apphdr_chain_msgprop_element(tvbuff_t * tvb, unsigned of
     return (len_dissected);
 }
 
-static int dissect_nhdr_apphdr_chain(tvbuff_t * tvb, unsigned offset, packet_info * pinfo _U_, proto_tree * tree, uint32_t * msg_prop_len)
+static int dissect_nhdr_apphdr_chain(tvbuff_t * tvb, unsigned offset, packet_info * pinfo, proto_tree * tree, uint32_t * msg_prop_len)
 {
     proto_item * subtree_item = NULL;
     proto_tree * subtree = NULL;
     uint8_t hdrlen = 0;
-    uint8_t datalen = 0;
+    int datalen = 0;
     int elem_offset = 0;
     int elem_len = 0;
     uint8_t elem = 0;
     int len_dissected = 0;
 
     hdrlen = tvb_get_uint8(tvb, offset + O_LBMC_APPHDR_CHAIN_HDR_T_HDR_LEN);
-    datalen = hdrlen - L_LBMC_APPHDR_CHAIN_HDR_T;
+    datalen = (int)hdrlen - (int)L_LBMC_APPHDR_CHAIN_HDR_T;
     subtree_item = proto_tree_add_item(tree, hf_lbmc_apphdr_chain, tvb, offset, (int)hdrlen, ENC_NA);
     subtree = proto_item_add_subtree(subtree_item, ett_lbmc_apphdr_chain);
     proto_tree_add_item(subtree, hf_lbmc_apphdr_chain_next_hdr, tvb, offset + O_LBMC_APPHDR_CHAIN_HDR_T_NEXT_HDR, L_LBMC_APPHDR_CHAIN_HDR_T_NEXT_HDR, ENC_BIG_ENDIAN);
@@ -6803,6 +6833,10 @@ static int dissect_nhdr_apphdr_chain(tvbuff_t * tvb, unsigned offset, packet_inf
         if (elem_len == 0)
         {
             return (len_dissected);
+        }
+        if (elem_len > datalen)
+        {
+            break;
         }
         elem_offset += elem_len;
         datalen -= elem_len;
@@ -8305,7 +8339,7 @@ static int dissect_nhdr_umq_rxreq(tvbuff_t * tvb, unsigned offset, packet_info *
     return (len_dissected);
 }
 
-static int dissect_nhdr_umq_qmgmt(tvbuff_t * tvb, unsigned offset, packet_info * pinfo _U_, proto_tree * tree)
+static int dissect_nhdr_umq_qmgmt(tvbuff_t * tvb, unsigned offset, packet_info * pinfo, proto_tree * tree)
 {
     proto_item * subtree_item = NULL;
     proto_tree * subtree = NULL;
@@ -8455,7 +8489,7 @@ static int dissect_nhdr_advertisement(tvbuff_t * tvb, unsigned offset, packet_in
     return (L_LBMC_CNTL_ADVERTISEMENT_HDR_T);
 }
 
-static int dissect_nhdr_storename(tvbuff_t * tvb, unsigned offset, packet_info * pinfo _U_, proto_tree * tree)
+static int dissect_nhdr_storename(tvbuff_t * tvb, unsigned offset, packet_info * pinfo, proto_tree * tree)
 {
     proto_item * subtree_item = NULL;
     proto_tree * subtree = NULL;
@@ -8479,7 +8513,7 @@ static int dissect_nhdr_storename(tvbuff_t * tvb, unsigned offset, packet_info *
     namelen = (int) hdrlen - len_dissected;
     if (namelen > 0)
     {
-        proto_tree_add_item(subtree, hf_lbmc_ume_storename_store, tvb, offset + O_LBMC_UME_STORENAME_HDR_T_FLAGS + L_LBMC_UME_STORENAME_HDR_T_FLAGS, namelen, ENC_ASCII | ENC_NA);
+        proto_tree_add_item(subtree, hf_lbmc_ume_storename_store, tvb, offset + O_LBMC_UME_STORENAME_HDR_T_FLAGS + L_LBMC_UME_STORENAME_HDR_T_FLAGS, namelen, ENC_ASCII);
         len_dissected += namelen;
     }
     else
@@ -8541,7 +8575,7 @@ static int dissect_nhdr_umq_lf(tvbuff_t * tvb, unsigned offset, packet_info * pi
     return (L_LBMC_CNTL_UMQ_LF_HDR_T);
 }
 
-static int dissect_nhdr_ctxinfo(tvbuff_t * tvb, unsigned offset, packet_info * pinfo _U_, proto_tree * tree)
+static int dissect_nhdr_ctxinfo(tvbuff_t * tvb, unsigned offset, packet_info * pinfo, proto_tree * tree)
 {
     proto_item * subtree_item = NULL;
     proto_tree * subtree = NULL;
@@ -8822,8 +8856,8 @@ static int dissect_nhdr_umq_idx_cmd(tvbuff_t * tvb, unsigned offset, packet_info
             len_dissected += L_LBMC_CNTL_UMQ_ULB_RCV_START_IDX_ASSIGN_HDR_T;
             break;
         case LBMC_UMQ_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_TYPE:
+            index_len = hdrlen - (L_LBMC_CNTL_UMQ_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T + L_LBMC_CNTL_UMQ_IDX_CMD_HDR_T);
             opt_subtree_item = proto_tree_add_item(subtree, hf_lbmc_umq_idx_cmd_release_assign, tvb, offset, L_LBMC_CNTL_UMQ_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T + index_len, ENC_NA);
-            index_len = hdrlen - L_LBMC_CNTL_UMQ_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T;
             opt_subtree = proto_item_add_subtree(opt_subtree_item, ett_lbmc_umq_idx_cmd_release_assign);
             proto_tree_add_item(opt_subtree, hf_lbmc_umq_idx_cmd_release_assign_rcr_idx, tvb, offset + O_LBMC_CNTL_UMQ_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T_RCR_IDX, L_LBMC_CNTL_UMQ_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T_RCR_IDX, ENC_BIG_ENDIAN);
             proto_tree_add_item(opt_subtree, hf_lbmc_umq_idx_cmd_release_assign_assign_id, tvb, offset + O_LBMC_CNTL_UMQ_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T_ASSIGN_ID, L_LBMC_CNTL_UMQ_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T_ASSIGN_ID, ENC_BIG_ENDIAN);
@@ -8842,8 +8876,8 @@ static int dissect_nhdr_umq_idx_cmd(tvbuff_t * tvb, unsigned offset, packet_info
             len_dissected += L_LBMC_CNTL_UMQ_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T + index_len;
             break;
         case LBMC_UMQ_IDX_CMD_ULB_RCV_RELEASE_IDX_ASSIGN_TYPE:
+            index_len = hdrlen - (L_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T + L_LBMC_CNTL_UMQ_IDX_CMD_HDR_T);
             opt_subtree_item = proto_tree_add_item(subtree, hf_lbmc_umq_idx_cmd_ulb_release_assign, tvb, offset, L_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T + index_len, ENC_NA);
-            index_len = hdrlen - L_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T;
             opt_subtree = proto_item_add_subtree(opt_subtree_item, ett_lbmc_umq_idx_cmd_ulb_release_assign);
             proto_tree_add_item(opt_subtree, hf_lbmc_umq_idx_cmd_ulb_release_assign_src_id, tvb, offset + O_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T_SRC_ID, L_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T_SRC_ID, ENC_BIG_ENDIAN);
             proto_tree_add_item(opt_subtree, hf_lbmc_umq_idx_cmd_ulb_release_assign_assign_id, tvb, offset + O_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T_ASSIGN_ID, L_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T_ASSIGN_ID, ENC_BIG_ENDIAN);
@@ -8863,8 +8897,8 @@ static int dissect_nhdr_umq_idx_cmd(tvbuff_t * tvb, unsigned offset, packet_info
             len_dissected += L_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RELEASE_IDX_ASSIGN_HDR_T + index_len;
             break;
         case LBMC_UMQ_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_TYPE:
+            index_len = hdrlen - (L_LBMC_CNTL_UMQ_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T + L_LBMC_CNTL_UMQ_IDX_CMD_HDR_T);
             opt_subtree_item = proto_tree_add_item(subtree, hf_lbmc_umq_idx_cmd_reserve_assign, tvb, offset, L_LBMC_CNTL_UMQ_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T + index_len, ENC_NA);
-            index_len = hdrlen - L_LBMC_CNTL_UMQ_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T;
             opt_subtree = proto_item_add_subtree(opt_subtree_item, ett_lbmc_umq_idx_cmd_reserve_assign);
             proto_tree_add_item(opt_subtree, hf_lbmc_umq_idx_cmd_reserve_assign_rcr_idx, tvb, offset + O_LBMC_CNTL_UMQ_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T_RCR_IDX, L_LBMC_CNTL_UMQ_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T_RCR_IDX, ENC_BIG_ENDIAN);
             proto_tree_add_item(opt_subtree, hf_lbmc_umq_idx_cmd_reserve_assign_assign_id, tvb, offset + O_LBMC_CNTL_UMQ_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T_ASSIGN_ID, L_LBMC_CNTL_UMQ_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T_ASSIGN_ID, ENC_BIG_ENDIAN);
@@ -8883,8 +8917,8 @@ static int dissect_nhdr_umq_idx_cmd(tvbuff_t * tvb, unsigned offset, packet_info
             len_dissected += L_LBMC_CNTL_UMQ_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T + index_len;
             break;
         case LBMC_UMQ_IDX_CMD_ULB_RCV_RESERVE_IDX_ASSIGN_TYPE:
+            index_len = hdrlen - (L_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T + L_LBMC_CNTL_UMQ_IDX_CMD_HDR_T);
             opt_subtree_item = proto_tree_add_item(subtree, hf_lbmc_umq_idx_cmd_ulb_reserve_assign, tvb, offset, L_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T + index_len, ENC_NA);
-            index_len = hdrlen - L_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T;
             opt_subtree = proto_item_add_subtree(opt_subtree_item, ett_lbmc_umq_idx_cmd_ulb_reserve_assign);
             proto_tree_add_item(opt_subtree, hf_lbmc_umq_idx_cmd_ulb_reserve_assign_src_id, tvb, offset + O_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T_SRC_ID, L_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T_SRC_ID, ENC_BIG_ENDIAN);
             proto_tree_add_item(opt_subtree, hf_lbmc_umq_idx_cmd_ulb_reserve_assign_assign_id, tvb, offset + O_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T_ASSIGN_ID, L_LBMC_CNTL_UMQ_ULB_IDX_CMD_RCV_RESERVE_IDX_ASSIGN_HDR_T_ASSIGN_ID, ENC_BIG_ENDIAN);
@@ -9293,7 +9327,7 @@ static int dissect_nhdr_umq_rcv_msg_retrieve_entry(tvbuff_t * tvb, unsigned offs
     return (L_LBMC_CNTL_UMQ_RCV_MSG_RETRIEVE_ENTRY_HDR_T);
 }
 
-static int dissect_nhdr_umq_rcv_msg_retrieve(tvbuff_t * tvb, unsigned offset, packet_info * pinfo _U_, proto_tree * tree)
+static int dissect_nhdr_umq_rcv_msg_retrieve(tvbuff_t * tvb, unsigned offset, packet_info * pinfo, proto_tree * tree)
 {
     proto_item * subtree_item = NULL;
     proto_tree * subtree = NULL;
@@ -9504,7 +9538,7 @@ static int dissect_nhdr_umq_cmd_resp_ctx_topic_list_appset_entry(tvbuff_t * tvb,
     return (len_dissected);
 }
 
-static int dissect_nhdr_umq_cmd_resp_ctx_topic_list_topic_entry(tvbuff_t * tvb, unsigned offset, packet_info * pinfo _U_, proto_tree * tree)
+static int dissect_nhdr_umq_cmd_resp_ctx_topic_list_topic_entry(tvbuff_t * tvb, unsigned offset, packet_info * pinfo, proto_tree * tree)
 {
     proto_item * subtree_item = NULL;
     proto_tree * subtree = NULL;
@@ -9540,7 +9574,7 @@ static int dissect_nhdr_umq_cmd_resp_ctx_topic_list_topic_entry(tvbuff_t * tvb, 
     return (len_dissected);
 }
 
-static int dissect_nhdr_umq_cmd_resp_ctx_topic_list(tvbuff_t * tvb, unsigned offset, packet_info * pinfo _U_, proto_tree * tree)
+static int dissect_nhdr_umq_cmd_resp_ctx_topic_list(tvbuff_t * tvb, unsigned offset, packet_info * pinfo, proto_tree * tree)
 {
     proto_item * subtree_item = NULL;
     proto_tree * subtree = NULL;
@@ -9765,7 +9799,7 @@ static int dissect_nhdr_route_info_neighbor(tvbuff_t * tvb, unsigned offset, pac
     return (L_LBMC_CNTL_ROUTE_INFO_NEIGHBOR_HDR_T);
 }
 
-static int dissect_nhdr_route_info_nbr_ext(tvbuff_t * tvb, unsigned offset, packet_info * pinfo _U_, proto_tree * tree)
+static int dissect_nhdr_route_info_nbr_ext(tvbuff_t * tvb, unsigned offset, packet_info * pinfo, proto_tree * tree)
 {
     proto_item * subtree_item = NULL;
     proto_tree * subtree = NULL;
@@ -9807,7 +9841,7 @@ static int dissect_nhdr_route_info_nbr_ext(tvbuff_t * tvb, unsigned offset, pack
     return (len_dissected);
 }
 
-static int dissect_nhdr_gateway_name(tvbuff_t * tvb, unsigned offset, packet_info * pinfo _U_, proto_tree * tree)
+static int dissect_nhdr_gateway_name(tvbuff_t * tvb, unsigned offset, packet_info * pinfo, proto_tree * tree)
 {
     proto_item * subtree_item = NULL;
     proto_tree * subtree = NULL;
@@ -9831,7 +9865,7 @@ static int dissect_nhdr_gateway_name(tvbuff_t * tvb, unsigned offset, packet_inf
     namelen = (int) hdrlen - len_dissected;
     if (namelen > 0)
     {
-        proto_tree_add_item(subtree, hf_lbmc_gateway_name_gateway_name, tvb, offset + O_LBMC_CNTL_GATEWAY_NAME_HDR_T_FLAGS + L_LBMC_CNTL_GATEWAY_NAME_HDR_T_FLAGS, namelen, ENC_ASCII | ENC_NA);
+        proto_tree_add_item(subtree, hf_lbmc_gateway_name_gateway_name, tvb, offset + O_LBMC_CNTL_GATEWAY_NAME_HDR_T_FLAGS + L_LBMC_CNTL_GATEWAY_NAME_HDR_T_FLAGS, namelen, ENC_ASCII);
         len_dissected += namelen;
     }
     else
@@ -10000,7 +10034,7 @@ static int dissect_nhdr_auth_result(tvbuff_t * tvb, unsigned offset, packet_info
     return (L_LBMC_CNTL_AUTH_RESULT_HDR_T);
 }
 
-static int dissect_nhdr_auth_unknown(tvbuff_t * tvb, unsigned offset, packet_info * pinfo _U_, proto_tree * tree)
+static int dissect_nhdr_auth_unknown(tvbuff_t * tvb, unsigned offset, packet_info * pinfo, proto_tree * tree)
 {
     proto_item * subtree_item = NULL;
     proto_tree * subtree = NULL;
@@ -10511,6 +10545,8 @@ static int dissect_msg_properties(tvbuff_t * tvb, unsigned offset, packet_info *
     int field_offset;
     int data_length;
     proto_item * magic_item = NULL;
+    uint64_t prev_key_offset;
+    uint64_t prev_value_offset;
 
     magic = tvb_get_letohl(tvb, offset + O_LBM_MSG_PROPERTIES_DATA_T_MAGIC);
     encoding = ENC_LITTLE_ENDIAN;
@@ -10550,37 +10586,30 @@ static int dissect_msg_properties(tvbuff_t * tvb, unsigned offset, packet_info *
         num_fields = tvb_get_ntohs(tvb, offset + O_LBM_MSG_PROPERTIES_DATA_T_NUM_FIELDS);
     }
     field_offset = offset + L_LBM_MSG_PROPERTIES_DATA_T;
+    /* Keys and values must lie after the field table and must not overlap
+       earlier keys/values, including suffixes of previously decoded strings. */
+    prev_key_offset = (uint64_t)L_LBM_MSG_PROPERTIES_DATA_T + ((uint64_t)num_fields * L_LBM_MSG_PROPERTIES_HDR_T);
+    prev_value_offset = prev_key_offset;
     for (idx = 0; idx < num_fields; ++idx)
     {
         uint32_t key_offset;
         uint32_t value_offset;
         uint32_t type;
-        int actual_key_offset;
-        int actual_value_offset;
         int key_len;
         int value_len;
         proto_item * type_item = NULL;
 
-        if (encoding == ENC_LITTLE_ENDIAN)
-        {
-            key_offset = tvb_get_letohl(tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_KEY_OFFSET);
-            value_offset = tvb_get_letohl(tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_VALUE_OFFSET);
-            type = tvb_get_letohl(tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_TYPE);
-        }
-        else
-        {
-            key_offset = tvb_get_ntohl(tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_KEY_OFFSET);
-            value_offset = tvb_get_ntohl(tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_VALUE_OFFSET);
-            type = tvb_get_ntohl(tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_TYPE);
-        }
-        actual_key_offset = (int) key_offset;
-        actual_value_offset = (int) value_offset;
         field_item = proto_tree_add_item(subtree, hf_lbm_msg_properties_hdr, tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_KEY_OFFSET, L_LBM_MSG_PROPERTIES_HDR_T, encoding);
         field_tree = proto_item_add_subtree(field_item, ett_lbm_msg_properties_hdr);
-        proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_key_offset, tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_KEY_OFFSET, L_LBM_MSG_PROPERTIES_HDR_T_KEY_OFFSET, encoding);
-        proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_value_offset, tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_VALUE_OFFSET, L_LBM_MSG_PROPERTIES_HDR_T_VALUE_OFFSET, encoding);
+        proto_tree_add_item_ret_uint(field_tree, hf_lbm_msg_properties_hdr_key_offset, tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_KEY_OFFSET, L_LBM_MSG_PROPERTIES_HDR_T_KEY_OFFSET, encoding, &key_offset);
+        proto_tree_add_item_ret_uint(field_tree, hf_lbm_msg_properties_hdr_value_offset, tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_VALUE_OFFSET, L_LBM_MSG_PROPERTIES_HDR_T_VALUE_OFFSET, encoding, &value_offset);
         proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_hash, tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_HASH, L_LBM_MSG_PROPERTIES_HDR_T_HASH, encoding);
-        type_item = proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_type, tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_TYPE, L_LBM_MSG_PROPERTIES_HDR_T_TYPE, encoding);
+        type_item = proto_tree_add_item_ret_uint(field_tree, hf_lbm_msg_properties_hdr_type, tvb, field_offset + O_LBM_MSG_PROPERTIES_HDR_T_TYPE, L_LBM_MSG_PROPERTIES_HDR_T_TYPE, encoding, &type);
+        if ((key_offset < prev_key_offset) || (value_offset < prev_value_offset))
+        {
+            expert_add_info_format(pinfo, field_item, &ei_lbmc_analysis_invalid_value, "Invalid LBMC Message Properties key/value offset");
+            break;
+        }
         switch (type)
         {
             case LBM_MSG_PROPERTY_BOOLEAN:
@@ -10599,43 +10628,45 @@ static int dissect_msg_properties(tvbuff_t * tvb, unsigned offset, packet_info *
                 value_len = 8;
                 break;
             case LBM_MSG_PROPERTY_STRING:
-                value_len = (int)tvb_strsize(tvb, actual_value_offset);
+                value_len = (int)tvb_strsize(tvb, offset + value_offset);
                 break;
             default:
                 expert_add_info_format(pinfo, type_item, &ei_lbmc_analysis_invalid_value, "Invalid LBMC Message Properties type 0x%08x", type);
                 value_len = 4;
                 break;
         }
-        key_len = (int)tvb_strsize(tvb, actual_key_offset);
-        proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_key, tvb, offset + actual_key_offset, key_len, encoding);
+        key_len = (int)tvb_strsize(tvb, offset + key_offset);
+        prev_key_offset = (uint64_t)key_offset + key_len;
+        prev_value_offset = (uint64_t)value_offset + value_len;
+        proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_key, tvb, offset + key_offset, key_len, encoding);
         switch (type)
         {
             case LBM_MSG_PROPERTY_BOOLEAN:
-                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_boolean_value, tvb, offset + actual_value_offset, value_len, encoding);
+                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_boolean_value, tvb, offset + value_offset, value_len, encoding);
                 break;
             case LBM_MSG_PROPERTY_BYTE:
-                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_byte_value, tvb, offset + actual_value_offset, value_len, encoding);
+                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_byte_value, tvb, offset + value_offset, value_len, encoding);
                 break;
             case LBM_MSG_PROPERTY_SHORT:
-                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_short_value, tvb, offset + actual_value_offset, value_len, encoding);
+                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_short_value, tvb, offset + value_offset, value_len, encoding);
                 break;
             case LBM_MSG_PROPERTY_INT:
-                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_int_value, tvb, offset + actual_value_offset, value_len, encoding);
+                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_int_value, tvb, offset + value_offset, value_len, encoding);
                 break;
             case LBM_MSG_PROPERTY_FLOAT:
-                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_float_value, tvb, offset + actual_value_offset, value_len, encoding);
+                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_float_value, tvb, offset + value_offset, value_len, encoding);
                 break;
             case LBM_MSG_PROPERTY_LONG:
-                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_long_value, tvb, offset + actual_value_offset, value_len, encoding);
+                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_long_value, tvb, offset + value_offset, value_len, encoding);
                 break;
             case LBM_MSG_PROPERTY_DOUBLE:
-                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_double_value, tvb, offset + actual_value_offset, value_len, encoding);
+                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_double_value, tvb, offset + value_offset, value_len, encoding);
                 break;
             case LBM_MSG_PROPERTY_STRING:
-                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_string_value, tvb, offset + actual_value_offset, value_len, encoding);
+                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_string_value, tvb, offset + value_offset, value_len, encoding);
                 break;
             default:
-                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_unknown_value, tvb, offset + actual_value_offset, value_len, encoding);
+                proto_tree_add_item(field_tree, hf_lbm_msg_properties_hdr_unknown_value, tvb, offset + value_offset, value_len, encoding);
                 break;
         }
         field_offset += L_LBM_MSG_PROPERTIES_HDR_T;
@@ -11052,7 +11083,7 @@ int lbmc_dissect_lbmc_packet(tvbuff_t * tvb, unsigned offset, packet_info * pinf
     int lbmc_hdr_len;
     uint32_t msgprop_len = 0;
     lbmc_fragment_info_t frag_info;
-    lbmc_extopt_reassembled_data_t *reassembly;
+    lbmc_extopt_reassembled_data_t *reassembly = NULL;
     bool data_is_umq_cmd_resp;
     bool packet_is_data;
     lbmc_stream_info_t stream_info;
@@ -11178,7 +11209,11 @@ int lbmc_dissect_lbmc_packet(tvbuff_t * tvb, unsigned offset, packet_info * pinf
         frag_info.len = 0;
         proto_item *hdr_frag_item = NULL;
         msgprop_len = 0;
-        reassembly = wmem_new(pinfo->pool, lbmc_extopt_reassembled_data_t);
+        if (reassembly == NULL)
+        {
+            /* Allocated (zeroed) once per call, not once per message. */
+            reassembly = wmem_new0(pinfo->pool, lbmc_extopt_reassembled_data_t);
+        }
         lbmc_init_extopt_reassembled_data(reassembly);
         data_is_umq_cmd_resp = false;
         bool rxreq_is_tsni = false;
@@ -11794,14 +11829,14 @@ int lbmc_dissect_lbmc_packet(tvbuff_t * tvb, unsigned offset, packet_info * pinf
                     uint8_t * buf = NULL;
 
                     /* Create a new real data tvb of the reassembled data. */
-                    buf = (uint8_t*)wmem_alloc(pinfo->pool, (size_t)msg->total_len);
+                    buf = (uint8_t*)wmem_alloc0(pinfo->pool, (size_t)msg->total_len);
                     cur = msg->entry;
                     while (cur != NULL)
                     {
                         memcpy(buf + cur->fragment_start, cur->data, cur->fragment_len);
                         cur = cur->next;
                     }
-                    msg->reassembled_data = tvb_new_real_data(buf, msg->total_len, msg->total_len);
+                    msg->reassembled_data = tvb_new_child_real_data(lbmc_tvb, buf, msg->total_len, msg->total_len);
                     msg_complete = true;
                     /* Create separate data and msgprop tvbs */
                     msg->data = tvb_new_subset_length(msg->reassembled_data, 0, msg->total_len - msg->msgprop_len);

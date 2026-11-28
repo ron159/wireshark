@@ -538,6 +538,9 @@ Switch between showing the absolute time of day or the time relative from the st
 Log scale::
 Switch between a logarithmic or linear Y axis.
 
+EWMA moving average::
+Switch between the EWMA algorithm or SMA for computing the moving average.
+
 Automatic updates::
 Redraw each graph automatically.
 
@@ -575,7 +578,7 @@ This is particularly likely for very small intervals. For "counting" graphs
 plots, but shown in line graphs and bar charts. For the summary statistics SUM, MAX, and AVG,
 values are always omitted if the Y field was not present in the interval.
 For LOAD graphs, values are omitted if no field's time indicated that an event was
-was present in the interval.
+present in the interval.
 (Note for LOAD graphs that a response time can contribute to earlier intervals than
 the one containing the packet if the duration is longer than the interval.)
 
@@ -773,13 +776,52 @@ btn:[Close] will close this dialog.
 
 === Distribution Statistics
 
-This window allows to write a filter and get a distribution of the values matching this filter, with their respective
-occurences and percentages. Additionally, an Entropy value (Normalized Shannon) is also computed.
-Only String, Integer, and IP addresses types are currently supported for the filter.
+This window shows how often each value of one or more fields occurs in the capture, with the
+respective counts and percentages. Additionally, an Entropy value (Normalized Shannon) is computed.
+Every field type is supported except protocol items and text-only labels.
 
-You can launch it directly from the Statistics menu, then you can type a filter in the edit box, or by
-a right-click on some field found in the packet details tree, which will display the results for the
-given clicked field.
+You can launch it directly from the Statistics menu, or by a right-click on a field in the packet
+details tree, which opens the dialog with that field already entered. The dialog is also available in
+Stratoshark, where it counts events instead of packets.
+
+The dialog has the following controls:
+
+Fields:: Enter one field name, or up to 4 field names separated by a "," (comma) to get a joint
+distribution. Field names are completed while you type. If an entry cannot be used, for example because
+a field is unknown or has an unsupported type, a message appears below the edit box and btn:[Apply] is
+disabled. For example, `ip.ttl,ip.src` shows all of the TTLs for each IP address seen in the capture.
+
+Display filter:: Optionally limits the statistics to the packets matching this display filter.
+
+btn:[Apply]:: Counts the values of the entered fields and fills the table. The table is not updated
+while you edit the fields until you press btn:[Apply].
+
+Resolve values:: Shows resolved names (for example, enumerated value names) instead of raw values.
+Filters built from a row always use the raw value.
+
+Show chart:: Shows a bar chart of the values with the highest counts beside the table.
+
+The table has a column for each field, followed by Count and Percent columns. Click a column header to
+sort by it; numeric and address fields sort by value. Percentages are relative to the number of
+packets that were counted, not to the sum of the counts. A packet that contains a field more than once
+is counted once for each value, so the percentages can add up to more than 100 %. A line below the
+table summarizes the result: the number of distinct values, the number of packets that contain the
+fields, the number of observations and the Entropy.
+
+Right-click a row to open the context menu:
+
+* btn:[Apply as Filter], btn:[Prepare as Filter], btn:[Find] and btn:[Colorize] build a display filter
+  from the row's values and use it in the main window.
+* btn:[Copy] copies the selected rows as text.
+* btn:[Copy as Filter] copies the display filter of the row.
+* btn:[Save as...] saves the table.
+* btn:[Show in I/O Graph] opens an I/O Graph with one graph for each selected row. If a Display filter
+  was applied, it is combined with each row's filter and also added as a graph.
+
+The btn:[Copy] button along the bottom copies the whole table as text, btn:[Save as...] saves it
+in various formats, and btn:[Show in I/O Graph] opens an I/O Graph for the selected rows, as the
+context menu entry does. The number of rows one I/O Graph can show is limited; the tooltip of the
+button states the limit. btn:[Help] opens this section and btn:[Close] closes the dialog.
 
 .The “Distribution” window
 image::images/ws-stats-distribution.png[{screenshot-attrs}]
@@ -1162,5 +1204,52 @@ You can see similar statistics in the menu:Statistics[Conversations] and menu:St
 === IPv6 Statistics
 
 Internet Protocol version 6 (IPv6) is a core protocol for the internet layer. It uses 128-bit addresses and routes internet traffic. Similar to <<ChStatIPv4>>, the menu:Statistics[IPv6] menu shows the packet counter in each submenu.
+
+[#ChStatMkaCa]
+
+=== EAPOL-MKA Connectivity Associations
+
+The MACsec Key Agreement (MKA) protocol establishes and maintains the
+secure Connectivity Associations (CAs) used by MACsec. The
+menu:Statistics[EAPOL-MKA > Connectivity Associations] dialog analyzes the
+MKA Protocol Data Units (MKPDUs) in a capture and presents the state of each
+CA.
+
+The analysis is also available from TShark with *-z mka,ca*.
+
+The dialog organizes the information as a tree:
+
+* Each *Connectivity Association* is identified by its CA Key Name (CKN). A
+  CKN that is configured in the MKA preferences is shown by name; an unknown
+  CKN is still listed.
+* *Peers* lists each detected participant, keyed by its Secure Channel
+  Identifier (SCI). Each peer records the Member Identifiers (MIs) it has
+  used, with the frame range and time range over which each was seen.
+* *Key Server History* lists, in order, the SCIs and MIs that acted as the
+  key server.
+* *Peer Group Formations* reconstructs each key distribution as a separate
+  episode, classified as one of:
++
+--
+  Key Server Startup:: A key server comes up with no key installed.
+  Key Server Rekey:: The current key server distributes a new key to the
+    existing group.
+  New Peer(s):: A key distribution in which at least one participant joined
+    the group since the previous formation (a new peer, or a peer that reset
+    and presents a new MI).
+  Key Server Change:: A different device takes over the key server role.
+--
++
+Each formation lists its key server, the target SAK, and its peers. For every
+peer the dialog reports the installation time (when the peer installed the
+key for receive), the formation time (when it activated the key for
+transmit), and the retirement time (when the key was rotated out). The peer
+holding the longest value for each metric is shown in bold, and a peer that
+is new to the group has its SCI and new MI shown in bold.
+
+Double-clicking a row navigates to the relevant packet. Right-clicking a row
+lets you apply or prepare a display filter scoped to that peer, key server,
+or formation. When MAC address resolution is enabled, SCIs are shown using
+the resolved name and update live if the setting changes.
 
 // End of WSUG Chapter Statistics

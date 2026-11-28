@@ -32,9 +32,8 @@
 #include "wsutil/str_util.h"
 #include <wsutil/wslog.h>
 
-#include <epan/color_filters.h>
-
 #include <ui/qt/utils/color_utils.h>
+#include <ui/qt/utils/coloring_rule_utils.h>
 #include <ui/qt/utils/theme_manager.h>
 #include <ui/qt/utils/themes/color_math.h>
 #include <ui/qt/utils/font_manager.h>
@@ -287,7 +286,7 @@ PacketList::PacketList(QWidget *parent) :
     pinned_selection_model_(nullptr),
     syncing_selection_(false),
     pinned_column_boundary_(0),
-    saved_pinned_column_boundary_(0),
+    reload_pending_(false),
     pinned_column_view_(nullptr),
     pinned_row_view_(nullptr),
     pinned_row_corner_view_(nullptr),
@@ -655,6 +654,7 @@ QString PacketList::joinSummaryRow(QStringList col_parts, int row, SummaryCopyTy
 
 void PacketList::drawRow (QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
+    ColorUtils::paintRowBackground(painter, option, index);
     QTreeView::drawRow(painter, option, index);
 
     // The hover highlight is driven by hovered_frame_num_ rather than Qt's
@@ -692,9 +692,8 @@ void PacketList::paintHoveredRow(QPainter *painter, const QTreeView *view,
     const QColor selection = ThemeManager::instance()->color(
             selectionIsActive() ? ThemeManager::PacketsSelection : ThemeManager::PacketsInactive);
     const QPalette &pal = view->palette();
-    const QColor hover_bg = ColorMath::selectionHoverFill(pal.color(QPalette::Base), selection);
-    const QColor text_color = ColorMath::readableText(pal.color(QPalette::Text), hover_bg);
-
+    const ColorMath::TextOnFill hover = ColorMath::selectionHover(
+            pal.color(QPalette::Base), selection, pal.color(QPalette::Text));
     for (int visual_col = 0; visual_col < view->header()->count(); visual_col++) {
         int logical_col = view->header()->logicalIndex(visual_col);
         if (view->isColumnHidden(logical_col)) {
@@ -711,12 +710,12 @@ void PacketList::paintHoveredRow(QPainter *painter, const QTreeView *view,
             // (not the delegate's own background fill, which would
             // clobber the hover color with the model's background role).
             painter->save();
-            painter->fillRect(col_option.rect, hover_bg);
+            painter->fillRect(col_option.rect, hover.fill);
             painter->restore();
             tag_column_delegate_.paintContent(painter, col_option, col_index);
             continue;
         }
-        ColorUtils::paintFlatCell(painter, view, col_option, col_index, hover_bg, text_color);
+        ColorUtils::paintFlatCell(painter, view, col_option, col_index, hover.fill, hover.text);
     }
 }
 
@@ -1885,6 +1884,7 @@ void PacketList::setColumnDelegate()
     }
 
     // Tag column delegate is installed on every COL_TAG column regardless of other delegates
+    tag_column_delegate_.setMultiColorDelegate(&multi_color_delegate_);
     for (unsigned i = 0; i < prefs.num_cols; i++) {
         if (get_column_format(i) == COL_TAG) {
             setItemDelegateForColumn(i, &tag_column_delegate_);
@@ -1892,8 +1892,12 @@ void PacketList::setColumnDelegate()
     }
 
     auto row_height = [this]() { return pinnedRowHeight(); };
+    // Clear every column that has a wrapper, including ones beyond a reduced
+    // column count, before deleting the wrappers below. Qt keeps a deleted
+    // delegate as a null entry that a later reset can't remove.
+    const unsigned overlay_cols = std::max(prefs.num_cols, overlay_delegate_cols_);
     for (QTreeView *view : pinnedOverlayViews()) {
-        for (unsigned i = 0; i < prefs.num_cols; i++) {
+        for (unsigned i = 0; i < overlay_cols; i++) {
             view->setItemDelegateForColumn(i, nullptr);
         }
         QList<QObject *> old_wrappers;
@@ -1911,6 +1915,7 @@ void PacketList::setColumnDelegate()
             }
         }
     }
+    overlay_delegate_cols_ = prefs.num_cols;
 }
 
 void PacketList::setRecentColumnWidth(int col)
@@ -2228,7 +2233,6 @@ void PacketList::columnsChanged()
     if (pinned_column_boundary_ > 0) {
         setPinnedColumnBoundary(0);
     }
-    saved_pinned_column_boundary_ = 0;
     columns_changed_ = false;
 }
 
@@ -2340,20 +2344,16 @@ void PacketList::setVerticalAutoScroll(bool enabled)
 
 // Called when we finish reading, reloading, rescanning, and retapping
 // packets.
-void PacketList::captureFileReadFinished()
+void PacketList::captureFileReadFinished(CaptureEvent::Context context)
 {
     packet_list_proxy_model_->flushVisibleRows();
     packet_list_proxy_model_->dissectIdle(true);
-    // Redissection cleared the model; bring back the frozen columns and
-    // pinned packets.
-    if (saved_pinned_column_boundary_ > 0) {
-        int boundary = saved_pinned_column_boundary_;
-        saved_pinned_column_boundary_ = 0;
-        if (boundary < header()->count()) {
-            setPinnedColumnBoundary(boundary);
-        }
-    }
-    if (pinned_rows_model_ && pinned_rows_model_->restoreSavedPins()) {
+    // Redissecting or reloading the file cleared the model; bring back the
+    // pinned packets. A newly opened file has none, even if it's the same
+    // file.
+    if (context == CaptureEvent::File) {
+        pinned_rows_model_->discardSavedPins();
+    } else if (pinned_rows_model_->restoreSavedPins()) {
         updatePinnedRowVisibility();
         reconcilePinnedSelection();
     }
@@ -2391,6 +2391,11 @@ bool PacketList::freeze(bool keep_current_frame)
     // It looks like GTK+ sends a cursor-changed signal at this point but Qt doesn't
     // call selectionChanged.
     related_packet_delegate_.clear();
+
+    // Hide the frozen column overlay and PacketListPane's duplicate
+    // headers too. They still have a model, and would otherwise forward
+    // header clicks to our model-less header.
+    layoutPinnedOverlays();
 
     if (keep_current_frame) {
         cap_file_->current_frame = current_frame;
@@ -2472,20 +2477,13 @@ bool PacketList::thaw(bool restore_selection)
 
 void PacketList::clear() {
     // pinned_rows_model_ unpins everything itself when packet_list_model_
-    // is cleared below, remembering the pins so redissection can restore
-    // them (see captureFileReadFinished()). The frozen columns are handled
-    // the same way.
-    // cap_file_ is null when the file is being closed (setCaptureFile(NULL)
-    // precedes the clear), in which case there is nothing to restore later.
-    saved_pinned_column_boundary_ = cap_file_ ? pinned_column_boundary_ : 0;
-    setPinnedColumnBoundary(0);
-
+    // is cleared below, remembering the pins so redissecting or reloading
+    // the file can restore them (see captureFileReadFinished()). The frozen
+    // columns are part of the view, like the columns themselves, and are
+    // kept.
     related_packet_delegate_.clear();
     selectionModel()->clear();
     packet_list_model_->clear();
-    if (!cap_file_) {
-        pinned_rows_model_->discardSavedPins();
-    }
     proto_tree_->clear();
     selection_history_.clear();
     cur_history_ = -1;
@@ -2735,10 +2733,16 @@ void PacketList::deleteAllPacketComments()
 void PacketList::setCaptureFile(capture_file *cf)
 {
     clearDynamicColumnTarget();
+    // Reloading closes and reopens the file before the reload starts, so
+    // keep the pins saved when the file is cleared, unless something other
+    // than a reload opens a file.
+    if (cf) {
+        if (!reload_pending_) {
+            pinned_rows_model_->discardSavedPins();
+        }
+        reload_pending_ = false;
+    }
     cap_file_ = cf;
-    // A different file (or none) is being shown, not a redissection.
-    pinned_rows_model_->discardSavedPins();
-    saved_pinned_column_boundary_ = 0;
     packet_list_model_->setCaptureFile(cf);
     if (cap_file_ && columns_changed_) {
         columnsChanged();
@@ -3223,7 +3227,8 @@ void PacketList::updatePinnedRowVisibility()
 
     bool have_pinned_rows = pinned_rows_model_->pinnedCount() > 0;
 
-    for (unsigned i = 0; i < prefs.num_cols; i++) {
+    // Our header has no sections while frozen; thaw() calls us again.
+    for (unsigned i = 0; !isFrozen() && i < prefs.num_cols; i++) {
         int width = header()->sectionSize(i);
         if (pinned_row_view_) {
             pinned_row_view_->mirrorSectionWidth(i, width);
@@ -3288,7 +3293,7 @@ void PacketList::layoutPinnedOverlays()
     int top_offset = header()->pos().y();
     int header_height = header()->height();
 
-    if (pinned_column_boundary_ > 0) {
+    if (pinned_column_boundary_ > 0 && !isFrozen()) {
         pinned_column_view_->mirrorHeaderHeight(header_height);
         // Span from the header's own top offset (not the viewport's) so
         // this view's own header covers the primary header's frozen-column
@@ -3447,14 +3452,14 @@ QString PacketList::createSummaryForAligned(int frame_num, QList<int> align_part
 
 QString PacketList::createDefaultStyleForHtml()
 {
-    QString fontFamily = QString(prefs.gui_font_name).split(",")[0];
-    QString fontSize = QString(prefs.gui_font_name).split(",")[1];
+    const QFont font = FontManager::monospaceFont();
+    const qreal fontSize = font.pointSizeF();
 
     return QStringLiteral("<style>"
         "table{font-family:%1;font-size:%2pt;}"
         "th{background-color:#000000;color:#ffffff;text-align:left;}"
         "th,td{padding:%3pt}"
-        "</style>").arg(fontFamily, fontSize).arg(fontSize.toInt() / 2);
+        "</style>").arg(font.family()).arg(fontSize).arg(int(fontSize) / 2);
 }
 
 QString PacketList::createOpeningTagForHtml()
@@ -3643,68 +3648,26 @@ void PacketList::drawNearOverlay()
         for (int row = start; row < end; row++) {
             packet_list_proxy_model_->ensureRowColorized(row);
 
-            frame_data *fdata = packet_list_proxy_model_->getRowFdata(row);
             int next_line = (row - start + 1) * o_height / o_rows;
             int row_height = next_line - cur_line;
 
-            // Multi-color support in minimap (enabled for all non-Off modes)
-            if (prefs.gui_packet_list_multi_color_mode != PACKET_LIST_MULTI_COLOR_MODE_OFF) {
-                QModelIndex idx = packet_list_proxy_model_->index(row, 0);
-                PacketListRecord *record = static_cast<PacketListRecord*>(idx.internalPointer());
-                // Conversation color filters take full precedence — skip multi-color stripe rendering
-                bool is_conversation_color = fdata->color_filter &&
-                    strncmp(((const color_filter_t *)fdata->color_filter)->filter_name,
-                            CONVERSATION_COLOR_PREFIX, strlen(CONVERSATION_COLOR_PREFIX)) == 0;
-                if (record && record->hasMultipleColors() && !is_conversation_color) {
-                    // Draw vertical stripes for multiple colors (skip paused filters)
-                    const GSList *filters = record->matchingColorFilters();
-
-                    // Count non-paused filters
-                    int num_active_colors = 0;
-                    for (const GSList *item = filters; item != NULL; item = g_slist_next(item)) {
-                        const color_filter_t *colorf = (const color_filter_t *)item->data;
-                        if (!color_filter_is_session_disabled(colorf->filter_name)) {
-                            num_active_colors++;
-                        }
-                    }
-
-                    if (num_active_colors > 0) {
-                        int stripe_width = o_width / num_active_colors;
-                        int x_pos = 0;
-                        int stripe_idx = 0;
-
-                        for (const GSList *item = filters; item != NULL; item = g_slist_next(item)) {
-                            const color_filter_t *colorf = (const color_filter_t *)item->data;
-                            // Skip paused filters
-                            if (!color_filter_is_session_disabled(colorf->filter_name)) {
-                                QColor color(ColorUtils::fromColorT(&colorf->bg_color));
-                                int width = (stripe_idx == num_active_colors - 1) ? (o_width - x_pos) : stripe_width;
-                                painter.fillRect(x_pos, cur_line, width, row_height, color);
-                                x_pos += stripe_width;
-                                stripe_idx++;
-                            }
-                        }
-                    } else {
-                        // All filters paused, draw no color
-                        painter.fillRect(0, cur_line, o_width, row_height, palette().color(QPalette::Base));
-                    }
-                } else if (fdata->color_filter) {
-                    // Single color fallback
-                    const color_filter_t *color_filter = (const color_filter_t *) fdata->color_filter;
-                    QColor color(ColorUtils::fromColorT(&color_filter->bg_color));
-                    painter.fillRect(0, cur_line, o_width, row_height, color);
-                }
-            } else {
-                // Original single-color behavior
-                const color_t *bgcolor = NULL;
-                if (fdata->color_filter) {
-                    const color_filter_t *color_filter = (const color_filter_t *) fdata->color_filter;
-                    bgcolor = &color_filter->bg_color;
-                }
-
-                if (bgcolor) {
-                    QColor color(ColorUtils::fromColorT(bgcolor));
-                    painter.fillRect(0, cur_line, o_width, row_height, color);
+            // Colors of the matching rules; the first is the primary rule. A
+            // conversation rule comes alone. Multi-color mode Off shows only
+            // the primary rule; every other mode draws one stripe per rule.
+            QModelIndex idx = packet_list_proxy_model_->index(row, 0);
+            const QList<ColoringRuleColors> colors =
+                idx.data(PacketListModel::COLORING_RULE_COLORS).value<QList<ColoringRuleColors>>();
+            int num_colors = static_cast<int>(colors.size());
+            if (prefs.gui_packet_list_multi_color_mode == PACKET_LIST_MULTI_COLOR_MODE_OFF) {
+                num_colors = qMin(num_colors, 1);
+            }
+            if (num_colors > 0) {
+                int stripe_width = o_width / num_colors;
+                int x_pos = 0;
+                for (int stripe_idx = 0; stripe_idx < num_colors; stripe_idx++) {
+                    int width = (stripe_idx == num_colors - 1) ? (o_width - x_pos) : stripe_width;
+                    painter.fillRect(x_pos, cur_line, width, row_height, colors.at(stripe_idx).background);
+                    x_pos += stripe_width;
                 }
             }
 

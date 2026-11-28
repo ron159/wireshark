@@ -248,9 +248,9 @@ find_s101_packet_header(tvbuff_t *tvb, int* offset, uint8_t *start, uint8_t *slo
         *offset = *offset + 1;
 
         if (app_bytes_len > 1) {
-            *msgLength = tvb_get_bits64 (tvb, *offset, app_bytes_len * 8, ENC_BIG_ENDIAN);
+            *msgLength = tvb_get_bits64 (tvb, *offset * 8, app_bytes_len * 8, ENC_BIG_ENDIAN);
             *msgLength = *msgLength + (((uint64_t)app_bytes_len) << 56);
-            *offset = app_bytes_len;
+            *offset += app_bytes_len;
         }
     }
     else if (*start != S101_BOF) {
@@ -419,13 +419,13 @@ dissect_S101(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
             if (flags != FLAG_SINGLE_PACKET) {
                 fragment_head *frag_msg = NULL;
                 uint32_t id = get_fragment_pdu_id(pinfo);
-                s101_fragment_t* fi = (s101_fragment_t*)wmem_map_lookup(s101_fragment_info_hash, &id);
+                s101_fragment_t* fi = (s101_fragment_t*)wmem_map_lookup(s101_fragment_info_hash, GUINT_TO_POINTER(id));
                 pinfo->fragmented = true;
 
                 if (flags == FLAG_FIRST_MULTI_PACKET) {
                     if (NULL == fi) {
                         fi = new_fragment_info(pinfo);
-                        wmem_map_insert(s101_fragment_info_hash, &id, fi);
+                        wmem_map_insert(s101_fragment_info_hash, GUINT_TO_POINTER(id), fi);
                     }
                     else {
                         fi->id = pinfo->num;

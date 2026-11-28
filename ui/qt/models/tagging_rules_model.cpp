@@ -17,6 +17,7 @@
 #include <ui/qt/utils/qt_ui_utils.h>
 #include <ui/qt/utils/variant_pointer.h>
 #include <ui/qt/utils/wireshark_mime_data.h>
+#include <ui/qt/utils/color_utils.h>
 
 #include <QMimeData>
 #include <QJsonDocument>
@@ -47,7 +48,8 @@ TaggingRuleItem::TaggingRuleItem(tag_rule_t *rule, TaggingRuleItem *parent)
       filter_(rule->filter_text),
       tag_content_(rule->tag_content ? rule->tag_content : ""),
       tag_url_(rule->tag_url ? rule->tag_url : ""),
-      comment_(rule->comment ? rule->comment : "")
+      comment_(rule->comment ? rule->comment : ""),
+      source_profile_(rule->source_profile ? QString::fromUtf8(rule->source_profile) : QString())
 {
 }
 
@@ -58,7 +60,8 @@ TaggingRuleItem::TaggingRuleItem(const TaggingRuleItem &item)
       filter_(item.filter_),
       tag_content_(item.tag_content_),
       tag_url_(item.tag_url_),
-      comment_(item.comment_)
+      comment_(item.comment_),
+      source_profile_(item.source_profile_)
 {
 }
 
@@ -74,6 +77,7 @@ TaggingRuleItem &TaggingRuleItem::operator=(TaggingRuleItem &rhs)
     tag_content_ = rhs.tag_content_;
     tag_url_     = rhs.tag_url_;
     comment_     = rhs.comment_;
+    source_profile_ = rhs.source_profile_;
     return *this;
 }
 
@@ -96,15 +100,26 @@ tag_rule_add_cb(tag_rule_t *rule, void *user_data)
 // ---------------------------------------------------------------------------
 
 TaggingRulesModel::TaggingRulesModel(QObject *parent)
-    : QAbstractItemModel(parent),
-      root_(new TaggingRuleItem(false, QString(), QString(), QString(), QString(), QString(), NULL))
+    : InheritedRulesModel<TaggingRuleItem>(TAGRULES_FILE_NAME, parent)
 {
+    root_ = new TaggingRuleItem(false, QString(), QString(), QString(), QString(), QString(), NULL);
     tag_rules_clone(tag_rule_add_cb, this);
+    initInherited();
 }
 
 TaggingRulesModel::~TaggingRulesModel()
 {
-    delete root_;
+}
+
+QList<TaggingRuleItem*> TaggingRulesModel::readInherited()
+{
+    QList<TaggingRuleItem*> rules;
+    GSList *list = tag_rules_read_inherited();
+    for (GSList *r = list; r; r = g_slist_next(r)) {
+        rules << new TaggingRuleItem((tag_rule_t *)r->data, NULL);
+    }
+    tag_rule_list_free(list);
+    return rules;
 }
 
 // ---------------------------------------------------------------------------
@@ -132,6 +147,8 @@ GSList *TaggingRulesModel::createTagRuleList()
             rule->comment_.isEmpty() ? NULL : comment_ba.constData()
         );
         tr->disabled = rule->disabled_;
+        if (rule->isInherited())
+            tr->source_profile = g_strdup(rule->source_profile_.toUtf8().constData());
         list = g_slist_append(list, tr);
     }
     return list;
@@ -156,11 +173,18 @@ void TaggingRulesModel::addRule(tag_rule_t *rule)
     if (!rule)
         return;
 
-    int count = root_->childCount();
+    if (rule->source_profile) {
+        // Inherited rules are read by loadInherited(), including the ones an own rule hides
+        tag_rule_delete(rule);
+        return;
+    }
+
+    // Added rules are own rules, which come before the inherited rules
+    int count = ownRowCount();
     beginInsertRows(QModelIndex(), count, count);
     TaggingRuleItem *item = new TaggingRuleItem(rule, root_);
     tag_rule_delete(rule);
-    root_->appendChild(item);
+    root_->insertChild(count, item);
     endInsertRows();
 }
 
@@ -185,15 +209,36 @@ bool TaggingRulesModel::loadFromPath(const QString &path, QString &err)
     return true;
 }
 
-bool TaggingRulesModel::writeToPath(const QString &path, const tag_prefs_t *prefs, QString &err)
+bool TaggingRulesModel::writeToPath(const QString &path, const tag_prefs_t *prefs, bool prefs_changed, QString &err)
 {
+    // Without own rules there may be nothing to keep, and then no file is
+    // created for no rules
+    if (ownRowCount() == 0 && !prefs_changed && !fileHasRules(path))
+        return true;
+
     GSList *list = createTagRuleList();
+
     char *err_msg = NULL;
     bool ok = tag_rules_write_path(list, path.toUtf8().constData(), prefs, &err_msg);
     tag_rule_list_free(list);
     if (!ok)
         err = gchar_free_to_qstring(err_msg);
     return ok;
+}
+
+bool TaggingRulesModel::fileHasRules(const QString &path)
+{
+    QByteArray path_utf8 = path.toUtf8();
+    if (!file_exists(path_utf8.constData()))
+        return false;
+
+    // A file that can't be read has no rules to keep
+    char *err_msg = NULL;
+    GSList *list = tag_rules_read_path(path_utf8.constData(), &err_msg);
+    g_free(err_msg);
+    bool has_rules = list != NULL;
+    tag_rule_list_free(list);
+    return has_rules;
 }
 
 bool TaggingRulesModel::importRules(const QString &path, QString &err)
@@ -230,13 +275,6 @@ bool TaggingRulesModel::exportRules(const QString &path, QString &err)
     return true;
 }
 
-bool TaggingRulesModel::writeTags()
-{
-    GSList *list = createTagRuleList();
-    tag_rules_apply(list);
-    return tag_rules_write();
-}
-
 // ---------------------------------------------------------------------------
 // QAbstractItemModel overrides
 // ---------------------------------------------------------------------------
@@ -244,6 +282,11 @@ bool TaggingRulesModel::writeTags()
 Qt::ItemFlags TaggingRulesModel::flags(const QModelIndex &index) const
 {
     Qt::ItemFlags f = QAbstractItemModel::flags(index);
+
+    // Inherited rules are read-only
+    if (index.isValid() && isInherited(index.row()))
+        return inheritedFlags(index, f);
+
     switch (index.column()) {
     case colName:
         f |= (Qt::ItemIsUserCheckable | Qt::ItemIsEditable);
@@ -273,6 +316,12 @@ QVariant TaggingRulesModel::data(const QModelIndex &index, int role) const
     if (rule == NULL)
         return QVariant();
 
+    // The lock, italics and tool tip of an inherited rule
+    bool handled;
+    QVariant inherited_data = inheritedData(rule, index, role, &handled);
+    if (handled)
+        return inherited_data;
+
     switch (role) {
     case Qt::DisplayRole:
     case Qt::EditRole:
@@ -287,6 +336,11 @@ QVariant TaggingRulesModel::data(const QModelIndex &index, int role) const
     case Qt::CheckStateRole:
         if (index.column() == colName)
             return rule->disabled_ ? Qt::Unchecked : Qt::Checked;
+        break;
+    case Qt::ForegroundRole:
+        // Dim inherited rules
+        if (rule->isInherited())
+            return ColorUtils::disabledForeground();
         break;
     case TagContentRole:
         return rule->tag_content_;
@@ -305,7 +359,7 @@ bool TaggingRulesModel::setData(const QModelIndex &dataIndex, const QVariant &va
         return true;
 
     TaggingRuleItem *rule = root_->child(dataIndex.row());
-    if (rule == NULL)
+    if (rule == NULL || rule->isInherited())
         return false;
 
     QModelIndex topLeft     = dataIndex;
@@ -371,60 +425,6 @@ QVariant TaggingRulesModel::headerData(int section, Qt::Orientation orientation,
     return QVariant();
 }
 
-QModelIndex TaggingRulesModel::index(int row, int column, const QModelIndex &parent) const
-{
-    if (!hasIndex(row, column, parent))
-        return QModelIndex();
-
-    TaggingRuleItem *parent_item;
-    if (!parent.isValid())
-        parent_item = root_;
-    else
-        parent_item = static_cast<TaggingRuleItem *>(parent.internalPointer());
-
-    Q_ASSERT(parent_item);
-
-    TaggingRuleItem *child_item = parent_item->child(row);
-    if (child_item)
-        return createIndex(row, column, child_item);
-
-    return QModelIndex();
-}
-
-QModelIndex TaggingRulesModel::parent(const QModelIndex &indexItem) const
-{
-    if (!indexItem.isValid())
-        return QModelIndex();
-
-    TaggingRuleItem *item = static_cast<TaggingRuleItem *>(indexItem.internalPointer());
-    if (item != NULL) {
-        TaggingRuleItem *parent_item = item->parentItem();
-        if (parent_item != NULL) {
-            if (parent_item == root_)
-                return QModelIndex();
-            return createIndex(parent_item->row(), 0, parent_item);
-        }
-    }
-    return QModelIndex();
-}
-
-int TaggingRulesModel::rowCount(const QModelIndex &parent) const
-{
-    if (parent.column() > 0)
-        return 0;
-
-    TaggingRuleItem *parent_item;
-    if (!parent.isValid())
-        parent_item = root_;
-    else
-        parent_item = static_cast<TaggingRuleItem *>(parent.internalPointer());
-
-    if (parent_item == NULL)
-        return 0;
-
-    return parent_item->childCount();
-}
-
 int TaggingRulesModel::columnCount(const QModelIndex &) const
 {
     return colCount;
@@ -432,55 +432,39 @@ int TaggingRulesModel::columnCount(const QModelIndex &) const
 
 bool TaggingRulesModel::insertRows(int row, int count, const QModelIndex &parent)
 {
+    // New rules go into the own rules, before the inherited rules
     if (row < 0)
         return false;
+    row = qMin(row, ownRowCount());
 
     beginInsertRows(parent, row, row + (count - 1));
+    // Don't touch the inherited rows while inserting
+    refreshing_inherited_ = true;
     for (int i = row; i < row + count; i++) {
         TaggingRuleItem *item = new TaggingRuleItem(
             true, tr("New tagging rule"), QString(), QString(), QString(), QString(), root_);
         root_->insertChild(i, item);
         setData(index(i, colName, parent), Qt::Checked, Qt::CheckStateRole);
     }
+    refreshing_inherited_ = false;
     endInsertRows();
     return true;
 }
 
 bool TaggingRulesModel::removeRows(int row, int count, const QModelIndex &parent)
 {
-    if (row < 0)
+    // Only own rules can be removed
+    int own_count = ownRowCount();
+    if (row < 0 || row >= own_count)
+        return false;
+    count = qMin(count, own_count - row);
+    if (count <= 0)
         return false;
 
     beginRemoveRows(parent, row, row + (count - 1));
     for (int i = 0; i < count; i++)
         root_->removeChild(row);
     endRemoveRows();
-    return true;
-}
-
-bool TaggingRulesModel::moveRows(const QModelIndex &sourceParent, int sourceRow, int count,
-                                 const QModelIndex &destinationParent, int destinationChild)
-{
-    if (!beginMoveRows(sourceParent, sourceRow, sourceRow + count - 1,
-                       destinationParent, destinationChild))
-        return false;
-
-    // Because ModelHelperTreeItem::removeChild deletes the item, we copy then remove.
-    QList<TaggingRuleItem *> copies;
-    for (int i = 0; i < count; i++) {
-        TaggingRuleItem *src = root_->child(sourceRow + i);
-        copies.append(new TaggingRuleItem(*src));
-    }
-
-    int insertAt = (destinationChild > sourceRow) ? destinationChild - count : destinationChild;
-
-    for (int i = 0; i < count; i++)
-        root_->removeChild(sourceRow);
-
-    for (int i = 0; i < count; i++)
-        root_->insertChild(insertAt + i, copies[i]);
-
-    endMoveRows();
     return true;
 }
 
@@ -546,6 +530,9 @@ bool TaggingRulesModel::dropMimeData(const QMimeData *data, Qt::DropAction actio
         beginRow = parent.row();
     else
         beginRow = rowCount();
+
+    // Dropped rules become own rules, which come before the inherited rules
+    beginRow = qMin(beginRow, ownRowCount());
 
     QJsonDocument encodedData = QJsonDocument::fromJson(
         data->data(WiresharkMimeData::TaggingRulesMimeType));

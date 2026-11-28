@@ -28,12 +28,15 @@
 #include <ui/qt/utils/variant_pointer.h>
 #include <ui/qt/utils/color_utils.h>
 #include <ui/qt/utils/plot_theme.h>
-#include <ui/qt/utils/theme_manager.h>
-#include <ui/qt/utils/tango_colors.h> //provides some default colors
+#include <ui/qt/utils/themes/themed_icon.h>
 #include <ui/qt/widgets/qcustomplot.h>
 #include <ui/qt/widgets/qcp_string_legend_item.h>
 #include <ui/qt/widgets/qcp_axis_ticker_si.h>
 #include <ui/qt/widgets/copy_from_profile_button.h>
+#include <ui/qt/utils/hide_overridden_rows.h>
+#include <ui/qt/widgets/include_parent_check_box.h>
+#include <ui/qt/utils/inherit_selection.h>
+#include <ui/qt/widgets/list_edit_buttons.h>
 #include <ui/qt/widgets/wireshark_file_dialog.h>
 #include <ui/qt/main_window.h>
 
@@ -92,6 +95,8 @@ const value_string moving_avg_vs[] = {
 static io_graph_settings_t *iog_settings_;
 static unsigned num_io_graphs_;
 static uat_t *iog_uat_;
+// The configuration file of the graphs
+static const char *const iog_uat_filename_ = "io_graphs";
 // XXX - Multiple UatModels with the same uat can crash if one is
 // edited, because the underlying uat_t* data changes but the
 // record_errors and dirty_records lists do not.
@@ -218,9 +223,8 @@ static void io_graph_post_update_cb() {
 } // extern "C"
 
 IOGraphDialog::IOGraphDialog(QWidget &parent, CaptureFile &cf, const char* type_unit_name) :
-    WiresharkDialog(parent, cf),
+    GraphDialog(parent, cf, colColor),
     ui(new Ui::IOGraphDialog),
-    uat_model_(nullptr),
     uat_delegate_(nullptr),
     base_graph_(nullptr),
     tracer_(nullptr),
@@ -236,6 +240,21 @@ IOGraphDialog::IOGraphDialog(QWidget &parent, CaptureFile &cf, const char* type_
     datetime_ticker_(new QCPAxisTickerDateTime)
 {
     ui->setupUi(this);
+
+    ListEditButtons::ToolTips tool_tips;
+    tool_tips.add = tr("Add a new graph.");
+    tool_tips.remove = tr("Remove the selected graphs.");
+    tool_tips.copy = tr("Duplicate the selected graphs.");
+    tool_tips.moveUp = tr("Move the selected graphs upwards.");
+    tool_tips.moveDown = tr("Move the selected graphs downwards.");
+    tool_tips.clear = tr("Clear all graphs.");
+    ui->editButtons->setToolTips(tool_tips);
+    connect(ui->editButtons, &ListEditButtons::newClicked, this, &IOGraphDialog::newClicked);
+    connect(ui->editButtons, &ListEditButtons::deleteClicked, this, &IOGraphDialog::deleteClicked);
+    connect(ui->editButtons, &ListEditButtons::copyClicked, this, &IOGraphDialog::copyClicked);
+    connect(ui->editButtons, &ListEditButtons::moveUpClicked, ui->graphUat, &RowMoveTreeView::moveSelectedRowsUp);
+    connect(ui->editButtons, &ListEditButtons::moveDownClicked, ui->graphUat, &RowMoveTreeView::moveSelectedRowsDown);
+    connect(ui->editButtons, &ListEditButtons::clearClicked, this, &IOGraphDialog::clearClicked);
     ui->hintLabel->setSmallText();
     loadGeometry();
 
@@ -243,31 +262,21 @@ IOGraphDialog::IOGraphDialog(QWidget &parent, CaptureFile &cf, const char* type_
     setAttribute(Qt::WA_DeleteOnClose, true);
     QCustomPlot *iop = ui->ioPlot;
 
-    ui->newToolButton->setIconByName("list-add");
-    ui->deleteToolButton->setIconByName("list-remove");
-    ui->copyToolButton->setIconByName("list-copy");
-    ui->clearToolButton->setIconByName("list-clear");
-    ui->moveUpwardsToolButton->setIconByName("list-move-up");
-    ui->moveDownwardsToolButton->setIconByName("list-move-down");
-
-#ifdef Q_OS_MACOS
-    ui->newToolButton->setAttribute(Qt::WA_MacSmallSize, true);
-    ui->deleteToolButton->setAttribute(Qt::WA_MacSmallSize, true);
-    ui->copyToolButton->setAttribute(Qt::WA_MacSmallSize, true);
-    ui->clearToolButton->setAttribute(Qt::WA_MacSmallSize, true);
-    ui->moveUpwardsToolButton->setAttribute(Qt::WA_MacSmallSize, true);
-    ui->moveDownwardsToolButton->setAttribute(Qt::WA_MacSmallSize, true);
-#endif
-
     QPushButton *save_bt = ui->buttonBox->button(QDialogButtonBox::Save);
     save_bt->setText(tr("Save As…"));
 
     QPushButton *copy_bt = ui->buttonBox->addButton(tr("Copy"), QDialogButtonBox::ActionRole);
     connect (copy_bt, SIGNAL(clicked()), this, SLOT(copyAsCsvClicked()));
 
-    copy_profile_bt_ = new CopyFromProfileButton(this, "io_graphs", tr("Copy graphs from another profile."));
+    copy_profile_bt_ = new CopyFromProfileButton(this, iog_uat_filename_, tr("Copy graphs from another profile."));
     ui->buttonBox->addButton(copy_profile_bt_, QDialogButtonBox::ActionRole);
     connect(copy_profile_bt_, &CopyFromProfileButton::copyProfile, this, &IOGraphDialog::copyFromProfile);
+
+    // Whether the parent profiles are included, next to the button clearing them
+    include_parent_check_box_ = IncludeParentCheckBox::addNextTo(this, ui->horizontalLayout, ui->editButtons, iog_uat_filename_);
+    if (iog_uat_)
+        include_parent_check_box_->syncIncludeParent(uat_get_include_parent(iog_uat_));
+    connect(include_parent_check_box_, &IncludeParentCheckBox::includeParentChanged, this, &IOGraphDialog::includeParentChanged);
 
     QPushButton *close_bt = ui->buttonBox->button(QDialogButtonBox::Close);
     if (close_bt) {
@@ -282,13 +291,11 @@ IOGraphDialog::IOGraphDialog(QWidget &parent, CaptureFile &cf, const char* type_
     connect(ui->actionLegend, &QAction::triggered, this, &IOGraphDialog::actionLegendTriggered);
     connect(ui->actionTimeOfDay, &QAction::triggered, this, &IOGraphDialog::actionTimeOfDayTriggered);
     connect(ui->actionLogScale, &QAction::triggered, this, &IOGraphDialog::actionLogScaleTriggered);
+    connect(ui->actionMA, &QAction::triggered, this, &IOGraphDialog::actionMATriggered);
 
     stat_timer_ = new QTimer(this);
     connect(stat_timer_, SIGNAL(timeout()), this, SLOT(updateStatistics()));
     stat_timer_->start(stat_update_interval_);
-
-    connect(ThemeManager::instance(), &ThemeManager::themeChanged,
-            this, &IOGraphDialog::onThemeChanged);
 
     // Intervals (ms)
     // #6441 asks for arbitrary values. We could probably do that with
@@ -355,6 +362,7 @@ IOGraphDialog::IOGraphDialog(QWidget &parent, CaptureFile &cf, const char* type_
     ctx_menu_.addAction(ui->actionToggleTimeOrigin);
     ctx_menu_.addAction(ui->actionTimeOfDay);
     ctx_menu_.addAction(ui->actionLogScale);
+    ctx_menu_.addAction(ui->actionMA);
     ctx_menu_.addAction(ui->actionCrosshairs);
     ctx_menu_.addAction(ui->actionLegend);
 
@@ -369,7 +377,7 @@ IOGraphDialog::IOGraphDialog(QWidget &parent, CaptureFile &cf, const char* type_
     tracer_ = new QCPItemTracer(iop);
 }
 
-void IOGraphDialog::initialize(QWidget& parent, uat_field_t* io_graph_fields, QString displayFilter, io_graph_item_unit_t value_units, QString yfield, bool is_sibling_dialog, const QVector<QString> convFilters)
+void IOGraphDialog::initialize(QWidget& parent, uat_field_t* io_graph_fields, QString displayFilter, io_graph_item_unit_t value_units, QString yfield, bool is_sibling_dialog, const QVector<QString> convFilters, const QVector<QString> convNames)
 {
     QCustomPlot* iop = ui->ioPlot;
 
@@ -397,8 +405,9 @@ void IOGraphDialog::initialize(QWidget& parent, uat_field_t* io_graph_fields, QS
                 }
             }
         } else {
-            addDefaultGraph(true, 0);
-            addDefaultGraph(true, 1);
+            /* No existing graphs, insert default ones */
+            insertGraph(true);
+            insertGraph(true);
         }
 
         if (! filterExists && (!displayFilter.isEmpty() || !yfield.isEmpty())) {
@@ -416,8 +425,9 @@ void IOGraphDialog::initialize(QWidget& parent, uat_field_t* io_graph_fields, QS
             }
         }
         else {
-            addDefaultGraph(true, 0);
-            addDefaultGraph(true, 1);
+            /* No existing graphs, insert default ones */
+            insertGraph(true);
+            insertGraph(true);
         }
         /* Filtered packets */
         if (!displayFilter.isEmpty() || !yfield.isEmpty()) {
@@ -425,8 +435,7 @@ void IOGraphDialog::initialize(QWidget& parent, uat_field_t* io_graph_fields, QS
         }
         /* selected conversations from a sibling dialog (typically conversations dialog) */
         for (int i = 0; i < convFilters.size(); ++i) {
-            QColor graphColor = ThemeManager::instance()->graphColor(uat_model_->rowCount());
-            addGraph(true, false, convFilters.at(i), convFilters.at(i), graphColor,
+            addGraph(true, false, convNames.value(i, convFilters.at(i)), convFilters.at(i),
                 IOGraph::psLine, IOG_ITEM_UNIT_PACKETS, QString(), DEFAULT_MOVING_AVERAGE, DEFAULT_Y_AXIS_FACTOR);
         }
     }
@@ -436,7 +445,7 @@ void IOGraphDialog::initialize(QWidget& parent, uat_field_t* io_graph_fields, QS
 
     iop->rescaleAxes();
 
-    ui->clearToolButton->setEnabled(uat_model_->rowCount() != 0);
+    updateInheritWidgets();
 
     ui->splitter->setStretchFactor(0, 95);
     ui->splitter->setStretchFactor(1, 5);
@@ -473,6 +482,37 @@ IOGraphDialog::~IOGraphDialog()
     ui = NULL;
 }
 
+void IOGraphDialog::updateInheritWidgets()
+{
+    if (uat_model_ == nullptr)
+        return;
+
+    QModelIndexList selectedRows = ui->graphUat->selectionModel() ?
+                ui->graphUat->selectionModel()->selectedRows() : QModelIndexList();
+    InheritSelection sel = inheritSelection(uat_model_.data(), selectedRows, ui->graphUat);
+
+    // Inherited entries can be copied into the own entries, but not changed
+    ui->editButtons->setSelection(sel);
+}
+
+void IOGraphDialog::includeParentChanged(bool include_parent)
+{
+    if (!uat_model_)
+        return;
+
+    // This dialog saves as it goes, so the selection is saved as well,
+    // also if reading the inherited records failed
+    QString error;
+    if (!uat_model_->setIncludeParent(include_parent, error)) {
+        report_failure("%s", qPrintable(error));
+    }
+    error.clear();
+    if (!include_parent_check_box_->saveIncludeParent(error)) {
+        report_failure("%s", qPrintable(error));
+    }
+    updateInheritWidgets();
+}
+
 void IOGraphDialog::copyFromProfile(QString filename)
 {
     if (uat_model_ == nullptr)
@@ -485,6 +525,7 @@ void IOGraphDialog::copyFromProfile(QString filename)
     // just add the new rows instead of resetting the information.
     if (uat_load(iog_uat_, filename.toUtf8().constData(), application_configuration_environment_prefix(), &err)) {
         iog_uat_->changed = true;
+        uat_model_->markOwnChanged();
         // uat_load calls the post update cb, which reloads the Uat.
         //uat_model_->reloadUat();
     } else {
@@ -517,11 +558,12 @@ QString IOGraphDialog::getYFieldName(io_graph_item_unit_t value_units, const QSt
     return QString(val_to_str_const(value_units, y_axis_packet_vs, "Unknown")).replace("Y Field", yfield);
 }
 
-void IOGraphDialog::addGraph(bool checked, bool asAOT, QString name, QString dfilter, QColor color, IOGraph::PlotStyles style, io_graph_item_unit_t value_units, QString yfield, int moving_average, double y_axis_factor)
+void IOGraphDialog::addGraph(bool checked, bool asAOT, QString name, QString dfilter, IOGraph::PlotStyles style, io_graph_item_unit_t value_units, QString yfield, int moving_average, double y_axis_factor)
 {
     if (uat_model_ == nullptr)
         return;
 
+    const QColor color = newGraphColor();
     QVariantList newRowData;
     newRowData.append(checked ? Qt::Checked : Qt::Unchecked);
     newRowData.append(name);
@@ -540,9 +582,6 @@ void IOGraphDialog::addGraph(bool checked, bool asAOT, QString name, QString dfi
         qDebug() << "Failed to add a new record";
         return;
     }
-    // Record the theme-derived default so onThemeChanged() can refresh
-    // it later without overwriting subsequent user customizations.
-    themeDefaultColors_.insert(newIndex.row(), color);
     ui->graphUat->setCurrentIndex(newIndex);
 }
 
@@ -561,8 +600,7 @@ void IOGraphDialog::addGraph(bool checked, bool asAOT, QString dfilter, io_graph
     } else {
         graph_name = getYFieldName(value_units, yfield);
     }
-    QColor graphColor = ThemeManager::instance()->graphColor(uat_model_->rowCount());
-    addGraph(checked, asAOT, std::move(graph_name), dfilter, graphColor,
+    addGraph(checked, asAOT, std::move(graph_name), dfilter,
         IOGraph::psLine, value_units, yfield, DEFAULT_MOVING_AVERAGE, DEFAULT_Y_AXIS_FACTOR);
 }
 
@@ -586,8 +624,9 @@ void IOGraphDialog::addGraph(bool copy_from_current)
         }
         ui->graphUat->setCurrentIndex(copyIdx);
     } else {
-        addDefaultGraph(false);
-        copyIdx = uat_model_->index(uat_model_->rowCount() - 1, 0);
+        insertGraph(false);
+        // The new graph is the last own graph, before the inherited graphs
+        copyIdx = uat_model_->index(uat_model_->ownRowCount() - 1, 0);
     }
 
     ui->graphUat->setCurrentIndex(copyIdx);
@@ -610,12 +649,20 @@ void IOGraphDialog::createIOGraph(int currentRow)
     iog->setNeedRetap(true);
 }
 
-void IOGraphDialog::addDefaultGraph(bool enabled, int idx)
+void IOGraphDialog::insertGraph(bool enabled)
 {
-    QString graph_name = (idx % 2 == 0) ? tr("All Packets") : tr("TCP Errors");
-    QColor graphColor = (idx % 2 == 0) ? ThemeManager::instance()->graphColor(idx) : ThemeManager::instance()->graphDefaultColor();
-    Graph::PlotStyles style = (idx % 2 == 0) ? IOGraph::psLine : IOGraph::psBar;
-    addGraph(enabled, false, graph_name, QString(), graphColor, style, IOG_ITEM_UNIT_PACKETS, QString(), DEFAULT_MOVING_AVERAGE, DEFAULT_Y_AXIS_FACTOR);
+    if (uat_model_ == nullptr)
+        return;
+
+    QStringList graphNames = { tr("All Packets"), tr("TCP Errors") };
+    QStringList filters = { QString(), QStringLiteral("tcp.analysis.flags") };
+    QList plotStyles = { IOGraph::psLine, IOGraph::psBar };
+
+    const int idx = uat_model_->rowCount();
+
+    addGraph(enabled, false, graphNames[idx % graphNames.size()], filters[idx % filters.size()],
+             plotStyles[idx % plotStyles.size()], IOG_ITEM_UNIT_PACKETS, QString(),
+             DEFAULT_MOVING_AVERAGE, DEFAULT_Y_AXIS_FACTOR);
 }
 
 int IOGraphDialog::getYAxisValue(const QString& data)
@@ -711,38 +758,6 @@ void IOGraphDialog::scheduleRetap(bool now)
     if (now) updateStatistics();
 }
 
-void IOGraphDialog::onThemeChanged()
-{
-    if (!uat_model_)
-        return;
-
-    ThemeManager *tm = ThemeManager::instance();
-    bool anyUpdated = false;
-    for (int row = 0; row < uat_model_->rowCount(); ++row) {
-        const QColor current = uat_model_->data(
-            uat_model_->index(row, colColor), Qt::DecorationRole
-        ).value<QColor>();
-
-        // Only refresh rows the user has not customized — i.e. rows whose
-        // current color still matches the theme default we last recorded.
-        if (!themeDefaultColors_.contains(row) ||
-            themeDefaultColors_.value(row) != current)
-            continue;
-
-        const QColor next = tm->graphColor(row);
-        if (next == current)
-            continue;
-
-        uat_model_->setData(uat_model_->index(row, colColor),
-                            next, Qt::DecorationRole);
-        themeDefaultColors_.insert(row, next);
-        syncGraphSettings(row);
-        anyUpdated = true;
-    }
-    if (anyUpdated)
-        scheduleReplot(true);
-}
-
 void IOGraphDialog::reloadFields()
 {
     emit reloadValueUnitFields();
@@ -751,9 +766,10 @@ void IOGraphDialog::reloadFields()
 void IOGraphDialog::captureFileClosing()
 {
     // The other buttons will be disabled when the model is set to null.
-    ui->newToolButton->setEnabled(false);
+    ui->editButtons->newButton()->setEnabled(false);
     ui->intervalComboBox->setEnabled(false);
     copy_profile_bt_->setEnabled(false);
+    include_parent_check_box_->setEnabled(false);
     if (uat_model_) {
         applyChanges();
         disconnect(uat_model_, nullptr, this, nullptr);
@@ -763,7 +779,7 @@ void IOGraphDialog::captureFileClosing()
     // disabled, updating the model from elsewhere (e.g., other dialogs)
     // will still change it, so we'd need to copy the information into
     // a new model.
-    uat_model_ = nullptr;
+    setUatModel(nullptr);
     ui->graphUat->setModel(nullptr);
     ui->graphUat->setVisible(false);
     WiresharkDialog::captureFileClosing();
@@ -980,6 +996,9 @@ IOGraph *IOGraphDialog::currentActiveGraph() const
 bool IOGraphDialog::graphIsEnabled(int row) const
 {
     if (uat_model_) {
+        // An inherited graph is always enabled, and shows a lock instead of the check box
+        if (uat_model_->isInherited(row))
+            return true;
         Qt::CheckState state = static_cast<Qt::CheckState>(uat_model_->data(uat_model_->index(row, colEnabled), Qt::CheckStateRole).toInt());
         return state == Qt::Checked;
     } else {
@@ -1473,7 +1492,7 @@ void IOGraphDialog::loadProfileGraphs(uat_field_t* io_graph_fields)
     if (iog_uat_ == NULL) {
         iog_uat_ = uat_new("I/O Graphs",
                            sizeof(io_graph_settings_t),
-                           "io_graphs",
+                           iog_uat_filename_,
                            true,
                            &iog_settings_,
                            &num_io_graphs_,
@@ -1487,6 +1506,12 @@ void IOGraphDialog::loadProfileGraphs(uat_field_t* io_graph_fields)
                            io_graph_fields);
 
         uat_set_default_values(iog_uat_, iog_uat_defaults_);
+
+        // A graph from a parent profile is identified by its name, and is
+        // not inherited if disabled there
+        const unsigned key_fields[] = { colName };
+        uat_set_key_fields(iog_uat_, key_fields, 1);
+        uat_set_enabled_field(iog_uat_, colEnabled);
 
         char* err = NULL;
         if (!uat_load(iog_uat_, NULL, application_configuration_environment_prefix(), &err)) {
@@ -1507,11 +1532,14 @@ void IOGraphDialog::loadProfileGraphs(uat_field_t* io_graph_fields)
         connect(mainApp, &MainApplication::profileChanging, IOGraphDialog::applyChanges);
     }
 
-    uat_model_ = static_uat_model_;
+    setUatModel(static_uat_model_);
+
     uat_delegate_ = new UatDelegate(ui->graphUat);
     ui->graphUat->setModel(uat_model_);
     ui->graphUat->setItemDelegate(uat_delegate_);
-    ui->graphUat->setSelectionMode(QAbstractItemView::ContiguousSelection);
+
+    // Not used graphs can be hidden, which is not stored
+    addHideNotUsedCheckBox(this, ui->horizontalLayout, include_parent_check_box_, ui->graphUat, uat_model_.data(), colEnabled);
 
     ui->graphUat->setHeader(new ResizeHeaderView(Qt::Horizontal, ui->graphUat));
 
@@ -1527,6 +1555,7 @@ void IOGraphDialog::loadProfileGraphs(uat_field_t* io_graph_fields)
     connect(uat_model_, &UatModel::rowsInserted, this, &IOGraphDialog::modelRowsInserted);
     connect(uat_model_, &UatModel::rowsRemoved, this, &IOGraphDialog::modelRowsRemoved);
     connect(uat_model_, &UatModel::rowsMoved, this, &IOGraphDialog::modelRowsMoved);
+    connect(uat_model_, &UatModel::rowsMoved, this, &IOGraphDialog::updateInheritWidgets);
 
     connect(ui->graphUat->selectionModel(), &QItemSelectionModel::selectionChanged, this, &IOGraphDialog::graphUatSelectionChanged);
 }
@@ -1575,6 +1604,10 @@ void IOGraphDialog::on_intervalComboBox_currentIndexChanged(int)
 
 void IOGraphDialog::modelRowsReset()
 {
+    // The model is shared with other I/O Graph dialogs, which may change whether it inherits
+    if (include_parent_check_box_ && uat_model_)
+        include_parent_check_box_->syncIncludeParent(uat_model_->includesParent());
+
     foreach(IOGraph* iog, ioGraphs_) {
         delete iog;
     }
@@ -1583,9 +1616,7 @@ void IOGraphDialog::modelRowsReset()
     for (int i = 0; i < uat_model_->rowCount(); i++) {
         createIOGraph(i);
     }
-    ui->deleteToolButton->setEnabled(false);
-    ui->copyToolButton->setEnabled(false);
-    ui->clearToolButton->setEnabled(uat_model_->rowCount() != 0);
+    updateInheritWidgets();
 }
 
 void IOGraphDialog::modelRowsInserted(const QModelIndex &, int first, int last)
@@ -1612,20 +1643,7 @@ void IOGraphDialog::modelRowsMoved(const QModelIndex &source, int sourceStart, i
     // Either destinationRow < sourceStart, or destinationRow > sourceEnd.
     // When moving rows down the same parent, the rows are placed _before_
     // destinationRow, otherwise it's the row to which items are moved.
-    if (destinationRow < sourceStart) {
-        for (int i = 0; i <= sourceEnd - sourceStart; i++) {
-            // When moving up the same parent, moving an earlier
-            // item doesn't change the row.
-            ioGraphs_.move(sourceStart + i, destinationRow + i);
-        }
-    } else {
-        for (int i = 0; i <= sourceEnd - sourceStart; i++) {
-            // When moving down the same parent, moving an earlier
-            // item means the next items move up (so all the moved
-            // rows are always at sourceStart.)
-            ioGraphs_.move(sourceStart, destinationRow - 1);
-        }
-    }
+    moveListRows(ioGraphs_, sourceStart, sourceEnd, destinationRow);
 
     // setting a QCPLayerable to its current layer moves it to the end
     // as though it were the last added. Do that for all the plottables
@@ -1649,34 +1667,19 @@ void IOGraphDialog::modelRowsMoved(const QModelIndex &source, int sourceStart, i
 
 void IOGraphDialog::graphUatSelectionChanged(const QItemSelection&, const QItemSelection&)
 {
-    QModelIndexList selectedRows = ui->graphUat->selectionModel()->selectedRows();
-    qsizetype num_selected = selectedRows.size();
-    if (num_selected > 0) {
-        std::sort(selectedRows.begin(), selectedRows.end());
-        ui->deleteToolButton->setEnabled(true);
-        ui->copyToolButton->setEnabled(true);
-        ui->moveUpwardsToolButton->setEnabled(selectedRows.first().row() > 0);
-        ui->moveDownwardsToolButton->setEnabled(selectedRows.last().row() < uat_model_->rowCount() - 1);
-    } else {
-        ui->deleteToolButton->setEnabled(false);
-        ui->copyToolButton->setEnabled(false);
-        ui->moveUpwardsToolButton->setEnabled(false);
-        ui->moveDownwardsToolButton->setEnabled(false);
-    }
+    updateInheritWidgets();
 }
 
 void IOGraphDialog::on_graphUat_currentItemChanged(const QModelIndex &current, const QModelIndex&)
 {
+    updateInheritWidgets();
     if (current.isValid()) {
-        ui->clearToolButton->setEnabled(true);
         if (graphIsEnabled(current.row())) {
             // Try to set the tracer to the new current graph.
             // If it's not enabled, don't try to switch from the
             // old graph to the one in the first row.
             getGraphInfo();
         }
-    } else {
-        ui->clearToolButton->setEnabled(false);
     }
 }
 
@@ -1705,23 +1708,20 @@ void IOGraphDialog::modelDataChanged(const QModelIndex &topLeft, const QModelInd
     }
 }
 
-void IOGraphDialog::on_newToolButton_clicked()
+void IOGraphDialog::newClicked()
 {
     addGraph();
 }
 
-void IOGraphDialog::on_deleteToolButton_clicked()
+void IOGraphDialog::deleteClicked()
 {
     if (uat_model_ == nullptr) {
         return;
     }
 
-    for (const auto &range : ui->graphUat->selectionModel()->selection()) {
-        // Each QItemSelectionRange is contiguous
-        if (!range.isEmpty()) {
-            if (!uat_model_->removeRows(range.top(), range.bottom() - range.top() + 1)) {
-                qDebug() << "Failed to remove rows" << range.top() << "to" << range.bottom();
-            }
+    for (int row : rowsLastFirst(ui->graphUat->selectionModel()->selectedRows())) {
+        if (!uat_model_->removeRows(row, 1)) {
+            qDebug() << "Failed to remove row" << row;
         }
     }
 
@@ -1730,7 +1730,7 @@ void IOGraphDialog::on_deleteToolButton_clicked()
     updateHint();
 }
 
-void IOGraphDialog::on_copyToolButton_clicked()
+void IOGraphDialog::copyClicked()
 {
     if (uat_model_ == nullptr) {
         return;
@@ -1753,56 +1753,14 @@ void IOGraphDialog::on_copyToolButton_clicked()
     }
 }
 
-void IOGraphDialog::on_clearToolButton_clicked()
+void IOGraphDialog::clearClicked()
 {
     if (uat_model_) {
-        uat_model_->clearAll();
+        removeVisibleOwnRows(ui->graphUat, uat_model_.data());
     }
 
     hint_err_.clear();
     updateHint();
-}
-
-void IOGraphDialog::on_moveUpwardsToolButton_clicked()
-{
-    if (uat_model_ == nullptr) {
-        return;
-    }
-
-    for (const auto &range : ui->graphUat->selectionModel()->selection()) {
-        // Each QItemSelectionRange is contiguous
-        if (!range.isEmpty() && range.top() > 0) {
-            // Swap range of rows with the row above the top
-            if (! uat_model_->moveRows(QModelIndex(), range.top(), range.bottom() - range.top() + 1, QModelIndex(), range.top() - 1)) {
-                qDebug() << "Failed to move up rows" << range.top() << "to" << range.bottom();
-            }
-            // Our moveRows implementation calls begin/endMoveRows(), so
-            // range.top() already has the new row number.
-            ui->moveUpwardsToolButton->setEnabled(range.top() > 0);
-            ui->moveDownwardsToolButton->setEnabled(true);
-        }
-    }
-}
-
-void IOGraphDialog::on_moveDownwardsToolButton_clicked()
-{
-    if (uat_model_ == nullptr) {
-        return;
-    }
-
-    for (const auto &range : ui->graphUat->selectionModel()->selection()) {
-        // Each QItemSelectionRange is contiguous
-        if (!range.isEmpty() && range.bottom() + 1 < uat_model_->rowCount()) {
-            // Swap range of rows with the row below the top
-            if (! uat_model_->moveRows(QModelIndex(), range.top(), range.bottom() - range.top() + 1, QModelIndex(), range.bottom() + 1)) {
-                qDebug() << "Failed to move down rows" << range.top() << "to" << range.bottom();
-            }
-            // Our moveRows implementation calls begin/endMoveRows, so
-            // range.bottom() already has the new row number.
-            ui->moveUpwardsToolButton->setEnabled(true);
-            ui->moveDownwardsToolButton->setEnabled(range.bottom() < uat_model_->rowCount() - 1);
-        }
-    }
 }
 
 void IOGraphDialog::on_dragRadioButton_toggled(bool checked)
@@ -2044,6 +2002,18 @@ void IOGraphDialog::actionLogScaleTriggered(bool checked)
             iop->yAxis->setTicker(QSharedPointer<QCPAxisTicker>(new QCPAxisTicker));
         }
     }
+    iop->replot();
+}
+
+void IOGraphDialog::actionMATriggered(bool checked)
+{
+    QCustomPlot *iop = ui->ioPlot;
+
+    // downward propagation to every graph
+    foreach(IOGraph* iog, ioGraphs_) {
+        iog->setMA(checked);
+    }
+
     iop->replot();
 }
 

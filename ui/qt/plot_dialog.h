@@ -14,12 +14,14 @@
 #define PLOT_DIALOG_H
 
 #include <config.h>
+
+#include <wsutil/profile_inherit.h>
 #include "plot.h"
 
 #include <ui/qt/models/uat_model.h>
 #include <ui/qt/models/uat_delegate.h>
 #include <ui/qt/widgets/customplot.h>
-#include "wireshark_dialog.h"
+#include "graph_dialog.h"
 
 #include <QPointer>
 #include <QMenu>
@@ -29,6 +31,7 @@
 #include <vector>
 
 class CopyFromProfileButton;
+class IncludeParentCheckBox;
 class QAbstractButton;
 class QCPAxisRect;
 class QCPGraph;
@@ -92,7 +95,7 @@ static const value_string plot_graph_style_vs[] = {
 /**
  * @brief Dialog for configuring and displaying packet field value plots.
  */
-class PlotDialog : public WiresharkDialog
+class PlotDialog : public GraphDialog
 {
     Q_OBJECT
 
@@ -181,16 +184,18 @@ protected:
     /**
      * @brief Add a fully-specified plot to the dialog.
      *
+     * The plot color is the theme palette color of the new row
+     * (see GraphDialog::newGraphColor()).
+     *
      * @param checked       Whether the plot starts enabled.
      * @param name          Display name shown in the legend.
      * @param dfilter       Display filter expression (empty = no filter).
-     * @param color_idx     RGB pen colour.
      * @param style         Plot style (line, dot, bar, stacked bar, etc.).
      * @param yfield        Header field abbreviation for the Y-axis values.
      * @param y_axis_factor Multiplier applied to all Y values before plotting
      *                      (default: Graph::default_y_axis_factor_).
      */
-    void addPlot(bool checked, const QString& name, const QString& dfilter, QColor color_idx,
+    void addPlot(bool checked, const QString& name, const QString& dfilter,
                  Graph::PlotStyles style, const QString &yfield,
                  double y_axis_factor = Graph::default_y_axis_factor_);
 
@@ -425,9 +430,12 @@ private:
     Ui::PlotDialog *ui;                     /**< UI elements generated from the .ui file. */
     QPushButton *copy_bt_;                  /**< "Copy" button in the button box. */
     CopyFromProfileButton *copy_profile_bt_; /**< Button for copying settings from another profile. */
+    IncludeParentCheckBox *include_parent_check_box_ = nullptr; /**< Selects where the plots come from. */
+
+    /** @brief Updates the buttons for the selected rows and the source of the plots. */
+    void updateInheritWidgets();
 
     // Model and delegate chosen over UatFrame to allow custom button layout.
-    QPointer<UatModel> uat_model_;  /**< UAT-backed table model for plot rows. */
     UatDelegate *uat_delegate_;     /**< Item delegate providing in-place editors for UAT fields. */
 
     /** Plot objects in UAT row order; must stay synchronised with uat_model_. */
@@ -451,28 +459,7 @@ private:
     bool abs_time_;                      /**< true = absolute time X axis; false = elapsed time. */
     double last_right_clicked_pos_;      /**< X-axis position of the most recent right-click, in plot units. */
 
-    /**
-     * @brief Theme-default color last assigned to each UAT row.
-     *
-     * Indexed by UAT row position.  onThemeChanged() refreshes only rows
-     * whose current color still equals the recorded default — i.e. rows the
-     * user has not customized.  Best-effort: row delete or reorder leaves
-     * stale keys, in which case the affected rows are skipped on the next
-     * theme flip rather than wrongly overwritten.
-     */
-    QHash<int, QColor> themeDefaultColors_;
-
 private slots:
-    /**
-     * @brief Refresh theme-default plot colors after a theme change.
-     *
-     * For each UAT row whose current color still equals the previously
-     * recorded theme default, replace it with the new theme's
-     * graphColor(row) and resync the Plot.  User-customized rows are
-     * left untouched.
-     */
-    void onThemeChanged();
-
     /**
      * @brief Commit pending UAT edits to the registration tables.
      */
@@ -492,6 +479,12 @@ private slots:
      * @param filename Path of the profile file to import.
      */
     void copyFromProfile(const QString &filename);
+
+    /**
+     * @brief Selects whether the parent profiles are included, and saves the selection.
+     * @param include_parent Whether the parent profiles are included.
+     */
+    void includeParentChanged(bool include_parent);
 
     /** @brief Copy all plot data to the clipboard as CSV text. */
     void copyAsCsvClicked();
@@ -586,20 +579,16 @@ private slots:
     void on_actionGoToPacket_triggered();
 
     /** @brief Add a new default plot row to the UAT. */
-    void on_newToolButton_clicked();
+    void newClicked();
     /** @brief Delete the currently selected plot row from the UAT. */
-    void on_deleteToolButton_clicked();
+    void deleteClicked();
     /** @brief Duplicate the currently selected plot row. */
-    void on_copyToolButton_clicked();
+    void copyClicked();
     /** @brief Remove all plot rows from the UAT. */
-    void on_clearToolButton_clicked();
-    /** @brief Move the selected plot row one position up in the UAT. */
-    void on_moveUpwardsToolButton_clicked();
-    /** @brief Move the selected plot row one position down in the UAT. */
-    void on_moveDownwardsToolButton_clicked();
+    void clearClicked();
 
     /** @brief Open the dialog help page. */
-    void on_rightButtonBox_helpRequested();
+    void on_leftButtonBox_helpRequested();
 
     /** @brief Reset both axes (action triggered from menu or shortcut). */
     void on_actionReset_triggered() { resetAxes(); }

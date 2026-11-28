@@ -6,7 +6,8 @@
  *                          added AP-REQ and AP-REP dissection
  *
  * Ronnie Sahlberg (C) 2004, major rewrite for new ASN.1/BER API.
- *                           decryption of kerberos blobs if keytab is provided
+ *                           decryption of kerberos blobs if a keytab
+ *                           or a pcapng decryption secrets block is provided
  *
  * See RFC 1510, and various I-Ds and other documents showing additions,
  * e.g. ones listed under
@@ -65,6 +66,10 @@
 #include <epan/tfs.h>
 #include <epan/read_keytab_file.h>
 #include <epan/keytab_krb5_ctx.h>
+#include <epan/secrets.h>
+#include <wiretap/secrets-types.h>
+#include <errno.h>
+#include <limits.h>
 #include <wsutil/wsgcrypt.h>
 #include <wsutil/file_util.h>
 #include <wsutil/str_util.h>
@@ -162,6 +167,9 @@ typedef struct {
 	wmem_list_t *learnt_keys;
 	wmem_list_t *missing_keys;
 	uint32_t within_PA_TGS_REQ;
+	uint32_t nesting;
+	bool within_decrypted_kdc_rep;
+	bool key_limit_reported;
 	struct _kerberos_PA_FX_FAST_REQUEST {
 		bool defer;
 		tvbuff_t *tvb;
@@ -404,6 +412,11 @@ static expert_field ei_kerberos_missing_keytype;
 static expert_field ei_kerberos_decrypted_keytype;
 static expert_field ei_kerberos_learnt_keytype;
 static expert_field ei_kerberos_address;
+static expert_field ei_kerberos_address_len;
+static expert_field ei_krb_gssapi_bndlen;
+static expert_field ei_kerberos_pac_buffer;
+static expert_field ei_kerberos_nesting;
+static expert_field ei_kerberos_key_limit;
 static expert_field ei_krb_gssapi_dlglen;
 static expert_field ei_krb_gssapi_extlen;
 
@@ -414,6 +427,38 @@ static uint32_t gbl_keytype;
 static bool gbl_do_col_info;
 
 #include "packet-kerberos-val.h"
+
+/*
+ * Kerberos messages and authorization data can contain other Kerberos
+ * messages (an AP-REQ in a PA-TGS-REQ or a FAST armor, a KRB-ERROR in
+ * a PA-FX-ERROR, an AD-IF-RELEVANT in an AD-IF-RELEVANT, ...). No
+ * real message nests more than a few levels, so don't go deeper than
+ * this. The counter is kept in the private data of the packet.
+ */
+#define KERBEROS_MAX_NESTING 16
+
+static bool
+kerberos_nesting_enter(asn1_ctx_t *actx, proto_tree *tree, tvbuff_t *tvb, unsigned offset)
+{
+	kerberos_private_data_t *private_data = kerberos_get_private_data(actx);
+
+	if (private_data->nesting >= KERBEROS_MAX_NESTING) {
+		proto_tree_add_expert(tree, actx->pinfo, &ei_kerberos_nesting, tvb, offset, -1);
+		return false;
+	}
+	private_data->nesting++;
+	return true;
+}
+
+static void
+kerberos_nesting_leave(asn1_ctx_t *actx)
+{
+	kerberos_private_data_t *private_data = kerberos_get_private_data(actx);
+
+	if (private_data->nesting > 0) {
+		private_data->nesting--;
+	}
+}
 
 static void
 call_kerberos_callbacks(packet_info *pinfo, proto_tree *tree, tvbuff_t *tvb, int tag, kerberos_callbacks *cb)
@@ -742,6 +787,27 @@ static unsigned dissect_kerberos_defer_PA_FX_FAST_REQUEST(bool implicit_tag _U_,
 /* Decrypt Kerberos blobs */
 bool krb_decrypt;
 
+#if defined(HAVE_HEIMDAL_KERBEROS) || defined(HAVE_MIT_KERBEROS)
+/*
+ * Set when a pcapng Kerberos key log contained at least one key.
+ * Cleared when the file is closed. Not the preference itself:
+ * the preference UI keeps reading krb_decrypt.
+ */
+static bool kerberos_dsb_decrypt;
+/* File-scoped list of enc_key_t loaded from that key log. */
+static wmem_list_t *kerberos_dsb_keys;
+#endif
+
+bool
+kerberos_decrypt_requested(void)
+{
+#if defined(HAVE_HEIMDAL_KERBEROS) || defined(HAVE_MIT_KERBEROS)
+	return krb_decrypt || kerberos_dsb_decrypt;
+#else
+	return krb_decrypt;
+#endif
+}
+
 /* keytab filename */
 static const char *keytab_filename = "";
 
@@ -779,6 +845,10 @@ key_to_hexstr_maxfour(const uint8_t *keyvalue, unsigned keylength)
 	char *keystr_end;
 	bool truncated = false;
 	unsigned len = keylength;
+	if (len == 0) {
+		/* a missing key */
+		return "no key";
+	}
 	if (len > 4U) {
 		len = 4U;
 		truncated = true;
@@ -811,16 +881,32 @@ static void insert_longterm_keys_into_key_map_cb(void *__key _U_,
 	keytab_file_key_map_insert(state->key_map, key);
 }
 
+static void
+kerberos_dsb_insert_cb(void *data, void *user_data)
+{
+	keytab_file_key_map_insert((wmem_map_t *)user_data, (enc_key_t *)data);
+}
+
 static void insert_longterm_keys_into_key_map(wmem_map_t *key_map)
 {
+	unsigned longterm_count = wmem_map_size(keytab_get_file_longterm_keys());
+	unsigned dsb_count = 0;
+
 	/*
 	 * Because the keytab_file_longterm_keys are allocated on
 	 * wmem_epan_scope() and keytab_file_all_keys are allocated
 	 * on wmem_file_scope(), we need to plug the longterm keys
 	 * back to keytab_file_all_keys if a new file was loaded
 	 * and wmem_file_scope() got cleared.
+	 *
+	 * Keys from a decryption secrets block are inserted before the
+	 * first decrypt. Count them too, or a secrets block that holds
+	 * more keys than the keytab would hide the keytab.
 	 */
-	if (wmem_map_size(key_map) < wmem_map_size(keytab_get_file_longterm_keys())) {
+	if (kerberos_dsb_keys != NULL) {
+		dsb_count = wmem_list_count(kerberos_dsb_keys);
+	}
+	if (wmem_map_size(key_map) < longterm_count + dsb_count) {
 		struct insert_longterm_keys_into_key_map_state state = {
 			.key_map = key_map,
 		};
@@ -830,8 +916,23 @@ static void insert_longterm_keys_into_key_map(wmem_map_t *key_map)
 		wmem_map_foreach(keytab_get_file_longterm_keys(),
 				 insert_longterm_keys_into_key_map_cb,
 				 &state);
+		if (kerberos_dsb_keys != NULL) {
+			wmem_list_foreach(kerberos_dsb_keys,
+					  kerberos_dsb_insert_cb,
+					  key_map);
+		}
 	}
 }
+
+/*
+ * Every key we learn from the capture is kept, and tried for every
+ * encrypted part that follows. Real captures have a few thousand keys
+ * at most; don't let a crafted one make that quadratic. Keys from a
+ * keytab or a key log are not counted.
+ */
+#define KERBEROS_MAX_LEARNT_KEYS 10000
+#define KERBEROS_PROTO_DATA_KEY_LIMIT 1
+static unsigned kerberos_learnt_key_count;
 
 static void
 kerberos_key_list_append(wmem_list_t *key_list, enc_key_t *new_key)
@@ -858,6 +959,8 @@ add_encryption_key(packet_info *pinfo,
 {
 	wmem_allocator_t *key_scope = NULL;
 	enc_key_t *new_key = NULL;
+	bool keep_key = false;
+	bool key_limit = false;
 	const char *methodl = "learnt";
 	const char *methodu = "Learnt";
 	proto_item *item = NULL;
@@ -869,13 +972,26 @@ add_encryption_key(packet_info *pinfo,
 		methodu = "Derived";
 	}
 
-	if(pinfo->fd->visited){
-		/*
-		 * We already processed this,
-		 * we can use a shortterm scope
-		 */
-		key_scope = pinfo->pool;
-	} else {
+	if (!pinfo->fd->visited) {
+		if (kerberos_learnt_key_count < KERBEROS_MAX_LEARNT_KEYS) {
+			keep_key = true;
+			kerberos_learnt_key_count++;
+		} else {
+			key_limit = true;
+			/* Remember it for the next pass over this frame. */
+			if (p_get_proto_data(wmem_file_scope(), pinfo, proto_kerberos,
+					     KERBEROS_PROTO_DATA_KEY_LIMIT) == NULL) {
+				p_add_proto_data(wmem_file_scope(), pinfo, proto_kerberos,
+						 KERBEROS_PROTO_DATA_KEY_LIMIT,
+						 GUINT_TO_POINTER(1));
+			}
+		}
+	} else if (p_get_proto_data(wmem_file_scope(), pinfo, proto_kerberos,
+				    KERBEROS_PROTO_DATA_KEY_LIMIT) != NULL) {
+		key_limit = true;
+	}
+
+	if (keep_key) {
 		/*
 		 * As long as we have enc_key_list, we need to
 		 * use wmem_epan_scope(), when that's gone
@@ -883,6 +999,12 @@ add_encryption_key(packet_info *pinfo,
 		 * how long we'll need the particular key.
 		 */
 		key_scope = wmem_epan_scope();
+	} else {
+		/*
+		 * We already processed this, or we don't remember
+		 * any more keys, we can use a shortterm scope
+		 */
+		key_scope = pinfo->pool;
 	}
 
 	new_key = wmem_new0(key_scope, enc_key_t);
@@ -898,7 +1020,7 @@ add_encryption_key(packet_info *pinfo,
 	new_key->src1 = src1;
 	new_key->src2 = src2;
 
-	if(!pinfo->fd->visited){
+	if (keep_key) {
 		/*
 		 * Only keep it if we don't processed it before.
 		 */
@@ -915,6 +1037,10 @@ add_encryption_key(packet_info *pinfo,
 			key_to_hexstr_maxfour((const uint8_t*)keyvalue, keylength));
 	if (item != NULL && key_hidden_item != NULL) {
 		proto_tree_move_item(key_tree, key_hidden_item, item);
+	}
+	if (key_limit && !private_data->key_limit_reported) {
+		private_data->key_limit_reported = true;
+		expert_add_info(pinfo, item, &ei_kerberos_key_limit);
 	}
 	if (src1 != NULL) {
 		enc_key_t *sek = src1;
@@ -944,7 +1070,11 @@ save_encryption_key(tvbuff_t *tvb _U_, int offset _U_, int length _U_,
 		    int hf_index _U_)
 {
 	kerberos_private_data_t *private_data = kerberos_get_private_data(actx);
-	const char *parent = proto_registrar_get_name(parent_hf_index);
+	/*
+	 * A bare EncASRepPart or EncTGSRepPart (not inside a decrypted
+	 * AS-REP or TGS-REP) has no parent field.
+	 */
+	const char *parent = parent_hf_index > 0 ? proto_registrar_get_name(parent_hf_index) : "unknown";
 	const char *element = proto_registrar_get_name(hf_index);
 	char *origin = wmem_strdup_printf(actx->pinfo->pool, "%s_%s", parent, element);
 
@@ -959,6 +1089,14 @@ save_encryption_key(tvbuff_t *tvb _U_, int offset _U_, int length _U_,
 			   origin,
 			   NULL,
 			   NULL);
+}
+
+static void
+ignore_encryption_key(tvbuff_t *tvb _U_, int offset _U_, int length _U_,
+		      asn1_ctx_t *actx _U_, proto_tree *tree _U_,
+		      int parent_hf_index _U_,
+		      int hf_index _U_)
+{
 }
 
 static void
@@ -1276,7 +1414,7 @@ krb5_fast_key(asn1_ctx_t *actx, proto_tree *tree, tvbuff_t *tvb,
 	krb5_keyblock k2;
 	krb5_keyblock *k = NULL;
 
-	if (!krb_decrypt) {
+	if (!kerberos_decrypt_requested()) {
 		return;
 	}
 
@@ -1341,6 +1479,16 @@ struct decrypt_krb5_with_cb_state {
 	enc_key_t *ek;
 };
 
+/*
+ * A key learnt in a later frame can't have been used in this one. Keys
+ * from a keytab or a key log have fd_num -1.
+ */
+static bool
+kerberos_key_from_later_frame(const enc_key_t *ek, const packet_info *pinfo)
+{
+	return ek->fd_num != -1 && (uint32_t)ek->fd_num > pinfo->num;
+}
+
 static void
 decrypt_krb5_with_cb_try_key(void *__key _U_, void *value, void *userdata)
 {
@@ -1359,6 +1507,13 @@ decrypt_krb5_with_cb_try_key(void *__key _U_, void *value, void *userdata)
 	if (state->ek != NULL) {
 		/*
 		 * we're done.
+		 */
+		return;
+	}
+
+	if (kerberos_key_from_later_frame(ek, state->pinfo)) {
+		/*
+		 * Don't use it in an earlier frame (on the second pass).
 		 */
 		return;
 	}
@@ -1658,7 +1813,7 @@ decrypt_krb5_data_private(proto_tree *tree _U_, packet_info *pinfo,
 	const uint8_t *cryptotext;
 
 	/* don't do anything if we are not attempting to decrypt data */
-	if(!krb_decrypt || length < 1){
+	if(!kerberos_decrypt_requested() || length < 1){
 		return NULL;
 	}
 
@@ -1855,7 +2010,7 @@ decrypt_krb5_krb_cfx_dce(proto_tree *tree,
 	krb5_error_code ret;
 
 	/* don't do anything if we are not attempting to decrypt data */
-	if (!krb_decrypt) {
+	if (!kerberos_decrypt_requested()) {
 		return NULL;
 	}
 
@@ -1979,6 +2134,7 @@ keytype_for_cksumtype(krb5_cksumtype checksum)
 }
 
 struct verify_krb5_pac_state {
+	const packet_info *pinfo;
 	int pacbuffer_length;
 	const uint8_t *pacbuffer;
 	krb5_pac pac;
@@ -2017,6 +2173,10 @@ verify_krb5_pac_try_server_key(void *__key _U_, void *value, void *userdata)
 		/*
 		 * we're done.
 		 */
+		return;
+	}
+
+	if (kerberos_key_from_later_frame(ek, state->pinfo)) {
 		return;
 	}
 
@@ -2092,6 +2252,14 @@ verify_krb5_pac_try_kdc_key(void *__key _U_, void *value, void *userdata)
 			state->kdc_ek = ek;
 		}
 	}
+}
+
+/* wmem_list_foreach callback. A key log holds the same long-term keys
+ * a keytab does, and the KDC checksum is checked against those. */
+static void
+verify_krb5_pac_try_kdc_dsb(void *data, void *userdata)
+{
+	verify_krb5_pac_try_kdc_key(NULL, data, userdata);
 }
 
 #define __KRB5_PAC_TICKET_CHECKSUM 16
@@ -2190,6 +2358,18 @@ verify_krb5_pac_ticket_checksum(proto_tree *tree _U_,
 		return;
 	}
 
+	if (tep->authorization_data == NULL) {
+		missing_signing_key(tree, actx->pinfo, private_data,
+				    pactvb, state->ticket_checksum_type,
+				    state->kdc_ek->keytype,
+				    "No authorization data in the ticket",
+				    "kdc_checksum_key",
+				    1,
+				    0);
+		krb5_free_enc_tkt_part(keytab_krb5_ctx, tep);
+		return;
+	}
+
 	for (l0idx = 0; tep->authorization_data[l0idx]; l0idx++) {
 		krb5_authdata *adl0 = tep->authorization_data[l0idx];
 		krb5_authdata **decoded_container = NULL;
@@ -2230,6 +2410,19 @@ verify_krb5_pac_ticket_checksum(proto_tree *tree _U_,
 		if (ad_pac == NULL) {
 			krb5_free_authdata(keytab_krb5_ctx, decoded_container);
 			continue;
+		}
+
+		if (ad_pac->length == 0 || ad_pac->contents == NULL) {
+			missing_signing_key(tree, actx->pinfo, private_data,
+					    pactvb, state->ticket_checksum_type,
+					    state->kdc_ek->keytype,
+					    "Empty PAC in the ticket",
+					    "kdc_checksum_key",
+					    1,
+					    0);
+			krb5_free_authdata(keytab_krb5_ctx, decoded_container);
+			krb5_free_enc_tkt_part(keytab_krb5_ctx, tep);
+			return;
 		}
 
 		ad_pac->length = 1;
@@ -2537,12 +2730,15 @@ verify_krb5_pac(proto_tree *tree _U_, asn1_ctx_t *actx, tvbuff_t *pactvb)
 	krb5_data full_checksum_data = {0,0,NULL};
 	int length = tvb_captured_length(pactvb);
 	const uint8_t *pacbuffer = NULL;
+	unsigned longterm_count;
+	unsigned dsb_count;
 	struct verify_krb5_pac_state state = {
+		.pinfo = actx->pinfo,
 		.kdc_checksum = 0,
 	};
 
 	/* don't do anything if we are not attempting to decrypt data */
-	if(!krb_decrypt || length < 1){
+	if(!kerberos_decrypt_requested() || length < 1){
 		return;
 	}
 
@@ -2625,15 +2821,28 @@ verify_krb5_pac(proto_tree *tree _U_, asn1_ctx_t *actx, tvbuff_t *pactvb)
 				    wmem_map_size(keytab_get_file_all_keys()),
 				    state.server_count);
 	}
+	/*
+	 * The KDC checksum is signed with a long-term key. The keytab
+	 * map holds those, and so does a pcapng key log. Session keys
+	 * in all_keys are not tried.
+	 */
+	longterm_count = wmem_map_size(keytab_get_file_longterm_keys());
+	dsb_count = 0;
 	wmem_map_foreach(keytab_get_file_longterm_keys(),
 			 verify_krb5_pac_try_kdc_key,
 			 &state);
+	if (kerberos_dsb_keys != NULL) {
+		dsb_count = wmem_list_count(kerberos_dsb_keys);
+		wmem_list_foreach(kerberos_dsb_keys,
+				  verify_krb5_pac_try_kdc_dsb,
+				  &state);
+	}
 	if (state.kdc_ek != NULL) {
 		used_signing_key(tree, actx->pinfo, private_data,
 				 state.kdc_ek, pactvb,
 				 state.kdc_checksum, "Verified KDC",
 				 "longterm_keys",
-				 wmem_map_size(keytab_get_file_longterm_keys()),
+				 longterm_count + dsb_count,
 				 state.kdc_count);
 	} else {
 		int keytype = keytype_for_cksumtype(state.kdc_checksum);
@@ -2641,7 +2850,7 @@ verify_krb5_pac(proto_tree *tree _U_, asn1_ctx_t *actx, tvbuff_t *pactvb)
 				    pactvb, state.kdc_checksum, keytype,
 				    "Missing KDC",
 				    "longterm_keys",
-				    wmem_map_size(keytab_get_file_longterm_keys()),
+				    longterm_count + dsb_count,
 				    state.kdc_count);
 	}
 
@@ -2693,7 +2902,7 @@ decrypt_krb5_data(proto_tree *tree _U_, packet_info *pinfo,
 	const uint8_t *cryptotext = tvb_get_ptr(cryptotvb, 0, length);
 
 	/* don't do anything if we are not attempting to decrypt data */
-	if(!krb_decrypt){
+	if(!kerberos_decrypt_requested()){
 		return NULL;
 	}
 
@@ -2719,7 +2928,8 @@ decrypt_krb5_data(proto_tree *tree _U_, packet_info *pinfo,
 		key.keyblock.keyvalue.data=ek->keyvalue;
 		ret = krb5_crypto_init(keytab_krb5_ctx, &(key.keyblock), (krb5_enctype)ENCTYPE_NULL, &crypto);
 		if(ret){
-			return NULL;
+			/* this key is not usable, try the next one */
+			continue;
 		}
 
 		/* pre-0.6.1 versions of Heimdal would sometimes change
@@ -2735,6 +2945,7 @@ decrypt_krb5_data(proto_tree *tree _U_, packet_info *pinfo,
 								NULL);
 		if((ret == 0) && (length>0)){
 			uint8_t *user_data;
+			size_t user_data_len = data.length;
 
 			used_encryption_key(tree, pinfo, zero_private,
 					    ek, usage, cryptotvb,
@@ -2742,11 +2953,15 @@ decrypt_krb5_data(proto_tree *tree _U_, packet_info *pinfo,
 
 			krb5_crypto_destroy(keytab_krb5_ctx, crypto);
 			/* return a private wmem_alloced blob to the caller */
-			user_data = wmem_memdup(pinfo->pool, data.data, (unsigned)data.length);
+			user_data = wmem_memdup(pinfo->pool, data.data, (unsigned)user_data_len);
+			krb5_data_free(&data);
 			if (datalen) {
-				*datalen = (int)data.length;
+				*datalen = (int)user_data_len;
 			}
 			return user_data;
+		}
+		if (ret == 0) {
+			krb5_data_free(&data);
 		}
 		krb5_crypto_destroy(keytab_krb5_ctx, crypto);
 	}
@@ -3294,6 +3509,7 @@ dissect_krb5_decrypt_KDC_REP_data (bool imp_tag _U_, tvbuff_t *tvb, unsigned off
 	uint8_t *plaintext = NULL;
 	int length;
 	tvbuff_t *next_tvb;
+	bool saved_within_decrypted_kdc_rep;
 
 	next_tvb=tvb_new_subset_remaining(tvb, offset);
 	length=tvb_captured_length_remaining(tvb, offset);
@@ -3396,7 +3612,14 @@ dissect_krb5_decrypt_KDC_REP_data (bool imp_tag _U_, tvbuff_t *tvb, unsigned off
 		/* Add the decrypted data to the data source list. */
 		add_new_data_source(actx->pinfo, child_tvb, "Krb5 KDC-REP");
 
+		/*
+		 * The encrypted padata (PA-KERB-KEY-LIST-REP) is only
+		 * trusted when it comes out of a decrypted KDC-REP.
+		 */
+		saved_within_decrypted_kdc_rep = private_data->within_decrypted_kdc_rep;
+		private_data->within_decrypted_kdc_rep = true;
 		offset=dissect_kerberos_Applications(false, child_tvb, 0, actx , tree, /* hf_index*/ -1);
+		private_data->within_decrypted_kdc_rep = saved_within_decrypted_kdc_rep;
 	}
 	return offset;
 }
@@ -3716,15 +3939,16 @@ dissect_kerberos_AD_TARGET_PRINCIPAL(bool implicit_tag _U_, tvbuff_t *tvb _U_,
 				     unsigned offset _U_, asn1_ctx_t *actx _U_,
 				     proto_tree *tree _U_, int hf_index _U_)
 {
-	int tp_offset, tp_len;
-	uint16_t bc;
+	int tp_len;
 
-	bc = tvb_reported_length_remaining(tvb, offset);
-	tp_offset = offset;
-	tp_len = bc;
+	tp_len = tvb_reported_length_remaining(tvb, offset);
+	if (tp_len < 0) {
+		tp_len = 0;
+	}
 	proto_tree_add_item(tree, hf_krb_ad_target_principal, tvb,
-			    tp_offset, tp_len,
+			    offset, tp_len,
 			    ENC_UTF_16 | ENC_LITTLE_ENDIAN);
+	offset += tp_len;
 
 	return offset;
 }
@@ -3745,6 +3969,11 @@ dissect_krb5_rfc1964_checksum(asn1_ctx_t *actx, proto_tree *tree, tvbuff_t *tvb)
 	offset += 4;
 
 	/* Bnd field */
+	if (len > (uint32_t)tvb_reported_length_remaining(tvb, offset)) {
+		proto_tree_add_expert_format_remaining(tree, actx->pinfo, &ei_krb_gssapi_bndlen, tvb, offset,
+				"Bnd length:%u exceeds bytes remaining:%d", len, tvb_reported_length_remaining(tvb, offset));
+		return offset;
+	}
 	proto_tree_add_item(tree, hf_krb_gssapi_bnd, tvb, offset, len, ENC_NA);
 	offset += len;
 
@@ -3770,7 +3999,7 @@ dissect_krb5_rfc1964_checksum(asn1_ctx_t *actx, proto_tree *tree, tvbuff_t *tvb)
 		proto_tree_add_item(tree, hf_krb_gssapi_dlglen, tvb, offset, 2, ENC_LITTLE_ENDIAN);
 		offset += 2;
 		if (dlglen > tvb_reported_length_remaining(tvb, offset)) {
-			proto_tree_add_expert_format(tree, actx->pinfo, &ei_krb_gssapi_dlglen, tvb, offset, -1,
+			proto_tree_add_expert_format_remaining(tree, actx->pinfo, &ei_krb_gssapi_dlglen, tvb, offset,
 					"DlgLen:%u exceeds bytes remaining:%d", dlglen, tvb_reported_length_remaining(tvb, offset));
 			return offset;
 		}
@@ -3782,7 +4011,7 @@ dissect_krb5_rfc1964_checksum(asn1_ctx_t *actx, proto_tree *tree, tvbuff_t *tvb)
 	/* RFC 6542 extensions have a big-endian type and length. */
 	while (tvb_reported_length_remaining(tvb, offset) > 0) {
 		if (tvb_reported_length_remaining(tvb, offset) < 8) {
-			proto_tree_add_expert_format(tree, actx->pinfo, &ei_krb_gssapi_extlen, tvb, offset, -1,
+			proto_tree_add_expert_format_remaining(tree, actx->pinfo, &ei_krb_gssapi_extlen, tvb, offset,
 					"Incomplete GSSAPI extension header");
 			return offset;
 		}
@@ -3793,7 +4022,7 @@ dissect_krb5_rfc1964_checksum(asn1_ctx_t *actx, proto_tree *tree, tvbuff_t *tvb)
 		proto_tree_add_item(tree, hf_krb_gssapi_ext_len, tvb, offset, 4, ENC_BIG_ENDIAN);
 		offset += 4;
 		if (ext_len > (uint32_t)tvb_reported_length_remaining(tvb, offset)) {
-			proto_tree_add_expert_format(tree, actx->pinfo, &ei_krb_gssapi_extlen, tvb, offset, -1,
+			proto_tree_add_expert_format_remaining(tree, actx->pinfo, &ei_krb_gssapi_extlen, tvb, offset,
 					"Extension length:%u exceeds bytes remaining:%d", ext_len, tvb_reported_length_remaining(tvb, offset));
 			return offset;
 		}
@@ -3931,6 +4160,12 @@ dissect_krb5_PAC_NDRHEADERBLOB(proto_tree *parent_tree, tvbuff_t *tvb, unsigned 
 	return offset;
 }
 
+static void
+kerberos_free_ndr_pointer_list(void *arg)
+{
+	free_ndr_pointer_list((dcerpc_info *)arg);
+}
+
 static unsigned
 dissect_krb5_PAC_LOGON_INFO(proto_tree *parent_tree, tvbuff_t *tvb, unsigned offset, asn1_ctx_t *actx _U_)
 {
@@ -3951,10 +4186,11 @@ dissect_krb5_PAC_LOGON_INFO(proto_tree *parent_tree, tvbuff_t *tvb, unsigned off
 
 	/* the PAC_LOGON_INFO blob */
 	init_ndr_pointer_list(&di);
+	CLEANUP_PUSH(kerberos_free_ndr_pointer_list, &di);
 	offset = dissect_ndr_pointer(tvb, offset, actx->pinfo, tree, &di, drep,
 									netlogon_dissect_PAC_LOGON_INFO, NDR_POINTER_UNIQUE,
 									"PAC_LOGON_INFO:", -1);
-	free_ndr_pointer_list(&di);
+	CLEANUP_CALL_AND_POP;
 
 	return offset;
 }
@@ -4040,10 +4276,11 @@ dissect_krb5_PAC_S4U_DELEGATION_INFO(proto_tree *parent_tree, tvbuff_t *tvb, uns
 
 	/* the S4U_DELEGATION_INFO blob. See [MS-PAC] */
 	init_ndr_pointer_list(&di);
+	CLEANUP_PUSH(kerberos_free_ndr_pointer_list, &di);
 	offset = dissect_ndr_pointer(tvb, offset, actx->pinfo, tree, &di, drep,
 									netlogon_dissect_PAC_S4U_DELEGATION_INFO, NDR_POINTER_UNIQUE,
 									"PAC_S4U_DELEGATION_INFO:", -1);
-	free_ndr_pointer_list(&di);
+	CLEANUP_CALL_AND_POP;
 
 	return offset;
 }
@@ -4063,6 +4300,24 @@ static int * const hf_krb_pac_upn_flags_fields[] = {
 	&hf_krb_pac_upn_flag_has_sam_name_and_sid,
 	NULL
 };
+
+#ifdef HAVE_KERBEROS
+/*
+ * The names live as long as the key they belong to, so they are
+ * allocated on wmem_epan_scope(). Other keys may share the pointers
+ * (see save_EncAPRepPart_subkey()), so the previous value is not
+ * freed; only allocate when the name changes, as the PAC is dissected
+ * again on every pass.
+ */
+static void
+kerberos_set_pac_name(const char **dst, const char *value)
+{
+	if (*dst != NULL && strcmp(*dst, value) == 0) {
+		return;
+	}
+	*dst = wmem_strdup(wmem_epan_scope(), value);
+}
+#endif /* HAVE_KERBEROS */
 
 static unsigned
 dissect_krb5_PAC_UPN_DNS_INFO(proto_tree *parent_tree, tvbuff_t *tvb, unsigned offset, asn1_ctx_t *actx)
@@ -4112,7 +4367,7 @@ dissect_krb5_PAC_UPN_DNS_INFO(proto_tree *parent_tree, tvbuff_t *tvb, unsigned o
 		proto_tree_add_item_ret_uint16(tree, hf_krb_pac_upn_objectsid_len, tvb, offset, 2, ENC_LITTLE_ENDIAN, &objectsid_len);
 		offset+=2;
 		proto_tree_add_item_ret_uint16(tree, hf_krb_pac_upn_objectsid_offset, tvb, offset, 2, ENC_LITTLE_ENDIAN, &objectsid_offset);
-		/* offset+=2; */
+		offset+=2;
 	}
 
 	/* upn */
@@ -4135,33 +4390,40 @@ dissect_krb5_PAC_UPN_DNS_INFO(proto_tree *parent_tree, tvbuff_t *tvb, unsigned o
 #ifdef HAVE_KERBEROS
 	if (private_data->current_ticket_key != NULL) {
 		enc_key_t *ek = private_data->current_ticket_key;
+		const char *account_name;
+		const char *account_domain;
 
+		/*
+		 * Build the strings on the packet scope and copy them
+		 * to the key once.
+		 */
 		if (samaccountname_offset != 0 && samaccountname_len != 0) {
-			ek->pac_names.account_name = (char*)tvb_get_string_enc(wmem_epan_scope(),
-									tvb,
-									samaccountname_offset,
-									samaccountname_len,
-									ENC_UTF_16|ENC_LITTLE_ENDIAN);
+			account_name = (const char *)tvb_get_string_enc(actx->pinfo->pool,
+							  tvb,
+							  samaccountname_offset,
+							  samaccountname_len,
+							  ENC_UTF_16|ENC_LITTLE_ENDIAN);
 		} else {
-			ek->pac_names.account_name = (char*)tvb_get_string_enc(wmem_epan_scope(),
-									tvb,
-									upn_offset,
-									upn_len,
-									ENC_UTF_16|ENC_LITTLE_ENDIAN);
+			account_name = (const char *)tvb_get_string_enc(actx->pinfo->pool,
+							  tvb,
+							  upn_offset,
+							  upn_len,
+							  ENC_UTF_16|ENC_LITTLE_ENDIAN);
 		}
-		ek->pac_names.account_domain = (char*)tvb_get_string_enc(wmem_epan_scope(),
-								  tvb,
-								  dns_offset,
-								  dns_len,
-								  ENC_UTF_16|ENC_LITTLE_ENDIAN);
+		account_domain = (const char *)tvb_get_string_enc(actx->pinfo->pool,
+						    tvb,
+						    dns_offset,
+						    dns_len,
+						    ENC_UTF_16|ENC_LITTLE_ENDIAN);
+		kerberos_set_pac_name(&ek->pac_names.account_name, account_name);
+		kerberos_set_pac_name(&ek->pac_names.account_domain, account_domain);
 		if (sid_str != NULL) {
-			ek->pac_names.account_sid = wmem_strdup(wmem_epan_scope(),
-								sid_str);
+			kerberos_set_pac_name(&ek->pac_names.account_sid, sid_str);
 		}
 	}
 #endif /* HAVE_KERBEROS */
 
-	return dns_offset;
+	return offset;
 }
 
 static unsigned
@@ -4206,10 +4468,11 @@ dissect_krb5_PAC_DEVICE_INFO(proto_tree *parent_tree, tvbuff_t *tvb, unsigned of
 
 	/* the PAC_DEVICE_INFO blob */
 	init_ndr_pointer_list(&di);
+	CLEANUP_PUSH(kerberos_free_ndr_pointer_list, &di);
 	offset = dissect_ndr_pointer(tvb, offset, actx->pinfo, tree, &di, drep,
 				     netlogon_dissect_PAC_DEVICE_INFO, NDR_POINTER_UNIQUE,
 				     "PAC_DEVICE_INFO:", -1);
-	free_ndr_pointer_list(&di);
+	CLEANUP_CALL_AND_POP;
 
 #ifdef HAVE_KERBEROS
 	if (private_data->current_ticket_key != NULL) {
@@ -4217,9 +4480,11 @@ dissect_krb5_PAC_DEVICE_INFO(proto_tree *parent_tree, tvbuff_t *tvb, unsigned of
 
 		/*
 		 * netlogon_dissect_PAC_DEVICE_INFO allocated on
-		 * wmem_epan_scope() for us
+		 * the packet scope, copy it to the key
 		 */
-		ek->pac_names.device_sid = device_sid;
+		if (device_sid != NULL) {
+			kerberos_set_pac_name(&ek->pac_names.device_sid, device_sid);
+		}
 	}
 #endif /* HAVE_KERBEROS */
 
@@ -4394,12 +4659,30 @@ dissect_krb5_PAC_FULL_CHECKSUM(proto_tree *parent_tree, tvbuff_t *tvb, unsigned 
 	return offset;
 }
 
+/*
+ * The PAC_INFO_BUFFERs we have dissected so far. Each type may be
+ * present once and the buffers must not overlap, otherwise a PAC with
+ * many entries pointing to the same big buffer makes us dissect that
+ * buffer again and again.
+ */
+#define PAC_MAX_BUFFER_TYPE 64
+struct pac_buffers_state {
+	uint64_t seen_types;
+	unsigned num_ranges;
+	struct {
+		uint32_t start;
+		uint32_t end;
+	} ranges[PAC_MAX_BUFFER_TYPE];
+};
+
 static unsigned
-dissect_krb5_AD_WIN2K_PAC_struct(proto_tree *tree, tvbuff_t *tvb, unsigned offset, asn1_ctx_t *actx)
+dissect_krb5_AD_WIN2K_PAC_struct(proto_tree *tree, tvbuff_t *tvb, unsigned offset, asn1_ctx_t *actx, struct pac_buffers_state *state)
 {
 	uint32_t pac_type;
 	uint32_t pac_size;
 	uint32_t pac_offset;
+	uint32_t pac_offset_high;
+	uint32_t pac_len = tvb_reported_length(tvb);
 	proto_item *it=NULL;
 	proto_tree *tr=NULL;
 	tvbuff_t *next_tvb;
@@ -4419,7 +4702,44 @@ dissect_krb5_AD_WIN2K_PAC_struct(proto_tree *tree, tvbuff_t *tvb, unsigned offse
 	/* offset to pac data */
 	pac_offset=tvb_get_letohl(tvb, offset);
 	proto_tree_add_uint(tr, hf_krb_w2k_pac_offset, tvb, offset, 4, pac_offset);
+	/* the offset is 64 bits, the high dword must be zero */
+	pac_offset_high=tvb_get_letohl(tvb, offset + 4);
 	offset += 8;
+
+	if (pac_offset_high != 0 || pac_offset > pac_len || pac_size > pac_len - pac_offset) {
+		expert_add_info_format(actx->pinfo, it, &ei_kerberos_pac_buffer,
+				       "PAC_INFO_BUFFER (offset %" PRIu64 " size %u) is outside of the PAC (length %u)",
+				       ((uint64_t)pac_offset_high << 32) | pac_offset,
+				       pac_size, pac_len);
+		return offset;
+	}
+
+	if (pac_type < PAC_MAX_BUFFER_TYPE) {
+		uint64_t type_bit = UINT64_C(1) << pac_type;
+		unsigned i;
+
+		if (state->seen_types & type_bit) {
+			expert_add_info_format(actx->pinfo, it, &ei_kerberos_pac_buffer,
+					       "Repeated PAC_INFO_BUFFER of type %u skipped", pac_type);
+			return offset;
+		}
+		state->seen_types |= type_bit;
+
+		if (pac_size != 0) {
+			for (i = 0; i < state->num_ranges; i++) {
+				if (pac_offset < state->ranges[i].end &&
+				    state->ranges[i].start < pac_offset + pac_size) {
+					expert_add_info_format(actx->pinfo, it, &ei_kerberos_pac_buffer,
+							       "PAC_INFO_BUFFER overlaps another buffer, skipped");
+					return offset;
+				}
+			}
+			/* At most one range per type, so this is bounded */
+			state->ranges[state->num_ranges].start = pac_offset;
+			state->ranges[state->num_ranges].end = pac_offset + pac_size;
+			state->num_ranges++;
+		}
+	}
 
 	next_tvb=tvb_new_subset_length(tvb, pac_offset, pac_size);
 	switch(pac_type){
@@ -4478,6 +4798,7 @@ dissect_krb5_AD_WIN2K_PAC(bool implicit_tag _U_, tvbuff_t *tvb, unsigned offset,
 	uint32_t entries;
 	uint32_t version;
 	uint32_t i;
+	struct pac_buffers_state *state = wmem_new0(actx->pinfo->pool, struct pac_buffers_state);
 
 #if defined(HAVE_MIT_KERBEROS) && defined(HAVE_KRB5_PAC_VERIFY)
 	verify_krb5_pac(tree, actx, tvb);
@@ -4494,7 +4815,7 @@ dissect_krb5_AD_WIN2K_PAC(bool implicit_tag _U_, tvbuff_t *tvb, unsigned offset,
 	offset += 4;
 
 	for(i=0;i<entries;i++){
-		offset=dissect_krb5_AD_WIN2K_PAC_struct(tree, tvb, offset, actx);
+		offset=dissect_krb5_AD_WIN2K_PAC_struct(tree, tvb, offset, actx, state);
 	}
 
 	return offset;
@@ -4848,6 +5169,7 @@ dissect_kerberos_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 	int krb_reclen = 0;
 
 	gbl_do_col_info=dci;
+	gbl_keytype = 0;
 
 	if (have_rm) {
 		krb_rm = tvb_get_ntohl(tvb, offset);
@@ -5100,6 +5422,298 @@ dissect_kerberos_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
 					 dissect_kerberos_tcp_pdu, data);
 	return tvb_captured_length(tvb);
 }
+
+#if defined(HAVE_HEIMDAL_KERBEROS) || defined(HAVE_MIT_KERBEROS)
+
+/*
+ * One key per line: "<encryption type> <hex key>".
+ * The type is a decimal etype or a name such as aes256-cts-hmac-sha1-96.
+ * Empty lines and lines starting with '#' are ignored.
+ * These are long-term keys, the same kind a keytab supplies.
+ */
+static const struct {
+	const char *name;
+	int etype;
+} kerberos_keylog_etypes[] = {
+	{ "des-cbc-crc", 1 },
+	{ "des-cbc-md4", 2 },
+	{ "des-cbc-md5", 3 },
+	{ "des3-cbc-sha1", 16 },
+	{ "des3-hmac-sha1", 16 },
+	{ "aes128-cts-hmac-sha1-96", 17 },
+	{ "aes128-cts", 17 },
+	{ "aes256-cts-hmac-sha1-96", 18 },
+	{ "aes256-cts", 18 },
+	{ "aes128-cts-hmac-sha256-128", 19 },
+	{ "aes256-cts-hmac-sha384-192", 20 },
+	{ "arcfour-hmac", 23 },
+	{ "rc4-hmac", 23 },
+	{ "arcfour-hmac-md5", 23 },
+	{ "arcfour-hmac-exp", 24 },
+	{ "camellia128-cts-cmac", 25 },
+	{ "camellia256-cts-cmac", 26 },
+};
+
+static bool
+kerberos_keylog_parse_etype(const char *token, int *etypep)
+{
+	char *end = NULL;
+	long val;
+	unsigned i;
+
+	if (token[0] == '-' || token[0] == '+' || g_ascii_isdigit(token[0])) {
+		errno = 0;
+		val = strtol(token, &end, 10);
+		if (errno == 0 && end != token && *end == '\0' &&
+		    val >= INT_MIN && val <= INT_MAX) {
+			*etypep = (int)val;
+			return true;
+		}
+	}
+
+	if (g_ascii_strncasecmp(token, "etype-", 6) == 0) {
+		token += 6;
+	}
+
+	for (i = 0; i < array_length(kerberos_keylog_etypes); i++) {
+		if (g_ascii_strcasecmp(token, kerberos_keylog_etypes[i].name) == 0) {
+			*etypep = kerberos_keylog_etypes[i].etype;
+			return true;
+		}
+	}
+	return false;
+}
+
+static bool
+kerberos_dsb_have_key(int etype, const uint8_t *key, unsigned keylength)
+{
+	wmem_list_frame_t *frame;
+
+	if (kerberos_dsb_keys == NULL) {
+		return false;
+	}
+	for (frame = wmem_list_head(kerberos_dsb_keys); frame != NULL;
+	     frame = wmem_list_frame_next(frame)) {
+		const enc_key_t *ek = (const enc_key_t *)wmem_list_frame_data(frame);
+
+		if (ek->keytype == etype && (unsigned)ek->keylength == keylength &&
+		    memcmp(ek->keyvalue, key, keylength) == 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
+static bool
+kerberos_dsb_is_key(const enc_key_t *ek)
+{
+	wmem_list_frame_t *frame;
+
+	if (ek == NULL || kerberos_dsb_keys == NULL) {
+		return false;
+	}
+	for (frame = wmem_list_head(kerberos_dsb_keys); frame != NULL;
+	     frame = wmem_list_frame_next(frame)) {
+		if (wmem_list_frame_data(frame) == (void *)ek) {
+			return true;
+		}
+	}
+	return false;
+}
+
+static void
+kerberos_keylog_add_key(int etype, const uint8_t *key, unsigned keylength)
+{
+	enc_key_t *new_key;
+	static unsigned dsb_ids;
+
+	if (keylength == 0 || keylength > KRB_MAX_KEY_LENGTH) {
+		return;
+	}
+	/* Without a keytab nothing has created the krb5 context yet,
+	 * and Heimdal dereferences it when decrypting. */
+	if (!keytab_krb5_ctx_init()) {
+		return;
+	}
+	if (kerberos_dsb_have_key(etype, key, keylength)) {
+		kerberos_dsb_decrypt = true;
+		return;
+	}
+
+	if (kerberos_dsb_keys == NULL) {
+		kerberos_dsb_keys = wmem_list_new(wmem_file_scope());
+		dsb_ids = 0;
+	}
+	if (kerberos_dsb_keys == NULL) {
+		return;
+	}
+
+	new_key = wmem_new0(wmem_file_scope(), enc_key_t);
+	new_key->fd_num = -1;
+	new_key->id = ++dsb_ids;
+	new_key->id_str = wmem_strdup_printf(wmem_file_scope(), "dsb.%u", new_key->id);
+	new_key->key_origin = wmem_strdup(wmem_file_scope(), "decryption secrets");
+	new_key->keytype = etype;
+	new_key->keylength = (int)keylength;
+	memcpy(new_key->keyvalue, key, keylength);
+
+	new_key->next = (enc_key_t *)keytab_get_enc_key_list();
+	keytab_set_enc_key_list(new_key);
+	wmem_list_append(kerberos_dsb_keys, new_key);
+	kerberos_dsb_decrypt = true;
+}
+
+static void
+kerberos_keylog_process_line(const char *line, size_t linelen)
+{
+	char *copy;
+	char *p;
+	char *etype_tok;
+	char *key_tok;
+	int etype = 0;
+	GByteArray *bytes;
+	bool ok;
+
+	while (linelen > 0 && g_ascii_isspace(line[0])) {
+		line++;
+		linelen--;
+	}
+	while (linelen > 0 && g_ascii_isspace(line[linelen - 1])) {
+		linelen--;
+	}
+	if (linelen == 0 || line[0] == '#') {
+		return;
+	}
+
+	copy = g_strndup(line, linelen);
+	etype_tok = copy;
+	p = copy;
+	while (*p != '\0' && !g_ascii_isspace(*p)) {
+		p++;
+	}
+	if (*p == '\0') {
+		ws_info("kerberos key log: expected \"<encryption type> <hex key>\"");
+		g_free(copy);
+		return;
+	}
+	*p++ = '\0';
+	while (g_ascii_isspace(*p)) {
+		p++;
+	}
+	key_tok = p;
+	while (*p != '\0' && !g_ascii_isspace(*p)) {
+		p++;
+	}
+	if (*p != '\0') {
+		ws_info("kerberos key log: extra data after the key");
+		g_free(copy);
+		return;
+	}
+	if (!kerberos_keylog_parse_etype(etype_tok, &etype)) {
+		ws_info("kerberos key log: unknown encryption type \"%s\"", etype_tok);
+		g_free(copy);
+		return;
+	}
+
+	bytes = g_byte_array_new();
+	ok = hex_str_to_bytes(key_tok, bytes, false);
+	if (!ok || bytes->len == 0 || bytes->len > KRB_MAX_KEY_LENGTH) {
+		ws_info("kerberos key log: invalid key for encryption type %d", etype);
+		g_byte_array_free(bytes, true);
+		g_free(copy);
+		return;
+	}
+	kerberos_keylog_add_key(etype, bytes->data, bytes->len);
+	g_byte_array_free(bytes, true);
+	g_free(copy);
+}
+
+static void
+kerberos_keylog_process_lines(const void *data, unsigned datalen)
+{
+	const char *next;
+	const char *end;
+
+	if (data == NULL || datalen == 0) {
+		return;
+	}
+	next = (const char *)data;
+	end = next + datalen;
+	while (next < end) {
+		const char *line = next;
+		size_t linelen;
+		const char *nl = (const char *)memchr(line, '\n', (size_t)(end - line));
+
+		if (nl != NULL) {
+			linelen = (size_t)(nl - line);
+			next = nl + 1;
+		} else {
+			linelen = (size_t)(end - line);
+			next = end;
+		}
+		if (linelen > 0 && line[linelen - 1] == '\r') {
+			linelen--;
+		}
+		kerberos_keylog_process_line(line, linelen);
+	}
+}
+
+static void
+kerberos_secrets_cleanup(void)
+{
+	enc_key_t *head;
+	enc_key_t **pp;
+	enc_key_t *ek;
+
+	kerberos_learnt_key_count = 0;
+
+	if (kerberos_dsb_keys == NULL) {
+		kerberos_dsb_decrypt = false;
+		return;
+	}
+
+	/*
+	 * enc_key_list and keys learnt from the capture outlive the file.
+	 * Drop every pointer at a key from this file before the file
+	 * scope frees it.
+	 */
+	head = (enc_key_t *)keytab_get_enc_key_list();
+	for (ek = head; ek != NULL; ek = ek->next) {
+		while (ek->same_list != NULL && kerberos_dsb_is_key(ek->same_list)) {
+			ek->same_list = ek->same_list->same_list;
+			if (ek->num_same > 0) {
+				ek->num_same--;
+			}
+		}
+		if (kerberos_dsb_is_key(ek->src1)) {
+			ek->src1 = NULL;
+		}
+		if (kerberos_dsb_is_key(ek->src2)) {
+			ek->src2 = NULL;
+		}
+	}
+
+	pp = &head;
+	while (*pp != NULL) {
+		if (kerberos_dsb_is_key(*pp)) {
+			*pp = (*pp)->next;
+		} else {
+			pp = &(*pp)->next;
+		}
+	}
+	keytab_set_enc_key_list(head);
+
+	kerberos_dsb_keys = NULL;
+	kerberos_dsb_decrypt = false;
+}
+
+static void
+kerberos_secrets_block_callback(const void *secrets, unsigned size)
+{
+	kerberos_keylog_process_lines(secrets, size);
+}
+
+#endif /* defined(HAVE_HEIMDAL_KERBEROS) || defined(HAVE_MIT_KERBEROS) */
 
 /*--- proto_register_kerberos -------------------------------------------*/
 void proto_register_kerberos(void) {
@@ -5575,6 +6189,11 @@ void proto_register_kerberos(void) {
 		{ &ei_kerberos_decrypted_keytype, { "kerberos.decrypted_keytype", PI_SECURITY, PI_CHAT, "Decrypted keytype", EXPFILL }},
 		{ &ei_kerberos_learnt_keytype, { "kerberos.learnt_keytype", PI_SECURITY, PI_CHAT, "Learnt keytype", EXPFILL }},
 		{ &ei_kerberos_address, { "kerberos.address.unknown", PI_UNDECODED, PI_WARN, "KRB Address: I don't know how to parse this type of address yet", EXPFILL }},
+		{ &ei_kerberos_key_limit, { "kerberos.key_limit", PI_DECRYPTION, PI_WARN, "Too many learnt keys, not remembering this key", EXPFILL }},
+		{ &ei_kerberos_nesting, { "kerberos.nesting_too_deep", PI_MALFORMED, PI_ERROR, "Kerberos messages nested too deeply", EXPFILL }},
+		{ &ei_kerberos_pac_buffer, { "kerberos.pac_buffer.invalid", PI_MALFORMED, PI_ERROR, "Invalid PAC_INFO_BUFFER", EXPFILL }},
+		{ &ei_kerberos_address_len, { "kerberos.address.length_mismatch", PI_MALFORMED, PI_ERROR, "KRB Address: length does not match the address type", EXPFILL }},
+		{ &ei_krb_gssapi_bndlen, { "kerberos.gssapi.bndlen.error", PI_MALFORMED, PI_ERROR, "Bnd length exceeds bytes remaining", EXPFILL }},
 		{ &ei_krb_gssapi_dlglen, { "kerberos.gssapi.dlglen.error", PI_MALFORMED, PI_ERROR, "DlgLen exceeds bytes remaining", EXPFILL }},
 		{ &ei_krb_gssapi_extlen, { "kerberos.gssapi.extension.length.error", PI_MALFORMED, PI_ERROR, "Invalid GSSAPI extension length", EXPFILL }},
 	};
@@ -5606,8 +6225,8 @@ void proto_register_kerberos(void) {
 	prefs_register_bool_preference(krb_module, "decrypt",
 	"Try to decrypt Kerberos blobs",
 	"Whether the dissector should try to decrypt "
-	"encrypted Kerberos blobs. This requires that the proper "
-	"keytab file is installed as well.", &krb_decrypt);
+	"encrypted Kerberos blobs. This requires a keytab file, "
+	"or a Kerberos key log embedded in the capture file.", &krb_decrypt);
 
 	prefs_register_filename_preference(krb_module, "file",
 				   "Kerberos keytab file",
@@ -5615,6 +6234,8 @@ void proto_register_kerberos(void) {
 				   &keytab_filename, false);
 
 #if defined(HAVE_HEIMDAL_KERBEROS) || defined(HAVE_MIT_KERBEROS)
+	secrets_register_type(SECRETS_TYPE_KRB5, kerberos_secrets_block_callback);
+	register_cleanup_routine(kerberos_secrets_cleanup);
 #endif /* defined(HAVE_HEIMDAL_KERBEROS) || defined(HAVE_MIT_KERBEROS) */
 #endif /* HAVE_KERBEROS */
 

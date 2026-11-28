@@ -11,6 +11,7 @@
 #include <ui_preferences_dialog.h>
 
 #include "module_preferences_scroll_area.h"
+#include "preferences_page_buttons.h"
 
 #include <epan/prefs.h>
 #include <epan/prefs-int.h>
@@ -31,6 +32,9 @@
 #include <ui/capture_globals.h>
 #include <app/application_flavor.h>
 
+#ifdef HAVE_LUA
+#include "lua_debugger.h"
+#endif
 
 #include "main_application.h"
 
@@ -141,6 +145,20 @@ PreferencesDialog::PreferencesDialog(QWidget *parent) :
     advancedPrefsDelegate_(this),
     modulePrefsModel_(this)
 {
+#ifdef HAVE_LUA
+    // Applying preferences can redissect packets while this dialog exists,
+    // and a breakpoint pause there would block both this dialog and the
+    // debugger, or delete this dialog while it is still in use.
+    LuaDebugger::setSuppressedByPreferences(true);
+    // Connected before the main window's handlers, so the release is posted
+    // ahead of the redissection that flushAppSignals() posts, and runs only
+    // after the app signals queued by this dialog have been emitted.
+    connect(this, &QObject::destroyed, mainApp, []() {
+        QMetaObject::invokeMethod(mainApp, []() {
+            LuaDebugger::setSuppressedByPreferences(false);
+        }, Qt::QueuedConnection);
+    });
+#endif
     advancedPrefsModel_.setSourceModel(&model_);
     modulePrefsModel_.setSourceModel(&model_);
 
@@ -181,6 +199,7 @@ PreferencesDialog::PreferencesDialog(QWidget *parent) :
     prefs_pane_to_item_[PrefsModel::typeToString(PrefsModel::Layout)] = pd_ui_->layoutFrame;
     prefs_pane_to_item_[PrefsModel::typeToString(PrefsModel::Columns)] = pd_ui_->columnFrame;
     prefs_pane_to_item_[PrefsModel::typeToString(PrefsModel::FontAndColors)] = pd_ui_->fontandcolorFrame;
+    prefs_pane_to_item_[PrefsModel::typeToString(PrefsModel::Fonts)] = pd_ui_->fontsFrame;
     prefs_pane_to_item_[PrefsModel::typeToString(PrefsModel::WelcomePage)] = pd_ui_->welcomePageFrame;
     prefs_pane_to_item_[PrefsModel::typeToString(PrefsModel::Capture)] = pd_ui_->captureFrame;
     prefs_pane_to_item_[PrefsModel::typeToString(PrefsModel::Expert)] = pd_ui_->expertFrame;
@@ -226,6 +245,8 @@ PreferencesDialog::PreferencesDialog(QWidget *parent) :
     connect(qApp, &QApplication::focusChanged, this, &PreferencesDialog::applicationFocusChanged);
 
     connect(pd_ui_->stackedWidget, &QStackedWidget::currentChanged, this, &PreferencesDialog::updatePageMinimumSize);
+    connect(pd_ui_->stackedWidget, &QStackedWidget::currentChanged, this, &PreferencesDialog::updatePageButtons);
+    updatePageButtons();
 
     /* Create a single-shot timer for debouncing calls to
      * updateSearchLineEdit() */
@@ -235,6 +256,8 @@ PreferencesDialog::PreferencesDialog(QWidget *parent) :
 
     pd_ui_->advancedView->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(pd_ui_->advancedView, &QTreeView::customContextMenuRequested, this, &PreferencesDialog::handleCopyMenu);
+
+    set_section_title_font(pd_ui_->advancedGroupBox);
 }
 
 PreferencesDialog::~PreferencesDialog()
@@ -242,6 +265,12 @@ PreferencesDialog::~PreferencesDialog()
     // Child widgets are destroyed after this destructor; focus moving
     // among them must not reach applicationFocusChanged(), which uses pd_ui_.
     disconnect(qApp, &QApplication::focusChanged, this, &PreferencesDialog::applicationFocusChanged);
+    // Nor may pages leaving the stack reach updatePageButtons() or the
+    // cleanup of their buttons, which use page_buttons_.
+    disconnect(pd_ui_->stackedWidget, &QStackedWidget::currentChanged, this, &PreferencesDialog::updatePageButtons);
+    for (QWidget *page : page_buttons_.keys()) {
+        disconnect(page, &QObject::destroyed, this, nullptr);
+    }
     delete pd_ui_;
     delete searchLineEditTimer;
     prefs_modules_for_all_modules(module_prefs_clean_stash, NULL);
@@ -565,6 +594,40 @@ void PreferencesDialog::showEvent(QShowEvent *)
     updateNavigationMode();
 }
 
+void PreferencesDialog::updatePageButtons()
+{
+    QWidget *current = pd_ui_->stackedWidget->currentWidget();
+
+    if (current && !page_buttons_.contains(current)) {
+        QList<QPointer<QAbstractButton>> buttons;
+        const PreferencesPageButtons *page = dynamic_cast<PreferencesPageButtons *>(current);
+        if (page) {
+            for (QAbstractButton *button : page->pageButtons()) {
+                pd_ui_->buttonBox->addButton(button, QDialogButtonBox::ActionRole);
+                buttons << button;
+            }
+        }
+        page_buttons_.insert(current, buttons);
+
+        // Module pages are replaced when another module is selected
+        connect(current, &QObject::destroyed, this, [this, current]() {
+            for (const QPointer<QAbstractButton> &button : page_buttons_.take(current)) {
+                if (button) {
+                    button->deleteLater();
+                }
+            }
+        });
+    }
+
+    for (auto it = page_buttons_.cbegin(); it != page_buttons_.cend(); ++it) {
+        for (const QPointer<QAbstractButton> &button : it.value()) {
+            if (button) {
+                button->setVisible(it.key() == current);
+            }
+        }
+    }
+}
+
 void PreferencesDialog::selectPane(QString pane)
 {
     if (prefs_pane_to_item_.contains(pane)) {
@@ -712,7 +775,7 @@ void PreferencesDialog::on_showChangedValuesCheckBox_toggled(bool checked)
     pd_ui_->advancedView->expandAll();
 }
 
-void PreferencesDialog::apply()
+void PreferencesDialog::apply(bool closing)
 {
     char* err = NULL;
     unsigned int redissect_flags = 0;
@@ -795,8 +858,14 @@ void PreferencesDialog::apply()
     }
 
     if (redissect_flags & PREF_EFFECT_DISSECTION) {
-        /* Redissect all the packets, and re-evaluate the display filter. */
-        mainApp->emitAppSignal(MainApplication::PacketDissectionChanged);
+        /* Redissect all the packets, and re-evaluate the display filter.
+         * When closing, wait until the dialog is gone and the Lua debugger
+         * is no longer suppressed, so breakpoints fire in the redissection. */
+        if (closing) {
+            mainApp->queueAppSignal(MainApplication::PacketDissectionChanged);
+        } else {
+            mainApp->emitAppSignal(MainApplication::PacketDissectionChanged);
+        }
     }
 
     write_profile_recent();
@@ -810,7 +879,7 @@ void PreferencesDialog::apply()
 
 void PreferencesDialog::on_buttonBox_accepted()
 {
-    apply();
+    apply(true);
     accept();
 }
 
@@ -829,7 +898,7 @@ void PreferencesDialog::on_buttonBox_rejected()
 void PreferencesDialog::on_buttonBox_clicked(QAbstractButton *button)
 {
     if (pd_ui_->buttonBox->buttonRole(button) == QDialogButtonBox::ApplyRole) {
-        apply();
+        apply(false);
     }
 }
 

@@ -22,13 +22,15 @@
 #include "packet-e212.h"
 #include "packet-gsm_a_common.h"
 #include "packet-gtpv2.h"
+#include "packet-li-ps-pdu.h"
+#include "packet-lix2.h"
 
 void proto_reg_handoff_lix2(void);
 void proto_register_lix2(void);
 
 /* Initialize the protocol and registered fields */
 static int proto_lix2;
-static dissector_handle_t lix2_handle;
+//static dissector_handle_t lix2_handle;
 
 
 #include "packet-lix2-hf.c"
@@ -59,15 +61,12 @@ void proto_register_lix2(void) {
   proto_register_field_array(proto_lix2, hf, array_length(hf));
   proto_register_subtree_array(ett, array_length(ett));
 
-  lix2_handle = register_dissector("xiri", dissect_XIRIPayload_PDU, proto_lix2);
+  /* lix2_handle = */ register_dissector("xiri", dissect_XIRIPayload_PDU, proto_lix2);
 
   /* Get rid of unused code warnings */
   (void)&dissect_lix2_MMSElementDescriptor;
   (void)&dissect_lix2_MMSCancelStatus;
   (void)&lix2_MMSCancelStatus_vals;
-  (void)&dissect_lix2_LINotificationPayload;
-  (void)&dissect_lix2_CCPayload;
-  (void)&dissect_lix2_IRIPayload;
   (void)&hf_lix2_bCCRecipients_item;
   (void)&hf_lix2_cCRecipients_item;
   (void)&hf_lix2_expectedTimeAndDayOfWeekInTrajectory_item;

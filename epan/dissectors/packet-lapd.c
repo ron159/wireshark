@@ -74,7 +74,7 @@ static expert_field ei_lapd_abort;
 static expert_field ei_lapd_checksum_bad;
 
 static dissector_handle_t lapd_handle;
-static dissector_handle_t lapd_phdr_handle;
+//static dissector_handle_t lapd_phdr_handle;
 static dissector_handle_t linux_lapd_handle;
 static dissector_handle_t lapd_bitstream_handle;
 
@@ -469,6 +469,10 @@ dissect_lapd_phdr(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *dat
 	struct isdn_phdr *isdn = (struct isdn_phdr *)data;
 	uint32_t flags = LAPD_HAS_DIRECTION;
 
+	if (!isdn) {
+		return 0;
+	}
+
 	if (isdn->uton)
 		flags |= LAPD_USER_TO_NETWORK;
 	dissect_lapd_full(tvb, pinfo, tree, flags);
@@ -618,6 +622,12 @@ dissect_lapd_full(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint32_t 
 		proto_item_set_len(lapd_ti, lapd_header_len);
 
 	if (flags & LAPD_HAS_CRC) {
+
+		/* The frame must hold the header and the 2-byte checksum */
+		if (tvb_reported_length(tvb) < (unsigned)lapd_header_len + 2) {
+			lapd_log_abort(tvb, pinfo, lapd_tree, 0, "Frame too short for the checksum");
+			return;
+		}
 
 		/* check checksum */
 		checksum_offset = tvb_reported_length(tvb) - 2;
@@ -769,7 +779,7 @@ proto_register_lapd(void)
 	expert_register_field_array(expert_lapd, ei, array_length(ei));
 
 	lapd_handle = register_dissector("lapd", dissect_lapd, proto_lapd);
-	lapd_phdr_handle = register_dissector("lapd-phdr", dissect_lapd_phdr, proto_lapd);
+	/* lapd_phdr_handle = */ register_dissector("lapd-phdr", dissect_lapd_phdr, proto_lapd);
 	linux_lapd_handle = register_dissector("linux-lapd", dissect_linux_lapd, proto_lapd);
 	lapd_bitstream_handle = register_dissector("lapd-bitstream", dissect_lapd_bitstream, proto_lapd);
 

@@ -56,6 +56,7 @@
 #include <epan/to_str.h>
 #include <epan/crc32-tvb.h>
 #include <epan/tfs.h>
+#include <epan/proto_data.h>
 #include <wsutil/array.h>
 #include <wsutil/ws_roundup.h>
 #include "packet-tcp.h"
@@ -91,6 +92,9 @@ void proto_reg_handoff_stun(void);
  * -----------------------------------------------------------------------------------------------
  *  NONCE &  | 0x0014             | 0x0015 (*2)        | 0x0015             |                    |
  *  REALM    | 0x0015             | 0x0014             | 0x0014             |                    |
+ * -----------------------------------------------------------------------------------------------
+ *  0x0012   | REMOTE-ADDRESS     | N/A                | XOR-PEER-ADDRESS   |                    |
+ *           | (not XOR'ed)       |                    | (RFC 5766, XOR'ed) |                    |
  * -----------------------------------------------------------------------------------------------
  *  TURN     | RFC 5766/8656 or   | N/A                | RFC 5766:          | RFC 8656:          |
  *  Channels | Multiplexed TURN   |                    | 0x4000-0x7FFF used | 0x4000-0x4FFF used |
@@ -251,6 +255,7 @@ static expert_field ei_stun_wrong_msglen;
 static expert_field ei_stun_long_attribute;
 static expert_field ei_stun_unknown_attribute;
 static expert_field ei_stun_fingerprint_bad;
+static expert_field ei_stun_nesting;
 
 /* Structure containing transaction specific information */
 typedef struct _stun_transaction_t {
@@ -337,7 +342,7 @@ typedef struct _stun_conv_info_t {
 #define BANDWIDTH               0x0010 /* MS-TURN */
 /* 0x0011 reserved collision */
 #define DESTINATION_ADDRESS     0x0011 /* MS-TURN */
-#define XOR_PEER_ADDRESS        0x0012 /* RFC8656, MS-TURN */
+#define XOR_PEER_ADDRESS        0x0012 /* RFC8656; REMOTE-ADDRESS (not XOR'ed) in MS-TURN */
 #define DATA                    0x0013 /* RFC8656, MS-TURN */
 /* Note: REALM and NONCE have swapped attribute numbers in MS-TURN */
 #define REALM                   0x0014 /* RFC8489, MS-TURN uses 0x0015 */
@@ -895,6 +900,76 @@ get_stun_message_len(packet_info *pinfo _U_, tvbuff_t *tvb,
     }
 }
 
+/* Maximum depth of STUN carried in STUN (DATA attribute, ChannelData) */
+#define STUN_MAX_NESTING 4
+
+/*
+ * Pass the payload of a DATA attribute or ChannelData message to the
+ * heuristic dissectors, which may include STUN itself. Bound the nesting.
+ */
+static void
+stun_dissect_data_payload(tvbuff_t *next_tvb, packet_info *pinfo, proto_tree *tree)
+{
+    heur_dtbl_entry_t *hdtbl_entry;
+    unsigned depth = p_get_proto_depth(pinfo, proto_stun);
+
+    if (depth >= STUN_MAX_NESTING) {
+        proto_tree_add_expert_remaining(tree, pinfo, &ei_stun_nesting, next_tvb, 0);
+        return;
+    }
+    p_set_proto_depth(pinfo, proto_stun, depth + 1);
+    increment_dissection_depth(pinfo);
+    if (!dissector_try_heuristic(heur_subdissector_list, next_tvb, pinfo, tree, &hdtbl_entry, NULL)) {
+        call_dissector_only(data_handle, next_tvb, pinfo, tree, NULL);
+    }
+    decrement_dissection_depth(pinfo);
+    p_set_proto_depth(pinfo, proto_stun, depth);
+}
+
+/*
+ * Dissect an address attribute in the MAPPED-ADDRESS format, i.e. with the
+ * port and address in the clear (not XOR'ed).
+ */
+static void
+dissect_stun_address(tvbuff_t *tvb, packet_info *pinfo, proto_tree *att_tree,
+                     unsigned offset, uint16_t att_length, const char *attribute_name_str)
+{
+    const char *addr_str = NULL;
+    uint16_t    att_port;
+
+    if (att_length < 1)
+        return;
+    proto_tree_add_item(att_tree, hf_stun_att_reserved, tvb, offset, 1, ENC_NA);
+    if (att_length < 2)
+        return;
+    proto_tree_add_item(att_tree, hf_stun_att_family, tvb, offset+1, 1, ENC_BIG_ENDIAN);
+    if (att_length < 4)
+        return;
+    proto_tree_add_item_ret_uint16(att_tree, hf_stun_att_port, tvb, offset+2, 2, ENC_BIG_ENDIAN, &att_port);
+
+    switch (tvb_get_uint8(tvb, offset+1)) {
+    case 1:
+        if (att_length < 8)
+            break;
+        addr_str = tvb_ip_to_str(pinfo->pool, tvb, offset + 4);
+        proto_tree_add_item(att_tree, hf_stun_att_ipv4, tvb, offset+4, 4, ENC_BIG_ENDIAN);
+        break;
+
+    case 2:
+        if (att_length < 20)
+            break;
+        addr_str = tvb_ip6_to_str(pinfo->pool, tvb, offset + 4);
+        proto_tree_add_item(att_tree, hf_stun_att_ipv6, tvb, offset+4, 16, ENC_NA);
+        break;
+    }
+
+    if (addr_str != NULL) {
+        proto_item_append_text(att_tree, ": %s:%d", addr_str, att_port);
+        col_append_fstr(pinfo->cinfo, COL_INFO, " %s: %s:%d",
+                        attribute_name_str, addr_str, att_port);
+    }
+}
+
 /*
  * XXX: why is this done in this file by the STUN dissector? Why don't we
  * re-use the packet-turnchannel.c's dissect_turnchannel_message() function?
@@ -903,7 +978,6 @@ static int
 dissect_stun_message_channel_data(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint16_t msg_type, unsigned msg_length)
 {
     tvbuff_t *next_tvb;
-    heur_dtbl_entry_t *hdtbl_entry;
     int offset = CHANNEL_DATA_HDR_LEN;
 
     /* XXX: a TURN ChannelData message is not actually a STUN message. */
@@ -933,9 +1007,7 @@ dissect_stun_message_channel_data(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
 
     next_tvb = tvb_new_subset_length(tvb, offset, msg_length);
 
-    if (!dissector_try_heuristic(heur_subdissector_list, next_tvb, pinfo, tree, &hdtbl_entry, NULL)) {
-        call_dissector_only(data_handle, next_tvb, pinfo, tree, NULL);
-    }
+    stun_dissect_data_payload(next_tvb, pinfo, tree);
 
     return tvb_reported_length(tvb);
 }
@@ -958,7 +1030,8 @@ dissect_stun_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool i
     const char *msg_class_str;
     const char *msg_method_str;
     uint16_t    att_type, att_type_display;
-    uint16_t    att_length, att_length_pad, clear_port;
+    uint16_t    att_length, clear_port;
+    unsigned    att_length_pad;
     uint32_t    clear_ip[4];
     address     addr;
     unsigned    i;
@@ -970,7 +1043,6 @@ dissect_stun_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool i
     stun_transaction_t *stun_trans;
     wmem_tree_key_t     transaction_id_key[2];
     uint32_t            transaction_id[3];
-    heur_dtbl_entry_t  *hdtbl_entry;
     unsigned            reported_length;
     bool                is_turn = false;
     bool                found_turn_attributes = false;
@@ -1184,7 +1256,8 @@ dissect_stun_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool i
      * the first attribute in all MS-TURN messages.
      */
     unsigned int first_attr_off = tcp_framing_offset + STUN_HDR_LEN;
-    if (tvb_get_ntohs(tvb, first_attr_off) == MAGIC_COOKIE &&
+    if (tvb_bytes_exist(tvb, first_attr_off, ATTR_HDR_LEN + 4) &&
+        tvb_get_ntohs(tvb, first_attr_off) == MAGIC_COOKIE &&
         tvb_get_ntohl(tvb, first_attr_off + ATTR_HDR_LEN) == TURN_MAGIC_COOKIE) {
         switch (msg_type) {
         case MS_TURN_SEND:
@@ -1324,6 +1397,10 @@ dissect_stun_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool i
                 att_type_display ^= 1;
             }
             attribute_name_str = try_val_to_str_ext(att_type_display, &attributes_ext);
+            /* [MS-TURN] 2.2.2.11: 0x0012 is REMOTE-ADDRESS, not XOR-PEER-ADDRESS */
+            if ((network_version == NET_VER_MS_TURN) && (att_type == XOR_PEER_ADDRESS)) {
+                attribute_name_str = "REMOTE-ADDRESS";
+            }
             if (attribute_name_str){
                 ti = proto_tree_add_uint_format(att_all_tree, hf_stun_attr,
                                                 tvb, offset, ATTR_HDR_LEN+att_length_pad,
@@ -1406,44 +1483,8 @@ dissect_stun_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool i
             case OTHER_ADDRESS:
             case MS_ALT_MAPPED_ADDRESS:
             case MS_ALTERNATE_SERVER:
-            {
-                const char        *addr_str = NULL;
-                uint16_t           att_port;
-
-                if (att_length < 1)
-                    break;
-                proto_tree_add_item(att_tree, hf_stun_att_reserved, tvb, offset, 1, ENC_NA);
-                if (att_length < 2)
-                    break;
-                proto_tree_add_item(att_tree, hf_stun_att_family, tvb, offset+1, 1, ENC_BIG_ENDIAN);
-                if (att_length < 4)
-                    break;
-                proto_tree_add_item_ret_uint16(att_tree, hf_stun_att_port, tvb, offset+2, 2, ENC_BIG_ENDIAN, &att_port);
-
-                switch (tvb_get_uint8(tvb, offset+1)) {
-                case 1:
-                    if (att_length < 8)
-                        break;
-                    addr_str = tvb_ip_to_str(pinfo->pool, tvb, offset + 4);
-                    proto_tree_add_item(att_tree, hf_stun_att_ipv4, tvb, offset+4, 4, ENC_BIG_ENDIAN);
-                    break;
-
-                case 2:
-                    if (att_length < 20)
-                        break;
-                    addr_str = tvb_ip6_to_str(pinfo->pool, tvb, offset + 4);
-                    proto_tree_add_item(att_tree, hf_stun_att_ipv6, tvb, offset+4, 16, ENC_NA);
-                    break;
-                }
-
-                if (addr_str != NULL) {
-                    proto_item_append_text(att_tree, ": %s:%d", addr_str, att_port);
-                    col_append_fstr(pinfo->cinfo, COL_INFO, " %s: %s:%d",
-                                    attribute_name_str, addr_str, att_port);
-                }
-
+                dissect_stun_address(tvb, pinfo, att_tree, offset, att_length, attribute_name_str);
                 break;
-            }
             case CHANGE_REQUEST:
             {
                 bool change_ip, change_port;
@@ -1552,7 +1593,7 @@ dissect_stun_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool i
                    proto_tree_add_item_ret_uint(att_tree, hf_stun_att_pw_alg, tvb, loopoffset, 2, ENC_BIG_ENDIAN, &alg);
                    proto_tree_add_item_ret_uint(att_tree, hf_stun_att_pw_alg_param_len, tvb, loopoffset+2, 2, ENC_BIG_ENDIAN, &alg_param_len);
                    if (alg_param_len > 0) {
-                       if (alg_param_len+4 >= remaining)
+                       if (alg_param_len + 4 <= remaining)
                            proto_tree_add_item(att_tree, hf_stun_att_pw_alg_param_data, tvb, loopoffset+4, alg_param_len, ENC_NA);
                        else {
                            proto_tree_add_expert_format(att_tree, pinfo, &ei_stun_short_packet, tvb,
@@ -1563,9 +1604,12 @@ dissect_stun_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool i
                    /* Hopefully, in case MS-TURN ever gets PASSWORD-ALGORITHM(S) support they will add it with padding */
                    alg_param_len_pad = WS_ROUNDUP_4(alg_param_len);
 
-                   if (alg_param_len < alg_param_len_pad)
-                       proto_tree_add_uint(att_tree, hf_stun_att_padding, tvb, loopoffset+alg_param_len, alg_param_len_pad-alg_param_len, alg_param_len_pad-alg_param_len);
-                   remaining -= (alg_param_len_pad + 4);
+                   if (alg_param_len < alg_param_len_pad && alg_param_len_pad + 4 <= remaining)
+                       proto_tree_add_uint(att_tree, hf_stun_att_padding, tvb, loopoffset+4+alg_param_len, alg_param_len_pad-alg_param_len, alg_param_len_pad-alg_param_len);
+                   if (alg_param_len_pad + 4 >= remaining)
+                       remaining = 0;
+                   else
+                       remaining -= (alg_param_len_pad + 4);
                    if ((att_type_display == PASSWORD_ALGORITHM) && (remaining > 0)) {
                        proto_tree_add_expert_format(att_tree, pinfo, &ei_stun_long_attribute, tvb,
                            loopoffset, remaining, " (PASSWORD-ALGORITHM)");
@@ -1575,6 +1619,14 @@ dissect_stun_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool i
                 break;
             }
             case XOR_PEER_ADDRESS:
+                if (network_version == NET_VER_MS_TURN) {
+                    /* [MS-TURN] 2.2.2.11: REMOTE-ADDRESS has the same format
+                     * as MAPPED-ADDRESS, the peer address is not XOR'ed. */
+                    found_turn_attributes = true;
+                    dissect_stun_address(tvb, pinfo, att_tree, offset, att_length, attribute_name_str);
+                    break;
+                }
+                /* Fallthrough */
             case XOR_RELAYED_ADDRESS:
                 found_turn_attributes = true;
                 /* Fallthrough */
@@ -1726,9 +1778,7 @@ dissect_stun_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool i
 
                     next_tvb = tvb_new_subset_length(tvb, offset, att_length);
 
-                    if (!dissector_try_heuristic(heur_subdissector_list, next_tvb, pinfo, att_tree, &hdtbl_entry, NULL)) {
-                        call_dissector_only(data_handle, next_tvb, pinfo, att_tree, NULL);
-                    }
+                    stun_dissect_data_payload(next_tvb, pinfo, att_tree);
 
                 }
                 found_turn_attributes = true;
@@ -2400,6 +2450,9 @@ proto_register_stun(void)
 
         { &ei_stun_fingerprint_bad,
         { "stun.att.crc32.bad", PI_CHECKSUM, PI_WARN, "Bad Fingerprint", EXPFILL }},
+
+        { &ei_stun_nesting,
+        { "stun.nesting", PI_PROTOCOL, PI_WARN, "STUN nested too deeply, not dissected", EXPFILL }},
     };
 
     module_t *stun_module;

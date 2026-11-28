@@ -4680,7 +4680,7 @@ mbim_dissect_event_entry(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, un
                                                  val_to_str_const(cid, mbim_uuid_info[uuid_idx].cid_list, "Unknown"), cid);
             }
         } else if (uuid_idx == UUID_EXT_IDX) {
-            proto_tree_add_uint_format_value(tree, hf_mbim_device_service_element_cid, tvb, offset, 4, cid, "%s (%u)",
+            proto_tree_add_uint_format_value(tree, hf_mbim_event_entry_cid, tvb, offset, 4, cid, "%s (%u)",
                                              val_to_str_const(cid, uuid_ext_info->uuid_cid_list, "Unknown"), cid);
         } else {
             proto_tree_add_uint(tree, hf_mbim_event_entry_cid, tvb, offset, 4, cid);
@@ -10011,7 +10011,7 @@ void mbim_register_uuid_ext(struct mbim_uuid_ext *uuid_ext)
         mbim_uuid_ext_hash = wmem_map_new(wmem_epan_scope(), mbim_uuid_hash, mbim_uuid_equal);
     }
 
-    uuid_key = (uint32_t *)wmem_alloc(wmem_epan_scope(), 4*sizeof(uint32_t));
+    uuid_key = wmem_alloc_array(wmem_epan_scope(), uint32_t, 4);
     memcpy(uuid_key, uuid_ext->uuid, 4*sizeof(uint32_t));
     wmem_map_insert(mbim_uuid_ext_hash, uuid_key, uuid_ext);
 }

@@ -5599,7 +5599,6 @@ static int32_t propertyArrayIndex = -1;
 static uint32_t object_type = 4096;
 
 static uint8_t bacapp_flags;
-static uint8_t bacapp_seq;
 
 /* Defined to allow vendor identifier registration of private transfer dissectors */
 static dissector_table_t bacapp_dissector_table;
@@ -5607,21 +5606,22 @@ static dissector_table_t bacapp_dissector_table;
 
 /* Stat: BACnet Packets sorted by IP */
 /* XXX - Should probably be passed into functions and not be global */
-static bacapp_info_value_t bacinfo;
+/* Allocated per call in pinfo->pool, so that each tapped PDU keeps its own values */
+static bacapp_info_value_t *bacinfo;
 
 static const char* st_str_packets_by_ip = "BACnet Packets by IP";
 static const char* st_str_packets_by_ip_dst = "By Destination";
 static const char* st_str_packets_by_ip_src = "By Source";
 static int st_node_packets_by_ip = -1;
-static int st_node_packets_by_ip_dst = -1;
-static int st_node_packets_by_ip_src = -1;
+//static int st_node_packets_by_ip_dst = -1;
+//static int st_node_packets_by_ip_src = -1;
 
 static void
 bacapp_packet_stats_tree_init(stats_tree* st)
 {
     st_node_packets_by_ip = stats_tree_create_pivot(st, st_str_packets_by_ip, 0);
-    st_node_packets_by_ip_src = stats_tree_create_node(st, st_str_packets_by_ip_src, st_node_packets_by_ip, STAT_DT_INT, true);
-    st_node_packets_by_ip_dst = stats_tree_create_node(st, st_str_packets_by_ip_dst, st_node_packets_by_ip, STAT_DT_INT, true);
+    /* st_node_packets_by_ip_src = */ stats_tree_create_node(st, st_str_packets_by_ip_src, st_node_packets_by_ip, STAT_DT_INT, true);
+    /* st_node_packets_by_ip_dst = */ stats_tree_create_node(st, st_str_packets_by_ip_dst, st_node_packets_by_ip, STAT_DT_INT, true);
 }
 
 static char *
@@ -5823,19 +5823,19 @@ static int
 updateBacnetInfoValue(int whichval, const char *data)
 {
     if (whichval == BACINFO_SERVICE) {
-        bacinfo.service_type = data;
+        bacinfo->service_type = data;
         return 0;
     }
     if (whichval == BACINFO_INVOKEID) {
-        bacinfo.invoke_id = data;
+        bacinfo->invoke_id = data;
         return 0;
     }
     if (whichval == BACINFO_OBJECTID) {
-        bacinfo.object_ident = data;
+        bacinfo->object_ident = data;
         return 0;
     }
     if (whichval == BACINFO_INSTANCEID) {
-        bacinfo.instance_ident = data;
+        bacinfo->instance_ident = data;
         return 0;
     }
     return -1;
@@ -5998,7 +5998,7 @@ static bool
 fUnsigned64(tvbuff_t *tvb, unsigned offset, uint32_t lvt, uint64_t *val)
 {
     bool valid = false;
-    int64_t  value = 0;
+    uint64_t value = 0;
     uint8_t  data;
 
     if (lvt && (lvt <= 8)) {
@@ -7405,12 +7405,21 @@ fCharacterStringBase(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsign
         offs = fTagHeader(tvb, pinfo, offset, &tag_no, &tag_info, &lvt);
         offset += offs;
 
+        if (lvt == 0) {
+            /* No room for the character set byte */
+            proto_tree_add_expert_remaining(tree, pinfo, &ei_bacapp_bad_length, tvb, start);
+            return tvb_reported_length(tvb);
+        }
         character_set = tvb_get_uint8(tvb, offset);
         offset++;
         lvt--;
 
         /* Account for code page if DBCS */
         if (character_set == IBM_MS_DBCS) {
+            if (lvt < 2) {
+                proto_tree_add_expert_remaining(tree, pinfo, &ei_bacapp_bad_length, tvb, start);
+                return tvb_reported_length(tvb);
+            }
             offset += 2;
             lvt -= 2;
         }
@@ -7533,8 +7542,13 @@ fBitStringTagVSBase(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigne
     proto_tree     *subtree = tree;
 
     offs = fTagHeader(tvb, pinfo, offset, &tag_no, &tag_info, &lvt);
-    numberOfBytes = lvt-1; /* Ignore byte for unused bit count */
     offset += offs;
+    if (lvt == 0) {
+        /* No room for the unused bit count byte */
+        proto_tree_add_expert_remaining(tree, pinfo, &ei_bacapp_bad_length, tvb, start);
+        return tvb_reported_length(tvb);
+    }
+    numberOfBytes = lvt-1; /* Ignore byte for unused bit count */
     unused  = tvb_get_uint8(tvb, offset); /* get the unused Bits */
 
     memset(bf_arr, 0, sizeof(bf_arr));
@@ -8805,7 +8819,7 @@ fSubscribeCOVPropertyRequest(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
             break;
         case 4: /* monitoredPropertyIdentifier */
             if (tag_is_opening(tag_info)) {
-                subtree = proto_tree_add_subtree(subtree, tvb, offset, 1, ett_bacapp_value, NULL, "monitoredPropertyIdentifier");
+                subtree = proto_tree_add_subtree(tree, tvb, offset, 1, ett_bacapp_value, NULL, "monitoredPropertyIdentifier");
                 offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);
                 offset  = fBACnetPropertyReference(tvb, pinfo, subtree, offset, 1);
                 offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);
@@ -11263,6 +11277,7 @@ fEventNotificationSubscription(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
     uint8_t     tag_no, tag_info;
     uint32_t    lvt;
     proto_tree *subtree;
+    proto_tree *subscription_tree = tree;
     unsigned    itemno = 1;
 
     while (tvb_reported_length_remaining(tvb, offset) > 0 && offset > lastoffset) {  /* exit loop if nothing happens inside */
@@ -11273,24 +11288,24 @@ fEventNotificationSubscription(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
         }
         switch (tag_no) {
         case 0: /* recipient  */
-            tree = proto_tree_add_subtree_format(tree, tvb, offset, 1,
+            subscription_tree = proto_tree_add_subtree_format(tree, tvb, offset, 1,
               ett_bacapp_value, NULL, "Subscription %d", itemno);    /* add tree label and indent */
             itemno = itemno + 1;
 
-            subtree = proto_tree_add_subtree(tree, tvb, offset, 1,
+            subtree = proto_tree_add_subtree(subscription_tree, tvb, offset, 1,
               ett_bacapp_value, NULL, "Recipient: ");    /* add tree label and indent */
             offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt); /* show context open */
             offset = fRecipient(tvb, pinfo, subtree, offset);
             offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);  /* show context close */
             break;
         case 1: /* process-identifier  */
-            offset = fUnsignedTag(tvb, pinfo, tree, offset, "Process Identifier: ");
+            offset = fUnsignedTag(tvb, pinfo, subscription_tree, offset, "Process Identifier: ");
             break;
         case 2: /* issue-confirmed-notifications  */
-            offset = fBooleanTag(tvb, pinfo, tree, offset, "Issue Confirmed Notifications: ");
+            offset = fBooleanTag(tvb, pinfo, subscription_tree, offset, "Issue Confirmed Notifications: ");
             break;
         case 3: /* time-remaining  */
-            offset = fUnsignedTag(tvb, pinfo, tree, offset, "Time Remaining: ");
+            offset = fUnsignedTag(tvb, pinfo, subscription_tree, offset, "Time Remaining: ");
             break;
         default:
             return offset;
@@ -13598,7 +13613,7 @@ fAddListElementRequest(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsi
             break;
         case 3: /* listOfElements */
             if (tag_is_opening(tag_info)) {
-                subtree = proto_tree_add_subtree(subtree, tvb, offset, 1, ett_bacapp_value, NULL, "listOfElements");
+                subtree = proto_tree_add_subtree(tree, tvb, offset, 1, ett_bacapp_value, NULL, "listOfElements");
                 offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);
                 offset  = fAbstractSyntaxNType(tvb, pinfo, subtree, offset);
                 fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);
@@ -13873,13 +13888,13 @@ fAuditLogQueryParameters(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, un
 
         switch (tag_no) {
         case 0: /* query-by-target-parameters */
-            subtree = proto_tree_add_subtree(subtree, tvb, offset, 1, ett_bacapp_value, NULL, "target-parameters: ");
+            subtree = proto_tree_add_subtree(tree, tvb, offset, 1, ett_bacapp_value, NULL, "target-parameters: ");
             offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);
             offset  = fAuditLogQueryByTargetParameters(tvb, pinfo, subtree, offset);
             offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);
             break;
         case 1: /* query-by-source-parameters */
-            subtree = proto_tree_add_subtree(subtree, tvb, offset, 1, ett_bacapp_value, NULL, "source-parameters: ");
+            subtree = proto_tree_add_subtree(tree, tvb, offset, 1, ett_bacapp_value, NULL, "source-parameters: ");
             offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);
             offset  = fAuditLogQueryBySourceParameters(tvb, pinfo, subtree, offset);
             offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);
@@ -13909,7 +13924,7 @@ fAuditLogQueryRequest(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsig
             offset = fObjectIdentifier(tvb, pinfo, tree, offset, hf_bacapp_object_identifier);
             break;
         case 1: /* query-parameters */
-            subtree = proto_tree_add_subtree(subtree, tvb, offset, 1, ett_bacapp_value, NULL, "query-parameters: ");
+            subtree = proto_tree_add_subtree(tree, tvb, offset, 1, ett_bacapp_value, NULL, "query-parameters: ");
             offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);
             offset = fAuditLogQueryParameters(tvb, pinfo, subtree, offset);
             offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);
@@ -13978,7 +13993,7 @@ fAuditLogQueryAck(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigned 
             offset = fObjectIdentifier(tvb, pinfo, tree, offset, hf_bacapp_object_identifier);
             break;
         case 1: /* records */
-            subtree = proto_tree_add_subtree(subtree, tvb, offset, 1, ett_bacapp_value, NULL, "records: ");
+            subtree = proto_tree_add_subtree(tree, tvb, offset, 1, ett_bacapp_value, NULL, "records: ");
             offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);
             offset = fAuditLogRecordResult(tvb, pinfo, subtree, offset);
             offset += fTagHeaderTree(tvb, pinfo, subtree, offset, &tag_no, &tag_info, &lvt);
@@ -14631,7 +14646,9 @@ static unsigned
 // NOLINTNEXTLINE(misc-no-recursion)
 fPriorityArray(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigned offset)
 {
-    char  i = 1, *str_ar;
+    uint32_t i = 1;
+    bool single = false;
+    char  *str_ar;
     unsigned lastoffset = 0;
     uint8_t tag_no;
     uint8_t tag_info;
@@ -14645,12 +14662,13 @@ fPriorityArray(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigned off
         BACnetARRAY refers to this as all elements of the array.
         If the optional index is specified for a BACnetARRAY,
         then that specific array element is referenced. */
-        i = propertyArrayIndex;
+        i = (uint32_t)propertyArrayIndex;
+        single = true;
     }
     while (tvb_reported_length_remaining(tvb, offset) > 0) {
         /* exit loop if nothing happens inside */
         lastoffset = offset;
-        str_ar = wmem_strdup_printf(pinfo->pool, "%s[%d]: ",
+        str_ar = wmem_strdup_printf(pinfo->pool, "%s[%u]: ",
             val_to_split_str(pinfo->pool, 87 , 512,
                 BACnetPropertyIdentifier,
                 ASHRAE_Reserved_Fmt,
@@ -14679,8 +14697,9 @@ fPriorityArray(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigned off
                 offset = fApplicationTypes(tvb, pinfo, tree, offset, str_ar);
             }
         }
-        /* there are only 16 priority array elements */
-        if (i > 16) {
+        /* there are only 16 priority array elements, and a given
+           index selects exactly one of them */
+        if (single || i > 16) {
             break;
         }
         if (offset <= lastoffset) break;     /* nothing happened, exit loop */
@@ -15676,16 +15695,15 @@ fStartConfirmed(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *bacapp_tree, 
     int         tmp;
     unsigned    extra = 2;
 
-    bacapp_seq = 0;
     tmp = tvb_get_int8(tvb, offset);
     bacapp_flags = tmp & 0x0f;
 
     if (ack == 0) {
         extra = 3;
     }
-    *svc = tvb_get_int8(tvb, offset+extra);
+    *svc = tvb_get_uint8(tvb, offset+extra);
     if (bacapp_flags & 0x08)
-        *svc = tvb_get_int8(tvb, offset+extra+2);
+        *svc = tvb_get_uint8(tvb, offset+extra+2);
 
     proto_tree_add_item(bacapp_tree, hf_bacapp_type, tvb, offset, 1, ENC_BIG_ENDIAN);
     tc = proto_tree_add_item(bacapp_tree, hf_bacapp_pduflags, tvb, offset, 1, ENC_BIG_ENDIAN);
@@ -15703,7 +15721,6 @@ fStartConfirmed(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *bacapp_tree, 
     offset++;
     proto_tree_add_item(bacapp_tree, hf_bacapp_invoke_id, tvb, offset++, 1, ENC_BIG_ENDIAN);
     if (bacapp_flags & 0x08) {
-        bacapp_seq = tvb_get_uint8(tvb, offset);
         proto_tree_add_item(bacapp_tree, hf_bacapp_sequence_number, tvb,
             offset++, 1, ENC_BIG_ENDIAN);
         proto_tree_add_item(bacapp_tree, hf_bacapp_window_size, tvb,
@@ -16112,10 +16129,6 @@ do_the_dissection(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
     flag = tvb_get_int8(tvb, 0);
     bacapp_type = (flag >> 4) & 0x0f;
 
-    if (tvb == NULL) {
-        return 0;
-    }
-
     /* ASHRAE 135-2001 20.1.1 */
     switch (bacapp_type) {
     case BACAPP_TYPE_CONFIRMED_SERVICE_REQUEST: /* BACnet-Confirmed-Service-Request */
@@ -16172,6 +16185,11 @@ dissect_bacapp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _
     static const char uconfsreqstr[] = " (Unconfirmed Service Request)";
     static const char confsreqstr[]  = " (Confirmed Service Request)";
 
+    /* Do not carry the decoding context over from the previous packet */
+    propertyIdentifier = -1;
+    propertyArrayIndex = -1;
+    object_type = 4096;
+
     col_set_str(pinfo->cinfo, COL_PROTOCOL, "BACnet-APDU");
     col_clear(pinfo->cinfo, COL_INFO);
 
@@ -16182,10 +16200,7 @@ dissect_bacapp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _
     col_add_fstr(pinfo->cinfo, COL_INFO, "%-16s",
         val_to_str_const(bacapp_type, BACnetTypeName, "# unknown APDU #"));
 
-    bacinfo.service_type = NULL;
-    bacinfo.invoke_id = NULL;
-    bacinfo.instance_ident = NULL;
-    bacinfo.object_ident = NULL;
+    bacinfo = wmem_new0(pinfo->pool, bacapp_info_value_t);
 
     switch (bacapp_type) {
     case BACAPP_TYPE_CONFIRMED_SERVICE_REQUEST:
@@ -16434,7 +16449,7 @@ dissect_bacapp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _
     pinfo->fragmented = save_fragmented;
 
     /* tapping */
-    tap_queue_packet(bacapp_tap, pinfo, &bacinfo);
+    tap_queue_packet(bacapp_tap, pinfo, bacinfo);
     return tvb_captured_length(tvb);
 }
 

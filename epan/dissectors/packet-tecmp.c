@@ -27,6 +27,7 @@
 
 #include <config.h>
 #include <epan/packet.h>
+#include <epan/exceptions.h>
 #include <epan/etypes.h>
 #include <epan/expert.h>
 #include <epan/uat.h>
@@ -124,7 +125,7 @@ static int hf_tecmp_payload_data_flags_sleep;
 
 /* CAN and CAN-FD DATA */
 static int hf_tecmp_payload_data_flags_ack;
-static int hf_tecmp_payload_data_flags_rtr;  /* CAN DATA only */
+static int hf_tecmp_payload_data_flags_rtr;  /* CAN DATA only (RX and TX) */
 static int hf_tecmp_payload_data_flags_esi;  /* CAN-FD DATA only */
 static int hf_tecmp_payload_data_flags_ide;
 static int hf_tecmp_payload_data_flags_err;
@@ -148,6 +149,7 @@ static int hf_tecmp_payload_data_flags_ppi;
 static int hf_tecmp_payload_data_flags_cas;
 static int hf_tecmp_payload_data_flags_header_crc_err;
 static int hf_tecmp_payload_data_flags_frame_crc_err;
+static int hf_tecmp_payload_data_flags_fr_channel;
 
 /* UART/RS232 ASCII*/
 static int hf_tecmp_payload_data_flags_dl;
@@ -823,9 +825,9 @@ static const value_string tecmp_payload_flexray_tx_mode[] = {
     {0, NULL}
 };
 
-static const true_false_string tfs_tecmp_i2c_direction = {
-    "Read",
-    "Write"
+static const true_false_string tfs_tecmp_flexray_channel = {
+    "B",
+    "A"
 };
 
 #define TECMP_I2C_CONTROL_ACK_REPEATED_START 3
@@ -884,6 +886,7 @@ static const value_string tecmp_timesync_event_flags[] = {
 #define DATA_FLAG_FR_WUS                0x0008
 #define DATA_FLAG_FR_PPI                0x0010
 #define DATA_FLAG_FR_CAS                0x0020
+#define DATA_FLAG_FR_CHANNEL            0x0800
 #define DATA_FLAG_FR_HDR_CRC_ERR        0x1000
 #define DATA_FLAG_FR_FRAME_CRC_ERR      0x2000
 
@@ -1439,6 +1442,7 @@ dissect_tecmp_entry_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
         &hf_tecmp_payload_data_flags_can_ack_del_err,
         &hf_tecmp_payload_data_flags_can_crc_del_err,
         &hf_tecmp_payload_data_flags_can_bit_stuff_err,
+        &hf_tecmp_payload_data_flags_rtr,
         NULL
     };
 
@@ -1476,6 +1480,7 @@ dissect_tecmp_entry_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
 
         &hf_tecmp_payload_data_flags_frame_crc_err,
         &hf_tecmp_payload_data_flags_header_crc_err,
+        &hf_tecmp_payload_data_flags_fr_channel,
         &hf_tecmp_payload_data_flags_cas,
         &hf_tecmp_payload_data_flags_ppi,
         &hf_tecmp_payload_data_flags_wus,
@@ -1488,6 +1493,7 @@ dissect_tecmp_entry_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
     static int * const dataflags_flexray_tx_data[] = {
 
         &hf_tecmp_payload_data_flags_use_header_crc_value,
+        &hf_tecmp_payload_data_flags_fr_channel,
         &hf_tecmp_payload_data_flags_tx_mode,
         NULL
     };
@@ -2064,12 +2070,11 @@ dissect_tecmp_control_msg(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, u
                     proto_tree_add_uint_format(tecmp_tree, hf_tecmp_payload_ctrl_msg_can_replay_fill_level_queue_length, tvb, offset, 1, queue_level, "Queue %d Fill Level: %d", i, queue_level);
                     offset += 1;
                 }
-                offset += 1;
 
                 break;
 
             case TECMP_CTRL_MSG_FR_POC_STATE:
-                ti = proto_tree_add_item(tecmp_tree, hf_tecmp_payload_ctrl_msg_flexray_poc_interface_id, tvb, offset, 4, ENC_BIG_ENDIAN);
+                ti = proto_tree_add_item_ret_uint(tecmp_tree, hf_tecmp_payload_ctrl_msg_flexray_poc_interface_id, tvb, offset, 4, ENC_BIG_ENDIAN, &interface_id);
                 add_interface_id_text_and_name(ti, interface_id, tvb, offset);
                 offset += 4;
 
@@ -2079,7 +2084,7 @@ dissect_tecmp_control_msg(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, u
                 break;
 
             case TECMP_CTRL_MSG_10BASE_T1S:
-                ti = proto_tree_add_item(tecmp_tree, hf_tecmp_payload_ctrl_msg_10baset1s_interface_id, tvb, offset, 4, ENC_BIG_ENDIAN);
+                ti = proto_tree_add_item_ret_uint(tecmp_tree, hf_tecmp_payload_ctrl_msg_10baset1s_interface_id, tvb, offset, 4, ENC_BIG_ENDIAN, &interface_id);
                 add_interface_id_text_and_name(ti, interface_id, tvb, offset);
                 offset += 4;
 
@@ -2110,7 +2115,7 @@ dissect_tecmp_control_msg(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, u
                 break;
             }
 
-            if (length + (unsigned)16 - (offset - offset_orig) > 0) {
+            if (length + (unsigned)16 > (offset - offset_orig)) {
                 proto_tree_add_item(tecmp_tree, hf_tecmp_payload_ctrl_msg_unparsed_bytes, tvb, offset, length + (unsigned)16 - (offset - offset_orig), ENC_NA);
 
                 col_append_str(pinfo->cinfo, COL_INFO, ": ");
@@ -2253,7 +2258,7 @@ dissect_tecmp_status_device(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 
 static int
 dissect_data(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, uint16_t device_id, uint8_t msg_type, uint16_t data_type, uint32_t interface_id) {
-    tecmp_info_t tecmp_info;
+    tecmp_info_t tecmp_info = {0};
     int          dissected_bytes;
 
     tecmp_info.interface_id = interface_id;
@@ -2285,13 +2290,18 @@ dissect_ethernet_payload(tvbuff_t *sub_tvb, uint32_t offset, uint32_t length, pa
     int32_t len_saved = pinfo->fd->pkt_len;
     pinfo->fd->pkt_len = length;
 
-    if (show_ethernet_in_tecmp_tree) {
-        call_dissector(eth_handle, payload_tvb, pinfo, tecmp_tree);
-    } else {
-        call_dissector(eth_handle, payload_tvb, pinfo, tree);
+    TRY {
+        if (show_ethernet_in_tecmp_tree) {
+            call_dissector(eth_handle, payload_tvb, pinfo, tecmp_tree);
+        } else {
+            call_dissector(eth_handle, payload_tvb, pinfo, tree);
+        }
     }
-
-    pinfo->fd->pkt_len = len_saved;
+    FINALLY {
+        /* restore the persistent frame length even on an exception */
+        pinfo->fd->pkt_len = len_saved;
+    }
+    ENDTRY;
 }
 
 static int
@@ -2447,8 +2457,7 @@ dissect_tecmp_log_or_replay_stream(tvbuff_t *tvb, packet_info *pinfo, proto_tree
                 /* lets set it based on config */
                 fr_info.bus_id = ht_interface_config_to_bus_id(interface_id);
 
-                /* we assume "FlexRay Channel A" since we cannot know */
-                fr_info.ch = 0;
+                fr_info.ch = (dataflags & DATA_FLAG_FR_CHANNEL) ? 1 : 0;
 
                 proto_tree_add_item_ret_uint(tecmp_tree, hf_tecmp_payload_data_cycle, sub_tvb, offset2, 1, ENC_NA, &tmp);
                 fr_info.cc = (uint8_t)tmp;
@@ -3276,6 +3285,7 @@ proto_register_tecmp_payload(void) {
         { &hf_tecmp_payload_data_flags_cas,                                 { "Collision Avoidance Symbol", "tecmp.payload.data_flags.collision_avoidance_symbol", FT_BOOLEAN, 16, NULL, DATA_FLAG_FR_CAS, NULL, HFILL } },
         { &hf_tecmp_payload_data_flags_header_crc_err,                      { "Header CRC Error", "tecmp.payload.data_flags.header_crc_error", FT_BOOLEAN, 16, NULL, DATA_FLAG_FR_HDR_CRC_ERR, NULL, HFILL } },
         { &hf_tecmp_payload_data_flags_frame_crc_err,                       { "Frame CRC Error", "tecmp.payload.data_flags.frame_crc_error", FT_BOOLEAN, 16, NULL, DATA_FLAG_FR_FRAME_CRC_ERR, NULL, HFILL } },
+        { &hf_tecmp_payload_data_flags_fr_channel,                          { "Channel", "tecmp.payload.data_flags.channel", FT_BOOLEAN, 16, TFS(&tfs_tecmp_flexray_channel), DATA_FLAG_FR_CHANNEL, NULL, HFILL } },
 
         /* UART/RS232 ASCII */
         { &hf_tecmp_payload_data_flags_dl,                                  { "DL", "tecmp.payload.data_flags.dl", FT_UINT16, BASE_DEC, VALS(tecmp_payload_rs232_uart_dl_types), 0x000e, NULL, HFILL } },
@@ -3357,7 +3367,7 @@ proto_register_tecmp_payload(void) {
         { &hf_tecmp_payload_data_i2c_address_10bit,                         { "Address 10bit", "tecmp.payload.i2c_address_10bit", FT_UINT16, BASE_HEX_DEC, NULL, 0, NULL, HFILL}},
         { &hf_tecmp_payload_data_i2c_address1,                              { "Address (first part of 10bit address)", "tecmp.payload.i2c_10bit_address_first_byte", FT_UINT8, BASE_HEX_DEC, NULL, 0xfe, NULL, HFILL} },
         { &hf_tecmp_payload_data_i2c_address2,                              { "Address (last 8bit of 10bit address)", "tecmp.payload.i2c_10bit_address_second_byte", FT_UINT8, BASE_HEX_DEC, NULL, 0x0, NULL, HFILL} },
-        { &hf_tecmp_payload_data_i2c_direction,                             { "Direction", "tecmp.payload.i2c_direction", FT_BOOLEAN, 8, TFS(&tfs_tecmp_i2c_direction), 0x01, NULL, HFILL } },
+        { &hf_tecmp_payload_data_i2c_direction,                             { "Direction", "tecmp.payload.i2c_direction", FT_BOOLEAN, 8, TFS(&tfs_read_write), 0x01, NULL, HFILL } },
         { &hf_tecmp_payload_data_i2c_control_char,                          { "Control Char", "tecmp.payload.i2c_control", FT_UINT8, BASE_HEX_DEC, VALS(tecmp_i2c_control), 0x0, NULL, HFILL} },
         { &hf_tecmp_payload_data_i2c_data_byte,                             { "Data Byte", "tecmp.payload.i2c_data", FT_UINT8, BASE_HEX_DEC, NULL, 0x0, NULL, HFILL } },
 

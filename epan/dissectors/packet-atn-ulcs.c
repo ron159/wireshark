@@ -127,7 +127,6 @@ static dissector_handle_t atn_cpdlc_handle;
 
 static int proto_atn_ulcs;
 static uint32_t ulcs_context_value;
-static const char *object_identifier_id;
 
 static wmem_tree_t *aarq_data_tree;
 static wmem_tree_t *atn_conversation_tree;
@@ -370,7 +369,7 @@ dissect_atn_ulcs_T_pdv_list_presentation_data_values_arbitrary(tvbuff_t *tvb _U_
       switch(ulcs_context_value){
           case  1: /* ACSE PDU*/
               atn_ulcs_tree = proto_tree_add_subtree(
-                  root_tree, tvb, offset, 0,
+                  root_tree, tvb, offset >> 3, 0,
                   ett_atn_acse, NULL, ATN_ACSE_PROTO );
 
               dissect_ACSE_apdu_PDU(
@@ -648,8 +647,6 @@ dissect_atn_ulcs_T_externalt_encoding_arbitrary(tvbuff_t *tvb _U_, uint32_t offs
               NULL);
     }
   }
-
-  offset += tvb_reported_length_remaining(tvb, offset);
 
 
   return offset;
@@ -960,15 +957,6 @@ dissect_atn_ulcs_ACSE_requirements(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_
 static unsigned
 dissect_atn_ulcs_Mechanism_name(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
 
-    offset = dissect_per_object_identifier(
-        tvb,
-        offset,
-        actx,
-        tree,
-        hf_index,
-        NULL);
-
-
   offset = dissect_per_object_identifier(
       tvb,
       offset,
@@ -1005,20 +993,7 @@ dissect_atn_ulcs_EXTERNAL(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *ac
 static unsigned
 dissect_atn_ulcs_T_other_mechanism_value(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
 
-    offset=call_ber_oid_callback(
-        object_identifier_id,
-        tvb,
-        offset,
-        actx->pinfo,
-        tree, NULL);
-
-
-    offset=call_ber_oid_callback(
-        object_identifier_id,
-        tvb,
-        offset,
-        actx->pinfo,
-        tree, NULL);
+    offset = dissect_per_open_type(tvb, offset, actx, tree, hf_index, NULL);
 
 
   return offset;
@@ -1130,35 +1105,38 @@ dissect_atn_ulcs_AARQ_apdu(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *a
     atn_conversation_t *atn_cv = NULL;
     uint32_t aircraft_24_bit_address = 0;
 
-    /* AARQ/DT: dstref present, srcref is always zero */
-    if((pinfo->clnp_dstref) && (!pinfo->clnp_srcref)){
+    /* conversations and AARQ data are only updated on the first pass */
+    if (!PINFO_FD_VISITED(pinfo)) {
+        /* AARQ/DT: dstref present, srcref is always zero */
+        if((pinfo->clnp_dstref) && (!pinfo->clnp_srcref)){
 
-        atn_cv = find_atn_conversation(
-            &pinfo->dst,
-            pinfo->clnp_dstref,
-            &pinfo->src );
-        if(!atn_cv){
-            atn_cv = wmem_new(wmem_file_scope(), atn_conversation_t);
-            atn_cv->ae_qualifier = unknown;
-            create_atn_conversation(&pinfo->dst,
+            atn_cv = find_atn_conversation(
+                &pinfo->dst,
                 pinfo->clnp_dstref,
-                &pinfo->src ,
-                atn_cv);
+                &pinfo->src );
+            if(!atn_cv){
+                atn_cv = wmem_new(wmem_file_scope(), atn_conversation_t);
+                atn_cv->ae_qualifier = unknown;
+                create_atn_conversation(&pinfo->dst,
+                    pinfo->clnp_dstref,
+                    &pinfo->src ,
+                    atn_cv);
+            }
         }
-    }
 
-  /* AARQ/CR: srcref present, dstref is always zero */
-    if((!pinfo->clnp_dstref) && (pinfo->clnp_srcref)){
-        atn_cv = find_atn_conversation(&pinfo->src,
-            pinfo->clnp_srcref,
-            &pinfo->dst );
-        if(!atn_cv){
-            atn_cv = wmem_new(wmem_file_scope(), atn_conversation_t);
-            atn_cv->ae_qualifier = unknown;
-            create_atn_conversation(&pinfo->src,
+      /* AARQ/CR: srcref present, dstref is always zero */
+        if((!pinfo->clnp_dstref) && (pinfo->clnp_srcref)){
+            atn_cv = find_atn_conversation(&pinfo->src,
                 pinfo->clnp_srcref,
-                &pinfo->dst ,
-                atn_cv);
+                &pinfo->dst );
+            if(!atn_cv){
+                atn_cv = wmem_new(wmem_file_scope(), atn_conversation_t);
+                atn_cv->ae_qualifier = unknown;
+                create_atn_conversation(&pinfo->src,
+                    pinfo->clnp_srcref,
+                    &pinfo->dst ,
+                    atn_cv);
+            }
         }
     }
 
@@ -1169,48 +1147,50 @@ dissect_atn_ulcs_AARQ_apdu(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *a
 
 
 
-    /* save AARQ packet data to create a conversation  */
-    /* when decoding the following AARE PDU */
-    /* ATN applications CM and CPDLC are air/ground applications */
-    /* so there is always an aircraft (with its 24-bit address) */
-    /* and a ground facility. */
-    /* the assumption is that there is only one open AARQ/AARE */
-    /* dialog per aircraft at a time. */
-    /* the aircraft's 24-bit address is used as a key to each AARQ */
-    /* data. AARQ data is used to create a conversation with */
-    /* air and ground endpoints (based on NSAP's and transport references) */
-    /* when decoding AARE.*/
-    /* note: */
-    /* it may be more robust to create the conversation */
-    /* in the "ositp" dissector an to merely use the conversation here */
-    aircraft_24_bit_address =
-        get_aircraft_24_bit_address_from_nsap(pinfo);
+    if (!PINFO_FD_VISITED(pinfo)) {
+        /* save AARQ packet data to create a conversation  */
+        /* when decoding the following AARE PDU */
+        /* ATN applications CM and CPDLC are air/ground applications */
+        /* so there is always an aircraft (with its 24-bit address) */
+        /* and a ground facility. */
+        /* the assumption is that there is only one open AARQ/AARE */
+        /* dialog per aircraft at a time. */
+        /* the aircraft's 24-bit address is used as a key to each AARQ */
+        /* data. AARQ data is used to create a conversation with */
+        /* air and ground endpoints (based on NSAP's and transport references) */
+        /* when decoding AARE.*/
+        /* note: */
+        /* it may be more robust to create the conversation */
+        /* in the "ositp" dissector an to merely use the conversation here */
+        aircraft_24_bit_address =
+            get_aircraft_24_bit_address_from_nsap(pinfo);
 
-    /* search for aarq entry */
-    aarq_data = (aarq_data_t *) wmem_tree_lookup32(
-        aarq_data_tree,
-        aircraft_24_bit_address);
+        /* search for aarq entry */
+        aarq_data = (aarq_data_t *) wmem_tree_lookup32(
+            aarq_data_tree,
+            aircraft_24_bit_address);
 
-    if(!aarq_data){  /* aarq data not found, create new record */
+        if(!aarq_data){  /* aarq data not found, create new record */
 
-        /* alloc aarq data */
-        aarq_data = wmem_new(wmem_file_scope(), aarq_data_t);
-        aarq_data-> aarq_pending = false;
+            /* alloc aarq data */
+            aarq_data = wmem_new(wmem_file_scope(), aarq_data_t);
+            aarq_data-> aarq_pending = false;
 
-        /* insert aarq data */
-        wmem_tree_insert32(aarq_data_tree ,aircraft_24_bit_address,(void*)aarq_data);
-    }
+            /* insert aarq data */
+            wmem_tree_insert32(aarq_data_tree ,aircraft_24_bit_address,(void*)aarq_data);
+        }
 
-    /* check for pending AARQ/AARE sequences */
-    /* if "aarq_data-> aarq_pending" is set this means that there is already one  */
-    /* AARQ/AARE sequence pending (is unwise to overwrite AARE/AARQ) */
-    if (aarq_data-> aarq_pending == false ) {
+        /* check for pending AARQ/AARE sequences */
+        /* if "aarq_data-> aarq_pending" is set this means that there is already one  */
+        /* AARQ/AARE sequence pending (is unwise to overwrite AARE/AARQ) */
+        if (aarq_data-> aarq_pending == false ) {
 
-      /* init aarq data */
-      memset(aarq_data,0,sizeof(aarq_data_t));
+          /* init aarq data */
+          memset(aarq_data,0,sizeof(aarq_data_t));
 
-      aarq_data->cv = atn_cv;
-      aarq_data-> aarq_pending = true;
+          aarq_data->cv = atn_cv;
+          aarq_data-> aarq_pending = true;
+        }
     }
 
 
@@ -1352,72 +1332,74 @@ dissect_atn_ulcs_AARE_apdu(tvbuff_t *tvb _U_, uint32_t offset _U_, asn1_ctx_t *a
   /* heuristical decoding of ASN1 will not work for all cases, */
   /* for there may be CM PDU's which will exactly look like CPDLC PDU'S */
 
-  /* get 24-bit icao address */
-  aircraft_24_bit_address = get_aircraft_24_bit_address_from_nsap(pinfo);
+  /* conversations and AARQ data are only updated on the first pass, */
+  /* the fields are always dissected */
+  if (!PINFO_FD_VISITED(pinfo)) {
+    /* get 24-bit icao address */
+    aircraft_24_bit_address = get_aircraft_24_bit_address_from_nsap(pinfo);
 
-  /* search for aarq entry */
-  aarq_data = (aarq_data_t *) wmem_tree_lookup32(
-      aarq_data_tree,
-      aircraft_24_bit_address);
+    /* search for aarq entry */
+    aarq_data = (aarq_data_t *) wmem_tree_lookup32(
+        aarq_data_tree,
+        aircraft_24_bit_address);
 
-  /* no aarq data present, do nothing  */
-  /* without both ends of the conversation and without */
-  /* the "calling ae-qualifier there is no point in setting up "*/
-  /* a conversation */
-  if(!aarq_data) {
+    /* no aarq data present, do nothing  */
+    /* without both ends of the conversation and without */
+    /* the "calling ae-qualifier there is no point in setting up "*/
+    /* a conversation */
+    if (aarq_data) {
 
-    return offset;
-  }
+      /* AARE/DT: dstref present, srcref is always zero */
+      if((pinfo->clnp_dstref) && (!pinfo->clnp_srcref)){
 
-  /* AARE/DT: dstref present, srcref is always zero */
-  if((pinfo->clnp_dstref) && (!pinfo->clnp_srcref)){
-
-    atn_cv = find_atn_conversation(&pinfo->dst,
-                          pinfo->clnp_dstref,
-                          &pinfo->src );
-
-    if(!atn_cv){ /* conversation not fond */
-
-      /* DT has only dstref - create new conversation */
-      create_atn_conversation(&pinfo->dst,
+        atn_cv = find_atn_conversation(&pinfo->dst,
                               pinfo->clnp_dstref,
-                              &pinfo->src ,
-                              aarq_data->cv);
+                              &pinfo->src );
+
+        if(!atn_cv){ /* conversation not fond */
+
+          /* DT has only dstref - create new conversation */
+          create_atn_conversation(&pinfo->dst,
+                                  pinfo->clnp_dstref,
+                                  &pinfo->src ,
+                                  aarq_data->cv);
+        }
+      }
+
+      /* AARE/CC: srcref and dstref present  */
+      if((pinfo->clnp_dstref) && (pinfo->clnp_srcref)){
+
+        atn_cv = find_atn_conversation(
+            &pinfo->src,
+            pinfo->clnp_srcref,
+            &pinfo->dst);
+
+        if(atn_cv){ /* conversation found. */
+
+          /* create new conversation for dstref */
+          create_atn_conversation(&pinfo->dst,
+                                  pinfo->clnp_dstref,
+                                  &pinfo->src ,
+                                  aarq_data->cv);
+
+        }else { /* no conversation found  */
+          /* as CC contains srcref *and* dstref we use both to create new records  */
+          create_atn_conversation(&pinfo->src,
+                                  pinfo->clnp_srcref,
+                                  &pinfo->dst ,
+                                  aarq_data->cv);
+          create_atn_conversation(&pinfo->dst,
+                                  pinfo->clnp_dstref,
+                                  &pinfo->src ,
+                                  aarq_data->cv);
+        }
+      }
+
+      /* clear aarq data */
+      memset(aarq_data,0,sizeof(aarq_data_t));
+      aarq_data-> aarq_pending  =  false;
     }
   }
-
-  /* AARE/CC: srcref and dstref present  */
-  if((pinfo->clnp_dstref) && (pinfo->clnp_srcref)){
-
-    atn_cv = find_atn_conversation(
-        &pinfo->src,
-        pinfo->clnp_srcref,
-        &pinfo->dst);
-
-    if(atn_cv){ /* conversation found. */
-
-      /* create new conversation for dstref */
-      create_atn_conversation(&pinfo->dst,
-                              pinfo->clnp_dstref,
-                              &pinfo->src ,
-                              aarq_data->cv);
-
-    }else { /* no conversation found  */
-      /* as CC contains srcref *and* dstref we use both to create new records  */
-      create_atn_conversation(&pinfo->src,
-                              pinfo->clnp_srcref,
-                              &pinfo->dst ,
-                              aarq_data->cv);
-      create_atn_conversation(&pinfo->dst,
-                              pinfo->clnp_dstref,
-                              &pinfo->src ,
-                              aarq_data->cv);
-    }
-  }
-
-  /* clear aarq data */
-  memset(aarq_data,0,sizeof(aarq_data_t));
-  aarq_data-> aarq_pending  =  false;
 
     offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_atn_ulcs_AARE_apdu, AARE_apdu_sequence);
@@ -1686,8 +1668,9 @@ static const value_string srf_b1[] =
 static const value_string atn_ses_type[] =
 {
     { 0x1d, "Short Connect (SCN) SPDU" },
-    { 0x1f, "Short Connect Accept (SAC) SPDU" },
-    { 0x1e, "Short Connect Accept Continue (SACC) SPDU" },
+    { 0x1f, "Short Connect Continue (SCNC) SPDU" },
+    { 0x1e, "Short Connect Accept (SAC) SPDU" },
+    { 0x1b, "Short Connect Accept Continue (SACC) SPDU" },
     { 0x1c, "Short Refuse (SRF) SPDU" },
     { 0x14, "Short Refuse Continue (SRFC) SPDU" },
     {0, NULL }
@@ -2017,6 +2000,9 @@ dissect_atn_ulcs(
     /* decode as SPDU, PPDU and ACSE PDU */
     if ( (int)(intptr_t)  data == true )
     {
+        ti = proto_tree_add_item(tree, proto_atn_ulcs, tvb, 0, -1, ENC_NA);
+        tree = proto_item_add_subtree(ti, ett_atn_ulcs);
+
         /* get session and presentation PDU's */
         value_ses_pres = tvb_get_ntohs(tvb, offset);
 

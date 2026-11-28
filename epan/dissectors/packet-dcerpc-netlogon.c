@@ -14,6 +14,8 @@
 #define WS_LOG_DOMAIN "packet-dcerpc-netlogon"
 
 #include <epan/packet.h>
+#include <epan/exceptions.h>
+#include <epan/proto_data.h>
 #include <epan/expert.h>
 #include <epan/tfs.h>
 
@@ -21,6 +23,7 @@
 #include <wsutil/wslog.h>
 #include <wsutil/str_util.h>
 #include <wsutil/array.h>
+#include <wsutil/pint.h>
 
 /* for dissect_mscldap_string */
 #include "packet-ldap.h"
@@ -516,12 +519,9 @@ typedef struct _netlogon_auth_vars {
 static gcry_error_t prepare_session_key_cipher(netlogon_auth_vars *vars,
                                                gcry_cipher_hd_t *_cipher_hd);
 
-typedef struct _seen_packet {
-    bool isseen;
-    uint32_t num;
-} seen_packet;
-
-static seen_packet seen;
+/* Proto data key base for the secure channel verifiers dissected in the
+ * current pass of a frame, keyed by their offset in the frame */
+#define NETLOGON_SECCHAN_VERF_SEEN 0x40000000
 
 static e_guid_t uuid_dcerpc_netlogon = {
     0x12345678, 0x1234, 0xabcd,
@@ -531,16 +531,16 @@ static e_guid_t uuid_dcerpc_netlogon = {
 static uint16_t ver_dcerpc_netlogon = 1;
 
 static unsigned dissect_dcerpc_8bytes (tvbuff_t *tvb, unsigned offset, packet_info *pinfo _U_,
-                                   proto_tree *tree, const uint8_t *drep,
+                                   proto_tree *tree, const uint8_t *drep _U_,
                                    int hfindex, uint64_t *pdata)
 {
     uint64_t data;
 
-    data = ((drep[0] & DREP_LITTLE_ENDIAN)
-            ? tvb_get_letoh64 (tvb, offset)
-            : tvb_get_ntoh64 (tvb, offset));
+    /* These fields are FT_BYTES, not integers; keep the octets in the
+     * order they were sent, as the key and sequence calculations use
+     * them as octet strings. */
+    tvb_memcpy(tvb, &data, offset, 8);
 
-    /* These fields are FT_BYTES, hence the byte order doesn't matter */
     if (tree) {
         proto_tree_add_item(tree, hfindex, tvb, offset, 8, ENC_NA);
     }
@@ -2456,7 +2456,7 @@ struct device_sid_callback_args {
     const char *device_sid;
 };
 
-static void device_sid_callback_fnct(packet_info *pinfo _U_,
+static void device_sid_callback_fnct(packet_info *pinfo,
                                      proto_tree *tree _U_,
                                      proto_item *item _U_,
                                      dcerpc_info *di,
@@ -2509,9 +2509,9 @@ static void device_sid_callback_fnct(packet_info *pinfo _U_,
 
     /*
      * we know we're called dissect_krb5_PAC_DEVICE_INFO
-     * so we should allocate the device_sid on wmem_epan_scope()
+     * which copies the device_sid when it needs to keep it
      */
-    args->device_sid = wmem_strdup_printf(wmem_epan_scope(),
+    args->device_sid = wmem_strdup_printf(pinfo->pool,
                                           "%*.*s-%" PRIu32,
                                           (int)len, (int)len,
                                           args->domain_sid,
@@ -2822,6 +2822,12 @@ netlogon_dissect_CLAIMS_SET(tvbuff_t *tvb, unsigned offset,
     return offset;
 }
 
+static void
+netlogon_free_ndr_pointer_list(void *arg)
+{
+    free_ndr_pointer_list((dcerpc_info *)arg);
+}
+
 static unsigned
 netlogon_dissect_CLAIMS_SET_BUFFER(tvbuff_t *tvb, unsigned offset, unsigned length,
                                    packet_info *pinfo, proto_tree *tree,
@@ -2874,10 +2880,11 @@ netlogon_dissect_CLAIMS_SET_BUFFER(tvbuff_t *tvb, unsigned offset, unsigned leng
     suboffset = nt_dissect_MIDL_NDRHEADERBLOB(tree, subtvb, suboffset, &drep[0]);
 
     init_ndr_pointer_list(&di);
+    CLEANUP_PUSH(netlogon_free_ndr_pointer_list, &di);
     dissect_ndr_pointer(subtvb, suboffset, pinfo, tree, &di, drep,
                         netlogon_dissect_CLAIMS_SET, NDR_POINTER_UNIQUE,
                         "Claims Set:", -1);
-    free_ndr_pointer_list(&di);
+    CLEANUP_CALL_AND_POP;
 
     return offset;
 }
@@ -3091,11 +3098,12 @@ netlogon_dissect_CLAIMS_SET_METADATA_BLOB(tvbuff_t *tvb,
     offset = nt_dissect_MIDL_NDRHEADERBLOB(tree, tvb, offset, &drep[0]);
 
     init_ndr_pointer_list(&di);
+    CLEANUP_PUSH(netlogon_free_ndr_pointer_list, &di);
     offset = dissect_ndr_pointer(tvb, offset, pinfo, tree, &di, drep,
                                  netlogon_dissect_CLAIMS_SET_METADATA,
                                  NDR_POINTER_UNIQUE,
                                  info_str, -1);
-    free_ndr_pointer_list(&di);
+    CLEANUP_CALL_AND_POP;
 
     return offset;
 }
@@ -8002,8 +8010,6 @@ netlogon_dissect_netrserverauthenticate3_rqst(tvbuff_t *tvb, unsigned offset,
 
     flags = tvb_get_letohl (tvb, offset);
     netlogon_dissect_neg_options(tvb,tree,flags,offset);
-    seen.isseen = false;
-    seen.num = 0;
     offset +=4;
     return offset;
 }
@@ -8051,8 +8057,6 @@ netlogon_dissect_netrserverauthenticatekerberos_rqst(tvbuff_t *tvb, unsigned off
 
     flags = tvb_get_letohl (tvb, offset);
     netlogon_dissect_neg_options(tvb,tree,flags,offset);
-    seen.isseen = false;
-    seen.num = 0;
     offset +=4;
 
     vars->flags = flags;
@@ -8230,16 +8234,17 @@ netlogon_dissect_netrserverauthenticate023_reply(tvbuff_t *tvb, unsigned offset,
             }
             else
             {
-                uint32_t c1 = (uint32_t)(vars->client_challenge & UINT32_MAX);
-                uint32_t c2 = (uint32_t)((vars->client_challenge >> 32) & UINT32_MAX);
-                uint32_t s1 = (uint32_t)(vars->server_challenge & UINT32_MAX);
-                uint32_t s2 = (uint32_t)((vars->server_challenge >> 32) & UINT32_MAX);
-                uint32_t sum1 = c1 + s1;
-                uint32_t sum2 = c2 + s2;
-                uint64_t sum = (uint64_t)sum1 | ((uint64_t)sum2 << 32);
+                /* Each challenge is added as a pair of little-endian
+                 * 32-bit integers */
+                const uint8_t *client_challenge = (const uint8_t*)&vars->client_challenge;
+                const uint8_t *server_challenge = (const uint8_t*)&vars->server_challenge;
+                uint8_t sum[8];
+
+                phtoleu32(&sum[0], pletohu32(&client_challenge[0]) + pletohu32(&server_challenge[0]));
+                phtoleu32(&sum[4], pletohu32(&client_challenge[4]) + pletohu32(&server_challenge[4]));
 
                 used_method = "DES";
-                ws_log_buffer((uint8_t*)&sum, 8,"SUM for DES");
+                ws_log_buffer(sum, 8,"SUM for DES");
                 ws_log_buffer((uint8_t*)&vars->client_challenge,8,"Client challenge");
                 ws_log_buffer((uint8_t*)&vars->server_challenge,8,"Server challenge");
                 ws_log_buffer((uint8_t*)&server_cred,8,"Server creds");
@@ -8251,7 +8256,7 @@ netlogon_dissect_netrserverauthenticate023_reply(tvbuff_t *tvb, unsigned offset,
                     memset(session_key, 0, 16);
 
                     used_md4 = &pass_list[i];
-                    crypt_des_ecb(buf, (unsigned char*)&sum, used_md4->md4);
+                    crypt_des_ecb(buf, sum, used_md4->md4);
                     crypt_des_ecb((unsigned char*)session_key, buf, used_md4->md4+9);
 
                     crypt_des_ecb(buf,(unsigned char*)&vars->server_challenge,session_key);
@@ -10268,7 +10273,11 @@ dissect_secchan_verf(tvbuff_t *tvb, unsigned offset, packet_info *pinfo,
     uint64_t confounder = 0;
     int update_vars = 0;
 
-    if(  ! (seen.isseen && seen.num == pinfo->num) ) {
+    /* The verifier can be handed to us more than once for the same PDU;
+     * dissect it once per pass. Several PDUs in a frame each have one. */
+    uint32_t seen_key = NETLOGON_SECCHAN_VERF_SEEN | (uint32_t)(tvb_raw_offset(tvb) + offset);
+    if (!p_get_proto_data(pinfo->pool, pinfo, proto_dcerpc_netlogon, seen_key)) {
+        p_add_proto_data(pinfo->pool, pinfo, proto_dcerpc_netlogon, seen_key, GUINT_TO_POINTER(1));
         /*
          * Create a new tree, and split into x components ...
          */
@@ -10300,9 +10309,6 @@ dissect_secchan_verf(tvbuff_t *tvb, unsigned offset, packet_info *pinfo,
         update_vars = 1;
     }
 
-    /*ws_debug("Setting isseen to true, old packet %d new %d",seen.num,pinfo->num);*/
-    seen.isseen = true;
-    seen.num = pinfo->num;
 
     vars = find_or_create_schannel_netlogon_auth_vars(pinfo, auth_info, is_server);
     if (vars == NULL) {
@@ -12039,8 +12045,6 @@ void
 proto_reg_handoff_dcerpc_netlogon(void)
 {
     /* Register protocol as dcerpc */
-    seen.isseen = false;
-    seen.num = 0;
     dcerpc_init_uuid(proto_dcerpc_netlogon, ett_dcerpc_netlogon,
                      &uuid_dcerpc_netlogon, ver_dcerpc_netlogon,
                      dcerpc_netlogon_dissectors, hf_netlogon_opnum);

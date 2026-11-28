@@ -32,6 +32,12 @@
 #include <epan/tfs.h>
 #include <epan/unit_strings.h>
 #include <epan/proto_data.h>
+#include <epan/crypt/dot1905decrypt.h>
+#include <epan/crypt/dot1905mic.h>
+#include <epan/uat.h>
+#include <epan/strutil.h>
+#include <wsutil/array.h>
+#include <wsutil/pint.h>
 #include "packet-wps.h"
 #include "packet-wifi-dpp.h"
 #include "packet-ieee80211.h"
@@ -864,6 +870,30 @@ static int hf_ieee1905_affiliated_ap_metrics_mcast_bytes_rcvd;
 static int hf_ieee1905_affiliated_ap_metrics_bcast_bytes_sent;
 static int hf_ieee1905_affiliated_ap_metrics_bcast_bytes_rcvd;
 static int hf_ieee1905_affiliated_ap_metrics_reserved;
+static int hf_ieee1905_tid_to_link_mapping_policy_flags;
+static int hf_ieee1905_tid_to_link_mapping_policy_flags_bsta_config;
+static int hf_ieee1905_tid_to_link_mapping_policy_flags_reserved;
+static int hf_ieee1905_tid_to_link_mapping_policy_mld_mac_addr;
+static int hf_ieee1905_tid_to_link_mapping_policy_flags2;
+static int hf_ieee1905_tid_to_link_mapping_policy_flags2_ttlm_negotiation;
+static int hf_ieee1905_tid_to_link_mapping_policy_flags2_reserved;
+static int hf_ieee1905_tid_to_link_mapping_policy_reserved;
+static int hf_ieee1905_tid_to_link_mapping_policy_mapping_num;
+static int hf_ieee1905_tid_to_link_mapping_policy_mapping_flags;
+static int hf_ieee1905_tid_to_link_mapping_policy_mapping_flags_add;
+static int hf_ieee1905_tid_to_link_mapping_policy_mapping_flags_reserved;
+static int hf_ieee1905_tid_to_link_mapping_policy_sta_mld_mac_addr;
+static int hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2;
+static int hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_direction;
+static int hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_default_link_mapping;
+static int hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_mapping_switch_time_present;
+static int hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_expected_duration_present;
+static int hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_link_mapping_size;
+static int hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_reserved;
+static int hf_ieee1905_tid_to_link_mapping_policy_link_mapping_presence_indicator;
+static int hf_ieee1905_tid_to_link_mapping_policy_expected_duration;
+static int hf_ieee190t_tid_to_link_mapping_policy_tid_n_link_mapping[8];
+static int hf_ieee1905_tid_to_link_mapping_policy_mapping_reserved;
 static int hf_ieee1905_eht_operations_reserved;
 static int hf_ieee1905_eht_operations_radio_num;
 static int hf_ieee1905_eht_operations_radio_id;
@@ -1035,6 +1065,7 @@ static int ett_ap_wf6_agent_role_flags;
 static int ett_ap_wf6_supported_flags;
 static int ett_ap_wf6_mimo_max_flags;
 static int ett_ap_wf6_gen_flags;
+static int ett_encrypted_decrypted;
 static int ett_agent_list_agent_list;
 static int ett_agent_list_agent;
 static int ett_cac_request_flags;
@@ -1099,6 +1130,7 @@ static int ett_r2_steering_sta_list;
 static int ett_r2_steering_target_list;
 static int ett_r2_steering_target;
 static int ett_mic_group_temporal_key;
+static int ett_mic_check;
 static int ett_ieee1905_spatial_reuse_color;
 static int ett_ieee1905_spatial_reuse_hesiga;
 static int ett_ieee1905_spatial_reuse_rep_color;
@@ -1130,6 +1162,12 @@ static int ett_associated_sta_mld_configuration_affiliated_sta_list;
 static int ett_associated_sta_mld_configuration_affiliated_sta;
 static int ett_mld_structure_affiliated_list;
 static int ett_mld_structure_affiliated;
+static int ett_tid_to_link_mapping_policy_flags;
+static int ett_tid_to_link_mapping_policy_flags2;
+static int ett_tid_to_link_mapping_policy_mapping_flags;
+static int ett_tid_to_link_mapping_policy_mapping_flags2;
+static int ett_tid_to_link_mapping_mapping_list;
+static int ett_tid_to_link_mapping_mapping;
 static int ett_eht_operations_radio_list;
 static int ett_eht_operations_radio;
 static int ett_eht_operations_radio_bss_list;
@@ -1154,8 +1192,15 @@ static int ett_ieee1905_fragments;
 
 static expert_field ei_ieee1905_malformed_tlv;
 static expert_field ei_ieee1905_extraneous_tlv_data;
+static expert_field ei_ieee1905_mic_check_unsupported;
+static expert_field ei_ieee1905_mic_too_short;
+static expert_field ei_ieee1905_mic_check_failed;
 
 typedef enum {
+    DECRYPT_MIC_CMDU_OCTETS_KEY,
+    MIC_TLVS_KEY,
+    MIC_TLVS_LEN_KEY,
+    MIC_EOM_KEY,
     TUNNELED_MESSAGE_TYPE_KEY,
     TUNNELED_MESSAGE_TYPE_SET_KEY
 } ieee1905_proto_key_t;
@@ -1465,6 +1510,7 @@ static value_string_ext ieee1905_message_type_vals_ext = VALUE_STRING_EXT_INIT(i
 #define MLD_STRUCTURE_TLV                       0xE3
 #define AFFILIATED_STA_METRICS_TLV              0xE4
 #define AFFILIATED_AP_METRICS_TLV               0xE5
+#define TID_TO_LINK_MAPPING_POLICY_TLV          0xE6
 #define EHT_OPERATIONS_TLV                      0xE7
 #define AVAILABLE_SPECTRUM_INQUIRY_REQUEST_TLV  0xE8
 #define AVAILABLE_SPECTRUM_INQUIRY_RESPONSE_TLV 0xE9
@@ -1605,6 +1651,7 @@ static const value_string ieee1905_tlv_types_vals[] = {
   { MLD_STRUCTURE_TLV,                       "MLD Structure" },
   { AFFILIATED_STA_METRICS_TLV,              "Affiliated STA Metrics" },
   { AFFILIATED_AP_METRICS_TLV,               "Affiliated AP Metrics" },
+  { TID_TO_LINK_MAPPING_POLICY_TLV,          "TID To Link Mapping Policy" },
   { EHT_OPERATIONS_TLV,                      "EHT Operations" },
   { AVAILABLE_SPECTRUM_INQUIRY_REQUEST_TLV,  "Available Spectrum Inquiry Request" },
   { AVAILABLE_SPECTRUM_INQUIRY_RESPONSE_TLV, "Available Spectrum Inquiry Response" },
@@ -1895,6 +1942,436 @@ static const value_string ieee1905_error_code_vals[] = {
   { 0x06, "Backhaul steering request authentication or association Rejected by target BSS" },
   { 0, NULL }
 };
+
+/*
+ * Decryption User Access Table
+ */
+
+/* UAT entry structure. */
+typedef struct {
+    /* Input fro GUI */
+    char *almac1;
+    char *almac2;
+    char *key;
+
+    /* Parsed */
+    struct {
+        bool        valid;
+        uint8_t     almac1[6];
+        uint8_t     almac2[6];
+        GByteArray *key;
+        bool        gtk;
+    } bin;
+} uat_key_record_t;
+
+static bool              enable_decryption = true;
+static uat_key_record_t *uat_key_records;
+static uat_t            *uat;
+static unsigned          uat_num_keys;
+
+static const uint8_t     broadcast_mac[] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+
+static int mac_str_to_mac(const char *mac_str, uint8_t *mac)
+{
+    return sscanf(mac_str, "%hhx:%hhx:%hhx:%hhx:%hhx:%hhx",
+                  mac, mac + 1, mac + 2, mac + 3, mac + 4, mac + 5) == 6 ? 0 : -1;
+}
+
+static void *
+uat_key_record_copy_cb(void* n, const void* o, size_t size _U_)
+{
+    uat_key_record_t *new_key = n;
+    const uat_key_record_t *old_key = o;
+
+    new_key->almac1 = g_strdup(old_key->almac1);
+    new_key->almac2 = g_strdup(old_key->almac2);
+    new_key->key    = g_strdup(old_key->key);
+
+    new_key->bin.valid = old_key->bin.valid;
+
+    memcpy(new_key->bin.almac1, old_key->bin.almac1, 6);
+    memcpy(new_key->bin.almac2, old_key->bin.almac2, 6);
+
+    if (old_key->bin.key) {
+        new_key->bin.key = byte_array_dup(old_key->bin.key);
+    }
+
+    return new_key;
+}
+
+static bool
+uat_key_record_update_cb(void* r, char** err)
+{
+    uat_key_record_t *rec = r;
+    char *p;
+
+    rec->bin.valid = false;
+
+    if (rec->key == NULL) {
+        *err = g_strdup("Key can't be blank");
+        return false;
+    }
+
+    if (rec->almac1 == NULL || rec->almac2 == NULL) {
+        *err = g_strdup("ALMAC can't be blank");
+        return false;
+    }
+
+    *err = NULL;
+    g_strstrip(rec->almac1);
+    g_strstrip(rec->almac2);
+    g_strstrip(rec->key);
+
+    /* Parse almac1 */
+    if (strlen(rec->almac1) == 0) {
+        memcpy(rec->bin.almac1, broadcast_mac, 6);
+    } else {
+        if (mac_str_to_mac(rec->almac1, rec->bin.almac1)) {
+            *err = g_strdup("Invalid ALMAC1");
+            return false;
+        }
+    }
+
+    /* Parse almac1 */
+    if (strlen(rec->almac2) == 0) {
+        memcpy(rec->bin.almac2, broadcast_mac, 6);
+    } else {
+        if (mac_str_to_mac(rec->almac2, rec->bin.almac2)) {
+            *err = g_strdup("Invalid ALMAC2");
+            return false;
+        }
+    }
+
+    /* Parse key */
+    p = rec->key;
+    if (!strncmp(p, "ptk:", 4)) {
+        p += 4;
+    } else if (!strncmp(p, "gtk:", 4)) {
+        rec->bin.gtk = true;
+        p += 4;
+    } else {
+        *err = g_strdup("Key must start with 'ptk:' or 'gtk:'");
+        return false;
+    }
+
+    g_strstrip(p);
+
+    if (rec->bin.key) {
+        g_byte_array_free(rec->bin.key, true);
+    }
+    rec->bin.key = g_byte_array_new();
+    if (!hex_str_to_bytes(p, rec->bin.key, false) || rec->bin.key->len != DOT1905DECRYPT_KEY_LEN) {
+        *err = g_strdup("Key must be a 256 bit hexadecimal string");
+         g_byte_array_free(rec->bin.key, true);
+         rec->bin.key = NULL;
+         return false;
+    }
+
+    rec->bin.valid = true;
+
+    return true;
+}
+
+static void
+uat_key_record_free_cb(void*r)
+{
+    uat_key_record_t* rec = r;
+
+    g_free(rec->almac1);
+    g_free(rec->almac2);
+    g_free(rec->key);
+
+    if (rec->bin.key) {
+        g_byte_array_free(rec->bin.key, true);
+    }
+}
+
+UAT_CSTRING_CB_DEF(uat_key_records, almac1, uat_key_record_t)
+UAT_CSTRING_CB_DEF(uat_key_records, almac2, uat_key_record_t)
+UAT_CSTRING_CB_DEF(uat_key_records, key,    uat_key_record_t)
+
+/*
+ * Decryption
+ */
+#define DECRYPT_MIC_CMDU_OCTETS 6
+#define DECRYPT_COUNTER_OCTETS  6
+
+static int
+dissect_ieee1905_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree);
+
+static bool
+is_mac_equal(const uint8_t *mac1, const uint8_t *mac2)
+{
+    return !memcmp(mac1, mac2, 6);
+}
+
+static bool
+is_broadcast_mac(const uint8_t *mac)
+{
+    return is_mac_equal(mac, broadcast_mac);
+}
+
+static void
+// NOLINTNEXTLINE(misc-no-recursion)
+decrypt_encrypted_tlv(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset)
+{
+    proto_tree *decrypt_tree = NULL;
+    proto_item *decrypt_item = NULL;
+    bool has_valid_key = false;
+
+    decrypt_tree = proto_tree_add_subtree(tree, tvb, offset, -1,
+                                          ett_encrypted_decrypted,
+                                          &decrypt_item, "Decrypted");
+
+    if (!enable_decryption) {
+        proto_item_append_text(decrypt_item, ": Disabled");
+        return;
+    }
+
+    for (unsigned int i = 0; i < uat_num_keys; i++) {
+         uat_key_record_t *rec = &uat_key_records[i];
+
+        if (rec->bin.valid && !rec->bin.gtk) {
+            has_valid_key = true;
+            break;
+        }
+    }
+
+    if (!has_valid_key) {
+        proto_item_append_text(decrypt_item, ": No (valid) decryption keys configured");
+        return;
+    }
+
+    /* Get data from CMDU and Encrypted TLV */
+    const uint8_t *cmdu = p_get_proto_data(pinfo->pool, pinfo, proto_ieee1905, DECRYPT_MIC_CMDU_OCTETS_KEY);
+
+    const uint8_t *tx_counter = tvb_get_ptr(tvb, offset, DECRYPT_COUNTER_OCTETS);
+    offset += DECRYPT_COUNTER_OCTETS;
+
+    const uint8_t *source_al_mac = tvb_get_ptr(tvb, offset, 6);
+    offset += 6;
+
+    const uint8_t *dest_al_mac = tvb_get_ptr(tvb, offset, 6);
+    offset += 6;
+
+    uint16_t encrypted_data_len = tvb_get_ntohs(tvb, offset);
+    offset += 2;
+
+    const uint8_t *encrypted_data = tvb_get_ptr(tvb, offset, encrypted_data_len);
+
+    /* Get decrypted_data_len and buffer */
+    uint8_t *decrypted_data = NULL;
+    size_t   decrypted_data_len = 0;
+
+    if (Dot1905DecryptGetDecryptLength(encrypted_data_len, &decrypted_data_len)) {
+        proto_item_append_text(decrypt_item, ": Encrypted data too short");
+        return;
+    }
+
+    /* Add dummy EOM TLV to avoid dissect warning by dissect_ieee1905_tlvs */
+    decrypted_data_len += 3;
+    decrypted_data = wmem_alloc0(pinfo->pool, decrypted_data_len);
+
+    /* Decryption parameters */
+    const uint8_t *params[]      = {cmdu,                    tx_counter,             source_al_mac, dest_al_mac};
+    size_t         params_lens[] = {DECRYPT_MIC_CMDU_OCTETS, DECRYPT_COUNTER_OCTETS, 6,             6};
+
+    /* Loop over all available keys */
+    bool success = false;
+
+    for (unsigned int i = 0; i < uat_num_keys; i++) {
+         uat_key_record_t *rec = &uat_key_records[i];
+         tvbuff_t *decrypted_tvb;
+
+         /* Skip invalid */
+         if (!rec->bin.valid) {
+             continue;
+         }
+
+         /* Skip GTK */
+         if (rec->bin.gtk) {
+             continue;
+         }
+
+        /* Check source/dest al mac */
+        if        ((is_broadcast_mac(rec->bin.almac1) || is_mac_equal(rec->bin.almac1, source_al_mac)) &&
+                   (is_broadcast_mac(rec->bin.almac2) || is_mac_equal(rec->bin.almac2, dest_al_mac  ))) {
+            /* ok */
+        } else if ((is_broadcast_mac(rec->bin.almac1) || is_mac_equal(rec->bin.almac1, dest_al_mac  )) &&
+                   (is_broadcast_mac(rec->bin.almac2) || is_mac_equal(rec->bin.almac2, source_al_mac))) {
+            /* ok */
+        } else {
+            continue;
+        }
+
+        if (Dot1905DecryptDecrypt(rec->bin.key->data, rec->bin.key->len,
+                                  encrypted_data, encrypted_data_len,
+                                  array_length(params), params, params_lens,
+                                  decrypted_data)) {
+            continue;
+        }
+
+        decrypted_tvb = tvb_new_child_real_data(tvb, decrypted_data, (unsigned)decrypted_data_len, (unsigned)decrypted_data_len);
+
+        dissect_ieee1905_tlvs(decrypted_tvb, pinfo, decrypt_tree);
+
+        success = true;
+        break;
+    }
+
+    if (!success) {
+        proto_item_append_text(decrypt_item, ": No valid decryption key found");
+    }
+}
+
+#define MIC_TLV_OCTETS 13
+/* Fixed part of the MIC TLV value: MIC_TLV_OCTETS plus the 2 byte MIC length */
+#define DOT1905_MIC_FIXED_OCTETS (MIC_TLV_OCTETS + 2)
+
+static void
+check_mic_tlv(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset)
+{
+    proto_item *check_item = NULL;
+    bool has_valid_key = false;
+
+    proto_tree_add_subtree(tree, tvb, offset, -1,
+                           ett_mic_check,
+                           &check_item, "Check");
+
+    if (!enable_decryption) {
+        proto_item_append_text(check_item, ": Disabled");
+        return;
+    }
+
+    for (unsigned int i = 0; i < uat_num_keys; i++) {
+         uat_key_record_t *rec = &uat_key_records[i];
+
+        if (rec->bin.valid && rec->bin.gtk) {
+            has_valid_key = true;
+            break;
+        }
+    }
+
+    if (!has_valid_key) {
+        proto_item_append_text(check_item, ": No (valid) GTK configured");
+        return;
+    }
+
+    /* Check if packet lenghts where correct */
+    if (!GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_ieee1905, MIC_EOM_KEY))) {
+        proto_item_append_text(check_item, ": Invalid TLV lengths");
+        return;
+    }
+
+    /* Check version */
+    uint8_t version = (tvb_get_uint8(tvb, offset) & 0x30) >> 4;
+
+    if (version != 1) {
+        proto_item_append_text(check_item, ": Unsupported version [%d]", version);
+        expert_add_info(pinfo, check_item, &ei_ieee1905_mic_check_unsupported);
+        return;
+    }
+
+    /* Get 13 first bytes from MIC TLV */
+    const uint8_t *mic_tlv = tvb_get_ptr(tvb, offset, MIC_TLV_OCTETS);
+    offset += MIC_TLV_OCTETS;
+
+    /* Get MIC */
+    uint16_t mic_len = tvb_get_ntohs(tvb, offset);
+    offset += 2;
+
+    if (mic_len != DOT1905MIC_HASH_LEN) {
+        proto_item_append_text(check_item, ": Unsupported MIC length [%d]", mic_len);
+        expert_add_info(pinfo, check_item, &ei_ieee1905_mic_check_unsupported);
+        return;
+    }
+
+    const uint8_t *mic = tvb_get_ptr(tvb, offset, mic_len);
+
+    /* Get CMDU and TLVs */
+    const uint8_t *cmdu     = p_get_proto_data(pinfo->pool, pinfo, proto_ieee1905, DECRYPT_MIC_CMDU_OCTETS_KEY);
+    const uint8_t *tlvs     = p_get_proto_data(pinfo->pool, pinfo, proto_ieee1905, MIC_TLVS_KEY);
+    unsigned       tlvs_len = GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_ieee1905, MIC_TLVS_LEN_KEY));
+
+    if (cmdu == NULL || tlvs == NULL) {
+        proto_item_append_text(check_item, ": No TLV data available");
+        expert_add_info(pinfo, check_item, &ei_ieee1905_mic_check_unsupported);
+        return;
+    }
+
+    /* Construct data on which MIC is to be checked - allocate larger buffer then needed (part of tlvs is omitted) */
+    const unsigned data_size = DECRYPT_MIC_CMDU_OCTETS + MIC_TLV_OCTETS + tlvs_len;
+    uint8_t  *data = wmem_alloc0(pinfo->pool, data_size);
+    unsigned  data_len = 0;
+
+    /* 6 first bytes from CMDU */
+    memcpy(data + data_len, cmdu, DECRYPT_MIC_CMDU_OCTETS);
+    data_len += DECRYPT_MIC_CMDU_OCTETS;
+
+    /* 13 first bytes from MIC TLV  */
+    memcpy(data + data_len, mic_tlv, MIC_TLV_OCTETS);
+    data_len += MIC_TLV_OCTETS;
+
+    /* Copy all TLV except the MIC TLV itself and include EOM TLV */
+    /* Note: TLV lenghts are guaranteed to be ok at this point */
+    const uint8_t *p = tlvs;
+
+    do {
+        uint8_t tlv_type = p[0];
+        uint16_t tlv_len = pntohu16(p + 1);
+        unsigned tlv_tot_len = 3 + (unsigned)tlv_len;
+
+        if (tlv_tot_len > tlvs_len - (unsigned)(p - tlvs) ||
+            tlv_tot_len > data_size - data_len) {
+            proto_item_append_text(check_item, ": Invalid TLV lengths");
+            return;
+        }
+
+        if (tlv_type != MIC_TLV) {
+            memcpy(data + data_len, p, tlv_tot_len);
+            data_len += tlv_tot_len;
+        }
+
+        p += tlv_tot_len;
+    } while (p < tlvs + tlvs_len && tlvs_len - (unsigned)(p - tlvs) >= 3);
+
+    /* Loop over all available keys */
+    bool success = false;
+
+    for (unsigned int i = 0; i < uat_num_keys; i++) {
+         uat_key_record_t *rec = &uat_key_records[i];
+         uint8_t hash[DOT1905MIC_HASH_LEN];
+
+         /* Skip invalid */
+         if (!rec->bin.valid) {
+             continue;
+         }
+
+         /* Skip PTK */
+         if (!rec->bin.gtk) {
+             continue;
+         }
+
+         /* Derive MIC */
+         if (Dot1905MICDerive(rec->bin.key->data, rec->bin.key->len, data, data_len, hash)) {
+             continue;
+         }
+
+         /* Check MIC */
+         if (memcmp(mic, hash, mic_len)) {
+             continue;
+         }
+
+         success = true;
+         break;
+    }
+
+    proto_item_append_text(check_item, success ? ": Success" : ": Failed");
+
+    if (!success) {
+        expert_add_info(pinfo, check_item, &ei_ieee1905_mic_check_failed);
+    }
+}
 
 /*
  * Minimum message has a single End of Message TLV with 3 bytes, plus 8 byte
@@ -2399,11 +2876,12 @@ dissect_push_button_join_notification(tvbuff_t *tvb, packet_info *pinfo _U_,
     offset += 2;
 
     proto_tree_add_item(tree, hf_ieee1905_sender_joining_interface, tvb,
-                        offset, 2, ENC_NA);
+                        offset, 6, ENC_NA);
     offset += 6;
 
     proto_tree_add_item(tree, hf_ieee1905_new_device_interface, tvb,
-                        offset, 2, ENC_NA);
+                        offset, 6, ENC_NA);
+    offset += 6;
 
     return offset;
 }
@@ -2723,7 +3201,7 @@ dissect_ipv6_type(tvbuff_t *tvb, packet_info *pinfo _U_,
 }
 
 /*
- * Dissect a push butteon generic phy event notification
+ * Dissect a push button generic phy event notification
  */
 static int
 dissect_push_button_event_type_notification(tvbuff_t *tvb, packet_info *pinfo _U_,
@@ -6175,9 +6653,10 @@ static const value_string mic_version_vals[] = {
 };
 
 static int
-dissect_mic(tvbuff_t *tvb, packet_info *pinfo _U_,
-        proto_tree *tree, unsigned offset, uint16_t len _U_)
+dissect_mic(tvbuff_t *tvb, packet_info *pinfo,
+        proto_tree *tree, unsigned offset, uint16_t len)
 {
+    unsigned offset_start = offset;
     uint16_t mic_len = 0;
 
     proto_tree_add_bitmask(tree, tvb, offset,
@@ -6201,6 +6680,13 @@ dissect_mic(tvbuff_t *tvb, packet_info *pinfo _U_,
                         ENC_NA);
     offset += mic_len;
 
+    if (len < DOT1905_MIC_FIXED_OCTETS + (unsigned)mic_len) {
+        proto_tree_add_expert(tree, pinfo, &ei_ieee1905_mic_too_short, tvb, offset_start, 0);
+        return offset;
+    }
+
+    check_mic_tlv(tvb, pinfo, tree, offset_start);
+
     return offset;
 }
 
@@ -6208,9 +6694,11 @@ dissect_mic(tvbuff_t *tvb, packet_info *pinfo _U_,
  * Dissect an Encrypted TLV
  */
 static int
-dissect_encrypted(tvbuff_t *tvb, packet_info *pinfo _U_,
+// NOLINTNEXTLINE(misc-no-recursion)
+dissect_encrypted(tvbuff_t *tvb, packet_info *pinfo,
         proto_tree *tree, unsigned offset, uint16_t len _U_)
 {
+    unsigned offset_start = offset;
     uint16_t enc_len = 0;
 
     proto_tree_add_item(tree, hf_ieee1905_encrypted_enc_transmission_count,
@@ -6225,14 +6713,15 @@ dissect_encrypted(tvbuff_t *tvb, packet_info *pinfo _U_,
                         offset, 6, ENC_NA);
     offset += 6;
 
-    enc_len = tvb_get_ntohs(tvb, offset);
-    proto_tree_add_item(tree, hf_ieee1905_encrypted_enc_output_field_len, tvb,
-                        offset, 2, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint16(tree, hf_ieee1905_encrypted_enc_output_field_len, tvb,
+                        offset, 2, ENC_BIG_ENDIAN, &enc_len);
     offset += 2;
 
     proto_tree_add_item(tree, hf_ieee1905_encrypted_enc_output_field, tvb,
                         offset, enc_len, ENC_NA);
     offset += enc_len;
+
+    decrypt_encrypted_tlv(tvb, pinfo, tree, offset_start);
 
     return offset;
 }
@@ -8362,6 +8851,11 @@ static int
 dissect_qos_management_descriptor(tvbuff_t *tvb, packet_info *pinfo,
         proto_tree *tree, unsigned offset, uint16_t len)
 {
+    if (len < 14) {
+        proto_tree_add_expert(tree, pinfo, &ei_ieee1905_extraneous_tlv_data, tvb, offset, len);
+        return offset + len;
+    }
+
     proto_tree_add_item(tree, hf_ieee1905_qos_mgmt_desc_qmid, tvb, offset,
                         2, ENC_BIG_ENDIAN);
     offset += 2;
@@ -8380,6 +8874,9 @@ dissect_qos_management_descriptor(tvbuff_t *tvb, packet_info *pinfo,
     /* There is MSCS, SCS or QoS element */
     while (len > 0) {
         uint16_t desc_size = add_tagged_field(pinfo, tree, tvb, offset, 0, NULL, 0, NULL);
+        if (desc_size == 0 || desc_size > len) {
+            break;
+        }
         offset += desc_size;
         len -= desc_size;
     }
@@ -9063,6 +9560,147 @@ dissect_affiliated_ap_metrics(tvbuff_t *tvb, packet_info *pinfo _U_,
 }
 
 /*
+ * Dissect a TID To Link Mapping Policy TLV:
+ */
+
+static int* const tid_to_link_mapping_policy_flags_headers[] = {
+    &hf_ieee1905_tid_to_link_mapping_policy_flags_bsta_config,
+    &hf_ieee1905_tid_to_link_mapping_policy_flags_reserved,
+    NULL
+};
+
+static int* const tid_to_link_mapping_policy_flags2_headers[] = {
+    &hf_ieee1905_tid_to_link_mapping_policy_flags2_ttlm_negotiation,
+    &hf_ieee1905_tid_to_link_mapping_policy_flags2_reserved,
+    NULL
+};
+
+static int* const tid_to_link_mapping_policy_mapping_flags_headers[] = {
+    &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags_add,
+    &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags_reserved,
+    NULL
+};
+
+static int* const tid_to_link_mapping_policy_mapping_flags2_headers[] = {
+    &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_direction,
+    &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_default_link_mapping,
+    &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_mapping_switch_time_present,
+    &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_expected_duration_present,
+    &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_link_mapping_size,
+    &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_reserved,
+    NULL
+};
+
+static const value_string tid_to_link_mapping_policy_mapping_flags2_direction_vals[] = {
+    { 0, "Downlink" },
+    { 1, "Uplink" },
+    { 2, "Downlink And Uplink" },
+    { 3, "Reserved" },
+    { 0, NULL }
+};
+
+static const value_string tid_to_link_mapping_policy_mapping_flags2_link_mapping_size_vals[] = {
+    { 0, "2 Octets" },
+    { 1, "1 Octet" },
+    { 0, NULL }
+};
+
+static int
+dissect_tid_to_link_mapping_policy_tlv(tvbuff_t *tvb, packet_info *pinfo _U_,
+        proto_tree *tree, unsigned offset, uint16_t len _U_)
+{
+    proto_tree *mapping_list = NULL;
+    proto_item *mapping_list_item = NULL;
+    uint16_t mappings_count = 0;
+    unsigned mapping_list_start = 0;
+
+    proto_tree_add_bitmask(tree, tvb, offset,
+                           hf_ieee1905_tid_to_link_mapping_policy_flags,
+                           ett_tid_to_link_mapping_policy_flags,
+                           tid_to_link_mapping_policy_flags_headers, ENC_NA);
+    offset++;
+
+    proto_tree_add_item(tree, hf_ieee1905_tid_to_link_mapping_policy_mld_mac_addr,
+                        tvb, offset, 6, ENC_NA);
+    offset += 6;
+
+    proto_tree_add_bitmask(tree, tvb, offset,
+                           hf_ieee1905_tid_to_link_mapping_policy_flags2,
+                           ett_tid_to_link_mapping_policy_flags2,
+                           tid_to_link_mapping_policy_flags2_headers, ENC_NA);
+    offset++;
+
+    proto_tree_add_item(tree, hf_ieee1905_tid_to_link_mapping_policy_reserved,
+                        tvb, offset, 22, ENC_NA);
+    offset += 22;
+
+    proto_tree_add_item_ret_uint16(tree, hf_ieee1905_tid_to_link_mapping_policy_mapping_num,
+                                   tvb, offset, 2, ENC_BIG_ENDIAN, &mappings_count);
+    offset += 2;
+
+    mapping_list = proto_tree_add_subtree(tree, tvb, offset, -1,
+                                          ett_tid_to_link_mapping_mapping_list,
+                                          &mapping_list_item, "Mapping List");
+
+    mapping_list_start = offset;
+
+    for (uint16_t i = 0; i < mappings_count; i++) {
+        proto_tree *mapping_tree = NULL;
+        proto_item *mapping_item = NULL;
+        unsigned mapping_start = offset;
+        uint8_t presence;
+
+        mapping_tree = proto_tree_add_subtree_format(mapping_list, tvb, offset,
+                                                     -1, ett_tid_to_link_mapping_mapping_list,
+                                                     &mapping_item, "Mapping %u", i);
+
+        proto_tree_add_bitmask(mapping_tree, tvb, offset,
+                               hf_ieee1905_tid_to_link_mapping_policy_mapping_flags,
+                               ett_tid_to_link_mapping_policy_mapping_flags,
+                               tid_to_link_mapping_policy_mapping_flags_headers, ENC_NA);
+        offset++;
+
+        proto_tree_add_item(mapping_tree, hf_ieee1905_tid_to_link_mapping_policy_sta_mld_mac_addr,
+                            tvb, offset, 6, ENC_NA);
+        offset += 6;
+
+        proto_tree_add_bitmask(mapping_tree, tvb, offset,
+                               hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2,
+                               ett_tid_to_link_mapping_policy_mapping_flags2,
+                               tid_to_link_mapping_policy_mapping_flags2_headers, ENC_NA);
+        offset++;
+
+        proto_tree_add_item_ret_uint8(mapping_tree, hf_ieee1905_tid_to_link_mapping_policy_link_mapping_presence_indicator,
+                                      tvb, offset, 1, ENC_NA, &presence);
+        offset++;
+
+        proto_tree_add_item(mapping_tree, hf_ieee1905_tid_to_link_mapping_policy_expected_duration,
+                            tvb, offset, 3, ENC_BIG_ENDIAN);
+        offset += 3;
+
+        /* Mapping for each bit set in the presence indicator (standard is confusing about which bit is TID 0) */
+        for (uint8_t tid = 0; tid < 8; tid++) {
+            if (presence & (1 << tid)) {
+                proto_tree_add_item(mapping_tree, hf_ieee190t_tid_to_link_mapping_policy_tid_n_link_mapping[tid],
+                                    tvb, offset, 2, ENC_BIG_ENDIAN);
+                offset += 2;
+            }
+
+        }
+
+        proto_tree_add_item(mapping_tree, hf_ieee1905_tid_to_link_mapping_policy_mapping_reserved,
+                        tvb, offset, 7, ENC_NA);
+        offset += 7;
+
+        proto_item_set_len(mapping_item, offset - mapping_start);
+    }
+
+    proto_item_set_len(mapping_list_item, offset - mapping_list_start);
+
+    return offset;
+}
+
+/*
  * Dissect an EHT Operations TLV:
  */
 static int* const eht_operations_radio_bss_flags_headers[] = {
@@ -9535,6 +10173,7 @@ dissect_supported_cipher_suites(tvbuff_t *tvb, packet_info *pinfo _U_,
  * Dissect each of the TLV types we know about
  */
 static int
+// NOLINTNEXTLINE(misc-no-recursion)
 dissect_ieee1905_tlv_data(tvbuff_t *tvb, packet_info *pinfo,
         proto_tree *tree, unsigned offset, uint8_t tlv_type, uint16_t tlv_len)
 {
@@ -10118,6 +10757,11 @@ dissect_ieee1905_tlv_data(tvbuff_t *tvb, packet_info *pinfo,
                                                tlv_len);
         break;
 
+    case TID_TO_LINK_MAPPING_POLICY_TLV:
+        offset = dissect_tid_to_link_mapping_policy_tlv(tvb, pinfo, tree, offset,
+                                                        tlv_len);
+        break;
+
     case EHT_OPERATIONS_TLV:
         offset = dissect_eht_operations_tlv(tvb, pinfo, tree, offset,
                                             tlv_len);
@@ -10168,14 +10812,45 @@ static int * const tlv_len_headers[] = {
 #endif
 
 static int
+// NOLINTNEXTLINE(misc-no-recursion)
 dissect_ieee1905_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
 {
-    bool eom_seen;
+    bool eom_seen = false;
+    bool mic_seen = false;
+    uint8_t tlv_type;
+    uint16_t tlv_len;
     unsigned offset = 0;
 
+    /* If decryption is enabled check if there is a MIC TLV. If yes store all TLVs */
+    if (enable_decryption) {
+        do {
+            tlv_type = tvb_get_uint8(tvb, offset);
+            tlv_len = tvb_get_ntohs(tvb, offset + 1);
+
+            if (tlv_len > tvb_reported_length_remaining(tvb, offset + 3)) {
+                /* Wrong length */
+                break;
+            }
+
+            eom_seen = (tlv_type == EOM_TLV) ? true : false;
+            if (tlv_type == MIC_TLV) {
+                mic_seen = true;
+            }
+
+            offset += 3 + tlv_len;
+        } while (eom_seen == false);
+
+        if (eom_seen && mic_seen) {
+            uint8_t *p = wmem_memdup(pinfo->pool, tvb_get_ptr(tvb, 0, offset), offset);
+
+            p_add_proto_data(pinfo->pool, pinfo, proto_ieee1905, MIC_TLVS_KEY, p);
+            p_add_proto_data(pinfo->pool, pinfo, proto_ieee1905, MIC_TLVS_LEN_KEY, GUINT_TO_POINTER(offset));
+            p_add_proto_data(pinfo->pool, pinfo, proto_ieee1905, MIC_EOM_KEY, GUINT_TO_POINTER(true));
+        }
+    }
+
+    offset = 0;
     do {
-        uint8_t tlv_type;
-        uint16_t tlv_len;
         proto_item *tlv_tree;
 
         tlv_type = tvb_get_uint8(tvb, offset);
@@ -10243,9 +10918,14 @@ ieee1905_fragment_hash(const void *k)
         return 0;
     }
 
-    const uint8_t src_len = key->src.len;
-    const uint8_t dst_len = key->dst.len;
-    const uint8_t hash_buf_len = src_len + dst_len + sizeof(uint8_t) + sizeof(uint32_t);
+    /* The address can be a string which concatenates the string representation
+     * of the BDADDR (which might look up the OUI but is limited by MAXNAMELEN
+     * in addr_resolv to 64 bytes) and the Bluetooth friendly device name, which
+     * is a maximum of 248 bytes. (See [Vol 2] Part C, Section 4.3.5 and Vol 3
+     * Part C, Sect 3.2.2.) */
+    const uint16_t src_len = key->src.len;
+    const uint16_t dst_len = key->dst.len;
+    const unsigned hash_buf_len = src_len + dst_len + sizeof(uint8_t) + sizeof(uint32_t);
     uint8_t* hash_buf = (uint8_t*)wmem_alloc(NULL, hash_buf_len);
 
     memcpy(hash_buf, key->src.data, src_len);
@@ -10272,7 +10952,7 @@ ieee1905_fragment_equal(const void *k1, const void *k2)
     return (key1->frag_id == key2->frag_id &&
             key1->vlan_id == key2->vlan_id &&
             addresses_equal(&key1->src, &key2->src) &&
-            addresses_equal(&key1->src, &key2->src));
+            addresses_equal(&key1->dst, &key2->dst));
 }
 
 static void *
@@ -10362,6 +11042,13 @@ dissect_ieee1905(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data
     uint8_t frag_id = tvb_get_uint8(tvb, 6);
     uint8_t flags = tvb_get_uint8(tvb, 7);
     tvbuff_t *next_tvb = NULL;
+
+    /* If decryption is enabled the first 6 bytes of the CMDU need to be stored */
+    if (enable_decryption) {
+        uint8_t *p = wmem_memdup(pinfo->pool, tvb_get_ptr(tvb, 0, DECRYPT_MIC_CMDU_OCTETS), DECRYPT_MIC_CMDU_OCTETS);
+
+        p_add_proto_data(pinfo->pool, pinfo, proto_ieee1905, DECRYPT_MIC_CMDU_OCTETS_KEY, p);
+    }
 
     col_set_str(pinfo->cinfo, COL_PROTOCOL, "ieee1905");
 
@@ -13979,6 +14666,130 @@ proto_register_ieee1905(void)
           { "Reserved", "ieee1905.affiliated_ap_metrics.reserved",
             FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL }},
 
+        { &hf_ieee1905_tid_to_link_mapping_policy_mld_mac_addr,
+          { "MLD MAC Address", "ieee1905.tid_to_link_mapping_policy.mld_mac_addr",
+            FT_ETHER, BASE_NONE, NULL, 0, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_flags,
+          { "Flags", "ieee1905.tid_to_link_mapping_policy.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_flags_bsta_config,
+          { "bSTA Config", "ieee1905.tid_to_link_mapping_policy.flags.bsta_config",
+            FT_BOOLEAN, 8, NULL, 0x80, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_flags_reserved,
+          { "Reserved", "ieee1905.tid_to_link_mapping_policy.flags.reserved",
+            FT_UINT8, BASE_HEX, NULL, 0x7f, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_flags2,
+          { "Flags2", "ieee1905.tid_to_link_mapping_policy.flags2",
+            FT_UINT8, BASE_HEX, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_flags2_ttlm_negotiation,
+          { "TTLM Negotiation", "ieee1905.tid_to_link_mapping_policy.flags2.ttlm_negotiation",
+            FT_BOOLEAN, 8, NULL, 0x80, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_flags2_reserved,
+          { "Reserved", "ieee1905.tid_to_link_mapping_policy.flags2.reserved",
+            FT_UINT8, BASE_HEX, NULL, 0x7f, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_reserved,
+          { "Reserved", "ieee1905.tid_to_link_mapping_policy.reserved",
+            FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_mapping_num,
+          { "Number of Mappings", "ieee1905.tid_to_link_mapping_polic.num_mappings",
+            FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags,
+          { "Flags", "ieee1905.tid_to_link_mapping_policy.mapping.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags_add,
+          { "Add", "ieee1905.tid_to_link_mapping_policy.mapping.flags.add",
+            FT_BOOLEAN, 8, NULL, 0x80, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags_reserved,
+          { "Reserved", "ieee1905.tid_to_link_mapping_policy.mapping.flags.reserved",
+            FT_UINT8, BASE_HEX, NULL, 0x7f, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_sta_mld_mac_addr,
+          { "STA MLD MAC Address", "ieee1905.tid_to_link_mapping_policy.sta_mld_mac_addr",
+            FT_ETHER, BASE_NONE, NULL, 0, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2,
+          { "Flags2", "ieee1905.tid_to_link_mapping_policy.mapping.flags2",
+            FT_UINT8, BASE_HEX, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_direction,
+          { "Direction", "ieee1905.tid_to_link_mapping_policy.mapping.flags2.direction",
+            FT_UINT8, BASE_DEC, VALS(tid_to_link_mapping_policy_mapping_flags2_direction_vals), 0xc0, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_default_link_mapping,
+          { "Default Link Mapping", "ieee1905.tid_to_link_mapping_policy.mapping.flags2.default_link_mapping",
+            FT_BOOLEAN, 8, NULL, 0x20, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_mapping_switch_time_present,
+          { "Mapping Switch Time Present", "ieee1905.tid_to_link_mapping_policy.mapping.flags2.mapping_switch_time_present",
+            FT_BOOLEAN, 8, NULL, 0x10, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_expected_duration_present,
+          { "Expected Duration Present", "ieee1905.tid_to_link_mapping_policy.mapping.flags2.expected_duration_present",
+            FT_BOOLEAN, 8, NULL, 0x08, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_link_mapping_size,
+          { "Link Mapping Size", "ieee1905.tid_to_link_mapping_policy.mapping.flags2.link_mapping_size",
+            FT_UINT8, BASE_DEC, VALS(tid_to_link_mapping_policy_mapping_flags2_link_mapping_size_vals), 0x04, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_mapping_flags2_reserved,
+          { "Reserved", "ieee1905.tid_to_link_mapping_policy.mapping.flags2.reserved",
+            FT_UINT8, BASE_HEX, NULL, 0x03, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_link_mapping_presence_indicator,
+          { "Link Mapping Presence Indicator", "ieee1905.tid_to_link_mapping_policy.link_mapping_presence_indicator",
+            FT_UINT8, BASE_HEX, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_expected_duration,
+          { "Expected Duration (TU)", "ieee1905.tid_to_link_mapping_policy.expected_duration",
+            FT_UINT24, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee190t_tid_to_link_mapping_policy_tid_n_link_mapping[0],
+          {"Link Mapping Of TID 0", "ieee1905.eht.tid_to_link_mapping_policy.tid_0.link_mapping",
+            FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee190t_tid_to_link_mapping_policy_tid_n_link_mapping[1],
+          {"Link Mapping Of TID 1", "ieee1905.eht.tid_to_link_mapping_policy.tid_1.link_mapping",
+            FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee190t_tid_to_link_mapping_policy_tid_n_link_mapping[2],
+          {"Link Mapping Of TID 2", "ieee1905.eht.tid_to_link_mapping_policy.tid_2.link_mapping",
+            FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee190t_tid_to_link_mapping_policy_tid_n_link_mapping[3],
+          {"Link Mapping Of TID 3", "ieee1905.eht.tid_to_link_mapping_policy.tid_3.link_mapping",
+            FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee190t_tid_to_link_mapping_policy_tid_n_link_mapping[4],
+          {"Link Mapping Of TID 4", "ieee1905.eht.tid_to_link_mapping_policy.tid_4.link_mapping",
+            FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee190t_tid_to_link_mapping_policy_tid_n_link_mapping[5],
+          {"Link Mapping Of TID 5", "ieee1905.eht.tid_to_link_mapping_policy.tid_5.link_mapping",
+            FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee190t_tid_to_link_mapping_policy_tid_n_link_mapping[6],
+          {"Link Mapping Of TID 6", "ieee1905.eht.tid_to_link_mapping_policy.tid_6.link_mapping",
+            FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee190t_tid_to_link_mapping_policy_tid_n_link_mapping[7],
+          {"Link Mapping Of TID 7", "ieee1905.eht.tid_to_link_mapping_policy.tid_7.link_mapping",
+            FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+
+        { &hf_ieee1905_tid_to_link_mapping_policy_mapping_reserved,
+          { "Reserved", "ieee1905.tid_to_link_mapping_policy.mapping.reserved",
+            FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL }},
+
         { &hf_ieee1905_eht_operations_reserved,
           { "Reserved", "ieee1905.eht_operations.reserved",
             FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL }},
@@ -14073,7 +14884,7 @@ proto_register_ieee1905(void)
             FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL }},
 
         { &hf_ieee1905_rsn_diagnostic_report_frame_body_len,
-          { "Frame Body Length ", "ieee1905.rsn_diagnostic_report.frame_body_length",
+          { "Frame Body Length", "ieee1905.rsn_diagnostic_report.frame_body_length",
             FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL }},
 
         { &hf_ieee1905_rsn_diagnostic_report_frame_body,
@@ -14105,7 +14916,7 @@ proto_register_ieee1905(void)
             FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL }},
 
         { &hf_ieee1905_rsn_parameter_configuration_radio_bss_security_ies_len,
-          { "Security IEs Length ", "ieee1905.rsn_parameter_configuration.radio.bss.security_ies_length",
+          { "Security IEs Length", "ieee1905.rsn_parameter_configuration.radio.bss.security_ies_length",
             FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL }},
 
         { &hf_ieee1905_rsn_parameter_configuration_radio_bss_security_ies,
@@ -14347,6 +15158,7 @@ proto_register_ieee1905(void)
         &ett_ap_wf6_supported_flags,
         &ett_ap_wf6_mimo_max_flags,
         &ett_ap_wf6_gen_flags,
+        &ett_encrypted_decrypted,
         &ett_agent_list_agent_list,
         &ett_agent_list_agent,
         &ett_channel_scan_result_neigh,
@@ -14413,6 +15225,7 @@ proto_register_ieee1905(void)
         &ett_r2_steering_target_list,
         &ett_r2_steering_target,
         &ett_mic_group_temporal_key,
+        &ett_mic_check,
         &ett_ieee1905_spatial_reuse_color,
         &ett_ieee1905_spatial_reuse_hesiga,
         &ett_ieee1905_spatial_reuse_rep_color,
@@ -14444,6 +15257,12 @@ proto_register_ieee1905(void)
         &ett_associated_sta_mld_configuration_affiliated_sta,
         &ett_mld_structure_affiliated_list,
         &ett_mld_structure_affiliated,
+        &ett_tid_to_link_mapping_policy_flags,
+        &ett_tid_to_link_mapping_policy_flags2,
+        &ett_tid_to_link_mapping_policy_mapping_flags,
+        &ett_tid_to_link_mapping_policy_mapping_flags2,
+        &ett_tid_to_link_mapping_mapping_list,
+        &ett_tid_to_link_mapping_mapping,
         &ett_eht_operations_radio_list,
         &ett_eht_operations_radio,
         &ett_eht_operations_radio_bss_list,
@@ -14474,11 +15293,31 @@ proto_register_ieee1905(void)
         { &ei_ieee1905_extraneous_tlv_data,
           { "ieee1905.tlv.extra_data", PI_PROTOCOL, PI_WARN,
              "TLV has extra data or an incorrect length", EXPFILL }},
+
+        { &ei_ieee1905_mic_check_unsupported,
+          { "ieee1905.mic.check.unsupported", PI_PROTOCOL, PI_WARN,
+            "MIC check unsupported", EXPFILL }},
+
+        { &ei_ieee1905_mic_too_short,
+          { "ieee1905.mic.too_short", PI_MALFORMED, PI_ERROR,
+            "MIC TLV too short for its fixed part and MIC", EXPFILL }},
+
+        { &ei_ieee1905_mic_check_failed,
+          { "ieee1905.mic.check.failed", PI_PROTOCOL, PI_WARN,
+            "MIC check failed", EXPFILL }},
+    };
+
+    /* Decryption User Access Table */
+    static uat_field_t uat_flds[] = {
+        UAT_FLD_CSTRING(uat_key_records, almac1, "ALMAC1", "AL MAC Address 1 (optional)"),
+        UAT_FLD_CSTRING(uat_key_records, almac2, "ALMAC2", "AL MAC Address 2 (optional)"),
+        UAT_FLD_CSTRING(uat_key_records, key,    "Key", "ptk|gtk:<hexadecimal 256 bit key>"),
+        UAT_END_FIELDS
     };
 
     expert_module_t *expert_ieee1905 = NULL;
 
-    proto_ieee1905 = proto_register_protocol("IEEE 1905.1a", "ieee1905", "ieee1905");
+    proto_ieee1905 = proto_register_protocol("IEEE 1905.1a", "IEEE 1905", "ieee1905");
 
     proto_register_field_array(proto_ieee1905, hf, array_length(hf));
     proto_register_subtree_array(ett, array_length(ett));
@@ -14490,6 +15329,36 @@ proto_register_ieee1905(void)
                               &ieee1905_reassembly_table_functions);
 
     ieee1905_handle = register_dissector("ieee1905", dissect_ieee1905, proto_ieee1905);
+
+    module_t *ieee1905_module;
+    ieee1905_module = prefs_register_protocol(proto_ieee1905, NULL);
+    prefs_register_bool_preference(ieee1905_module, "enable_decryption", "Enable decryption",
+                                   "Enable IEEE1905 decryption", &enable_decryption);
+
+    uat = uat_new("Decryption Keys",
+                  sizeof(uat_key_record_t), /* record size */
+                  "ieee1905_keys",          /* filename */
+                  true,                     /* from_profile */
+                  &uat_key_records,         /* data_ptr */
+                  &uat_num_keys,            /* numitems_ptr */
+                  UAT_AFFECTS_DISSECTION,   /* affects dissection of packets, but not set of named fields */
+                  NULL,                     /* help */
+                  uat_key_record_copy_cb,   /* copy callback */
+                  uat_key_record_update_cb, /* update callback */
+                  uat_key_record_free_cb,   /* free callback */
+                  NULL,                     /* post update callback - update the WEP/WPA keys */
+                  NULL,                     /* reset callback */
+                  uat_flds);                /* UAT field definitions */
+
+    prefs_register_uat_preference(ieee1905_module,
+                                  "key_table",
+                                  "Decryption keys",
+                                  "ieee1905 keys\n"
+                                  "Example:\n"
+                                  "ptk:<hexadecimal 256 bit key>\n"
+                                  "gtk:<hexadecimal 256 bit key>\n"
+                                  "Invalid keys will be ignored.",
+                                  uat);
 }
 
 void

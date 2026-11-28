@@ -3197,8 +3197,11 @@ prefs_register_modules(void)
      * Any changes are signaled in other ways, so PREF_EFFECT_GUI doesn't
      * explicitly do anything, but wslua_set_preference expects *some*
      * effect flag to be set if the preference was changed.
-     * We have to do this again for all the submodules (except for the
-     * layout submodule, which has its own effect flag).
+     * We have to do this again for all the submodules, which don't inherit
+     * the flags from their parent. The layout submodule and color submodule
+     * have their own effect flags, though note that not all preferences in
+     * those submodules need the specific flag; some are just grouped in the
+     * submodule to present to the user in the same dialog page as the others.
      */
     unsigned gui_effect_flags = prefs_get_module_effect_flags(gui_module);
     gui_effect_flags |= PREF_EFFECT_GUI;
@@ -3495,10 +3498,12 @@ prefs_register_modules(void)
 
     /* User Interface : Layout */
     gui_layout_module = prefs_register_subtree(gui_module, prefs_modules, "Layout", "Layout", gui_layout_callback);
+    /* Most of the preferences in Layout aren't actually "Layout" preferences,
+     * from the point of view of triggering a re-layout of the splitter, etc.
+     * So most get the default GUI effect flags. */
+    prefs_set_module_effect_flags(gui_layout_module, gui_effect_flags);
     /* Adjust the preference effects of layout GUI for better handling of preferences at Wireshark (GUI) level */
-    layout_gui_flags = prefs_get_module_effect_flags(gui_layout_module);
-    layout_gui_flags |= PREF_EFFECT_GUI_LAYOUT;
-    layout_gui_flags &= (~PREF_EFFECT_DISSECTION);
+    layout_gui_flags = gui_effect_flags | PREF_EFFECT_GUI_LAYOUT;
 
     prefs_register_uint_preference(gui_layout_module, "layout_type",
                                    "Layout type",
@@ -3649,6 +3654,15 @@ prefs_register_modules(void)
     prefs_set_preference_effect(gui_module, "packet_list_multi_color_details",
                                 PREF_EFFECT_DISSECTION);
 
+    prefs_register_bool_preference(gui_module, "coloring_rules_include_disabled",
+                                   "Show disabled coloring rules",
+                                   "Also match disabled coloring rules and list them in the packet details, marked as disabled. Disabled rules never color packets.",
+                                   &prefs.gui_coloring_rules_include_disabled);
+    /* Matching disabled rules are added to the packet details tree,
+     * so changing it requires re-dissection to take effect immediately. */
+    prefs_set_preference_effect(gui_module, "coloring_rules_include_disabled",
+                                PREF_EFFECT_DISSECTION);
+
     prefs_register_enum_preference(gui_layout_module, "packet_list_multi_color_separator",
                                    "Color Stripe Separator Style",
                                    "Shape of the boundary between color stripes: Vertical, Diagonal (candy-cane), or Bubble (half-moon)",
@@ -3720,6 +3734,11 @@ prefs_register_modules(void)
         "Show the byte view in the packet details dialog",
         "Show the byte view in the packet details dialog",
         &prefs.gui_packet_details_show_byteview);
+
+    prefs_register_bool_preference(gui_module, "appearance_mode_toolbar_button",
+        "Show the appearance mode button in the main toolbar",
+        "Show a button at the right end of the main toolbar that switches the appearance mode between System, Light and Dark",
+        &prefs.gui_appearance_mode_toolbar_button);
 
     /* Console
      * These are preferences that can be read/written using the
@@ -4292,6 +4311,7 @@ prefs_set_global_defaults(wmem_allocator_t* pref_scope, const char** col_fmt, in
     prefs.gui_packet_list_multi_color_mode = PACKET_LIST_MULTI_COLOR_MODE_OFF;
     prefs.gui_packet_list_multi_color_shift_percent = 85;
     prefs.gui_packet_list_multi_color_details = false;
+    prefs.gui_coloring_rules_include_disabled = false;
     prefs.gui_packet_list_multi_color_separator = PACKET_LIST_MULTI_COLOR_SEPARATOR_DIAGONAL;
     wmem_free(pref_scope, prefs.gui_interfaces_hide_types);
     prefs.gui_interfaces_hide_types = wmem_strdup(pref_scope, "");
@@ -4368,6 +4388,8 @@ prefs_set_global_defaults(wmem_allocator_t* pref_scope, const char** col_fmt, in
     /* set the default values for the packet dialog */
     prefs.gui_packet_dialog_layout   = layout_vertical;
     prefs.gui_packet_details_show_byteview = true;
+
+    prefs.gui_appearance_mode_toolbar_button = false;
 }
 
 /*
@@ -5823,7 +5845,10 @@ set_pref(char *pref_name, const char *value, void *private_data,
     double   fval;
     char     *dotp, *last_dotp;
     module_t *module, *containing_module, *target_module;
-    pref_t   *pref;
+    module_t *short_module = NULL;
+    char     *short_dotp = NULL;
+    bool      short_converted = false;
+    pref_t   *pref = NULL;
     bool converted_pref = false;
 
     target_module = (module_t*)private_data;
@@ -5844,6 +5869,13 @@ set_pref(char *pref_name, const char *value, void *private_data,
         while (!module) {
             dotp = strchr(last_dotp, '.');
             if (dotp == NULL) {
+                /* No longer module holds it; the shorter one decides. */
+                if (short_module != NULL) {
+                    module = short_module;
+                    dotp = short_dotp;
+                    converted_pref = short_converted;
+                    break;
+                }
                 /* Either there's no such module, or no module was specified.
                     In either case, that means there's no such preference. */
                 return PREFS_SET_NO_SUCH_PREF;
@@ -5872,10 +5904,12 @@ set_pref(char *pref_name, const char *value, void *private_data,
              * The SynOptics Network Management Protocol (SONMP) is now known by
              * its modern name, the Nortel Discovery Protocol (NDP).
              */
-            if (module == NULL) {
+            if (module == NULL && short_module == NULL) {
                 /*
                  * See if there's a backwards-compatibility name
-                 * that maps to this module.
+                 * that maps to this module.  Once a shorter module has
+                 * been found, only a longer module that is registered
+                 * under its own name is considered.
                  */
                 module = prefs_find_module_alias(pref_name);
                 if (module == NULL) {
@@ -5895,12 +5929,33 @@ set_pref(char *pref_name, const char *value, void *private_data,
             *dotp = '.';                /* put the preference string back */
             dotp++;                     /* skip past separator to preference name */
             last_dotp = dotp;
+
+            /* A module must not hide the preferences of a longer-named
+             * module ("a.b.c" may belong to module "a.b", not "a"). If the
+             * rest of the name contains a dot and neither this module nor
+             * its submodules has a preference by that name, try a longer
+             * module name, keeping this module to fall back on. */
+            if (module != NULL && strchr(dotp, '.') != NULL) {
+                containing_module = module;
+                pref = prefs_find_preference_with_submodule(module, dotp, &containing_module);
+                if (pref == NULL) {
+                    if (short_module == NULL) {
+                        short_module = module;
+                        short_dotp = dotp;
+                        short_converted = converted_pref;
+                    }
+                    module = NULL;
+                    converted_pref = false;
+                }
+            }
         }
 
         /* The pref is located in the module or a submodule.
          * Assume module, then search for a submodule holding the pref. */
-        containing_module = module;
-        pref = prefs_find_preference_with_submodule(module, dotp, &containing_module);
+        if (pref == NULL) {
+            containing_module = module;
+            pref = prefs_find_preference_with_submodule(module, dotp, &containing_module);
+        }
 
         if (pref == NULL) {
             /* "gui" prefix was added to column preferences for better organization

@@ -9,8 +9,8 @@
 
 /**
  * @file
- * Code editor stack: editor view, gutter, syntax highlighter, theme
- * palette, font policy and the script-tabs controller.
+ * Code editor stack: editor view, gutter, theme palette, font policy
+ * and the script-tabs controller.
  */
 
 #include <lua_debugger_code_editor.h>
@@ -60,300 +60,22 @@
 #include <ui/qt/utils/font_manager.h>
 #include "utils/color_utils.h"
 #include <ui/qt/utils/theme_manager.h>
+#include <ui/qt/utils/themes/contrast_adapt_icon.h>
 
 /* ===== code_palette ===== */
 
-LuaDebuggerEditorPalette luaDebuggerEditorPaletteFor(bool isDark)
+LuaDebuggerEditorPalette luaDebuggerEditorPalette()
 {
+    const ThemeManager *theme = ThemeManager::instance();
     LuaDebuggerEditorPalette p;
-    if (isDark)
-    {
-        p.editorBackground = QColor(QStringLiteral("#1E1E1E"));
-        p.editorText = QColor(QStringLiteral("#D4D4D4"));
-        p.selection = QColor(QStringLiteral("#264F78"));
-        p.selectionText = QColor(QStringLiteral("#FFFFFF"));
-        p.gutterBackground = QColor(QStringLiteral("#252526"));
-        p.gutterText = QColor(QStringLiteral("#858585"));
-        /* Translucent deep gold (reads well on #1E1E1E). */
-        p.pausedLine = QColor(QStringLiteral("#806F00"));
-        p.pausedLine.setAlpha(120);
-    }
-    else
-    {
-        p.editorBackground = QColor(QStringLiteral("#FFFFFF"));
-        p.editorText = QColor(QStringLiteral("#000000"));
-        p.selection = QColor(QStringLiteral("#ADD6FF"));
-        p.selectionText = QColor(QStringLiteral("#000000"));
-        p.gutterBackground = QColor(QStringLiteral("#F3F3F3"));
-        p.gutterText = QColor(QStringLiteral("#237893"));
-        /* Pale warm amber; distinct from the selection #ADD6FF. */
-        p.pausedLine = QColor(QStringLiteral("#FEF3C7"));
-    }
+    p.editorBackground = theme->color(ThemeManager::CodeBackground);
+    p.editorText = theme->color(ThemeManager::CodeText);
+    p.selection = theme->color(ThemeManager::CodeSelection);
+    p.selectionText = theme->color(ThemeManager::CodeSelectionText);
+    p.gutterBackground = theme->color(ThemeManager::CodeGutter);
+    p.gutterText = theme->color(ThemeManager::CodeGutterText);
+    p.pausedLine = theme->color(ThemeManager::CodePausedLine);
     return p;
-}
-
-/* ===== lua_highlighter ===== */
-
-
-namespace
-{
-
-constexpr qint32 kStringStateBase = 0x1000;  // Unique positive range for long strings
-constexpr qint32 kCommentStateBase = 0x2000; // Distinct positive range for block comments
-
-/**
- * @brief Theme-keyed colour table for syntax highlighting.
- *
- * Lives next to the highlighter (its only consumer) so the rule
- * builder is the single owner of "what colour does X get". The
- * editor / gutter palette is a separate story handled by
- * @c LuaDebuggerEditorPalette.
- */
-struct ThemeColors
-{
-    QColor stringColor;
-    QColor keywordColor;
-    QColor numberColor;
-    QColor builtInColor;
-    QColor functionCallColor;
-    QColor commentColor;
-};
-
-ThemeColors themeColorsFor(bool isDark)
-{
-    ThemeColors c;
-    if (isDark)
-    {
-        c.stringColor = QColor(QStringLiteral("#CE9178"));
-        c.keywordColor = QColor(QStringLiteral("#569CD6"));
-        c.numberColor = QColor(QStringLiteral("#B5CEA8"));
-        c.builtInColor = QColor(QStringLiteral("#4FC1FF"));
-        c.functionCallColor = QColor(QStringLiteral("#DCDCAA"));
-        c.commentColor = QColor(QStringLiteral("#6A9955"));
-    }
-    else
-    {
-        c.stringColor = QColor(QStringLiteral("#A31515"));
-        c.keywordColor = QColor(QStringLiteral("#0000FF"));
-        c.numberColor = QColor(QStringLiteral("#098658"));
-        c.builtInColor = QColor(QStringLiteral("#267F99"));
-        c.functionCallColor = QColor(QStringLiteral("#795E26"));
-        c.commentColor = QColor(QStringLiteral("#008000"));
-    }
-    return c;
-}
-
-} // namespace
-
-LuaSyntaxHighlighter::LuaSyntaxHighlighter(QTextDocument *parent, bool isDark) : QSyntaxHighlighter(parent)
-{
-    singleLineComment_ = QRegularExpression(QStringLiteral(R"(--(?!\[).*)"));
-    buildRules(isDark);
-}
-
-void LuaSyntaxHighlighter::setTheme(bool isDark)
-{
-    buildRules(isDark);
-    rehighlight();
-}
-
-void LuaSyntaxHighlighter::buildRules(bool isDark)
-{
-    const ThemeColors colors = themeColorsFor(isDark);
-    rules_.clear();
-
-    stringFormat_.setForeground(colors.stringColor);
-    rules_.append({QRegularExpression(QStringLiteral("\"(?:\\\\.|[^\"\\\\])*\"")), stringFormat_});
-    rules_.append({QRegularExpression(QStringLiteral("'(?:\\\\.|[^'\\\\])*'")), stringFormat_});
-
-    QTextCharFormat keywordFormat;
-    keywordFormat.setForeground(colors.keywordColor);
-    keywordFormat.setFontWeight(QFont::Bold);
-    const QStringList keywords = {
-        QStringLiteral("and"),      QStringLiteral("break"),  QStringLiteral("do"),    QStringLiteral("else"),
-        QStringLiteral("elseif"),   QStringLiteral("end"),    QStringLiteral("false"), QStringLiteral("for"),
-        QStringLiteral("function"), QStringLiteral("goto"),   QStringLiteral("if"),    QStringLiteral("in"),
-        QStringLiteral("local"),    QStringLiteral("nil"),    QStringLiteral("not"),   QStringLiteral("or"),
-        QStringLiteral("repeat"),   QStringLiteral("return"), QStringLiteral("then"),  QStringLiteral("true"),
-        QStringLiteral("until"),    QStringLiteral("while")};
-    for (const QString &keyword : keywords)
-    {
-        Rule rule;
-        rule.pattern = QRegularExpression(QStringLiteral("\\b%1\\b").arg(keyword));
-        rule.format = keywordFormat;
-        rules_.append(rule);
-    }
-
-    QTextCharFormat numberFormat;
-    numberFormat.setForeground(colors.numberColor);
-    rules_.append({QRegularExpression(QStringLiteral("\\b0[xX][0-9a-fA-F]+\\b")), numberFormat});
-    rules_.append({QRegularExpression(QStringLiteral("\\b\\d+(?:\\.\\d+)?\\b")), numberFormat});
-
-    QTextCharFormat builtInFormat;
-    builtInFormat.setForeground(colors.builtInColor);
-    rules_.append({QRegularExpression(QStringLiteral("\\bself\\b")), builtInFormat});
-
-    QTextCharFormat functionCallFormat;
-    functionCallFormat.setForeground(colors.functionCallColor);
-    Rule functionCallRule;
-    functionCallRule.pattern = QRegularExpression(QStringLiteral("\\b(?!function\\b)([A-Za-z_]\\w*)\\s*(?=\\()"));
-    functionCallRule.format = functionCallFormat;
-    rules_.append(functionCallRule);
-
-    commentFormat_.setForeground(colors.commentColor);
-}
-
-void LuaSyntaxHighlighter::highlightBlock(const QString &text)
-{
-    for (const Rule &rule : rules_)
-    {
-        QRegularExpressionMatchIterator iterator = rule.pattern.globalMatch(text);
-        while (iterator.hasNext())
-        {
-            const QRegularExpressionMatch match = iterator.next();
-            setFormat(static_cast<int>(match.capturedStart()), static_cast<int>(match.capturedLength()), rule.format);
-        }
-    }
-
-    QRegularExpressionMatchIterator commentMatches = singleLineComment_.globalMatch(text);
-    while (commentMatches.hasNext())
-    {
-        const QRegularExpressionMatch match = commentMatches.next();
-        setFormat(static_cast<int>(match.capturedStart()), static_cast<int>(match.capturedLength()), commentFormat_);
-    }
-
-    const qint32 previousState = previousBlockState();
-    const bool continuingString = (previousState >= kStringStateBase) && (previousState < kCommentStateBase);
-    const bool continuingComment = previousState >= kCommentStateBase;
-    const qint32 stringEqCount = continuingString ? (previousState - kStringStateBase) : 0;
-    const qint32 commentEqCount = continuingComment ? (previousState - kCommentStateBase) : 0;
-
-    qint32 nextStringEqCount = 0;
-    const bool stringStillOpen = highlightLongBlock(text, false, continuingString, stringEqCount, nextStringEqCount);
-
-    qint32 nextCommentEqCount = 0;
-    const bool commentStillOpen = highlightLongBlock(text, true, continuingComment, commentEqCount, nextCommentEqCount);
-
-    if (commentStillOpen)
-    {
-        setCurrentBlockState(kCommentStateBase + nextCommentEqCount);
-    }
-    else if (stringStillOpen)
-    {
-        setCurrentBlockState(kStringStateBase + nextStringEqCount);
-    }
-    else
-    {
-        setCurrentBlockState(0);
-    }
-}
-
-bool LuaSyntaxHighlighter::highlightLongBlock(const QString &text, bool isComment, bool continuingPrevious,
-                                              qint32 eqCountFromState, qint32 &nextStateEqCount)
-{
-    QTextCharFormat format = isComment ? commentFormat_ : stringFormat_;
-    qint32 eqCount = eqCountFromState;
-    qint32 tokenLength = 0;
-    bool continuing = continuingPrevious;
-    qint32 startIndex = continuing ? 0 : findLongBlockStart(text, 0, isComment, eqCount, tokenLength);
-
-    while (startIndex >= 0)
-    {
-        const qint32 searchFrom = continuing ? 0 : startIndex + tokenLength;
-        const qint32 endIndex = findLongBlockEnd(text, searchFrom, eqCount);
-        if (endIndex == -1)
-        {
-            setFormat(startIndex, static_cast<int>(text.length()) - startIndex, format);
-            nextStateEqCount = eqCount;
-            return true;
-        }
-
-        setFormat(startIndex, endIndex - startIndex + 1, format);
-        continuing = false;
-        startIndex = findLongBlockStart(text, endIndex + 1, isComment, eqCount, tokenLength);
-    }
-
-    nextStateEqCount = 0;
-    return false;
-}
-
-qint32 LuaSyntaxHighlighter::findLongBlockStart(const QString &text, qint32 from, bool isComment, qint32 &eqCount,
-                                                qint32 &tokenLength) const
-{
-    const qint32 len = static_cast<qint32>(text.length());
-    for (qint32 i = from; i < len; ++i)
-    {
-        if (isComment)
-        {
-            if (i + 3 >= len)
-            {
-                break;
-            }
-            if (text[i] == '-' && text[i + 1] == '-' && text[i + 2] == '[')
-            {
-                qint32 j = i + 3;
-                qint32 equals = 0;
-                while (j < len && text[j] == '=')
-                {
-                    ++equals;
-                    ++j;
-                }
-                if (j < len && text[j] == '[')
-                {
-                    eqCount = equals;
-                    tokenLength = (j - i) + 1;
-                    return i;
-                }
-            }
-        }
-        else
-        {
-            if (text[i] == '[')
-            {
-                if (i >= 2 && text[i - 2] == '-' && text[i - 1] == '-')
-                {
-                    continue; // Part of comment start, skip
-                }
-                qint32 j = i + 1;
-                qint32 equals = 0;
-                while (j < len && text[j] == '=')
-                {
-                    ++equals;
-                    ++j;
-                }
-                if (j < len && text[j] == '[')
-                {
-                    eqCount = equals;
-                    tokenLength = (j - i) + 1;
-                    return i;
-                }
-            }
-        }
-    }
-    return -1;
-}
-
-qint32 LuaSyntaxHighlighter::findLongBlockEnd(const QString &text, qint32 from, qint32 eqCount) const
-{
-    const qint32 len = static_cast<qint32>(text.length());
-    for (qint32 i = from; i < len; ++i)
-    {
-        if (text[i] == ']')
-        {
-            qint32 j = i + 1;
-            qint32 equals = 0;
-            while (j < len && text[j] == '=')
-            {
-                ++equals;
-                ++j;
-            }
-            if (equals == eqCount && j < len && text[j] == ']')
-            {
-                return j;
-            }
-        }
-    }
-    return -1;
 }
 
 /* ===== code_view ===== */
@@ -367,11 +89,17 @@ LuaDebuggerCodeView::LuaDebuggerCodeView(QWidget *parent)
                                   "Drag existing breakpoint: move to nearest free visible line\n"
                                   "Shift+click: on an empty line, add a disabled breakpoint;\n"
                                   "on an existing breakpoint, toggle its active state"));
-    syntaxHighlighter = new LuaSyntaxHighlighter(document(), ThemeManager::isDark());
+    syntaxHighlighter = new LuaSyntaxHighlighter(document());
 
     connect(this, &LuaDebuggerCodeView::blockCountChanged, this, &LuaDebuggerCodeView::updateLineNumberAreaWidth);
     connect(this, &LuaDebuggerCodeView::updateRequest, this, &LuaDebuggerCodeView::updateLineNumberArea);
     connect(this, &LuaDebuggerCodeView::cursorPositionChanged, this, &LuaDebuggerCodeView::rebuildLineHighlights);
+
+    /* Track line insertions/deletions for automatic breakpoint adjustment.
+     * contentsChange() reports the exact edit position, so typing, paste,
+     * cut, drag-and-drop, undo and redo are all handled the same way. */
+    previousBlockCount_ = static_cast<qint32>(document()->blockCount());
+    connect(document(), &QTextDocument::contentsChange, this, &LuaDebuggerCodeView::onContentsChange);
 
     /* QAbstractScrollArea delivers key events to the viewport; Esc never
      * reaches QDialog::keyPressEvent. Forward to LuaDebuggerDialog::handleEscapeKey(). */
@@ -494,6 +222,30 @@ bool LuaDebuggerCodeView::eventFilter(QObject *watched, QEvent *event)
     return QPlainTextEdit::eventFilter(watched, event);
 }
 
+void LuaDebuggerCodeView::keyPressEvent(QKeyEvent *event)
+{
+    if (isReadOnly())
+    {
+        const int key = event->key();
+        const bool editKey = key == Qt::Key_Backspace || key == Qt::Key_Delete || key == Qt::Key_Return ||
+                             key == Qt::Key_Enter || key == Qt::Key_Tab ||
+                             (!event->text().isEmpty() && event->text().at(0).isPrint() &&
+                              !(event->modifiers() & (Qt::ControlModifier | Qt::MetaModifier)));
+        if (editKey)
+        {
+            emit readOnlyEditAttempted();
+        }
+    }
+    QPlainTextEdit::keyPressEvent(event);
+}
+
+void LuaDebuggerCodeView::reloadContents(const QString &text)
+{
+    reloadingContents_ = true;
+    setPlainText(text);
+    reloadingContents_ = false;
+}
+
 void LuaDebuggerCodeView::rebuildLineHighlights()
 {
     QList<QTextEdit::ExtraSelection> extraSelections;
@@ -507,7 +259,7 @@ void LuaDebuggerCodeView::rebuildLineHighlights()
             QTextCursor pauseCursor(pauseBlock);
             pauseCursor.movePosition(QTextCursor::StartOfBlock);
             QTextEdit::ExtraSelection pauseSel;
-            const LuaDebuggerEditorPalette palette = luaDebuggerEditorPaletteFor(ThemeManager::isDark());
+            const LuaDebuggerEditorPalette palette = luaDebuggerEditorPalette();
             pauseSel.format.setBackground(palette.pausedLine);
             pauseSel.format.setProperty(QTextFormat::FullWidthSelection, true);
             pauseSel.cursor = pauseCursor;
@@ -542,11 +294,37 @@ void LuaDebuggerCodeView::rebuildLineHighlights()
     setExtraSelections(extraSelections);
 }
 
+void LuaDebuggerCodeView::onContentsChange(int position)
+{
+    /* Compare against the block count before this edit.  Edits that do not
+     * add or remove a line (the common case: typing) exit here. */
+    const qint32 newBlockCount = static_cast<qint32>(document()->blockCount());
+    const qint32 blockDelta = newBlockCount - previousBlockCount_;
+    previousBlockCount_ = newBlockCount;
+
+    if (blockDelta == 0 || filename.isEmpty() || reloadingContents_)
+    {
+        return;
+    }
+
+    /* The edit starts at @a position, which is valid in the new document. */
+    const QTextBlock block = document()->findBlock(position);
+    if (!block.isValid())
+    {
+        return;
+    }
+
+    const qint32 changeLineNumber = static_cast<qint32>(block.blockNumber() + 1);
+    const bool atLineStart = (position == block.position());
+
+    emit editorLinesChanged(filename, changeLineNumber, blockDelta, atLineStart);
+}
+
 void LuaDebuggerCodeView::setCurrentLine(qint32 line)
 {
     /* The gutter repaints on cursor movement via the updateRequest
      * signal, but the early-return branches below do not move the
-     * cursor, and we need the paused-line yellow arrow (and the
+     * cursor, and we need the paused-line arrow (and the
      * accompanying dimmed breakpoint circle, if any) to appear /
      * disappear whenever pausedExecutionLine_ changes. Request a
      * line-number-area repaint explicitly in every branch. */
@@ -597,7 +375,7 @@ void LuaDebuggerCodeView::clearCurrentLineHighlight()
 {
     pausedExecutionLine_ = -1;
     rebuildLineHighlights();
-    /* Force the gutter to repaint so the paused-line yellow arrow
+    /* Force the gutter to repaint so the paused-line arrow
      * is cleared and any dimmed breakpoint circle returns to full
      * brightness on resume, even when no cursor movement triggers
      * updateRequest. */
@@ -626,11 +404,10 @@ void LuaDebuggerCodeView::updateBreakpointMarkers()
 
 void LuaDebuggerCodeView::applyTheme()
 {
-    const bool isDark = ThemeManager::isDark();
     applyEditorPalette();
     if (syntaxHighlighter)
     {
-        static_cast<LuaSyntaxHighlighter *>(syntaxHighlighter)->setTheme(isDark);
+        static_cast<LuaSyntaxHighlighter *>(syntaxHighlighter)->updateColors();
     }
     lineNumberArea->update();
     viewport()->update();
@@ -639,7 +416,7 @@ void LuaDebuggerCodeView::applyTheme()
 
 void LuaDebuggerCodeView::applyEditorPalette()
 {
-    const LuaDebuggerEditorPalette colors = luaDebuggerEditorPaletteFor(ThemeManager::isDark());
+    const LuaDebuggerEditorPalette colors = luaDebuggerEditorPalette();
     QPalette pal = palette();
     QPalette gutterPal = lineNumberArea->palette();
 
@@ -668,7 +445,7 @@ void LuaDebuggerCodeView::applyEditorPalette()
 
 void LuaDebuggerCodeView::lineNumberAreaPaintEvent(QPaintEvent *event)
 {
-    const LuaDebuggerEditorPalette colors = luaDebuggerEditorPaletteFor(ThemeManager::isDark());
+    const LuaDebuggerEditorPalette colors = luaDebuggerEditorPalette();
     QPainter painter(lineNumberArea);
     painter.setRenderHint(QPainter::Antialiasing, true);
 
@@ -713,12 +490,8 @@ void LuaDebuggerCodeView::lineNumberAreaPaintEvent(QPaintEvent *event)
             const qint32 lineNo = static_cast<qint32>(blockNumber + 1);
             const bool pausedHere = (pausedExecutionLine_ == lineNo);
 
-            /* Breakpoint circle. On the paused line the red (enabled)
-             * circle is drawn dimmed (reduced alpha) so the overlaid
-             * yellow right-pointing triangle is visually dominant while
-             * the breakpoint itself stays recognizable underneath.
-             * Gray (disabled) circles are not dimmed — the yellow
-             * arrow is the only indicator that is never dimmed.
+            /* Breakpoint circle. On the paused line the continue icon is
+             * drawn on top of it.
              * During a breakpoint drag, skip drawing the source line's
              * breakpoint so the preview at the target is visually distinct. */
             const bool isDragSource = (gutter && gutter->isDraggingBreakpoint() && lineNo == gutter->dragSourceLine());
@@ -728,32 +501,35 @@ void LuaDebuggerCodeView::lineNumberAreaPaintEvent(QPaintEvent *event)
                 const int32_t state = wslua_debugger_get_breakpoint_state_canonical(canonical, lineNo, &hasExtras);
                 if (state != -1)
                 {
-                    const qint32 radius = fontMetrics().height() / 2 - 2;
-                    const qint32 cx = lineNumberArea->width() - 15;
-                    const qint32 cy = top + 3;
-                    luaDbgDrawBreakpointDot(painter, cx, cy, radius, (state == 1), hasExtras);
+                    const qint32 radius = fontMetrics().height() / 2 - 1;
+                    const qint32 cx = lineNumberArea->width() - 16;
+                    const qint32 cy = top + 2;
+                    luaDbgDrawBreakpointDot(painter, cx, cy, radius, (state == 1), colors.gutterText, hasExtras);
                 }
             }
 
-            /* Yellow right-pointing triangle marks the line the
-             * debugger is paused at. Drawn after (and therefore on
-             * top of) the breakpoint circle, which is dimmed on this
-             * line so the triangle dominates while the breakpoint is
-             * still visible. */
+            /* The continue icon in the theme's warning colour, outlined in
+             * the gutter text colour, marks the line the debugger is paused
+             * at. Drawn after (and therefore on top of) the breakpoint
+             * circle. */
             if (pausedHere)
             {
                 const qint32 radius = fontMetrics().height() / 2 - 2;
                 const qint32 diameter = radius * 2;
-                const qreal x = lineNumberArea->width() - 15;
-                const qreal y = top + 2;
-                QPolygonF triangle;
-                triangle << QPointF(x, y) << QPointF(x, y + diameter) << QPointF(x + diameter, y + diameter / 2.0);
-                const QColor triangleColor("#FFC107");
-                painter.setBrush(triangleColor);
-                /* Same 1px darker rim as the toolbar state indicator
-                 * (see updateEnabledCheckboxIcon()). */
-                painter.setPen(QPen(triangleColor.darker(140), 1));
-                painter.drawPolygon(triangle);
+                const qint32 x = lineNumberArea->width() - 15;
+                const qint32 y = top + 2;
+                /* The play shape covers about 18/24 of the icon box. Draw
+                 * the box at a whole-pixel size, unscaled, centred on the
+                 * diameter-sized square the marker occupies. */
+                const qint32 box = qRound(diameter * 24.0 / 18.0);
+                const QPoint boxTopLeft(x + (diameter - box) / 2, y + (diameter - box) / 2);
+                const qreal dpr = painter.device() ? painter.device()->devicePixelRatioF() : 1.0;
+                static ContrastAdaptIcon icon("lua-debug-paused-line");
+                icon.setTokenColors({
+                    {ThemeManager::AccentWarning, ThemeManager::instance()->color(ThemeManager::AccentWarning)},
+                    {ThemeManager::PaletteText, colors.gutterText},
+                });
+                painter.drawPixmap(boxTopLeft, icon.pixmap(QSize(box, box), dpr));
             }
         }
 
@@ -764,7 +540,7 @@ void LuaDebuggerCodeView::lineNumberAreaPaintEvent(QPaintEvent *event)
     }
 
     /* Draw semi-transparent preview breakpoint at the drag target line.
-     * Uses the same color and indicators (white core for extras) as the
+     * Uses the same icon (concentric for extras) and colour as the
      * source breakpoint, with reduced alpha for visual distinction. */
     if (gutter && gutter->isDraggingBreakpoint() && gutter->dragTargetLine() > 0)
     {
@@ -783,10 +559,11 @@ void LuaDebuggerCodeView::lineNumberAreaPaintEvent(QPaintEvent *event)
 
                 if (targetTop <= event->rect().bottom() && targetBottom >= event->rect().top())
                 {
-                    const qint32 radius = fontMetrics().height() / 2 - 2;
-                    const qint32 cx = lineNumberArea->width() - 15;
-                    const qint32 cy = targetTop + 3;
-                    luaDbgDrawBreakpointDot(painter, cx, cy, radius, (state == 1), hasExtras, 120);
+                    const qint32 radius = fontMetrics().height() / 2 - 1;
+                    const qint32 cx = lineNumberArea->width() - 16;
+                    const qint32 cy = targetTop + 2;
+                    luaDbgDrawBreakpointDot(painter, cx, cy, radius, (state == 1), colors.gutterText, hasExtras,
+                                            120);
                 }
             }
         }
@@ -1306,6 +1083,9 @@ LuaDebuggerCodeView *LuaDebuggerCodeTabsController::loadFile(const QString &file
     LuaDebuggerCodeView *codeView = new LuaDebuggerCodeView(tabs_);
     codeView->setEditorFont(host_->fontPolicy().monospaceFont(true));
     codeView->setFilename(normalizedPath);
+    /* A tab opened while paused (e.g. by selecting a stack frame) must not
+     * be editable either. */
+    codeView->setReadOnly(host_->isInPausedStack(normalizedPath));
 
     QFile file(normalizedPath);
     if (file.open(QIODevice::ReadOnly | QIODevice::Text))
@@ -1340,6 +1120,10 @@ LuaDebuggerCodeView *LuaDebuggerCodeTabsController::loadFile(const QString &file
         connect(codeView, &LuaDebuggerCodeView::breakpointMoveRequested, &host_->breakpointsController(),
             &LuaDebuggerBreakpointsController::moveAtLine, Qt::QueuedConnection);
 
+    connect(codeView, &LuaDebuggerCodeView::readOnlyEditAttempted, host_, &LuaDebuggerDialog::showReadOnlyWarning);
+    connect(codeView, &LuaDebuggerCodeView::editorLinesChanged, &host_->breakpointsController(),
+            &LuaDebuggerBreakpointsController::onEditorLinesChanged);
+
     connect(codeView->document(), &QTextDocument::modificationChanged, this,
             [this, codeView]()
             {
@@ -1348,6 +1132,7 @@ LuaDebuggerCodeView *LuaDebuggerCodeTabsController::loadFile(const QString &file
                 if (tabs_ && tabs_->currentWidget() == codeView)
                 {
                     updateSaveActionState();
+                    host_->updateEditorWarning();
                 }
             });
     connect(codeView, &QPlainTextEdit::cursorPositionChanged, &host_->breakpointsController(),
@@ -1460,7 +1245,41 @@ bool LuaDebuggerCodeTabsController::saveCodeView(LuaDebuggerCodeView *view)
     out << view->toPlainText();
     file.close();
     view->document()->setModified(false);
+    /* The file now differs from the script Lua is running. */
+    view->setScriptStale(true);
+    host_->updateEditorWarning();
     return true;
+}
+
+void LuaDebuggerCodeTabsController::updateReadOnly()
+{
+    if (!tabs_)
+    {
+        return;
+    }
+    for (int i = 0; i < tabs_->count(); ++i)
+    {
+        if (auto *view = qobject_cast<LuaDebuggerCodeView *>(tabs_->widget(i)))
+        {
+            view->setReadOnly(host_->isInPausedStack(view->getFilename()));
+        }
+    }
+}
+
+void LuaDebuggerCodeTabsController::clearAllScriptStale()
+{
+    if (!tabs_)
+    {
+        return;
+    }
+    for (int i = 0; i < tabs_->count(); ++i)
+    {
+        if (auto *view = qobject_cast<LuaDebuggerCodeView *>(tabs_->widget(i)))
+        {
+            view->setScriptStale(false);
+        }
+    }
+    host_->updateEditorWarning();
 }
 
 bool LuaDebuggerCodeTabsController::saveAllModified()
@@ -1584,6 +1403,7 @@ void LuaDebuggerCodeTabsController::onCurrentTabChanged(int index)
     }
     updateSaveActionState();
     host_->updateLuaEditorAuxFrames();
+    host_->updateEditorWarning();
     host_->breakpointsController().updateHeaderButtonState();
     host_->updateContinueActionState();
 }

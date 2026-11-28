@@ -24,7 +24,7 @@ void proto_register_ppcap(void);
 
 static uint8_t ssn;
 
-static dissector_handle_t ppcap_handle;
+//static dissector_handle_t ppcap_handle;
 static dissector_handle_t mtp3_handle;  /* MTP3 handle */
 static dissector_handle_t tcap_handle;  /* TCAP handle */
 static dissector_handle_t bssap_handle; /* BSSAP handle */
@@ -137,6 +137,9 @@ dissect_ppcap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
 	uint16_t msg_type;
 	unsigned offset = 0;
 	payload_type_type payload_type = PPCAP_UNKNOWN;
+
+	/* Do not carry the SSN over from another packet */
+	ssn = INVALID_SSN;
 
 	col_set_str(pinfo->cinfo, COL_PROTOCOL, "PPCAP");
 	col_clear(pinfo->cinfo, COL_INFO);
@@ -300,8 +303,10 @@ dissect_ppcap_source_address(tvbuff_t *tvb, packet_info *pinfo, proto_tree * ppc
 		else
 		{
 			proto_tree_add_item(ppcap_tree1, hf_ppcap_source_ip_address2, tvb, offset, msg_len, ENC_NA);
-			set_address_tvb(&pinfo->net_src, AT_IPv6, 6, tvb, offset);
-			copy_address_shallow(&pinfo->src, &pinfo->net_src);
+			if (msg_len >= 16) {
+				set_address_tvb(&pinfo->net_src, AT_IPv6, 16, tvb, offset);
+				copy_address_shallow(&pinfo->src, &pinfo->net_src);
+			}
 		}
 	}
 
@@ -309,8 +314,12 @@ dissect_ppcap_source_address(tvbuff_t *tvb, packet_info *pinfo, proto_tree * ppc
 
 	{
 		proto_tree_add_item(ppcap_tree1, hf_ppcap_source_nodeid, tvb, offset, msg_len, ENC_ASCII);
-		set_address_tvb(&pinfo->net_src, AT_STRINGZ, msg_len, tvb, offset);
-		copy_address_shallow(&pinfo->src, &pinfo->net_src);
+		if (msg_len) {
+			/* AT_STRINGZ needs a NUL terminated copy, not packet bytes */
+			char *nodeid = (char *)tvb_get_string_enc(pinfo->pool, tvb, offset, msg_len, ENC_UTF_8);
+			set_address(&pinfo->net_src, AT_STRINGZ, (int)strlen(nodeid) + 1, nodeid);
+			copy_address_shallow(&pinfo->src, &pinfo->net_src);
+		}
 	}
 	msg_len = WS_ROUNDUP_4(msg_len);
 	offset += msg_len;
@@ -388,8 +397,10 @@ dissect_ppcap_destination_address(tvbuff_t *tvb, packet_info * pinfo, proto_tree
 		else
 		{
 			proto_tree_add_item(ppcap_tree1, hf_ppcap_destination_ip_address2, tvb, offset, msg_len, ENC_NA);
-			set_address_tvb(&pinfo->net_dst, AT_IPv6, 6, tvb, offset);
-			copy_address_shallow(&pinfo->dst, &pinfo->net_dst);
+			if (msg_len >= 16) {
+				set_address_tvb(&pinfo->net_dst, AT_IPv6, 16, tvb, offset);
+				copy_address_shallow(&pinfo->dst, &pinfo->net_dst);
+			}
 		}
 	}
 
@@ -397,8 +408,10 @@ dissect_ppcap_destination_address(tvbuff_t *tvb, packet_info * pinfo, proto_tree
 	{
 		const uint8_t *string;
 		proto_tree_add_item_ret_string(ppcap_tree1, hf_ppcap_destination_nodeid, tvb, offset, msg_len, ENC_UTF_8|ENC_NA, pinfo->pool, &string);
-		set_address_tvb(&pinfo->net_dst, AT_STRINGZ, msg_len, tvb, offset);
-		copy_address_shallow(&pinfo->dst, &pinfo->net_dst);
+		if (msg_len && string) {
+			set_address(&pinfo->net_dst, AT_STRINGZ, (int)strlen((const char *)string) + 1, string);
+			copy_address_shallow(&pinfo->dst, &pinfo->net_dst);
+		}
 	}
 
 	msg_len = WS_ROUNDUP_4(msg_len);
@@ -668,7 +681,7 @@ void proto_register_ppcap(void)
 
 void proto_reg_handoff_ppcap(void)
 {
-	ppcap_handle = find_dissector_add_dependency("ppcap", proto_ppcap);
+	/* ppcap_handle = */ find_dissector_add_dependency("ppcap", proto_ppcap);
 	mtp3_handle  = find_dissector_add_dependency("mtp3", proto_ppcap);  /* calling the protocol MTP3 */
 	tcap_handle  = find_dissector_add_dependency("tcap", proto_ppcap);  /* calling the protocol TCAP */
 	bssap_handle = find_dissector_add_dependency("bssap", proto_ppcap); /* calling the protocol BSSAP */
