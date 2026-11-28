@@ -1716,7 +1716,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Capture</source>
-        <translation type="unfinished">捕获</translation>
+        <translation>捕获</translation>
     </message>
     <message>
         <source>Default interface</source>
@@ -2042,7 +2042,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Columns</source>
-        <translation type="unfinished">列</translation>
+        <translation>列</translation>
     </message>
     <message>
         <source>Add a new column</source>
@@ -3104,95 +3104,95 @@ Relative to reference: n/a (outside reference range)</source>
     <name>DistributionDialog</name>
     <message>
         <source>Dialog</source>
-        <translation type="unfinished">对话框</translation>
+        <translation>对话框</translation>
     </message>
     <message>
         <source>Fields:</source>
-        <translation type="unfinished">字段:</translation>
+        <translation>字段:</translation>
     </message>
     <message>
         <source>Apply</source>
-        <translation type="unfinished">应用</translation>
+        <translation>应用</translation>
     </message>
     <message>
         <source>Display filter:</source>
-        <translation type="unfinished"></translation>
+        <translation>显示过滤器：</translation>
     </message>
     <message>
         <source>Resolve values</source>
-        <translation type="unfinished"></translation>
+        <translation>解析字段值</translation>
     </message>
     <message>
         <source>Show chart</source>
-        <translation type="unfinished"></translation>
+        <translation>显示图表</translation>
     </message>
     <message>
         <source>Copy</source>
-        <translation type="unfinished">复制</translation>
+        <translation>复制</translation>
     </message>
     <message>
         <source>Copy the selected rows as text</source>
-        <translation type="unfinished"></translation>
+        <translation>将选中行复制为文本</translation>
     </message>
     <message>
         <source>Save as…</source>
-        <translation type="unfinished">另存为…</translation>
+        <translation>另存为…</translation>
     </message>
     <message>
         <source>Save the table in various formats</source>
-        <translation type="unfinished"></translation>
+        <translation>以多种格式保存表格</translation>
     </message>
     <message>
         <source>Show in I/O Graph</source>
-        <translation type="unfinished"></translation>
+        <translation>在 I/O 图表中显示</translation>
     </message>
     <message>
         <source>Distribution</source>
-        <translation type="unfinished"></translation>
+        <translation>分布</translation>
     </message>
     <message>
         <source>Open an I/O Graph with a graph for each selected row (at most %1)</source>
-        <translation type="unfinished"></translation>
+        <translation>打开 I/O 图表，为每个选中行绘制一条曲线（最多 %1 条）</translation>
     </message>
     <message>
         <source>Count</source>
-        <translation type="unfinished">计数</translation>
+        <translation>计数</translation>
     </message>
     <message>
         <source>%1 distinct values </source>
-        <translation type="unfinished"></translation>
+        <translation>%1 个不同的值 </translation>
     </message>
     <message>
         <source>A packet can contain a field more than once, so the percentages (of packets) add up to more than 100 %.</source>
-        <translation type="unfinished"></translation>
+        <translation>一个数据包中同一字段可能出现多次，因此各项数据包占比之和可能超过 100%。</translation>
     </message>
     <message>
         <source>An event can contain a field more than once, so the percentages (of events) add up to more than 100 %.</source>
-        <translation type="unfinished"></translation>
+        <translation>一个事件中同一字段可能出现多次，因此各项事件占比之和可能超过 100%。</translation>
     </message>
     <message>
         <source>Enter one or more fields above and press Apply, for example ip.ttl, or ip.src, tcp.dstport for a joint distribution.</source>
-        <translation type="unfinished"></translation>
+        <translation>在上方输入一个或多个字段，然后按“应用”。例如输入 ip.ttl，或输入 ip.src, tcp.dstport 查看联合分布。</translation>
     </message>
     <message>
         <source>Enter one or more fields above and press Apply, for example evt.type, or evt.type, proc.name for a joint distribution.</source>
-        <translation type="unfinished"></translation>
+        <translation>在上方输入一个或多个字段，然后按“应用”。例如输入 evt.type，或输入 evt.type, proc.name 查看联合分布。</translation>
     </message>
     <message>
         <source>Count the field values in the packets matching the display filter</source>
-        <translation type="unfinished"></translation>
+        <translation>统计匹配显示过滤器的数据包中的字段值</translation>
     </message>
     <message>
         <source>Count the field values in the events matching the display filter</source>
-        <translation type="unfinished"></translation>
+        <translation>统计匹配显示过滤器的事件中的字段值</translation>
     </message>
     <message>
         <source>Distribution of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 的分布</translation>
     </message>
     <message>
         <source>Copy as Filter</source>
-        <translation type="unfinished"></translation>
+        <translation>复制为过滤器</translation>
     </message>
     <message>
         <source>Field Values Distribution</source>
@@ -3219,35 +3219,35 @@ Relative to reference: n/a (outside reference range)</source>
     <name>DistributionModel</name>
     <message>
         <source>&quot;%1&quot; cannot be counted.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法统计“%1”。</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is a protocol and has no values to count. Enter one of its fields, for example %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>“%1”是协议，没有可统计的值。请输入其字段，例如 %2。</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is a protocol and has no values to count.</source>
-        <translation type="unfinished"></translation>
+        <translation>“%1”是协议，没有可统计的值。</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is a label without a value and cannot be counted.</source>
-        <translation type="unfinished"></translation>
+        <translation>“%1”是没有值的标签，无法统计。</translation>
     </message>
     <message>
         <source>&quot;%1&quot; has variants of different types and cannot be counted.</source>
-        <translation type="unfinished"></translation>
+        <translation>“%1”的变体类型不同，无法统计。</translation>
     </message>
     <message>
         <source>Count</source>
-        <translation type="unfinished">计数</translation>
+        <translation>计数</translation>
     </message>
     <message>
         <source>Percent</source>
-        <translation type="unfinished"></translation>
+        <translation>百分比</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="unfinished">值</translation>
+        <translation>值</translation>
     </message>
 </context>
 <context>
@@ -3329,7 +3329,7 @@ Relative to reference: n/a (outside reference range)</source>
     </message>
     <message>
         <source>Group</source>
-        <translation type="unfinished">组</translation>
+        <translation>组</translation>
     </message>
     <message>
         <source>Description</source>
@@ -3786,7 +3786,7 @@ Relative to reference: n/a (outside reference range)</source>
     </message>
     <message>
         <source>Level:</source>
-        <translation type="unfinished"></translation>
+        <translation>级别：</translation>
     </message>
     <message>
         <source>Export PDUs</source>
@@ -3890,11 +3890,11 @@ Relative to reference: n/a (outside reference range)</source>
     </message>
     <message>
         <source>Enter up to %1 fields, separated by commas%2</source>
-        <translation type="unfinished"></translation>
+        <translation>输入最多 %1 个字段，用逗号分隔%2</translation>
     </message>
     <message>
         <source>Enter fields, separated by commas%1</source>
-        <translation type="unfinished"></translation>
+        <translation>输入字段，用逗号分隔%1</translation>
     </message>
     <message>
         <source>Enter a field %1</source>
@@ -3902,19 +3902,19 @@ Relative to reference: n/a (outside reference range)</source>
     </message>
     <message>
         <source>Up to %1 fields can be combined (%2 entered).</source>
-        <translation type="unfinished"></translation>
+        <translation>最多可组合 %1 个字段（已输入 %2 个）。</translation>
     </message>
     <message>
         <source>Field %1 is empty.</source>
-        <translation type="unfinished"></translation>
+        <translation>第 %1 个字段为空。</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is neither a field nor a protocol name.</source>
-        <translation type="unfinished"></translation>
+        <translation>“%1”既不是字段名，也不是协议名。</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is deprecated. Use &quot;%2&quot; instead.</source>
-        <translation type="unfinished"></translation>
+        <translation>“%1”已弃用，请改用“%2”。</translation>
     </message>
     <message>
         <source>Invalid field: </source>
@@ -4654,11 +4654,11 @@ Relative to reference: n/a (outside reference range)</source>
     </message>
     <message>
         <source>Contrast:</source>
-        <translation type="unfinished"></translation>
+        <translation>对比度：</translation>
     </message>
     <message>
         <source>Theme Designer…</source>
-        <translation type="unfinished"></translation>
+        <translation>主题设计器…</translation>
     </message>
     <message>
         <source>Theme Author Information</source>
@@ -4690,27 +4690,27 @@ Relative to reference: n/a (outside reference range)</source>
     </message>
     <message>
         <source>Standard</source>
-        <translation type="unfinished"></translation>
+        <translation>标准</translation>
     </message>
     <message>
         <source>High</source>
-        <translation type="unfinished"></translation>
+        <translation>高</translation>
     </message>
     <message>
         <source>System follows the operating system contrast setting (Qt 6.10 or later).</source>
-        <translation type="unfinished"></translation>
+        <translation>“系统”跟随操作系统的对比度设置（Qt 6.10 或更新版本）。</translation>
     </message>
     <message>
         <source>The operating system contrast setting cannot be read with this Qt version; System acts as Standard.</source>
-        <translation type="unfinished"></translation>
+        <translation>此 Qt 版本无法读取操作系统的对比度设置。“系统”将按“标准”处理。</translation>
     </message>
     <message>
         <source>The selected theme always uses high contrast.</source>
-        <translation type="unfinished"></translation>
+        <translation>所选主题始终使用高对比度。</translation>
     </message>
     <message>
         <source>Author: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>作者：%1</translation>
     </message>
     <message>
         <source>Example GIF query packets have jumbo window sizes</source>
@@ -4730,102 +4730,102 @@ Relative to reference: n/a (outside reference range)</source>
     <name>FontPreferencesFrame</name>
     <message>
         <source>Frame</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame</translation>
     </message>
     <message>
         <source>Monospace font</source>
-        <translation type="unfinished"></translation>
+        <translation>等宽字体</translation>
     </message>
     <message>
         <source>Used by the packet list, packet details, packet bytes and other text views.</source>
-        <translation type="unfinished"></translation>
+        <translation>用于数据包列表、详情、字节视图及其他文本视图。</translation>
     </message>
     <message>
         <source>%1 is not a monospaced font. Hex bytes and aligned columns will not line up.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 不是等宽字体。十六进制字节和列将无法对齐。</translation>
     </message>
     <message>
         <source>Packet Details underlines links and shows entries of disabled coloring rules in italic. With an italic font only their colors mark them.</source>
-        <translation type="unfinished"></translation>
+        <translation>数据包详情会给链接加下划线，并以斜体显示已禁用的着色规则。使用斜体字体时，只能通过颜色区分它们。</translation>
     </message>
 </context>
 <context>
     <name>FontSelectionDialog</name>
     <message>
         <source>Font</source>
-        <translation type="unfinished"></translation>
+        <translation>字体</translation>
     </message>
 </context>
 <context>
     <name>FontSelectionWidget</name>
     <message>
         <source>&amp;Family</source>
-        <translation type="unfinished"></translation>
+        <translation>字体族(&amp;F)</translation>
     </message>
     <message>
         <source>St&amp;yle</source>
-        <translation type="unfinished"></translation>
+        <translation>样式(&amp;Y)</translation>
     </message>
     <message>
         <source>&amp;Size</source>
-        <translation type="unfinished"></translation>
+        <translation>大小(&amp;S)</translation>
     </message>
     <message>
         <source>Filter font families</source>
-        <translation type="unfinished"></translation>
+        <translation>筛选字体族</translation>
     </message>
     <message>
         <source>Filter families</source>
-        <translation type="unfinished"></translation>
+        <translation>筛选字体族</translation>
     </message>
     <message>
         <source>Font style</source>
-        <translation type="unfinished"></translation>
+        <translation>字体样式</translation>
     </message>
     <message>
         <source>Font size</source>
-        <translation type="unfinished"></translation>
+        <translation>字体大小</translation>
     </message>
     <message>
         <source>Font family</source>
-        <translation type="unfinished"></translation>
+        <translation>字体族</translation>
     </message>
     <message>
         <source>Font sizes</source>
-        <translation type="unfinished"></translation>
+        <translation>字号</translation>
     </message>
     <message>
         <source>Show only &amp;monospaced fonts</source>
-        <translation type="unfinished"></translation>
+        <translation>仅显示等宽字体(&amp;M)</translation>
     </message>
     <message>
         <source>Sample</source>
-        <translation type="unfinished"></translation>
+        <translation>示例</translation>
     </message>
     <message>
         <source>Example GIF query packets have jumbo window sizes</source>
         <extracomment>These are pangrams. Feel free to replace with nonsense text that spans your alphabet. https://en.wikipedia.org/wiki/Pangram</extracomment>
-        <translation type="unfinished"></translation>
+        <translation>示例 GIF 查询数据包具有超大窗口</translation>
     </message>
     <message>
         <source>Lazy badgers move unique waxy jellyfish packets</source>
-        <translation type="unfinished"></translation>
+        <translation>敏捷的獾传送独特的水母数据包</translation>
     </message>
     <message>
         <source>(Platform default)</source>
-        <translation type="unfinished"></translation>
+        <translation>（平台默认）</translation>
     </message>
     <message>
         <source>%1 (not installed)</source>
-        <translation type="unfinished"></translation>
+        <translation>%1（未安装）</translation>
     </message>
     <message>
         <source>No matching font families</source>
-        <translation type="unfinished"></translation>
+        <translation>没有匹配的字体族</translation>
     </message>
     <message>
         <source>Default</source>
-        <translation type="unfinished">默认</translation>
+        <translation>默认</translation>
     </message>
 </context>
 <context>
@@ -5378,11 +5378,11 @@ Relative to reference: n/a (outside reference range)</source>
     </message>
     <message>
         <source>EWMA moving average</source>
-        <translation type="unfinished"></translation>
+        <translation>指数加权移动平均（EWMA）</translation>
     </message>
     <message>
         <source>Toggle Moving Average algorithm between EWMA and SMA</source>
-        <translation type="unfinished"></translation>
+        <translation>在 EWMA 和 SMA 移动平均算法之间切换</translation>
     </message>
     <message>
         <source>Crosshairs</source>
@@ -5985,7 +5985,7 @@ Relative to reference: n/a (outside reference range)</source>
     </message>
     <message>
         <source>Direction indication</source>
-        <translation type="unfinished"></translation>
+        <translation>方向标记</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Whether to do extra processing detecting the start of the ASCII representation at the end of a hex+ASCII line even if it looks like hex bytes.&lt;/p&gt;&lt;p&gt;Do not enable if the hex dump does not contain ASCII.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -6045,11 +6045,11 @@ Relative to reference: n/a (outside reference range)</source>
     </message>
     <message>
         <source>ASCII identification</source>
-        <translation type="unfinished"></translation>
+        <translation>ASCII 识别</translation>
     </message>
     <message>
         <source>Little-endian</source>
-        <translation type="unfinished"></translation>
+        <translation>小尾数法</translation>
     </message>
     <message>
         <source>Direction indication:</source>
@@ -6958,7 +6958,7 @@ Relative to reference: n/a (outside reference range)</source>
     <name>JsoncDocument</name>
     <message>
         <source>A block comment is not closed.</source>
-        <translation type="unfinished"></translation>
+        <translation>块注释未闭合。</translation>
     </message>
 </context>
 <context>
@@ -7882,7 +7882,7 @@ Relative to reference: n/a (outside reference range)</source>
     </message>
     <message>
         <source>Pane Layout</source>
-        <translation type="unfinished"></translation>
+        <translation>窗格布局</translation>
     </message>
     <message>
         <source>Off</source>
@@ -7942,11 +7942,11 @@ Relative to reference: n/a (outside reference range)</source>
     </message>
     <message>
         <source>Show disabled coloring rules</source>
-        <translation type="unfinished"></translation>
+        <translation>显示已禁用的着色规则</translation>
     </message>
     <message>
         <source>Status Bar</source>
-        <translation type="unfinished"></translation>
+        <translation>状态栏</translation>
     </message>
 </context>
 <context>
@@ -8788,7 +8788,7 @@ Shift+单击：在空行添加禁用的断点；
     </message>
     <message>
         <source>Debugger is disabled while the Preferences dialog is open. Close it to re-enable.</source>
-        <translation type="unfinished"></translation>
+        <translation>首选项对话框打开时，调试器暂时禁用。关闭首选项后可重新启用。</translation>
     </message>
     <message>
         <source>Debugger is disabled. Check to enable.</source>
@@ -8800,7 +8800,7 @@ Shift+单击：在空行添加禁用的断点；
     </message>
     <message>
         <source>Disabled (preferences)</source>
-        <translation type="unfinished"></translation>
+        <translation>已禁用（首选项已打开）</translation>
     </message>
     <message>
         <source>Disabled</source>
@@ -8816,15 +8816,15 @@ Shift+单击：在空行添加禁用的断点；
     </message>
     <message>
         <source>%1 has unsaved changes, so the paused script may not match the editor. Save the file and reload the Lua plugins (Ctrl+Shift+L) to apply the changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 有未保存的改动，暂停的脚本可能与编辑器中的内容不同。保存文件并重新加载 Lua 插件（Ctrl+Shift+L）以应用改动。</translation>
     </message>
     <message>
         <source>%1 was saved after the Lua plugins were last loaded, so the running script is out of date. Reload the Lua plugins (Ctrl+Shift+L) to apply the changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 在上一次加载 Lua 插件后已保存，正在运行的脚本已过时。重新加载 Lua 插件（Ctrl+Shift+L）以应用改动。</translation>
     </message>
     <message>
         <source>Editing is disabled while the debugger is paused in this file. Resume to edit.</source>
-        <translation type="unfinished"></translation>
+        <translation>调试器在此文件中暂停时无法编辑。请恢复运行后再编辑。</translation>
     </message>
     <message>
         <source>Running</source>
@@ -9231,8 +9231,8 @@ Shift+单击：在空行添加禁用的断点；
     </message>
     <message numerus="yes">
         <source>%Ln Personal Profile(s) (including sub-profiles)…</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%Ln 个个人配置（含子配置）…</numerusform>
         </translation>
     </message>
     <message>
@@ -9298,7 +9298,7 @@ Shift+单击：在空行添加禁用的断点；
     </message>
     <message>
         <source>Appearance</source>
-        <translation type="unfinished">外观</translation>
+        <translation>外观</translation>
     </message>
     <message>
         <source>Checking this will save the size, position, and maximized state of the main window.</source>
@@ -9558,59 +9558,59 @@ Shift+单击：在空行添加禁用的断点；
     <name>MkaCaDialog</name>
     <message>
         <source>MKA Connectivity Associations</source>
-        <translation type="unfinished"></translation>
+        <translation>MKA 连接关联</translation>
     </message>
     <message>
         <source>CA | Peer | Event</source>
-        <translation type="unfinished"></translation>
+        <translation>CA | 对等端 | 事件</translation>
     </message>
     <message>
         <source>Details</source>
-        <translation type="unfinished"></translation>
+        <translation>详情</translation>
     </message>
     <message>
         <source>Install / Activate / Retire Timings | Frames</source>
-        <translation type="unfinished"></translation>
+        <translation>安装／激活／退役时间 | 帧</translation>
     </message>
     <message>
         <source>Font…</source>
-        <translation type="unfinished"></translation>
+        <translation>字体…</translation>
     </message>
     <message>
         <source>Choose the font and size for this dialog.</source>
-        <translation type="unfinished"></translation>
+        <translation>选择此对话框的字体和字号。</translation>
     </message>
     <message>
         <source>Refresh</source>
-        <translation type="unfinished">刷新</translation>
+        <translation>刷新</translation>
     </message>
     <message>
         <source>Auto Refresh</source>
-        <translation type="unfinished"></translation>
+        <translation>自动刷新</translation>
     </message>
     <message>
         <source>Re-run the analysis as new packets are captured.</source>
-        <translation type="unfinished"></translation>
+        <translation>捕获到新数据包时重新运行分析。</translation>
     </message>
     <message>
         <source>MKA Connectivity Associations Font</source>
-        <translation type="unfinished"></translation>
+        <translation>MKA 连接关联字体</translation>
     </message>
     <message>
         <source>&lt;CKN not in table&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;表中没有 CKN&gt;</translation>
     </message>
     <message>
         <source>Peers (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>对等端（%1）</translation>
     </message>
     <message>
         <source>Key Server History (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>密钥服务器历史（%1）</translation>
     </message>
     <message>
         <source>Peer Group Formations (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>对等组建立记录（%1）</translation>
     </message>
 </context>
 <context>
@@ -11045,7 +11045,7 @@ Pause following before sorting, or convert to a regular column.</source>
     </message>
     <message>
         <source>Advanced</source>
-        <translation type="unfinished">高级</translation>
+        <translation>高级</translation>
     </message>
     <message>
         <source>Search:</source>
@@ -11092,7 +11092,7 @@ Pause following before sorting, or convert to a regular column.</source>
     </message>
     <message>
         <source>Theme</source>
-        <translation type="unfinished"></translation>
+        <translation>主题</translation>
     </message>
     <message>
         <source>Welcome Page</source>
@@ -11120,7 +11120,7 @@ Pause following before sorting, or convert to a regular column.</source>
     </message>
     <message>
         <source>Fonts</source>
-        <translation type="unfinished"></translation>
+        <translation>字体</translation>
     </message>
     <message>
         <source>Theme and Font</source>
@@ -11187,7 +11187,7 @@ Pause following before sorting, or convert to a regular column.</source>
     <message>
         <source>Search profiles…</source>
         <oldsource>Search for profile …</oldsource>
-        <translation type="unfinished"></translation>
+        <translation>搜索配置…</translation>
     </message>
     <message>
         <source>Create a new profile using default settings.</source>
@@ -11195,11 +11195,11 @@ Pause following before sorting, or convert to a regular column.</source>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Delete this profile. System provided profiles cannot be deleted. The default profile is reset instead.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;删除此配置。系统提供的配置无法删除。默认配置将被重置。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Duplicate this profile.</source>
-        <translation type="unfinished"></translation>
+        <translation>复制此配置。</translation>
     </message>
     <message>
         <source>Copy this profile.</source>
@@ -11239,15 +11239,15 @@ Pause following before sorting, or convert to a regular column.</source>
     </message>
     <message numerus="yes">
         <source>%Ln Personal Profile(s)…</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%Ln 个个人配置…</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln Personal Profile(s) (including sub-profiles)…</source>
         <oldsource>%Ln Selected Personal Profile(s)…</oldsource>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%Ln 个个人配置（含子配置）…</numerusform>
         </translation>
     </message>
     <message>
@@ -11257,8 +11257,8 @@ Pause following before sorting, or convert to a regular column.</source>
     </message>
     <message numerus="yes">
         <source>%Ln personal profile(s) selected</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>已选中 %Ln 个个人配置</numerusform>
         </translation>
     </message>
     <message>
@@ -11267,43 +11267,43 @@ Pause following before sorting, or convert to a regular column.</source>
     </message>
     <message>
         <source>New sub-profile</source>
-        <translation type="unfinished"></translation>
+        <translation>新建子配置</translation>
     </message>
     <message>
         <source>Duplicate</source>
-        <translation type="unfinished"></translation>
+        <translation>复制</translation>
     </message>
     <message>
         <source>Reset</source>
-        <translation type="unfinished">复位</translation>
+        <translation>复位</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation type="unfinished">删除</translation>
+        <translation>删除</translation>
     </message>
     <message>
         <source>Restore</source>
-        <translation type="unfinished"></translation>
+        <translation>恢复</translation>
     </message>
     <message>
         <source>Import</source>
-        <translation type="unfinished">导入</translation>
+        <translation>导入</translation>
     </message>
     <message>
         <source>Export</source>
-        <translation type="unfinished">导出</translation>
+        <translation>导出</translation>
     </message>
     <message>
         <source>Show in Finder</source>
-        <translation type="unfinished">在 Finder 中显示</translation>
+        <translation>在 Finder 中显示</translation>
     </message>
     <message>
         <source>Show in Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>在文件夹中显示</translation>
     </message>
     <message>
         <source>The selected profiles cannot be exported. Global, default, deleted and not yet applied profiles are not exported.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法导出所选配置。全局配置、默认配置、已删除及尚未应用的配置均不可导出。</translation>
     </message>
     <message>
         <source>Exporting profiles</source>
@@ -11311,8 +11311,8 @@ Pause following before sorting, or convert to a regular column.</source>
     </message>
     <message numerus="yes">
         <source>%Ln profile(s) imported (%1 skipped)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>已导入 %Ln 个配置（跳过 %1 个）</numerusform>
         </translation>
     </message>
     <message>
@@ -11329,17 +11329,17 @@ Pause following before sorting, or convert to a regular column.</source>
     </message>
     <message numerus="yes">
         <source>%Ln profile(s) exported (%1 skipped)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>已导出 %Ln 个配置（跳过 %1 个）</numerusform>
         </translation>
     </message>
     <message>
         <source>Exporting profiles failed: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>导出配置失败：%1</translation>
     </message>
     <message>
         <source>Exporting profiles failed</source>
-        <translation type="unfinished"></translation>
+        <translation>导出配置失败</translation>
     </message>
     <message>
         <source>Select zip file for import</source>
@@ -11433,7 +11433,7 @@ Pause following before sorting, or convert to a regular column.</source>
     </message>
     <message>
         <source>Moved from: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>移自：%1</translation>
     </message>
     <message>
         <source>system provided</source>
@@ -11454,7 +11454,7 @@ Pause following before sorting, or convert to a regular column.</source>
     </message>
     <message>
         <source>Several profiles named &quot;%1&quot; cannot be exported together. Export them separately.</source>
-        <translation type="unfinished"></translation>
+        <translation>多个名为“%1”的配置无法一起导出，请分别导出。</translation>
     </message>
     <message>
         <source>No profiles found to export</source>
@@ -11631,11 +11631,11 @@ Pause following before sorting, or convert to a regular column.</source>
     </message>
     <message>
         <source>Enable Coloring Rule</source>
-        <translation type="unfinished"></translation>
+        <translation>启用着色规则</translation>
     </message>
     <message>
         <source>Disable Coloring Rule</source>
-        <translation type="unfinished"></translation>
+        <translation>禁用着色规则</translation>
     </message>
     <message>
         <source>Copied %1</source>
@@ -12643,107 +12643,107 @@ This will restart all Lua scripts and may affect capture analysis.</source>
     </message>
     <message>
         <source> [Key Server]</source>
-        <translation type="unfinished"></translation>
+        <translation> [密钥服务器]</translation>
     </message>
     <message>
         <source>SCI</source>
-        <translation type="unfinished"></translation>
+        <translation>SCI</translation>
     </message>
     <message>
         <source>Detected MIs (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>已检测到的 MI（%1）</translation>
     </message>
     <message>
         <source>no peers</source>
-        <translation type="unfinished"></translation>
+        <translation>没有对等端</translation>
     </message>
     <message>
         <source>no peers activated (0/%1 peers)</source>
-        <translation type="unfinished"></translation>
+        <translation>没有已激活的对等端（0/%1 个）</translation>
     </message>
     <message>
         <source>Formation Time %1 ms (%2/%3 Peers)</source>
-        <translation type="unfinished"></translation>
+        <translation>建立用时 %1 毫秒（%2/%3 个对等端）</translation>
     </message>
     <message>
         <source>KN %1  AN %2  Frames %3 - %4</source>
-        <translation type="unfinished"></translation>
+        <translation>KN %1  AN %2  帧 %3 - %4</translation>
     </message>
     <message>
         <source>Key Server SCI</source>
-        <translation type="unfinished"></translation>
+        <translation>密钥服务器 SCI</translation>
     </message>
     <message>
         <source>Key Server MI</source>
-        <translation type="unfinished"></translation>
+        <translation>密钥服务器 MI</translation>
     </message>
     <message>
         <source>Target SAK</source>
-        <translation type="unfinished"></translation>
+        <translation>目标 SAK</translation>
     </message>
     <message>
         <source>&lt;Unable to unwrap SAK&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;无法解封装 SAK&gt;</translation>
     </message>
     <message>
         <source>Peers (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>对等端（%1）</translation>
     </message>
     <message>
         <source>not activated</source>
-        <translation type="unfinished"></translation>
+        <translation>未激活</translation>
     </message>
     <message>
         <source>not installed</source>
-        <translation type="unfinished"></translation>
+        <translation>未安装</translation>
     </message>
     <message>
         <source>immediate</source>
-        <translation type="unfinished"></translation>
+        <translation>立即</translation>
     </message>
     <message>
         <source>not retired</source>
-        <translation type="unfinished"></translation>
+        <translation>未退役</translation>
     </message>
     <message>
         <source> [KS]</source>
-        <translation type="unfinished"></translation>
+        <translation> [KS]</translation>
     </message>
     <message>
         <source>%1 / %2 / %3</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 / %2 / %3</translation>
     </message>
     <message>
         <source>MI</source>
-        <translation type="unfinished"></translation>
+        <translation>MI</translation>
     </message>
     <message>
         <source>Installation Time</source>
-        <translation type="unfinished"></translation>
+        <translation>安装时间</translation>
     </message>
     <message>
         <source>Formation Time</source>
-        <translation type="unfinished"></translation>
+        <translation>建立时间</translation>
     </message>
     <message>
         <source>Retirement Time</source>
-        <translation type="unfinished"></translation>
+        <translation>退役时间</translation>
     </message>
     <message>
         <source>The directory does not exist</source>
-        <translation type="unfinished"></translation>
+        <translation>该目录不存在</translation>
     </message>
     <message>
         <source>Should the directory %1 be created?</source>
-        <translation type="unfinished"></translation>
+        <translation>是否应创建目录 %1？</translation>
     </message>
     <message>
         <source>The directory could not be created</source>
-        <translation type="unfinished"></translation>
+        <translation>无法创建目录</translation>
     </message>
     <message>
         <source>The directory %1 could not be created.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法创建目录 %1！</translation>
     </message>
     <message>
         <source>Analysis file exceeds 16 MiB.</source>
@@ -15554,19 +15554,19 @@ This will restart all Lua scripts and may affect capture analysis.</source>
     <name>StatTableExporter</name>
     <message>
         <source>Save Statistics As…</source>
-        <translation type="unfinished"></translation>
+        <translation>统计信息另存为…</translation>
     </message>
     <message>
         <source>Plain text file (*.txt);;Comma separated values (*.csv);;XML document (*.xml);;YAML document (*.yaml)</source>
-        <translation type="unfinished"></translation>
+        <translation>纯文本文件 (*.txt);;逗号分隔值 (*.csv);;XML 文档 (*.xml);;YAML 文档 (*.yaml)</translation>
     </message>
     <message>
         <source>Plain text file (*.txt)</source>
-        <translation type="unfinished"></translation>
+        <translation>纯文本文件 (*.txt)</translation>
     </message>
     <message>
         <source>Error saving file %1</source>
-        <translation type="unfinished"></translation>
+        <translation>保存文件 %1 时出错</translation>
     </message>
 </context>
 <context>
@@ -15592,7 +15592,7 @@ This will restart all Lua scripts and may affect capture analysis.</source>
     </message>
     <message>
         <source>Encapsulation:</source>
-        <translation type="unfinished"></translation>
+        <translation>封装：</translation>
     </message>
     <message>
         <source>Strip Headers</source>
@@ -16654,143 +16654,143 @@ Preferences → Protocols → TCP to use this table.</source>
     <name>ThemeColorEditor</name>
     <message>
         <source>Filter colors</source>
-        <translation type="unfinished"></translation>
+        <translation>筛选颜色</translation>
     </message>
     <message>
         <source>Changed only</source>
-        <translation type="unfinished"></translation>
+        <translation>仅显示已更改项</translation>
     </message>
     <message>
         <source>Color</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色</translation>
     </message>
     <message>
         <source>Value (Light)</source>
-        <translation type="unfinished"></translation>
+        <translation>值（浅色）</translation>
     </message>
     <message>
         <source>State</source>
-        <translation type="unfinished">状态</translation>
+        <translation>状态</translation>
     </message>
     <message>
         <source>Light</source>
-        <translation type="unfinished"></translation>
+        <translation>浅色</translation>
     </message>
     <message>
         <source>Choose...</source>
-        <translation type="unfinished"></translation>
+        <translation>选择…</translation>
     </message>
     <message>
         <source>Revert</source>
-        <translation type="unfinished"></translation>
+        <translation>还原</translation>
     </message>
     <message>
         <source>Dark</source>
-        <translation type="unfinished"></translation>
+        <translation>深色</translation>
     </message>
     <message>
         <source>Use Auto</source>
-        <translation type="unfinished"></translation>
+        <translation>使用自动值</translation>
     </message>
     <message>
         <source>Add Color</source>
-        <translation type="unfinished"></translation>
+        <translation>添加颜色</translation>
     </message>
     <message>
         <source>Remove Color</source>
-        <translation type="unfinished"></translation>
+        <translation>移除颜色</translation>
     </message>
     <message>
         <source>Graph color cycle. No backfill from the default theme.</source>
-        <translation type="unfinished"></translation>
+        <translation>图表的循环配色。默认主题不补充缺少的颜色。</translation>
     </message>
     <message>
         <source>color %1</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色 %1</translation>
     </message>
     <message>
         <source>No graph colors</source>
-        <translation type="unfinished"></translation>
+        <translation>无图表颜色</translation>
     </message>
     <message>
         <source>Derived (read-only)</source>
-        <translation type="unfinished"></translation>
+        <translation>派生值（只读）</translation>
     </message>
     <message>
         <source>Value (Dark)</source>
-        <translation type="unfinished"></translation>
+        <translation>值（深色）</translation>
     </message>
     <message>
         <source>edited</source>
-        <translation type="unfinished"></translation>
+        <translation>已编辑</translation>
     </message>
     <message>
         <source>changed</source>
-        <translation type="unfinished"></translation>
+        <translation>已更改</translation>
     </message>
     <message>
         <source>required</source>
-        <translation type="unfinished"></translation>
+        <translation>必填</translation>
     </message>
     <message>
         <source>Derived, read-only. Source: %1. Not stored in theme files.</source>
-        <translation type="unfinished"></translation>
+        <translation>派生值，只读。来源：%1。不保存在主题文件中。</translation>
     </message>
     <message>
         <source> Right-click the row to go to a source color.</source>
-        <translation type="unfinished"></translation>
+        <translation> 右键单击该行可跳转到来源颜色。</translation>
     </message>
     <message>
         <source>changed by another color</source>
-        <translation type="unfinished"></translation>
+        <translation>受其他颜色的改动影响</translation>
     </message>
     <message>
         <source>Affects: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>影响：%1。</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is not a color. Use #rrggbb.</source>
-        <translation type="unfinished"></translation>
+        <translation>“%1”不是有效的颜色。请使用 #rrggbb 格式。</translation>
     </message>
     <message>
         <source>Revert to the saved value</source>
-        <translation type="unfinished"></translation>
+        <translation>还原为已保存的值</translation>
     </message>
     <message>
         <source>Remove this color; the saved theme does not set it</source>
-        <translation type="unfinished"></translation>
+        <translation>移除此颜色，因为已保存的主题中未设置它</translation>
     </message>
     <message>
         <source>No source color</source>
-        <translation type="unfinished"></translation>
+        <translation>无来源颜色</translation>
     </message>
     <message>
         <source>%1 (derived)</source>
-        <translation type="unfinished"></translation>
+        <translation>%1（派生）</translation>
     </message>
     <message>
         <source>Go to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>转到 %1</translation>
     </message>
     <message>
         <source>Also uses %1</source>
-        <translation type="unfinished"></translation>
+        <translation>还使用 %1</translation>
     </message>
     <message>
         <source>Revert Color</source>
-        <translation type="unfinished"></translation>
+        <translation>还原颜色</translation>
     </message>
     <message>
         <source>auto %1</source>
-        <translation type="unfinished"></translation>
+        <translation>自动 %1</translation>
     </message>
     <message>
         <source>auto row background</source>
-        <translation type="unfinished"></translation>
+        <translation>自动行背景色</translation>
     </message>
     <message>
         <source>Choose %1 (%2)</source>
-        <translation type="unfinished"></translation>
+        <translation>选择 %1（%2）</translation>
     </message>
 </context>
 <context>
@@ -16992,551 +16992,551 @@ Preferences → Protocols → TCP to use this table.</source>
     <name>ThemeDesignerDialog</name>
     <message>
         <source>Theme Designer</source>
-        <translation type="unfinished"></translation>
+        <translation>主题设计器</translation>
     </message>
     <message>
         <source>Themes</source>
-        <translation type="unfinished"></translation>
+        <translation>主题</translation>
     </message>
     <message>
         <source>Bundled themes cannot be modified. Changes are saved as a new personal theme.</source>
-        <translation type="unfinished"></translation>
+        <translation>内置主题无法修改，改动将另存为个人主题。</translation>
     </message>
     <message>
         <source>New…</source>
-        <translation type="unfinished"></translation>
+        <translation>新建…</translation>
     </message>
     <message>
         <source>Copy…</source>
-        <translation type="unfinished"></translation>
+        <translation>复制…</translation>
     </message>
     <message>
         <source>Rename…</source>
-        <translation type="unfinished"></translation>
+        <translation>重命名…</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation type="unfinished">删除</translation>
+        <translation>删除</translation>
     </message>
     <message>
         <source>Import…</source>
-        <translation type="unfinished"></translation>
+        <translation>导入…</translation>
     </message>
     <message>
         <source>Export…</source>
-        <translation type="unfinished"></translation>
+        <translation>导出…</translation>
     </message>
     <message>
         <source>Personal themes folder:</source>
-        <translation type="unfinished"></translation>
+        <translation>个人主题文件夹：</translation>
     </message>
     <message>
         <source>Open the folder in the file manager</source>
-        <translation type="unfinished"></translation>
+        <translation>在文件管理器中打开此文件夹</translation>
     </message>
     <message>
         <source>Name:</source>
-        <translation type="unfinished">名称:</translation>
+        <translation>名称:</translation>
     </message>
     <message>
         <source>Author:</source>
-        <translation type="unfinished"></translation>
+        <translation>作者：</translation>
     </message>
     <message>
         <source>Description:</source>
-        <translation type="unfinished"></translation>
+        <translation>描述：</translation>
     </message>
     <message>
         <source>Appearance:</source>
-        <translation type="unfinished"></translation>
+        <translation>外观：</translation>
     </message>
     <message>
         <source>Light</source>
-        <translation type="unfinished"></translation>
+        <translation>浅色</translation>
     </message>
     <message>
         <source>Dark</source>
-        <translation type="unfinished"></translation>
+        <translation>深色</translation>
     </message>
     <message>
         <source>side to edit and preview</source>
-        <translation type="unfinished"></translation>
+        <translation>要编辑和预览的模式</translation>
     </message>
     <message>
         <source>Colors</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色</translation>
     </message>
     <message>
         <source>Fonts</source>
-        <translation type="unfinished"></translation>
+        <translation>字体</translation>
     </message>
     <message>
         <source>Default values use the platform fonts and are not written to the file, so the theme stays portable.</source>
-        <translation type="unfinished"></translation>
+        <translation>默认值使用平台字体，且不会写入文件，以便在不同平台间使用此主题。</translation>
     </message>
     <message>
         <source>Family:</source>
-        <translation type="unfinished"></translation>
+        <translation>字体族：</translation>
     </message>
     <message>
         <source>Size:</source>
-        <translation type="unfinished">大小:</translation>
+        <translation>大小:</translation>
     </message>
     <message>
         <source>Sample:</source>
-        <translation type="unfinished"></translation>
+        <translation>示例：</translation>
     </message>
     <message>
         <source>Packets: 9 · Displayed: 9 (100.0%)</source>
-        <translation type="unfinished"></translation>
+        <translation>数据包：9 · 已显示：9（100.0%）</translation>
     </message>
     <message>
         <source>Example GIF query packets have jumbo window sizes 0123456789</source>
-        <translation type="unfinished"></translation>
+        <translation>示例 GIF 查询包使用超大窗口 0123456789</translation>
     </message>
     <message>
         <source>Code</source>
-        <translation type="unfinished"></translation>
+        <translation>代码</translation>
     </message>
     <message>
         <source>Compare with:</source>
-        <translation type="unfinished"></translation>
+        <translation>对比对象：</translation>
     </message>
     <message>
         <source>Previous Change</source>
-        <translation type="unfinished"></translation>
+        <translation>上一处改动</translation>
     </message>
     <message>
         <source>Next Change</source>
-        <translation type="unfinished"></translation>
+        <translation>下一处改动</translation>
     </message>
     <message>
         <source>Copy to Clipboard</source>
-        <translation type="unfinished">复制到剪贴板</translation>
+        <translation>复制到剪贴板</translation>
     </message>
     <message>
         <source>Welcome Page</source>
-        <translation type="unfinished"></translation>
+        <translation>欢迎页面</translation>
     </message>
     <message>
         <source>Packet List</source>
-        <translation type="unfinished">分组列表</translation>
+        <translation>分组列表</translation>
     </message>
     <message>
         <source>Help</source>
-        <translation type="unfinished"></translation>
+        <translation>帮助</translation>
     </message>
     <message>
         <source>Revert</source>
-        <translation type="unfinished"></translation>
+        <translation>还原</translation>
     </message>
     <message>
         <source>Use Theme</source>
-        <translation type="unfinished"></translation>
+        <translation>使用主题</translation>
     </message>
     <message>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>保存</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭</translation>
     </message>
     <message>
         <source>%1 Copy</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 的副本</translation>
     </message>
     <message>
         <source>Copy Theme</source>
-        <translation type="unfinished"></translation>
+        <translation>复制主题</translation>
     </message>
     <message>
         <source>Copy</source>
-        <translation type="unfinished">复制</translation>
+        <translation>复制</translation>
     </message>
     <message>
         <source>Save Theme As</source>
-        <translation type="unfinished"></translation>
+        <translation>主题另存为</translation>
     </message>
     <message>
         <source>New Theme</source>
-        <translation type="unfinished"></translation>
+        <translation>新建主题</translation>
     </message>
     <message>
         <source>Create</source>
-        <translation type="unfinished"></translation>
+        <translation>创建</translation>
     </message>
     <message>
         <source>Rename Theme</source>
-        <translation type="unfinished"></translation>
+        <translation>重命名主题</translation>
     </message>
     <message>
         <source>Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>重命名</translation>
     </message>
     <message>
         <source>%1 (bundled)</source>
-        <translation type="unfinished"></translation>
+        <translation>%1（内置）</translation>
     </message>
     <message>
         <source>Import Theme</source>
-        <translation type="unfinished"></translation>
+        <translation>导入主题</translation>
     </message>
     <message>
         <source>&quot;%1&quot; could not be imported.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法导入“%1”。</translation>
     </message>
     <message>
         <source>Your monospace font preference on the Fonts page (%1) overrides the theme&apos;s monospace font, so this setting only applies where that preference is not set. The Packet List sample shows the theme&apos;s font, the Lua Code sample your preference.</source>
-        <translation type="unfinished"></translation>
+        <translation>“字体”页中的等宽字体首选项（%1）会覆盖主题的等宽字体，因此仅在未设置该首选项的地方应用此设置。“数据包列表”示例显示主题字体，“Lua 代码”示例显示首选字体。</translation>
     </message>
     <message>
         <source>Lua Code</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 代码</translation>
     </message>
     <message>
         <source>Save the theme (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>保存主题（%1）</translation>
     </message>
     <message>
         <source>Bundled</source>
-        <translation type="unfinished"></translation>
+        <translation>内置</translation>
     </message>
     <message>
         <source>Personal</source>
-        <translation type="unfinished"></translation>
+        <translation>个人</translation>
     </message>
     <message>
         <source>No personal themes yet</source>
-        <translation type="unfinished"></translation>
+        <translation>还没有个人主题</translation>
     </message>
     <message>
         <source>The theme &quot;%1&quot; could not be loaded.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法加载主题“%1”。</translation>
     </message>
     <message>
         <source>Bundled with Wireshark, read-only</source>
-        <translation type="unfinished"></translation>
+        <translation>Wireshark 内置，只读</translation>
     </message>
     <message>
         <source>Personal theme, %1.jsonc</source>
-        <translation type="unfinished"></translation>
+        <translation>个人主题，%1.jsonc</translation>
     </message>
     <message>
         <source>The theme &quot;%1&quot; has unsaved changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>主题“%1”有未保存的改动。</translation>
     </message>
     <message>
         <source>Platform default</source>
-        <translation type="unfinished"></translation>
+        <translation>平台默认</translation>
     </message>
     <message>
         <source>%1 (not installed)</source>
-        <translation type="unfinished"></translation>
+        <translation>%1（未安装）</translation>
     </message>
     <message>
         <source>Default</source>
-        <translation type="unfinished">默认</translation>
+        <translation>默认</translation>
     </message>
     <message>
         <source>%1 pt</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 磅</translation>
     </message>
     <message>
         <source>Revert Font</source>
-        <translation type="unfinished"></translation>
+        <translation>还原字体</translation>
     </message>
     <message>
         <source>Regular font</source>
-        <translation type="unfinished"></translation>
+        <translation>常规字体</translation>
     </message>
     <message>
         <source>Monospace font</source>
-        <translation type="unfinished"></translation>
+        <translation>等宽字体</translation>
     </message>
     <message>
         <source>Saved file</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存的文件</translation>
     </message>
     <message>
         <source>%1 changed, %2 added, %3 removed</source>
-        <translation type="unfinished"></translation>
+        <translation>更改 %1 项，新增 %2 项，移除 %3 项</translation>
     </message>
     <message>
         <source>Not valid: %1 is not a color. The theme cannot be saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 不是有效的颜色，无法保存主题。</translation>
     </message>
     <message>
         <source>Not valid: %1 is required. The theme cannot be saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 是必填项，无法保存主题。</translation>
     </message>
     <message>
         <source>Not valid: the file does not read back unchanged. The theme cannot be saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>文件重新读取时发生变化，无法保存主题。</translation>
     </message>
     <message>
         <source>Valid. Parses with the theme parser and reads back unchanged.</source>
-        <translation type="unfinished"></translation>
+        <translation>有效。主题解析器可以读取，且读取后内容一致。</translation>
     </message>
     <message>
         <source>1 color is not valid. Fix it to save.</source>
-        <translation type="unfinished"></translation>
+        <translation>有 1 个颜色值无效。请修正后再保存。</translation>
     </message>
     <message>
         <source>%1 colors are not valid. Fix them to save.</source>
-        <translation type="unfinished"></translation>
+        <translation>有 %1 个颜色值无效。请修正后再保存。</translation>
     </message>
     <message>
         <source>%1 edited, %2 changed as a consequence. Not saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>已编辑 %1 项，另有 %2 项联动变化。尚未保存。</translation>
     </message>
     <message>
         <source>Loaded with problems. Saving rewrites the file without the invalid entries.</source>
-        <translation type="unfinished"></translation>
+        <translation>加载时发现问题。保存会重写文件并移除无效条目。</translation>
     </message>
     <message>
         <source>Bundled theme, no changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>内置主题，无改动。</translation>
     </message>
     <message>
         <source>No unsaved changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>没有未保存的改动。</translation>
     </message>
     <message>
         <source>Save As…</source>
-        <translation type="unfinished"></translation>
+        <translation>另存为…</translation>
     </message>
     <message>
         <source>Save the theme first.</source>
-        <translation type="unfinished"></translation>
+        <translation>请先保存主题。</translation>
     </message>
     <message>
         <source>Not a theme color.</source>
-        <translation type="unfinished"></translation>
+        <translation>不是主题颜色。</translation>
     </message>
     <message>
         <source>Links have no color of their own; they follow %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>链接使用 %1 的颜色。</translation>
     </message>
     <message>
         <source>Cleared the color filter to show %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>已清除颜色筛选以显示 %1。</translation>
     </message>
     <message>
         <source>Not a theme color</source>
-        <translation type="unfinished"></translation>
+        <translation>不是主题颜色</translation>
     </message>
     <message>
         <source>%1  %2</source>
         <extracomment>Theme Designer sample context menu entry: the part a color paints (Text, Background, Border, Link text), then the color name.</extracomment>
-        <translation type="unfinished"></translation>
+        <translation>%1  %2</translation>
     </message>
     <message>
         <source>&lt;b&gt;%1&lt;/b&gt; (links follow it) · %2</source>
         <extracomment>Tooltip over a Theme Designer sample: color name, then the part it paints.</extracomment>
-        <translation type="unfinished"></translation>
+        <translation>&lt;b&gt;%1&lt;/b&gt;（链接使用此颜色）· %2</translation>
     </message>
     <message>
         <source>&lt;b&gt;%1&lt;/b&gt; · %2</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;b&gt;%1&lt;/b&gt; · %2</translation>
     </message>
     <message>
         <source>Click to select it in Colors. Right-click for all colors here.</source>
-        <translation type="unfinished"></translation>
+        <translation>单击可在“颜色”中选中。右键单击可查看此处使用的全部颜色。</translation>
     </message>
     <message>
         <source>The personal themes folder is not available, so the theme cannot be saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>个人主题文件夹不可用，无法保存主题。</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is the name of a bundled theme, so the theme cannot be saved under it.</source>
-        <translation type="unfinished"></translation>
+        <translation>“%1”是内置主题名称，请使用其他名称保存。</translation>
     </message>
     <message>
         <source>The theme does not read back unchanged, so it was not saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>重新读取时主题发生变化，因此尚未保存。</translation>
     </message>
     <message>
         <source>The theme could not be saved to %1: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>无法将主题保存到 %1：%2</translation>
     </message>
     <message>
         <source>The saved file %1 does not load as a theme.</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存的文件 %1 无法作为主题加载。</translation>
     </message>
     <message>
         <source>The theme has changes that cannot be saved. Fix or revert them before renaming it.</source>
-        <translation type="unfinished"></translation>
+        <translation>主题含有无法保存的改动。请修正或撤销后再重命名。</translation>
     </message>
     <message>
         <source>The theme was saved as %1, but the old file %2 could not be removed.</source>
-        <translation type="unfinished"></translation>
+        <translation>主题已另存为 %1，但无法移除旧文件 %2。</translation>
     </message>
     <message>
         <source>Delete the theme &quot;%1&quot;?</source>
-        <translation type="unfinished"></translation>
+        <translation>删除主题“%1”？</translation>
     </message>
     <message>
         <source>The file %1 is removed. This cannot be undone.</source>
-        <translation type="unfinished"></translation>
+        <translation>文件 %1 将被移除，此操作无法撤销。</translation>
     </message>
     <message>
         <source>The file %1 could not be removed.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法移除文件 %1。</translation>
     </message>
     <message>
         <source>Theme files (*.jsonc *.json)</source>
-        <translation type="unfinished"></translation>
+        <translation>主题文件（*.jsonc *.json）</translation>
     </message>
     <message>
         <source>The file is larger than 1 MiB.</source>
-        <translation type="unfinished"></translation>
+        <translation>文件大小超过 1 MiB。</translation>
     </message>
     <message>
         <source>The file could not be read: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>无法读取文件：%1</translation>
     </message>
     <message>
         <source>The file is not a theme.</source>
-        <translation type="unfinished"></translation>
+        <translation>此文件不是主题。</translation>
     </message>
     <message>
         <source>Imported.</source>
-        <translation type="unfinished"></translation>
+        <translation>已导入。</translation>
     </message>
     <message>
         <source>Imported with 1 note.</source>
-        <translation type="unfinished"></translation>
+        <translation>已导入，有 1 条提示。</translation>
     </message>
     <message>
         <source>Imported with %1 notes.</source>
-        <translation type="unfinished"></translation>
+        <translation>已导入，有 %1 条提示。</translation>
     </message>
     <message>
         <source>Export Theme</source>
-        <translation type="unfinished"></translation>
+        <translation>导出主题</translation>
     </message>
     <message>
         <source>The theme could not be exported to %1: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>无法将主题导出到 %1：%2</translation>
     </message>
 </context>
 <context>
     <name>ThemeImportErrorDialog</name>
     <message>
         <source>Nothing was copied to your personal themes. Imported files are limited in size and may only contain meta data, colors and fonts.</source>
-        <translation type="unfinished"></translation>
+        <translation>没有文件复制到个人主题文件夹。导入的文件有大小限制，内容仅可包含元数据、颜色和字体。</translation>
     </message>
 </context>
 <context>
     <name>ThemeLuaCodePreview</name>
     <message>
         <source>Save Image As…</source>
-        <translation type="unfinished"></translation>
+        <translation>图像另存为…</translation>
     </message>
 </context>
 <context>
     <name>ThemeManager</name>
     <message>
         <source>Theme &quot;%1&quot; not found.</source>
-        <translation type="unfinished"></translation>
+        <translation>未找到主题“%1”。</translation>
     </message>
 </context>
 <context>
     <name>ThemeNameDialog</name>
     <message>
         <source>Copy of:</source>
-        <translation type="unfinished"></translation>
+        <translation>复制自：</translation>
     </message>
     <message>
         <source>Name:</source>
-        <translation type="unfinished">名称:</translation>
+        <translation>名称:</translation>
     </message>
     <message>
         <source>File name:</source>
-        <translation type="unfinished"></translation>
+        <translation>文件名：</translation>
     </message>
     <message>
         <source>Folder:</source>
-        <translation type="unfinished"></translation>
+        <translation>文件夹：</translation>
     </message>
     <message>
         <source>The file name is made from the name. A name already used by a bundled or personal theme gets a number appended.</source>
-        <translation type="unfinished"></translation>
+        <translation>文件名由主题名称生成。若该名称已被内置或个人主题使用，则追加数字。</translation>
     </message>
 </context>
 <context>
     <name>ThemeParser</name>
     <message>
         <source>Could not open &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法打开“%1”。</translation>
     </message>
     <message>
         <source>Line %1, column %2: %3</source>
-        <translation type="unfinished"></translation>
+        <translation>第 %1 行，第 %2 列：%3</translation>
     </message>
     <message>
         <source>missing required section &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation>缺少必需的小节“%1”</translation>
     </message>
     <message>
         <source>unknown section &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation>未知小节“%1”。</translation>
     </message>
     <message>
         <source>Line %1: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>第 %1 行：%2</translation>
     </message>
     <message>
         <source>%1.%2: &quot;%3&quot; is not a color.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1.%2：“%3”不是有效的颜色。</translation>
     </message>
     <message>
         <source>%1: only one side set, the other side uses the same value.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1：只设置了一种模式的值，另一种模式沿用同一个值。</translation>
     </message>
     <message>
         <source>%1.%2: not a color pair.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1.%2：应指定两种模式的颜色。</translation>
     </message>
     <message>
         <source>%1.%2: unknown color, skipped.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1.%2：未知颜色，已跳过。</translation>
     </message>
     <message>
         <source>%1: missing required color &quot;%2&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1：缺少必需的颜色“%2”。</translation>
     </message>
 </context>
 <context>
     <name>ThemePreviewPick</name>
     <message>
         <source>Link text</source>
-        <translation type="unfinished"></translation>
+        <translation>链接文本</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>文本</translation>
     </message>
     <message>
         <source>Border</source>
-        <translation type="unfinished"></translation>
+        <translation>边框</translation>
     </message>
     <message>
         <source>Background</source>
-        <translation type="unfinished">背景</translation>
+        <translation>背景</translation>
     </message>
     <message>
         <source>Save Theme Preview</source>
-        <translation type="unfinished"></translation>
+        <translation>保存主题预览</translation>
     </message>
     <message>
         <source>PNG Image (*.png)</source>
-        <translation type="unfinished">PNG 图像 (*.png)</translation>
+        <translation>PNG 图像 (*.png)</translation>
     </message>
     <message>
         <source>Could not write the image to &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法将图像写入“%1”。</translation>
     </message>
 </context>
 <context>
@@ -17614,613 +17614,613 @@ Preferences → Protocols → TCP to use this table.</source>
     <name>ThemeTokenHandler</name>
     <message>
         <source>accent.info at 40% opacity</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.info，不透明度 40%</translation>
     </message>
     <message>
         <source>accent.success at 40% opacity</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.success，不透明度 40%</translation>
     </message>
     <message>
         <source>accent.warning at 40% opacity</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.warning，不透明度 40%</translation>
     </message>
     <message>
         <source>accent.error at 40% opacity</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.error，不透明度 40%</translation>
     </message>
     <message>
         <source>black or white on expert.comment</source>
-        <translation type="unfinished"></translation>
+        <translation>expert.comment 上的黑色或白色</translation>
     </message>
     <message>
         <source>palette.base 30% toward brand.primary</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 brand.primary 混合 30%</translation>
     </message>
     <message>
         <source>palette.window 40% toward brand.primary</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.window 向 brand.primary 混合 40%</translation>
     </message>
     <message>
         <source>brand.primary 65% darker</source>
-        <translation type="unfinished"></translation>
+        <translation>将 brand.primary 加深 65%</translation>
     </message>
     <message>
         <source>palette.base 50% toward palette.windowText</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 palette.windowText 混合 50%</translation>
     </message>
     <message>
         <source>palette.base 40% toward palette.windowText</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 palette.windowText 混合 40%</translation>
     </message>
     <message>
         <source>black or white on packets.selection, kept readable on it</source>
-        <translation type="unfinished"></translation>
+        <translation>packets.selection 上的黑色或白色，保持可读</translation>
     </message>
     <message>
         <source>black or white on packets.inactive, kept readable on it</source>
-        <translation type="unfinished"></translation>
+        <translation>packets.inactive 上的黑色或白色，保持可读</translation>
     </message>
     <message>
         <source>black or white on packets.marked, kept readable on it</source>
-        <translation type="unfinished"></translation>
+        <translation>packets.marked 上的黑色或白色，保持可读</translation>
     </message>
     <message>
         <source>palette.base 40% toward accent.error</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.error 混合 40%</translation>
     </message>
     <message>
         <source>palette.base 40% toward brand.primary</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 brand.primary 混合 40%</translation>
     </message>
     <message>
         <source>accent.error 30% darker (light) / 50% lighter (dark)</source>
-        <translation type="unfinished"></translation>
+        <translation>将 accent.error 加深 30%（浅色）或调亮 50%（深色）</translation>
     </message>
     <message>
         <source>brand.primary 30% darker (light) / 50% lighter (dark)</source>
-        <translation type="unfinished"></translation>
+        <translation>将 brand.primary 加深 30%（浅色）或调亮 50%（深色）</translation>
     </message>
     <message>
         <source>palette.base 33% toward accent.success</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.success 混合 33%</translation>
     </message>
     <message>
         <source>palette.base 33% toward accent.success, moved until black or white text is readable on it</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.success 混合 33%，并调整至黑色或白色文本可读</translation>
     </message>
     <message>
         <source>palette.base 33% toward accent.error</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.error 混合 33%</translation>
     </message>
     <message>
         <source>palette.base 33% toward accent.error, moved until black or white text is readable on it</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.error 混合 33%，并调整至黑色或白色文本可读</translation>
     </message>
     <message>
         <source>palette.base 33% toward accent.warning</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.warning 混合 33%</translation>
     </message>
     <message>
         <source>palette.base 33% toward accent.warning, moved until black or white text is readable on it</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.warning 混合 33%，并调整至黑色或白色文本可读</translation>
     </message>
     <message>
         <source>palette.base</source>
-        <translation type="unfinished"></translation>
+        <translation>palette.base</translation>
     </message>
     <message>
         <source>palette.text 50% toward palette.base, lifted to the large text ratio on filter.busy</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.text 向 palette.base 混合 50%，并在 filter.busy 上满足大号文本对比度要求</translation>
     </message>
     <message>
         <source>accent.info</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.info</translation>
     </message>
     <message>
         <source>accent.success</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.success</translation>
     </message>
     <message>
         <source>accent.warning</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.warning</translation>
     </message>
     <message>
         <source>accent.error</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.error</translation>
     </message>
     <message>
         <source>palette.mid</source>
-        <translation type="unfinished"></translation>
+        <translation>palette.mid</translation>
     </message>
     <message>
         <source>fixed code editor default</source>
-        <translation type="unfinished"></translation>
+        <translation>代码编辑器的固定默认值</translation>
     </message>
     <message>
         <source>palette.mid, kept readable on palette.base</source>
-        <translation type="unfinished"></translation>
+        <translation>palette.mid，在 palette.base 上保持可读</translation>
     </message>
     <message>
         <source>accent.success 30% darker (light) / lighter (dark)</source>
-        <translation type="unfinished"></translation>
+        <translation>将 accent.success 加深 30%（浅色）或调亮 30%（深色）</translation>
     </message>
     <message>
         <source>accent.info 30% darker (light) / lighter (dark)</source>
-        <translation type="unfinished"></translation>
+        <translation>将 accent.info 加深 30%（浅色）或调亮 30%（深色）</translation>
     </message>
     <message>
         <source>palette.highlight 40% darker, kept apart from palette.window and readable under HeaderText</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.highlight 加深 40%，与 palette.window 保持区分，并确保 HeaderText 清晰可读</translation>
     </message>
     <message>
         <source>palette.highlightedText if readable on HeaderBackground, else black or white</source>
-        <translation type="unfinished"></translation>
+        <translation>当 palette.highlightedText 在 HeaderBackground 上可读时使用该颜色，否则使用黑色或白色</translation>
     </message>
     <message>
         <source>HeaderText 25% toward HeaderBackground, kept at the large text ratio (readable text ratio in high contrast)</source>
-        <translation type="unfinished"></translation>
+        <translation>将 HeaderText 向 HeaderBackground 混合 25%，保持大号文本对比度（高对比度模式下保持常规文本的对比度）</translation>
     </message>
     <message>
         <source>brand.primary, kept readable on palette.base</source>
-        <translation type="unfinished"></translation>
+        <translation>brand.primary，在 palette.base 上保持可读</translation>
     </message>
     <message>
         <source>palette.mid, kept at the non-text ratio to palette.base</source>
-        <translation type="unfinished"></translation>
+        <translation>palette.mid，相对 palette.base 保持非文本对比度</translation>
     </message>
     <message>
         <source>ControlBorder</source>
-        <translation type="unfinished"></translation>
+        <translation>ControlBorder</translation>
     </message>
     <message>
         <source>palette.base 53% toward palette.mid, kept at the divider ratio to palette.base</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 palette.mid 混合 53%，相对 palette.base 保持分隔线对比度</translation>
     </message>
     <message>
         <source>palette.text 40% toward palette.base, kept readable on palette.base</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.text 向 palette.base 混合 40%，并在 palette.base 上保持可读</translation>
     </message>
     <message>
         <source>palette.base 16% (light) / 22% (dark) toward accent.success</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.success 混合 16%（浅色）或 22%（深色）</translation>
     </message>
     <message>
         <source>palette.base 16% (light) / 30% (dark) toward accent.info</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.info 混合 16%（浅色）或 30%（深色）</translation>
     </message>
     <message>
         <source>palette.base 10% (light) / 22% (dark) toward accent.error</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.error 混合 10%（浅色）或 22%（深色）</translation>
     </message>
     <message>
         <source>palette.base 10% (light) / 22% (dark) toward accent.info</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.info 混合 10%（浅色）或 22%（深色）</translation>
     </message>
     <message>
         <source>palette.base 45% toward accent.info</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.info 混合 45%</translation>
     </message>
     <message>
         <source>palette.base 8% (light) / 22% (dark) toward accent.error</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.error 混合 8%（浅色）或 22%（深色）</translation>
     </message>
     <message>
         <source>palette.base 50% toward accent.error</source>
-        <translation type="unfinished"></translation>
+        <translation>将 palette.base 向 accent.error 混合 50%</translation>
     </message>
     <message>
         <source>palette.alternateBase when set, else palette.base; in dark mode kept at the dark card surface ratio to palette.base</source>
-        <translation type="unfinished"></translation>
+        <translation>已设置时使用 palette.alternateBase，否则使用 palette.base。深色模式下与 palette.base 保持深色卡片的表面对比度</translation>
     </message>
     <message>
         <source>border.separator, kept at the divider ratio to CardBackground</source>
-        <translation type="unfinished"></translation>
+        <translation>border.separator，相对 CardBackground 保持分隔线对比度</translation>
     </message>
     <message>
         <source>border.separator, kept at the divider ratio to OverlayCardBackground</source>
-        <translation type="unfinished"></translation>
+        <translation>border.separator，相对 OverlayCardBackground 保持分隔线对比度</translation>
     </message>
     <message>
         <source>SectionHeader, kept readable on CardBackground</source>
-        <translation type="unfinished"></translation>
+        <translation>SectionHeader，在 CardBackground 上保持可读</translation>
     </message>
     <message>
         <source>SectionHeaderHover, kept readable on CardBackground</source>
-        <translation type="unfinished"></translation>
+        <translation>SectionHeaderHover，在 CardBackground 上保持可读</translation>
     </message>
     <message>
         <source>the palette link color, kept readable on CardBackground and on CardLinkHover</source>
-        <translation type="unfinished"></translation>
+        <translation>调色板链接色，在 CardBackground 和 CardLinkHover 上保持可读</translation>
     </message>
     <message>
         <source>hover fill of palette.highlight on CardBackground, moved until CardLink reads on it</source>
-        <translation type="unfinished"></translation>
+        <translation>palette.highlight 在 CardBackground 上的悬停填充色，并调整至 CardLink 可读</translation>
     </message>
     <message>
         <source>palette.highlight, kept readable on CardBackground</source>
-        <translation type="unfinished"></translation>
+        <translation>palette.highlight，在 CardBackground 上保持可读</translation>
     </message>
     <message>
         <source>the lighter of palette.base and CardBackground</source>
-        <translation type="unfinished"></translation>
+        <translation>palette.base 和 CardBackground 中较浅的颜色</translation>
     </message>
     <message>
         <source>black or white on accent.success</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.success 上的黑色或白色</translation>
     </message>
     <message>
         <source>black or white on accent.warning</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.warning 上的黑色或白色</translation>
     </message>
     <message>
         <source>black or white on accent.error</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.error 上的黑色或白色</translation>
     </message>
     <message>
         <source>black or white on accent.info</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.info 上的黑色或白色</translation>
     </message>
     <message>
         <source>black or white on filter.valid</source>
-        <translation type="unfinished"></translation>
+        <translation>filter.valid 上的黑色或白色</translation>
     </message>
     <message>
         <source>black or white on filter.invalid</source>
-        <translation type="unfinished"></translation>
+        <translation>filter.invalid 上的黑色或白色</translation>
     </message>
     <message>
         <source>black or white on filter.deprecated</source>
-        <translation type="unfinished"></translation>
+        <translation>filter.deprecated 上的黑色或白色</translation>
     </message>
     <message>
         <source>accent.success 60% darker</source>
-        <translation type="unfinished"></translation>
+        <translation>将 accent.success 加深 60%</translation>
     </message>
     <message>
         <source>accent.success at 20% opacity</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.success，不透明度 20%</translation>
     </message>
     <message>
         <source>accent.success 50% lighter</source>
-        <translation type="unfinished"></translation>
+        <translation>将 accent.success 调亮 50%</translation>
     </message>
     <message>
         <source>accent.success 70% lighter</source>
-        <translation type="unfinished"></translation>
+        <translation>将 accent.success 调亮 70%</translation>
     </message>
     <message>
         <source>accent.success 30% lighter</source>
-        <translation type="unfinished"></translation>
+        <translation>将 accent.success 调亮 30%</translation>
     </message>
     <message>
         <source>accent.success 20% darker</source>
-        <translation type="unfinished"></translation>
+        <translation>将 accent.success 加深 20%</translation>
     </message>
     <message>
         <source>accent.success 8% darker</source>
-        <translation type="unfinished"></translation>
+        <translation>将 accent.success 加深 8%</translation>
     </message>
     <message>
         <source>accent.success 16% darker</source>
-        <translation type="unfinished"></translation>
+        <translation>将 accent.success 加深 16%</translation>
     </message>
     <message>
         <source>accent.success 40% darker</source>
-        <translation type="unfinished"></translation>
+        <translation>将 accent.success 加深 40%</translation>
     </message>
     <message>
         <source>black or white faded toward UpdateButtonDisabledBg</source>
-        <translation type="unfinished"></translation>
+        <translation>向 UpdateButtonDisabledBg 混合后的黑色或白色</translation>
     </message>
     <message>
         <source>hover tint on the update bar</source>
-        <translation type="unfinished"></translation>
+        <translation>更新栏悬停色</translation>
     </message>
     <message>
         <source>pressed tint on the update bar</source>
-        <translation type="unfinished"></translation>
+        <translation>更新栏按下时的颜色</translation>
     </message>
     <message>
         <source>accent.success, kept at the non-text ratio to UpdateBackground in high contrast</source>
-        <translation type="unfinished"></translation>
+        <translation>accent.success，在高对比度模式下相对 UpdateBackground 保持非文本对比度</translation>
     </message>
     <message>
         <source>packets.selection when set, else brand.primary</source>
-        <translation type="unfinished"></translation>
+        <translation>已设置时使用 packets.selection，否则使用 brand.primary</translation>
     </message>
     <message>
         <source>packets.selectionText when palette.highlight is packets.selection, else black or white on palette.highlight, kept readable on it</source>
-        <translation type="unfinished"></translation>
+        <translation>palette.highlight 为 packets.selection 时使用 packets.selectionText，否则使用 palette.highlight 上可读的黑色或白色</translation>
     </message>
 </context>
 <context>
     <name>ThemeWelcomePreview</name>
     <message>
         <source>Release Notes</source>
-        <translation type="unfinished"></translation>
+        <translation>发行说明</translation>
     </message>
     <message>
         <source>Download Update</source>
-        <translation type="unfinished"></translation>
+        <translation>下载更新</translation>
     </message>
     <message>
         <source>Open</source>
-        <translation type="unfinished"></translation>
+        <translation>打开</translation>
     </message>
     <message>
         <source>Capture</source>
-        <translation type="unfinished">捕获</translation>
+        <translation>捕获</translation>
     </message>
     <message>
         <source>…using this filter:</source>
-        <translation type="unfinished"></translation>
+        <translation>…使用此过滤器：</translation>
     </message>
     <message>
         <source>tcp port 443</source>
-        <translation type="unfinished"></translation>
+        <translation>tcp port 443</translation>
     </message>
     <message>
         <source>5 interfaces</source>
-        <translation type="unfinished"></translation>
+        <translation>5 个接口</translation>
     </message>
     <message>
         <source>Update available: %1 &lt;b&gt;&lt;span style=&quot;color:%2&quot;&gt;%3&lt;/span&gt;&lt;/b&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>有可用更新：%1 &lt;b&gt;&lt;span style="color:%2"&gt;%3&lt;/span&gt;&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Save Image As…</source>
-        <translation type="unfinished"></translation>
+        <translation>图像另存为…</translation>
     </message>
 </context>
 <context>
     <name>ThemeWriter</name>
     <message>
         <source>Main brand hue: section header hover, link fallback, last selection fallback.</source>
-        <translation type="unfinished"></translation>
+        <translation>品牌主色。用于小节标题悬停以及链接色和选中色的备用值。</translation>
     </message>
     <message>
         <source>Update bar, valid filter tint fallback, capture bookmark glyph.</source>
-        <translation type="unfinished"></translation>
+        <translation>用于更新栏、有效过滤器的备用色以及捕获书签图标。</translation>
     </message>
     <message>
         <source>Development Build badge, deprecated filter tint fallback.</source>
-        <translation type="unfinished"></translation>
+        <translation>用于开发版徽标和已弃用过滤器的备用色。</translation>
     </message>
     <message>
         <source>Invalid filter tint fallback, clear glyph, client stream text fallback.</source>
-        <translation type="unfinished"></translation>
+        <translation>用于无效过滤器的备用色、清除图标以及客户端流文本的备用色。</translation>
     </message>
     <message>
         <source>Bookmark and apply glyphs, expert chat and note fallback.</source>
-        <translation type="unfinished"></translation>
+        <translation>用于书签和应用图标，以及专家信息中消息和提示的备用色。</translation>
     </message>
     <message>
         <source>Expert item background without severity.</source>
-        <translation type="unfinished"></translation>
+        <translation>无严重程度的专家信息项背景色。</translation>
     </message>
     <message>
         <source>Expert comment background.</source>
-        <translation type="unfinished"></translation>
+        <translation>专家信息注释背景色。</translation>
     </message>
     <message>
         <source>Expert chat background.</source>
-        <translation type="unfinished"></translation>
+        <translation>专家信息消息背景色。</translation>
     </message>
     <message>
         <source>Expert note background.</source>
-        <translation type="unfinished"></translation>
+        <translation>专家信息提示背景色。</translation>
     </message>
     <message>
         <source>Expert warning background.</source>
-        <translation type="unfinished"></translation>
+        <translation>专家信息警告背景色。</translation>
     </message>
     <message>
         <source>Expert error background.</source>
-        <translation type="unfinished"></translation>
+        <translation>专家信息错误背景色。</translation>
     </message>
     <message>
         <source>Text on expert backgrounds.</source>
-        <translation type="unfinished"></translation>
+        <translation>专家信息背景上的文字颜色。</translation>
     </message>
     <message>
         <source>Selected packet row background; selection in other lists when palette.highlight is not set.</source>
-        <translation type="unfinished"></translation>
+        <translation>选中数据包的行背景色。未设置 palette.highlight 时也用于其他列表的选中项。</translation>
     </message>
     <message>
         <source>Selected packet row text.</source>
-        <translation type="unfinished"></translation>
+        <translation>选中数据包的行文字颜色。</translation>
     </message>
     <message>
         <source>Selection background when the view has no focus.</source>
-        <translation type="unfinished"></translation>
+        <translation>视图失去焦点时选中项的背景色。</translation>
     </message>
     <message>
         <source>Inactive selection text.</source>
-        <translation type="unfinished"></translation>
+        <translation>视图失去焦点时选中项的文字颜色。</translation>
     </message>
     <message>
         <source>Marked packet background.</source>
-        <translation type="unfinished"></translation>
+        <translation>已标记数据包的背景色。</translation>
     </message>
     <message>
         <source>Marked packet text.</source>
-        <translation type="unfinished"></translation>
+        <translation>已标记数据包的文字颜色。</translation>
     </message>
     <message>
         <source>Ignored packet background. Auto: the normal row background.</source>
-        <translation type="unfinished"></translation>
+        <translation>已忽略数据包的背景色。自动值为普通行背景色。</translation>
     </message>
     <message>
         <source>Ignored packet text.</source>
-        <translation type="unfinished"></translation>
+        <translation>已忽略数据包的文字颜色。</translation>
     </message>
     <message>
         <source>Dimmed text for hidden items.</source>
-        <translation type="unfinished"></translation>
+        <translation>已隐藏项的淡化文字颜色。</translation>
     </message>
     <message>
         <source>Display filter background, valid expression.</source>
-        <translation type="unfinished"></translation>
+        <translation>有效显示过滤器表达式的背景色。</translation>
     </message>
     <message>
         <source>Display filter background, invalid expression.</source>
-        <translation type="unfinished"></translation>
+        <translation>无效显示过滤器表达式的背景色。</translation>
     </message>
     <message>
         <source>Display filter background, deprecated syntax.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用已弃用语法的显示过滤器背景色。</translation>
     </message>
     <message>
         <source>Capture filter background while compiling.</source>
-        <translation type="unfinished"></translation>
+        <translation>编译捕获过滤器时的背景色。</translation>
     </message>
     <message>
         <source>Capture filter text while compiling.</source>
-        <translation type="unfinished"></translation>
+        <translation>编译捕获过滤器时的文字颜色。</translation>
     </message>
     <message>
         <source>Bookmark glyph in the display filter.</source>
-        <translation type="unfinished"></translation>
+        <translation>显示过滤器的书签图标。</translation>
     </message>
     <message>
         <source>Bookmark glyph in the capture filter.</source>
-        <translation type="unfinished"></translation>
+        <translation>捕获过滤器的书签图标。</translation>
     </message>
     <message>
         <source>Bookmark glyph when the filter matches a saved one.</source>
-        <translation type="unfinished"></translation>
+        <translation>过滤器匹配已保存条目时的书签图标。</translation>
     </message>
     <message>
         <source>Clear glyph.</source>
-        <translation type="unfinished"></translation>
+        <translation>清除图标。</translation>
     </message>
     <message>
         <source>Apply glyph.</source>
-        <translation type="unfinished"></translation>
+        <translation>应用图标。</translation>
     </message>
     <message>
         <source>Recent filters arrow at rest.</source>
-        <translation type="unfinished"></translation>
+        <translation>最近使用的过滤器下拉箭头的默认颜色。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: background.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器的背景色。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: plain text.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器的普通文本颜色。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: selection background.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器的选中区域背景色。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: selected text.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器的选中文本颜色。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: line number gutter and current line background.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器的行号栏和当前行背景色。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: line numbers.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器的行号颜色。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: line the debugger is paused on; may be translucent.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器中调试暂停所在行的颜色，可以是半透明色。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: string literals.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器的字符串字面量颜色。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: keywords (drawn bold).</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器的关键字颜色，以粗体显示。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: numbers.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器的数字颜色。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: built-in names such as self.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器中 self 等内置名称的颜色。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: names of called functions.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器中被调用函数名称的颜色。</translation>
     </message>
     <message>
         <source>Lua Debugger editor: comments.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lua 调试器编辑器的注释颜色。</translation>
     </message>
     <message>
         <source>Follow Stream client background.</source>
-        <translation type="unfinished"></translation>
+        <translation>追踪流中的客户端背景色。</translation>
     </message>
     <message>
         <source>Follow Stream client text.</source>
-        <translation type="unfinished"></translation>
+        <translation>追踪流中的客户端文字颜色。</translation>
     </message>
     <message>
         <source>Follow Stream server background.</source>
-        <translation type="unfinished"></translation>
+        <translation>追踪流中的服务器背景色。</translation>
     </message>
     <message>
         <source>Follow Stream server text.</source>
-        <translation type="unfinished"></translation>
+        <translation>追踪流中的服务器文字颜色。</translation>
     </message>
     <message>
         <source>Window background (QPalette::Window).</source>
-        <translation type="unfinished"></translation>
+        <translation>窗口背景色（QPalette::Window）。</translation>
     </message>
     <message>
         <source>View background (lists, editors).</source>
-        <translation type="unfinished"></translation>
+        <translation>视图背景色（列表、编辑器）。</translation>
     </message>
     <message>
         <source>View text.</source>
-        <translation type="unfinished"></translation>
+        <translation>视图文字颜色。</translation>
     </message>
     <message>
         <source>Window text.</source>
-        <translation type="unfinished"></translation>
+        <translation>窗口文字颜色。</translation>
     </message>
     <message>
         <source>Alternate rows in lists and tables.</source>
-        <translation type="unfinished"></translation>
+        <translation>列表和表格中的交替行颜色。</translation>
     </message>
     <message>
         <source>Mid gray: borders, section headers, separators.</source>
-        <translation type="unfinished"></translation>
+        <translation>中灰色，用于边框、小节标题和分隔线。</translation>
     </message>
     <message>
         <source>Light bevel shade (QPalette::Midlight).</source>
-        <translation type="unfinished"></translation>
+        <translation>浅色斜面阴影（QPalette::Midlight）。</translation>
     </message>
     <message>
         <source>Selection in all lists except the packet list; the welcome header and hover fills derive from it. Auto: packets.selection, else brand.primary.</source>
-        <translation type="unfinished"></translation>
+        <translation>除数据包列表外所有列表的选中色。欢迎页标题和悬停填充色由此派生。自动值为 packets.selection，未设置时使用 brand.primary。</translation>
     </message>
     <message>
         <source>Text on highlight, kept readable on it.</source>
-        <translation type="unfinished"></translation>
+        <translation>高亮背景上的文字颜色，保持可读。</translation>
     </message>
     <message>
         <source>QPalette::Accent (Qt 6.6 and later). Auto: brand.primary.</source>
-        <translation type="unfinished"></translation>
+        <translation>QPalette::Accent（Qt 6.6 或更新版本）。自动值为 brand.primary。</translation>
     </message>
     <message>
         <source>Frame of text fields. Auto: palette.mid, kept visible on palette.base.</source>
-        <translation type="unfinished"></translation>
+        <translation>文本字段的边框色。自动使用 palette.mid，并在 palette.base 上保持可见。</translation>
     </message>
     <message>
         <source>Hairline dividers between cards and panes. Auto: palette.base mixed toward palette.mid.</source>
-        <translation type="unfinished"></translation>
+        <translation>卡片和窗格之间的细分隔线。自动将 palette.base 向 palette.mid 混合。</translation>
     </message>
     <message>
         <source>Could not create &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法创建“%1”。</translation>
     </message>
 </context>
 <context>
@@ -18252,7 +18252,7 @@ Preferences → Protocols → TCP to use this table.</source>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:small; font-style:italic;&quot;&gt;[YYYY-MM-DD] hh:mm:ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-size:small; font-style:italic;"&gt;[YYYY-MM-DD] hh:mm:ss[.ddd] &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Undo all shifts</source>
@@ -18894,7 +18894,7 @@ Preferences → Protocols → TCP to use this table.</source>
     </message>
     <message>
         <source>General</source>
-        <translation type="unfinished"></translation>
+        <translation>常规</translation>
     </message>
     <message>
         <source>Show the Open and Capture sections next to each other when the window is wide enough, otherwise stacked.</source>
@@ -18906,7 +18906,7 @@ Preferences → Protocols → TCP to use this table.</source>
     </message>
     <message>
         <source>Tips</source>
-        <translation type="unfinished"></translation>
+        <translation>提示</translation>
     </message>
     <message>
         <source>Show Tips section in sidebar</source>
@@ -18942,7 +18942,7 @@ Preferences → Protocols → TCP to use this table.</source>
     </message>
     <message>
         <source>Learn</source>
-        <translation type="unfinished"></translation>
+        <translation>学习</translation>
     </message>
     <message>
         <source>Show Learn section in sidebar</source>
@@ -20327,7 +20327,7 @@ Preferences → Protocols → TCP to use this table.</source>
     </message>
     <message>
         <source>Discord</source>
-        <translation type="unfinished"></translation>
+        <translation>Discord</translation>
     </message>
     <message>
         <source>First Packet in Conversation</source>
@@ -20803,11 +20803,11 @@ Preferences → Protocols → TCP to use this table.</source>
     </message>
     <message>
         <source>Theme D&amp;esigner…</source>
-        <translation type="unfinished"></translation>
+        <translation>主题设计器(&amp;E)…</translation>
     </message>
     <message>
         <source>Create, copy, edit, import and export personal themes</source>
-        <translation type="unfinished"></translation>
+        <translation>创建、复制、编辑、导入和导出个人主题</translation>
     </message>
     <message>
         <source>MAP Summary</source>
@@ -20885,11 +20885,11 @@ Preferences → Protocols → TCP to use this table.</source>
     </message>
     <message>
         <source>Appearance Mode</source>
-        <translation type="unfinished"></translation>
+        <translation>外观模式</translation>
     </message>
     <message>
         <source>Switch between the System, Light and Dark appearance modes</source>
-        <translation type="unfinished"></translation>
+        <translation>在系统、浅色和深色外观之间切换</translation>
     </message>
     <message>
         <source>TLS Keylog Launcher</source>
@@ -20901,11 +20901,11 @@ Preferences → Protocols → TCP to use this table.</source>
     </message>
     <message>
         <source>Personal Themes Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>个人主题文件夹</translation>
     </message>
     <message>
         <source>Open the folder that holds your own theme files</source>
-        <translation type="unfinished"></translation>
+        <translation>打开保存个人主题文件的文件夹</translation>
     </message>
     <message>
         <source>&amp;VoIP Calls</source>
@@ -21267,15 +21267,15 @@ Preferences → Protocols → TCP to use this table.</source>
     </message>
     <message>
         <source>Appearance mode: Light. Click to switch to Dark.</source>
-        <translation type="unfinished"></translation>
+        <translation>外观模式：浅色。单击切换为深色。</translation>
     </message>
     <message>
         <source>Appearance mode: Dark. Click to switch to System.</source>
-        <translation type="unfinished"></translation>
+        <translation>外观模式：深色。单击切换为系统。</translation>
     </message>
     <message>
         <source>Appearance mode: System. Click to switch to Light.</source>
-        <translation type="unfinished"></translation>
+        <translation>外观模式：系统。单击切换为浅色。</translation>
     </message>
     <message>
         <source>USB CDC Data</source>
@@ -43348,6 +43348,658 @@ Disable to blame all packets with CW.Reserved &lt;&gt; 0. This conforms to RFC47
     <message>
         <source>%1 (default: %2)</source>
         <translation>%1（默认：%2）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="89"/>
+        <source>A busy receiver ignores I frames (section 6.4.2.2), so it should clear the busy condition with the N(R) of its RNR (section 6.4.10). Flag it when that N(R), or the N(R) of a repeated RNR, differs</source>
+        <translation>忙碌的接收端会忽略 I 帧（第 6.4.2.2 节），因此应使用其 RNR 的 N(R) 解除忙碌状态（第 6.4.10 节）。如果该 N(R) 或重复 RNR 的 N(R) 不同，则标记此情况</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="98"/>
+        <source>A table of MCX Client-Server Keys (CSK) and Signalling Protection Keys (SPK) from which the SRTCP master keys are derived (3GPP TS 33.180 clause 9.4.6), to decrypt and authenticate floor, transmission and media control protected with AES-GCM-128. The key of a packet is found from its MKI, the key ID; packets without an MKI are tried with every key</source>
+        <translation>MCX 客户端-服务器密钥（CSK）与信令保护密钥（SPK）表。按 3GPP TS 33.180 第 9.4.6 条从这些密钥派生 SRTCP 主密钥，用于解密和验证受 AES-GCM-128 保护的发言权控制、传输控制及媒体控制。根据数据包中的密钥标识符 MKI 选择密钥。没有 MKI 的数据包会尝试表中所有密钥</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="103"/>
+        <source>A table of SRTP master keys and salts used to decrypt and authenticate SRTCP packets, for example MCPTT floor control (only a key derivation rate of 0 is supported)</source>
+        <translation>用于解密和验证 SRTCP 数据包的 SRTP 主密钥与盐值表，例如 MCPTT 发言权控制。仅支持密钥派生率为 0</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="201"/>
+        <source>AL MAC Address 1 (optional)</source>
+        <translation>AL MAC 地址 1（可选）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="202"/>
+        <source>AL MAC Address 2 (optional)</source>
+        <translation>AL MAC 地址 2（可选）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="205"/>
+        <source>ALMAC1</source>
+        <translation>ALMAC1</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="206"/>
+        <source>ALMAC2</source>
+        <translation>ALMAC2</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="236"/>
+        <source>AX.25 stations</source>
+        <translation>AX.25 站点</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="237"/>
+        <source>AX.25 version the station runs, for links where the capture doesn't show it</source>
+        <translation>站点使用的 AX.25 版本。仅在捕获中无法识别链路版本时使用</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="240"/>
+        <source>Acknowledgement timer T1 (ms)</source>
+        <translation>确认计时器 T1（毫秒）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="241"/>
+        <source>Acknowledgement timer of the station; 0: not set</source>
+        <translation>站点的确认计时器。0 表示未设置</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="264"/>
+        <source>Additional port handed to Wireshark HTTP for the RPC API (Kubo uses 5001); 0 disables</source>
+        <translation>交由 Wireshark HTTP 处理 RPC API 的附加端口（Kubo 使用 5001）。0 表示禁用</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="306"/>
+        <source>Also match disabled coloring rules and list them in the packet details, marked as disabled. Disabled rules never color packets.</source>
+        <translation>也匹配已禁用的着色规则，并在数据包详情中将其标记为已禁用。已禁用的规则不会给数据包着色。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="323"/>
+        <source>Analyze AX.25 sequence numbers</source>
+        <translation>分析 AX.25 序号</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="325"/>
+        <source>Analyze N(S) and N(R) of connected-mode streams, like TCP sequence analysis: retransmissions (REJ, SREJ, poll answers, T1: sections 4.4.3, 4.4.4, 6.4.7, 6.4.8, 6.4.11), out-of-order and missed frames, keep-alive polls (T3 poll or T1 enquiry: sections 4.4.5.2, 6.4.11), duplicate acknowledgements, and busy conditions (RNR: sections 4.3.2.2, 6.4.9, 6.4.10)</source>
+        <translation>类似 TCP 序号分析，对连接模式流的 N(S) 和 N(R) 分析重传（REJ、SREJ、轮询响应、T1，见第 4.4.3、4.4.4、6.4.7、6.4.8、6.4.11 节）、乱序与缺失帧、保活轮询（T3 轮询或 T1 查询，见第 4.4.5.2、6.4.11 节）、重复确认，以及忙碌状态（RNR，见第 4.3.2.2、6.4.9、6.4.10 节）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="335"/>
+        <source>Annotate TCP payloads matching peer_port. This does not prove IPFS or encryption.</source>
+        <translation>标注匹配 peer_port 的 TCP 负载。该标注无法确认是否为 IPFS 或是否加密。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="433"/>
+        <source>Authentication transform (ignored with AES-GCM, which always uses a 16-byte tag)</source>
+        <translation>认证算法。使用 AES-GCM 时忽略此项，始终使用 16 字节标签</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="552"/>
+        <source>CALL or CALL-SSID (without an SSID, SSID 0)</source>
+        <translation>CALL 或 CALL-SSID（未指定 SSID 时使用 SSID 0）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="569"/>
+        <source>CCSDS Space Packet Length in header matches payload size</source>
+        <translation>CCSDS 空间数据包头部的长度与负载大小匹配</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="570"/>
+        <source>CCSDS Space Packet Secondary Header Flag is set</source>
+        <translation>CCSDS 空间数据包的次级头部标志已设置</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="571"/>
+        <source>CCSDS Space Packet Spare bit is cleared</source>
+        <translation>CCSDS 空间数据包的备用位已清除</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="572"/>
+        <source>CCSDS Space Packet Version # is zero</source>
+        <translation>CCSDS 空间数据包的版本号为 0</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="584"/>
+        <source>CS-ID</source>
+        <translation>CS-ID</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="585"/>
+        <source>CSK-ID or SPK-ID in hexadecimal (4 bytes), also the MKI of the packets (packets without an MKI are tried with every key). Its first digit, the purpose tag, is 2 for a CSK and 3 for an SPK</source>
+        <translation>十六进制格式的 CSK-ID 或 SPK-ID（4 字节），也是数据包的 MKI。没有 MKI 的数据包会尝试所有密钥。首位为用途标记，CSK 为 2，SPK 为 3</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="586"/>
+        <source>CSK/SPK keys (3GPP TS 33.180)</source>
+        <translation>CSK／SPK 密钥（3GPP TS 33.180）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="624"/>
+        <source>Callsign</source>
+        <translation>呼号</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="630"/>
+        <source>Candidate TCP peer port</source>
+        <translation>候选 TCP 对等端端口</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="692"/>
+        <source>Client-Server Key (CSK) or Signalling Protection Key (SPK) in hexadecimal (16 bytes)</source>
+        <translation>十六进制格式的客户端-服务器密钥（CSK）或信令保护密钥（SPK），共 16 字节</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="727"/>
+        <source>Controller Information reports an ARI Device</source>
+        <translation>控制器信息报告 ARI 设备</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="869"/>
+        <source>Decode payloads as hang even when the broadcast path does not end in ".hang" and no catalog has been seen for it</source>
+        <translation>即使广播路径不以“.hang”结尾且尚未见到其目录，也将负载解码为 hang</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="878"/>
+        <source>Decode tracks missing from the catalog as legacy</source>
+        <translation>使用旧版容器解码目录中缺失的轨道</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="993"/>
+        <source>Diagnose MCTP over SMBus/I2C inter-packet gaps exceeding this interval (DSP0237 MT3a, 100 ms; 0: disabled). MT3a is the idle time measured at the transmitter, so it is estimated: the capture-timestamp gap less the worst-case bus time of the larger of the two packets, 250 us per byte for MCTP length + 5 bytes (DSP0237 PT1a/PT1b, clock stretching included).</source>
+        <translation>诊断超过此间隔的 SMBus／I2C 上 MCTP 包间空闲时间（DSP0237 MT3a，100 毫秒，0 表示禁用）。MT3a 是发送端测得的空闲时间，估算时从捕获时间戳之差中扣除两个数据包中较大者所需的最长总线时间。MCTP 长度加 5 字节按每字节 250 微秒计算（DSP0237 PT1a／PT1b，含时钟延展）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1121"/>
+        <source>Dissect as CCSDS Space Packrt if</source>
+        <translation>满足以下条件时按 CCSDS 空间数据包解析</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1170"/>
+        <source>Do not call subdissectors for error frames</source>
+        <translation>错误帧不调用子解析器</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1173"/>
+        <source>Do not hand the I field of retransmitted (sections 4.4.3, 4.4.4, 6.4.11) or out-of-order I frames to the dissector of their PID, segments (PID 0x08, section 6.6) included, as it would see the data twice or out of order; show it as data. Needs sequence analysis</source>
+        <translation>不向相应 PID 的解析器交付重传（第 4.4.3、4.4.4、6.4.11 节）或乱序 I 帧的 I 字段（包括 PID 0x08 的分段，见第 6.6 节），以免重复或乱序处理数据。将其显示为普通数据。需要启用序号分析</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1174"/>
+        <source>Do not let packets with a definitively invalid PEC alter MCTP message assembly state (DSP0236 8.7).</source>
+        <translation>禁止 PEC 确定无效的数据包修改 MCTP 消息重组状态（DSP0236 第 8.7 节）。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1194"/>
+        <source>Drop an assembly that would exceed this many packets (0 counts as 1)</source>
+        <translation>若重组所需数据包数超过此上限，则丢弃该重组（0 按 1 处理）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1195"/>
+        <source>Drop packets with a bad PEC before MCTP reassembly</source>
+        <translation>在重组 MCTP 前丢弃 PEC 无效的数据包</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1196"/>
+        <source>Drop the in-progress assembly and any non-start packet that arrives after the configured inter-packet timeout</source>
+        <translation>超过所设包间超时时间时，丢弃进行中的重组以及此后到达的非起始数据包</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1197"/>
+        <source>Drop timed-out MCTP assemblies</source>
+        <translation>丢弃超时的 MCTP 重组</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1243"/>
+        <source>Enable IEEE1905 decryption</source>
+        <translation>启用 IEEE 1905 解密</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1320"/>
+        <source>Encryption transform</source>
+        <translation>加密算法</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1392"/>
+        <source>Flag a busy condition cleared with another N(R)</source>
+        <translation>在使用不同 N(R) 解除忙碌状态时标记</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1393"/>
+        <source>Flag a busy peer not polled within T3 + N2 x T1</source>
+        <translation>忙碌的对等端在 T3 + N2 × T1 内未被轮询时标记</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1406"/>
+        <source>For a CSK, the RAND of the MIKEY message that distributed it; for an SPK, the SPK-RAND (in hexadecimal, at least 16 bytes)</source>
+        <translation>CSK 使用分发该密钥的 MIKEY 消息中的 RAND，SPK 使用 SPK-RAND（十六进制，至少 16 字节）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1437"/>
+        <source>Frame CRC present</source>
+        <translation>帧包含 CRC</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1442"/>
+        <source>Frame-block interleaving</source>
+        <translation>帧块交织</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1444"/>
+        <source>Free text, shown in the packet details</source>
+        <translation>显示在数据包详情中的自由文本</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1489"/>
+        <source>HTTP RPC TCP port</source>
+        <translation>HTTP RPC TCP 端口</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1555"/>
+        <source>How to handle the CCSDS Checkword</source>
+        <translation>CCSDS 校验字处理方式</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1693"/>
+        <source>If enabled, 4-byte price fields are divided by 10000 and shown as doubles.</source>
+        <translation>启用后，4 字节价格字段除以 10000，并以双精度数显示。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1745"/>
+        <source>Ignore the capture interface when tracking links</source>
+        <translation>跟踪链路时忽略捕获接口</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1756"/>
+        <source>Inactive link timer T3 (s)</source>
+        <translation>空闲链路计时器 T3（秒）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1757"/>
+        <source>Inactive link timer of the station; 0: not set</source>
+        <translation>站点的空闲链路计时器。0 表示未设置</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1926"/>
+        <source>Largest window the station accepts; 0: not set</source>
+        <translation>站点可接受的最大窗口。0 表示未设置</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1967"/>
+        <source>Link parameters of known stations, used when the capture doesn't show them</source>
+        <translation>已知站点的链路参数。仅在捕获中未显示这些参数时使用</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1993"/>
+        <source>Longest I field the station accepts; 0: not set</source>
+        <translation>站点可接受的最长 I 字段。0 表示未设置</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="1994"/>
+        <source>Longest expected gap between two segments. The spec gives no value; 0: N2 x T1 of the sender</source>
+        <translation>两段之间的最长预期间隔。规范未指定。0 表示使用发送端的 N2 × T1</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2020"/>
+        <source>MCTP inter-packet timeout (ms)</source>
+        <translation>MCTP 包间超时（毫秒）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2028"/>
+        <source>MIKEY Crypto Session ID of the key derivation, or empty to try 6 (MCPTT) and 8 (MCVideo)</source>
+        <translation>用于派生密钥的 MIKEY 加密会话标识符。留空时尝试 6（MCPTT）和 8（MCVideo）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2034"/>
+        <source>MKI</source>
+        <translation>MKI</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2065"/>
+        <source>Master Key Identifier carried in the packets, in hexadecimal, or empty if the packets carry none</source>
+        <translation>数据包携带的十六进制主密钥标识符。数据包未携带时留空</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2070"/>
+        <source>Master key</source>
+        <translation>主密钥</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2071"/>
+        <source>Master salt</source>
+        <translation>主盐值</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2094"/>
+        <source>Maximum I field length N1 (octets)</source>
+        <translation>I 字段的最大长度 N1（字节）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2117"/>
+        <source>Maximum number of frame-blocks in an interleaving group in octet-aligned mode, if parameters are not specified via SDP (0 for interleaving not used).</source>
+        <translation>SDP 未指定参数时，字节对齐模式下一个交织组中的最大帧块数。0 表示不交织。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2120"/>
+        <source>Maximum number of retries N2</source>
+        <translation>最大重试次数 N2</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2121"/>
+        <source>Maximum number of retries of the station; 0: not set</source>
+        <translation>站点的最大重试次数。0 表示未设置</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2124"/>
+        <source>Maximum packets per message assembly</source>
+        <translation>每次消息重组的数据包数上限</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2135"/>
+        <source>Maximum window size k</source>
+        <translation>最大窗口大小 k</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2182"/>
+        <source>N1 (octets)</source>
+        <translation>N1（字节）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2183"/>
+        <source>N1 for stations that didn't notify it with XID; 0: the spec default (256)</source>
+        <translation>未通过 XID 通告 N1 时使用的值。0 表示规范默认值（256）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2184"/>
+        <source>N2</source>
+        <translation>N2</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2185"/>
+        <source>N2 for links that didn't negotiate it with XID; 0: the spec default (10)</source>
+        <translation>未通过 XID 协商 N2 时使用的值。0 表示规范默认值（10）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2242"/>
+        <source>Name of the display filter button; use '---' with an empty expression for a separator, e.g. TCP//---</source>
+        <translation>显示过滤器按钮名称。将名称设为“---”并留空表达式可添加分隔符，例如 TCP//---</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2259"/>
+        <source>Next segment timer TR210 (s)</source>
+        <translation>下一分段计时器 TR210（秒）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2342"/>
+        <source>Offer the dissected JSON data to the heuristic dissectors registered in the "json" heuristic table, so that protocols encoded in JSON can be dissected on top of the JSON tree.</source>
+        <translation>将解析后的 JSON 数据交给在“json”启发式表注册的解析器，以便在 JSON 树上进一步解析 JSON 编码的协议。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2580"/>
+        <source>RAND</source>
+        <translation>RAND</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2685"/>
+        <source>Reassemble LI_XER messages spanning multiple TCP segments</source>
+        <translation>重组跨多个 TCP 分段的 LI_XER 消息</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2765"/>
+        <source>Reassemble bodies spanning multiple AJP13 packets</source>
+        <translation>重组跨多个 AJP13 数据包的消息正文</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2840"/>
+        <source>Remote SIM Provisioning specification used for ES10 messages redefined in SGP.32. Automatic uses the ISD-R SELECT response, or the ES10 messages seen.</source>
+        <translation>用于 SGP.32 中重新定义的 ES10 消息的远程 SIM 配置规范。“自动”依据 ISD-R SELECT 响应或捕获到的 ES10 消息判断。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2863"/>
+        <source>Resolve TAC to area names from the preferences "tacs" file. Format of the file is: "TAC(decimal)&lt;Tab/space&gt;Name". One line per TAC (16-bit LTE/EPS or 24-bit 5GS decimal value), e.g.: 30123 City1</source>
+        <translation>从首选项目录的“tacs”文件将 TAC 解析为区域名称。文件格式为“TAC（十进制）&lt;制表符／空格&gt;名称”。每个 TAC 占一行（16 位 LTE／EPS 或 24 位 5GS 十进制值），例如 30123 City1</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2879"/>
+        <source>Robust sorting used</source>
+        <translation>使用稳健排序</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2915"/>
+        <source>SGP.22</source>
+        <translation>SGP.22</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2916"/>
+        <source>SGP.32</source>
+        <translation>SGP.32</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2974"/>
+        <source>SRTP master key in hexadecimal (16 bytes for AES-128, 24 for AES-192, 32 for AES-256)</source>
+        <translation>十六进制 SRTP 主密钥（AES-128 为 16 字节，AES-192 为 24 字节，AES-256 为 32 字节）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2975"/>
+        <source>SRTP master salt in hexadecimal (14 bytes for AES-CM and NULL, 12 bytes for AES-GCM)</source>
+        <translation>十六进制 SRTP 主盐值（AES-CM 和 NULL 为 14 字节，AES-GCM 为 12 字节）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2976"/>
+        <source>SRTP/SRTCP master keys</source>
+        <translation>SRTP／SRTCP 主密钥</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="2985"/>
+        <source>SSRC</source>
+        <translation>SSRC</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3043"/>
+        <source>Sender SSRC in hexadecimal (e.g. 0x1a2b3c4d), or empty to decrypt every flow protected by the key</source>
+        <translation>发送端 SSRC，十六进制格式（如 0x1a2b3c4d）。留空时解密由该密钥保护的所有流</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3044"/>
+        <source>Sender SSRC in hexadecimal (e.g. 0x1a2b3c4d), or empty to try the key on any SSRC</source>
+        <translation>发送端 SSRC，十六进制格式（如 0x1a2b3c4d）。留空时对任意 SSRC 尝试该密钥</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3215"/>
+        <source>Show a button at the right end of the main toolbar that switches the appearance mode between System, Light and Dark</source>
+        <translation>在主工具栏右侧显示按钮，用于在系统、浅色和深色外观之间切换</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3238"/>
+        <source>Show disabled coloring rules</source>
+        <translation>显示已禁用的着色规则</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3282"/>
+        <source>Show the appearance mode button in the main toolbar</source>
+        <translation>在主工具栏中显示外观模式按钮</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3293"/>
+        <source>Show unconfirmed peer-port traffic</source>
+        <translation>显示尚未确认的对等端端口流量</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3368"/>
+        <source>Spec default window size k (modulo 8)</source>
+        <translation>规范默认窗口大小 k（模 8）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3391"/>
+        <source>Specify how the dissector should handle the Ccheckword</source>
+        <translation>指定解析器如何处理校验字</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3403"/>
+        <source>Station parameters</source>
+        <translation>站点参数</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3431"/>
+        <source>Symbol duration in us</source>
+        <translation>符号时长（微秒）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3439"/>
+        <source>T1 (ms)</source>
+        <translation>T1（毫秒）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3440"/>
+        <source>T1 for links that didn't negotiate it with XID; 0: the spec default (3000 ms)</source>
+        <translation>未通过 XID 协商 T1 时使用的值。0 表示规范默认值（3000 毫秒）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3441"/>
+        <source>T3 (s)</source>
+        <translation>T3（秒）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3442"/>
+        <source>T3, used with T1 and N2 to decide when a silent link must be down (T3 + N2 x T1). The spec gives no default; 300 s is the Linux default.</source>
+        <translation>T3 与 T1 和 N2 一起判断无流量链路何时必须断开（T3 + N2 × T1）。规范未指定默认值。Linux 默认使用 300 秒。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3619"/>
+        <source>The side receiving an RNR polls the busy side every T3, then every T1 up to N2 times (sections 6.4.9 and 6.4.11). Flag a busy condition with no poll for longer than that</source>
+        <translation>接收 RNR 的一端每隔 T3 轮询忙碌端，之后每隔 T1 轮询，最多 N2 次（第 6.4.9 和 6.4.11 节）。如果忙碌状态超过该时限且没有轮询，则标记此情况</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3621"/>
+        <source>The spec gives 7 in sections 6.3.2 and 6.7.2.3 but 4 in section 4.3.3.7</source>
+        <translation>规范第 6.3.2 和 6.7.2.3 节指定 7，但第 4.3.3.7 节指定 4</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3642"/>
+        <source>These are the conditions to match a payload against in order to determine if this
+is a CCSDS (Consultative Committee for Space Data Systems) Space Packet within
+an 802.3 packet. A packet is considered as a possible CCSDS packet only if
+one or more of the conditions are checked.</source>
+        <translation>用于判断 802.3 数据包负载是否为 CCSDS（空间数据系统咨询委员会）空间数据包的条件。
+只有至少勾选一个条件时，才会检查数据包是否可能是 CCSDS 数据包。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3679"/>
+        <source>Track the frames of two stations as one link whatever capture interface they were captured on, for captures that put each direction of a channel on its own interface (TX and RX, say). The KISS port still tells links apart; frames without one share the link of KISS port 0</source>
+        <translation>跟踪两个站点之间的帧时视为同一链路，不区分捕获接口。适用于通过不同接口捕获各个方向（例如 TX 和 RX）的场景。仍使用 KISS 端口区分链路，没有该端口的帧归到 KISS 端口 0 的链路</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3698"/>
+        <source>Treat every moq-lite broadcast as hang</source>
+        <translation>将所有 moq-lite 广播视为 hang</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3712"/>
+        <source>Try heuristic subdissectors on the JSON payload</source>
+        <translation>在 JSON 负载上尝试启发式子解析器</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3727"/>
+        <source>Try to decode the payload using a heuristic sub-dissector before using the built-in APRS and DX cluster decoders.</source>
+        <translation>先尝试用启发式子解析器解码负载，再使用内置的 APRS 和 DX 集群解码器。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3885"/>
+        <source>Use name resolution entries from parent profiles</source>
+        <translation>使用父配置中的名称解析条目</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3906"/>
+        <source>Use the entries of the hosts, subnets, subnetsipv6, ethers, manuf, services, ipxnets, vlans, ss7pcs, tacs and enterprises files of the parent profiles up to the Default profile and of the global files, after the entries of this profile's own files. When off, only this profile's own files are read.</source>
+        <translation>读取本配置文件的条目后，再读取父配置直至默认配置以及全局文件中的条目。涉及 hosts、subnets、subnetsipv6、ethers、manuf、services、ipxnets、vlans、ss7pcs、tacs 和 enterprises 文件。关闭后只读取本配置中的文件。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="3914"/>
+        <source>Used only for optional candidate annotations</source>
+        <translation>仅用于可选的候选项标注</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4053"/>
+        <source>When the capture starts after the catalog was sent, decode unknown tracks of a hang broadcast with the legacy container</source>
+        <translation>如果捕获在发送目录后才开始，则使用旧版容器解码 hang 广播中的未知轨道</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4092"/>
+        <source>Whether frame CRCs are present in octet-aligned mode, if parameters are not specified via SDP</source>
+        <translation>SDP 未指定参数时，字节对齐模式下是否包含帧 CRC</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4116"/>
+        <source>Whether robust sorting is used in octet-aligned mode, if parameters are not specified via SDP</source>
+        <translation>SDP 未指定参数时，字节对齐模式下是否使用稳健排序</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4127"/>
+        <source>Whether the AJP13 dissector should reassemble request and response bodies spanning multiple AJP13 packets. This is needed to export the bodies with Export Objects.</source>
+        <translation>AJP13 解析器是否重组跨多个 AJP13 数据包的请求和响应正文。使用“导出对象”导出正文时需启用。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4203"/>
+        <source>Whether the LI_XER dissector should reassemble messages spanning multiple TCP segments. To use this option, you must also enable "Allow subdissectors to reassemble TCP streams" in the TCP protocol settings.</source>
+        <translation>LI_XER 解析器是否重组跨多个 TCP 分段的消息。还需在 TCP 协议设置中启用“允许子解析器重组 TCP 流”。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4244"/>
+        <source>Whether the PCIe Routing ID in Controller Information is read as an ARI Device's 8-bit Function Number (NVMe-MI 'Controller Information Data Structure'); the message does not say.</source>
+        <translation>是否将控制器信息中的 PCIe 路由 ID 视为 ARI 设备的 8 位功能号（NVMe-MI“控制器信息数据结构”）。消息本身未注明。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4363"/>
+        <source>Whether the dissector should try to decrypt encrypted Kerberos blobs. This requires a keytab file, or a Kerberos key log embedded in the capture file.</source>
+        <translation>解析器是否尝试解密 Kerberos 加密数据块。需要 keytab 文件，或捕获文件中嵌入的 Kerberos 密钥日志。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4395"/>
+        <source>Whether to compute the CRC-32C over each NVMe-MI message and verify it against the Message Integrity Check (MIC).</source>
+        <translation>是否计算每条 NVMe-MI 消息的 CRC-32C，并与消息完整性校验值（MIC）核对。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4420"/>
+        <source>Whether to uncompress reassembled bodies that are compressed using "Content-Encoding: "</source>
+        <translation>是否解压用“Content-Encoding: ”指定方式压缩的重组正文</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4493"/>
+        <source>e.g., 36us for 100MHz, Mu=1</source>
+        <translation>例如 100 MHz、Mu=1 时为 36 微秒</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4494"/>
+        <source>eUICC type</source>
+        <translation>eUICC 类型</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4497"/>
+        <source>ieee1905 keys
+Example:
+ptk:&lt;hexadecimal 256 bit key&gt;
+gtk:&lt;hexadecimal 256 bit key&gt;
+Invalid keys will be ignored.</source>
+        <translation>ieee1905 密钥
+示例：
+ptk:&lt;十六进制 256 位密钥&gt;
+gtk:&lt;十六进制 256 位密钥&gt;
+无效密钥会被忽略。</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4499"/>
+        <source>k</source>
+        <translation>k</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4500"/>
+        <source>k for stations that didn't notify it with XID; 0: the spec default (see below for modulo 8, 32 for modulo 128)</source>
+        <translation>未通过 XID 通告 k 时使用的值。0 表示规范默认值（模 8 的值见下方，模 128 时为 32）</translation>
+    </message>
+    <message>
+        <location filename="preference_translation_strings.h" line="4519"/>
+        <source>ptk|gtk:&lt;hexadecimal 256 bit key&gt;</source>
+        <translation>ptk|gtk:&lt;十六进制 256 位密钥&gt;</translation>
     </message>
 </context>
 <context>
