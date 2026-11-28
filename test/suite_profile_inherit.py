@@ -309,9 +309,9 @@ class TestNameResolutionInherit:
                             parent='147.75.58.133 parent-server\n')
         assert names == {'global-parent-client', 'parent-server'}
 
-    def test_global_files_not_used(self, run_nameres):
-        '''Without the preference the global file and the global profiles are not read.'''
+    def test_global_files_without_parents(self, run_nameres):
+        '''Without the preference the global file is still read, but not the global profiles.'''
         names = run_nameres(global_subnets='10.0.2.0/24 global-net\n',
                             global_parent='147.75.58.133 global-parent-server\n',
                             args=('-o', 'nameres.include_parent:FALSE'))
-        assert names == {'10.0.2.15', '147.75.58.133'}
+        assert names == {'global-net.15', '147.75.58.133'}

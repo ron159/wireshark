@@ -44500,14 +44500,14 @@ one or more of the conditions are checked.</source>
         <translation>先尝试用启发式子解析器解码负载，再使用内置的 APRS 和 DX 集群解码器。</translation>
     </message>
     <message>
-        <location filename="preference_translation_strings.h" line="3885"/>
-        <source>Use name resolution entries from parent profiles</source>
-        <translation>使用父配置中的名称解析条目</translation>
+        <location filename="preference_translation_strings.h" line="1759"/>
+        <source>Include name resolution entries from parent profiles</source>
+        <translation>包含父配置中的名称解析条目</translation>
     </message>
     <message>
-        <location filename="preference_translation_strings.h" line="3906"/>
-        <source>Use the entries of the hosts, subnets, subnetsipv6, ethers, manuf, services, ipxnets, vlans, ss7pcs, tacs and enterprises files of the parent profiles up to the Default profile and of the global files, after the entries of this profile's own files. When off, only this profile's own files are read.</source>
-        <translation>读取本配置文件的条目后，再读取父配置直至默认配置以及全局文件中的条目。涉及 hosts、subnets、subnetsipv6、ethers、manuf、services、ipxnets、vlans、ss7pcs、tacs 和 enterprises 文件。关闭后只读取本配置中的文件。</translation>
+        <location filename="preference_translation_strings.h" line="3907"/>
+        <source>Use the entries of the hosts, subnets, subnetsipv6, ethers, manuf, services, ipxnets, vlans, ss7pcs, tacs and enterprises files of the parent profiles up to the Default profile, after the entries of this profile's own files. When off, only this profile's own files and the global files are read.</source>
+        <translation>读取本配置文件的条目后，再读取各级父配置直至默认配置中的条目。涉及 hosts、subnets、subnetsipv6、ethers、manuf、services、ipxnets、vlans、ss7pcs、tacs 和 enterprises 文件。关闭后只读取本配置中的文件和全局文件。</translation>
     </message>
     <message>
         <location filename="preference_translation_strings.h" line="3914"/>
