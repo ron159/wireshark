@@ -533,6 +533,18 @@ void WiresharkMainWindow::queuedFilterAction(QString action_filter, FilterAction
 // Capture callbacks
 
 #ifdef HAVE_LIBPCAP
+bool WiresharkMainWindow::startCaptureSession(GPtrArray *comments)
+{
+    // Starting dumpcap can process Qt events before a capture callback arrives.
+    interfaceListManager()->setCaptureActive(true);
+    CaptureFile::globalCapFile()->window = this;
+    if (capture_start(&global_capture_opts, comments, &cap_session_, &info_data_, main_window_update))
+        return true;
+
+    interfaceListManager()->setCaptureActive(false);
+    return false;
+}
+
 void WiresharkMainWindow::captureCapturePrepared(capture_session *session) {
     setTitlebarForCaptureInProgress();
     setIconForCaptureInProgress(true);
@@ -613,6 +625,7 @@ void WiresharkMainWindow::captureCaptureFixedFinished(capture_session *) {
 }
 
 void WiresharkMainWindow::captureCaptureFailed(capture_session *) {
+    interfaceListManager()->setCaptureActive(false);
     /* Capture isn't stopping any more. */
     capture_stopping_ = false;
     setTitlebarForCaptureFile();
@@ -961,9 +974,7 @@ void WiresharkMainWindow::startCapture(QStringList interfaces) {
        this capture. */
     collect_ifaces(&global_capture_opts);
 
-    CaptureFile::globalCapFile()->window = this;
-    if (capture_start(&global_capture_opts, NULL, &cap_session_, &info_data_,
-                      main_window_update)) {
+    if (startCaptureSession()) {
         /* The capture succeeded, which means the capture filter syntax is
          valid; add this capture filter to the recent capture filter list. */
         QByteArray filter_ba;

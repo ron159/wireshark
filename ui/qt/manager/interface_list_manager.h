@@ -23,6 +23,7 @@
 #include <QStringList>
 
 class InterfaceStatistics;
+class AndroidDeviceMonitor;
 
 /**
  * @brief GUI-thread coordinator for local interface enumeration and statistics.
@@ -186,6 +187,11 @@ private:
     /** @brief Actions to take when the app is initialized, e.g. connecting to
      * preference changes. */
     void appInitialized();
+
+#ifdef HAVE_LIBPCAP
+    void updateAndroidDeviceMonitor();
+    AndroidDeviceMonitor *androidDeviceMonitor_ = nullptr;
+#endif
 
     InterfaceStatistics *interface_stats_; /**< Owned; created in the ctor. */
     QStringList currentNames_;     /**< Names from the last completed scan. */

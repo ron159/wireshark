@@ -127,7 +127,8 @@ Save captured packet to file or send it through pipe.
 Use other than default (127.0.0.1) ADB daemon's IP address.
 
 --adb-server-tcp-port=<TCP port>::
-Use other than default (5037) ADB daemon's TCP port.
+Use a specific ADB daemon TCP port. The default is 5037 or the port set in
+*ANDROID_ADB_SERVER_PORT*.
 
 --bt-forward-socket=<TRUE or FALSE>::
 +

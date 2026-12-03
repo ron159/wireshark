@@ -92,6 +92,7 @@ set(WIRESHARK_3RD_PARTY_WIDGET_HEADERS
 )
 
 set(WIRESHARK_MANAGER_HEADERS
+	manager/android_device_monitor.h
 	manager/interface_list_manager.h
 	manager/interface_statistics.h
 	manager/interface_stats_worker.h
@@ -470,6 +471,7 @@ set(WIRESHARK_3RD_PARTY_WIDGET_SRCS
 )
 
 set(WIRESHARK_MANAGER_SRCS
+	manager/android_device_monitor.cpp
 	manager/interface_list_manager.cpp
 	manager/interface_statistics.cpp
 	manager/interface_stats_worker.cpp

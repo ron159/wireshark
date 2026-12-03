@@ -98,6 +98,10 @@
 
 #include <wsutil/ws_pipe.h>
 
+#ifndef _WIN32
+G_LOCK_DEFINE_STATIC(dumpcap_spawn);
+#endif
+
 #ifdef _WIN32
 static int create_dummy_signal_pipe(char **msg);
 static HANDLE dummy_signal_pipe; /* Dummy named pipe which lets the child check for a dropped connection */
@@ -575,11 +579,15 @@ sync_pipe_open_command(char **argv, int *data_read_fd,
         *signal_write_fd = signal_pipe_write_fd;
     }
 #else /* _WIN32 */
+    /* A simultaneous dumpcap spawn (for example the interface statistics
+     * worker) must not inherit these write ends and keep the reader open. */
+    G_LOCK(dumpcap_spawn);
     /* Create a pipe for the child process to send us messages */
     if (pipe(sync_pipe) < 0) {
         /* Couldn't create the message pipe between parent and child. */
         *msg = ws_strdup_printf("Couldn't create sync pipe: %s", g_strerror(errno));
         g_strfreev(argv);
+        G_UNLOCK(dumpcap_spawn);
         return -1;
     }
 
@@ -591,6 +599,7 @@ sync_pipe_open_command(char **argv, int *data_read_fd,
             g_strfreev(argv);
             ws_close(sync_pipe[PIPE_READ]);
             ws_close(sync_pipe[PIPE_WRITE]);
+            G_UNLOCK(dumpcap_spawn);
             return -1;
         }
     }
@@ -628,9 +637,6 @@ sync_pipe_open_command(char **argv, int *data_read_fd,
 
     g_strfreev(argv);
 
-    if (fetch_dumpcap_pid && *fork_child > 0)
-        fetch_dumpcap_pid(*fork_child);
-
     if (data_read_fd != NULL) {
         *data_read_fd = data_pipe[PIPE_READ];
     }
@@ -655,6 +661,10 @@ sync_pipe_open_command(char **argv, int *data_read_fd,
         ws_close(data_pipe[PIPE_WRITE]);
     }
     ws_close(sync_pipe[PIPE_WRITE]);
+    G_UNLOCK(dumpcap_spawn);
+
+    if (fetch_dumpcap_pid && *fork_child > 0)
+        fetch_dumpcap_pid(*fork_child);
 #endif
 
     if (*fork_child == WS_INVALID_PID) {

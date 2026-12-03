@@ -42,7 +42,6 @@ InterfaceTreeCacheModel::InterfaceTreeCacheModel(QObject *parent) :
     sourceModel = new InterfaceTreeModel(parent);
 
     QIdentityProxyModel::setSourceModel(sourceModel);
-    storage = new QMap<int, QSharedPointer<QMap<InterfaceTreeColumns, QVariant> > >();
 
     checkableColumns << IFTREE_COL_HIDDEN << IFTREE_COL_PROMISCUOUSMODE;
     checkableColumns << IFTREE_COL_MONITOR_MODE << IFTREE_COL_OPTIMIZE;
@@ -58,8 +57,16 @@ InterfaceTreeCacheModel::~InterfaceTreeCacheModel()
     newDevices.clear();
 #endif
 
-    delete storage;
     delete sourceModel;
+}
+
+InterfaceTreeCacheModel::EditKey InterfaceTreeCacheModel::editKey(int row) const
+{
+    if (row >= sourceModel->rowCount())
+        return {QString(), row - sourceModel->rowCount()};
+
+    const auto name = sourceModel->data(sourceModel->index(row, IFTREE_COL_NAME)).toString();
+    return {name, -1};
 }
 
 QVariant InterfaceTreeCacheModel::getColumnContent(int idx, int col, int role)
@@ -72,29 +79,23 @@ void InterfaceTreeCacheModel::reset(int row)
 {
     if (row < 0)
     {
-        storage->clear();
+        storage.clear();
     }
     else
     {
-        if (storage->count() > row)
-            storage->remove(storage->keys().at(row));
+        storage.remove(editKey(row));
     }
 }
 
 void InterfaceTreeCacheModel::saveNewDevices()
 {
     QList<interface_t>::const_iterator it = newDevices.constBegin();
-    /* idx is used for iterating only over the indices of the new devices. As all new
-     * devices are stored with an index higher than sourceModel->rowCount(), we start
-     * only with those storage indices.
-     * it is just the iterator over the new devices. A new device must not necessarily
-     * have storage, which will lead to that device not being stored in global_capture_opts */
-    for (int idx = sourceModel->rowCount(); it != newDevices.constEnd(); ++it, idx++)
+    for (int idx = 0; it != newDevices.constEnd(); ++it, idx++)
     {
         interface_t *device = const_cast<interface_t *>(&(*it));
         bool useDevice = false;
 
-        QSharedPointer<QMap<InterfaceTreeColumns, QVariant> > dataField = storage->value(idx, 0);
+        const auto dataField = storage.take({QString(), idx});
         /* When devices are being added, they are added using generic values. So only devices
          * whose data have been changed should be used from here on out. */
         if (dataField != 0)
@@ -126,8 +127,6 @@ void InterfaceTreeCacheModel::saveNewDevices()
 
         }
 
-        /* All entries of this new devices have been considered */
-        storage->remove(idx);
     }
 
     newDevices.clear();
@@ -135,7 +134,7 @@ void InterfaceTreeCacheModel::saveNewDevices()
 
 void InterfaceTreeCacheModel::save()
 {
-    if (storage->count() == 0)
+    if (storage.isEmpty())
         return;
 
     QMap<char**, QStringList> prefStorage;
@@ -161,8 +160,7 @@ void InterfaceTreeCacheModel::save()
         if (! device->name)
             continue;
 
-        /* Try to load a saved value row for this index */
-        QSharedPointer<QMap<InterfaceTreeColumns, QVariant> > dataField = storage->value(idx, 0);
+        const auto dataField = storage.value({QString::fromUtf8(device->name), -1});
 
         /* Handle the storing of values for this device here */
         if (dataField)
@@ -339,7 +337,8 @@ void InterfaceTreeCacheModel::refreshCapabilities(const QModelIndex &index, bool
     }
 #endif
 
-    if_capabilities_t *caps = capture_get_if_capabilities(device->name, monitor_mode, auth_str, NULL, NULL, main_window_update);
+    // Keep the interface list stable while holding a pointer into it.
+    if_capabilities_t *caps = capture_get_if_capabilities(device->name, monitor_mode, auth_str, NULL, NULL, nullptr);
     g_free(auth_str);
 
     if (caps != NULL)
@@ -390,7 +389,7 @@ void InterfaceTreeCacheModel::refreshCapabilities(const QModelIndex &index, bool
     /* The query may have overridden the requested state (e.g. monitor mode
      * turned out to be unsupported), so the cached checkbox value has to be
      * corrected to match reality. */
-    QSharedPointer<QMap<InterfaceTreeColumns, QVariant> > dataField = storage->value(row, 0);
+    const auto dataField = storage.value(editKey(row));
     if (dataField)
         dataField->insert(IFTREE_COL_MONITOR_MODE, device->monitor_mode_enabled ? Qt::Checked : Qt::Unchecked);
 
@@ -726,10 +725,11 @@ bool InterfaceTreeCacheModel::setData(const QModelIndex &index, const QVariant &
             QSharedPointer<QMap<InterfaceTreeColumns, QVariant> > dataField = nullptr;
             /* obtain the list of already stored changes for this row. If none exist
              * create a new storage row for this entry */
-            if ((dataField = storage->value(row, 0)) == nullptr)
+            const auto key = editKey(row);
+            if ((dataField = storage.value(key)) == nullptr)
             {
                 dataField = QSharedPointer<QMap<InterfaceTreeColumns, QVariant> >(new QMap<InterfaceTreeColumns, QVariant>);
-                storage->insert(row, dataField);
+                storage.insert(key, dataField);
             }
 
             dataField->insert(col, saveValue);
@@ -763,7 +763,7 @@ QVariant InterfaceTreeCacheModel::data(const QModelIndex &index, int role) const
                 (role == Qt::CheckStateRole && checkableColumns.contains(col)) )
         {
             QSharedPointer<QMap<InterfaceTreeColumns, QVariant> > dataField = nullptr;
-            if ((dataField = storage->value(row, 0)) != nullptr)
+            if ((dataField = storage.value(editKey(row))) != nullptr)
             {
                 if (dataField->contains(col))
                 {
@@ -803,7 +803,7 @@ QVariant InterfaceTreeCacheModel::data(const QModelIndex &index, int role) const
                 {
 
                     QSharedPointer<QMap<InterfaceTreeColumns, QVariant> > dataField = nullptr;
-                    if ((dataField = storage->value(row, 0)) != nullptr &&
+                    if ((dataField = storage.value(editKey(row))) != nullptr &&
                             dataField->contains(IFTREE_COL_PIPE_PATH))
                     {
                         return dataField->value(IFTREE_COL_PIPE_PATH, QVariant());
@@ -872,6 +872,7 @@ void InterfaceTreeCacheModel::deleteDevice(const QModelIndex &index)
     emit beginRemoveRows(QModelIndex(), index.row(), index.row());
 
     int row = index.row();
+    storage.remove(editKey(row));
 
     /* device is in newDevices */
     if (row >= sourceModel->rowCount())
@@ -879,23 +880,10 @@ void InterfaceTreeCacheModel::deleteDevice(const QModelIndex &index)
         int newDeviceIdx = row - sourceModel->rowCount();
 
         newDevices.removeAt(newDeviceIdx);
-        if (storage->contains(index.row()))
-            storage->remove(index.row());
-
-        /* The storage array has to be resorted, if the index, that was removed
-         * had been in the middle of the array. Can't start at index.row(), as
-         * it may not be contained in storage
-         * We must iterate using a list, not an iterator, otherwise the change
-         * will fold on itself. */
-        QList<int> storageKeys = storage->keys();
-        for (int i = 0; i < storageKeys.size(); ++i)
-        {
-            int key = storageKeys.at(i);
-            if (key > index.row())
-            {
-                storage->insert(key - 1, storage->value(key));
-                storage->remove(key);
-            }
+        for (int i = newDeviceIdx; i < newDevices.size(); ++i) {
+            const auto dataField = storage.take({QString(), i + 1});
+            if (dataField)
+                storage.insert({QString(), i}, dataField);
         }
 
         emit endRemoveRows();

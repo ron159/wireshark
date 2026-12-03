@@ -112,7 +112,6 @@ private:
     QString option_value;  // If using the UI to edit the config of a sub-argument
 
     /** The internal index of the device. */
-    unsigned device_idx;
 
     /** The icon representing a default value. */
     QIcon defaultValueIcon_;

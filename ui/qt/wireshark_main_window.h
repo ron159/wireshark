@@ -135,6 +135,8 @@ public:
      * @return Pointer to the internal info_data_t structure.
      */
     info_data_t *captureInfoData() { return &info_data_; }
+
+    bool startCaptureSession(GPtrArray *comments = nullptr);
 #endif
 
     /**

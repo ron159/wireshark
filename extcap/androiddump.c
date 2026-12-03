@@ -21,6 +21,7 @@
 #include <time.h>
 #include <fcntl.h>
 #include <wsutil/strtoi.h>
+#include "extcap/androiddump_adb.h"
 #include <wsutil/filesystem.h>
 #include <wsutil/privileges.h>
 #include <wsutil/please_report_bug.h>
@@ -1340,6 +1341,7 @@ static int register_interfaces(extcap_parameters * extcap_conf, const char *adb_
 static int list_config(char *interface) {
     int ret = EXIT_CODE_INVALID_INTERFACE;
     unsigned inc = 0;
+    const unsigned adb_port = androiddump_adb_port();
 
     if (!interface) {
         ws_warning("No interface specified.");
@@ -1348,7 +1350,7 @@ static int list_config(char *interface) {
 
     if (is_specified_interface(interface, INTERFACE_ANDROID_BLUETOOTH_EXTERNAL_PARSER)) {
         printf("arg {number=%u}{call=--adb-server-ip}{display=ADB Server IP Address}{type=string}{default=127.0.0.1}\n", inc++);
-        printf("arg {number=%u}{call=--adb-server-tcp-port}{display=ADB Server TCP Port}{type=integer}{range=0,65535}{default=5037}\n", inc++);
+        printf("arg {number=%u}{call=--adb-server-tcp-port}{display=ADB Server TCP Port}{type=integer}{range=0,65535}{default=%u}\n", inc++, adb_port);
         printf("arg {number=%u}{call=--bt-server-tcp-port}{display=Bluetooth Server TCP Port}{type=integer}{range=0,65535}{default=4330}\n", inc++);
         printf("arg {number=%u}{call=--bt-forward-socket}{display=Forward Bluetooth Socket}{type=boolean}{default=false}\n", inc++);
         printf("arg {number=%u}{call=--bt-local-ip}{display=Bluetooth Local IP Address}{type=string}{default=127.0.0.1}\n", inc++);
@@ -1358,18 +1360,18 @@ static int list_config(char *interface) {
             is_specified_interface(interface, INTERFACE_ANDROID_BLUETOOTH_BTSNOOP_NET) ||
             is_specified_interface(interface, INTERFACE_ANDROID_TCPDUMP)) {
         printf("arg {number=%u}{call=--adb-server-ip}{display=ADB Server IP Address}{type=string}{default=127.0.0.1}\n", inc++);
-        printf("arg {number=%u}{call=--adb-server-tcp-port}{display=ADB Server TCP Port}{type=integer}{range=0,65535}{default=5037}\n", inc++);
+        printf("arg {number=%u}{call=--adb-server-tcp-port}{display=ADB Server TCP Port}{type=integer}{range=0,65535}{default=%u}\n", inc++, adb_port);
         ret = EXIT_CODE_SUCCESS;
     } else if (is_logcat_interface(interface)) {
         printf("arg {number=%u}{call=--adb-server-ip}{display=ADB Server IP Address}{type=string}{default=127.0.0.1}\n", inc++);
-        printf("arg {number=%u}{call=--adb-server-tcp-port}{display=ADB Server TCP Port}{type=integer}{range=0,65535}{default=5037}\n", inc++);
+        printf("arg {number=%u}{call=--adb-server-tcp-port}{display=ADB Server TCP Port}{type=integer}{range=0,65535}{default=%u}\n", inc++, adb_port);
         printf("arg {number=%u}{call=--logcat-text}{display=Use text logcat}{type=boolean}{default=false}\n", inc++);
         printf("arg {number=%u}{call=--logcat-ignore-log-buffer}{display=Ignore log buffer}{type=boolean}{default=false}\n", inc++);
         printf("arg {number=%u}{call=--logcat-custom-options}{display=Custom logcat parameters}{type=string}\n", inc++);
         ret = EXIT_CODE_SUCCESS;
     } else if (is_logcat_text_interface(interface)) {
         printf("arg {number=%u}{call=--adb-server-ip}{display=ADB Server IP Address}{type=string}{default=127.0.0.1}\n", inc++);
-        printf("arg {number=%u}{call=--adb-server-tcp-port}{display=ADB Server TCP Port}{type=integer}{range=0,65535}{default=5037}\n", inc++);
+        printf("arg {number=%u}{call=--adb-server-tcp-port}{display=ADB Server TCP Port}{type=integer}{range=0,65535}{default=%u}\n", inc++, adb_port);
         printf("arg {number=%u}{call=--logcat-ignore-log-buffer}{display=Ignore log buffer}{type=boolean}{default=false}\n", inc++);
         printf("arg {number=%u}{call=--logcat-custom-options}{display=Custom logcat parameters}{type=string}\n", inc++);
         ret = EXIT_CODE_SUCCESS;
@@ -2554,7 +2556,7 @@ int main(int argc, char *argv[]) {
     unsigned int     logcat_ignore_log_buffer = 0;
     const char      *logcat_custom_parameter   = NULL;
     const char      *default_adb_server_ip = "127.0.0.1";
-    unsigned short   default_adb_server_tcp_port = 5037;
+    unsigned short   default_adb_server_tcp_port = androiddump_adb_port();
     unsigned short   local_adb_server_tcp_port;
     unsigned short   local_bt_server_tcp_port;
     unsigned short   local_bt_local_tcp_port;

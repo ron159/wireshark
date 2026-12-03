@@ -238,8 +238,11 @@ private:
     bool bookmarkRenameEnabled = false;
 #endif
 
-    /** Cached changes stored by row and column mapping. */
-    QMap<int, QSharedPointer<QMap<InterfaceTreeColumns, QVariant> > > * storage;
+    // Discovered interfaces are keyed by name. New pipes use their position
+    // within newDevices until they acquire a name on save.
+    using EditKey = QPair<QString, int>;
+    EditKey editKey(int row) const;
+    QMap<EditKey, QSharedPointer<QMap<InterfaceTreeColumns, QVariant>>> storage;
 
     /** List of columns that are allowed to be edited. */
     QList<InterfaceTreeColumns> editableColumns;

@@ -1,3 +1,10 @@
+wireshark (5.1.11) UNRELEASED; urgency=low
+
+  * Refresh Android capture interfaces when ADB devices change, without
+    ending an active capture.
+
+ -- ron <ron159@users.noreply.github.com>  Thu, 03 Dec 2026 12:27:00 +0800
+
 wireshark (5.1.10) UNRELEASED; urgency=low
 
   * Merge the official Wireshark master branch and preserve the fork's

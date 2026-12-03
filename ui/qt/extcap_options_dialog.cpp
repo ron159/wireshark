@@ -56,7 +56,6 @@ ExtcapOptionsDialog::ExtcapOptionsDialog(bool startCaptureOnClose, QWidget *pare
     QDialog(parent),
     ui(new Ui::ExtcapOptionsDialog),
     device_name(""),
-    device_idx(0),
     defaultValueIcon_(ThemedIcon("reset")),
     ret_args(NULL)
 {
@@ -74,33 +73,31 @@ ExtcapOptionsDialog::ExtcapOptionsDialog(bool startCaptureOnClose, QWidget *pare
     }
 }
 
+static interface_t *find_extcap_device(const QString &name)
+{
+    const auto *interfaces = global_capture_opts.all_ifaces;
+    if (name.isEmpty() || !interfaces)
+        return nullptr;
+
+    for (unsigned i = 0; i < interfaces->len; ++i) {
+        auto *device = &g_array_index(interfaces, interface_t, i);
+        if (device->if_info.type == IF_EXTCAP && name == QString::fromUtf8(device->name))
+            return device;
+    }
+    return nullptr;
+}
+
 ExtcapOptionsDialog * ExtcapOptionsDialog::createForDevice(QString &dev_name, bool startCaptureOnClose, QWidget *parent,
     QString *option_name, QString *option_value)
 {
-    interface_t *device;
-    ExtcapOptionsDialog * resultDialog = NULL;
-    bool dev_found = false;
-    unsigned if_idx;
+    auto *device = find_extcap_device(dev_name);
+    if (!device)
+        return nullptr;
 
-    if (dev_name.length() == 0)
-        return NULL;
-
-    for (if_idx = 0; if_idx < global_capture_opts.all_ifaces->len; if_idx++)
-    {
-        device = &g_array_index(global_capture_opts.all_ifaces, interface_t, if_idx);
-        if (dev_name.compare(QString(device->name)) == 0 && device->if_info.type == IF_EXTCAP)
-        {
-            dev_found = true;
-            break;
-        }
-    }
-
-    if (! dev_found)
-        return NULL;
-
-    resultDialog = new ExtcapOptionsDialog(startCaptureOnClose, parent);
-    resultDialog->device_name = QString(dev_name);
-    resultDialog->device_idx = if_idx;
+    auto *resultDialog = new ExtcapOptionsDialog(startCaptureOnClose, parent);
+    resultDialog->device_name = dev_name;
+    connect(mainApp, &MainApplication::interfaceListChanged,
+            resultDialog, &ExtcapOptionsDialog::anyValueChanged);
 
     char *bookmark_name = extcap_get_bookmark_name(qUtf8Printable(dev_name));
     if (bookmark_name != NULL)
@@ -151,7 +148,9 @@ ExtcapOptionsDialog::~ExtcapOptionsDialog()
 
 void ExtcapOptionsDialog::anyValueChanged()
 {
-    bool allowStart = true;
+    const bool available = find_extcap_device(device_name) != nullptr;
+    bool allowStart = available;
+    ui->buttonBox->button(QDialogButtonBox::Save)->setEnabled(available);
 
     ExtcapArgumentList::const_iterator iter;
 
@@ -428,11 +427,7 @@ void ExtcapOptionsDialog::updateWidgets()
 
 void ExtcapOptionsDialog::on_buttonBox_helpRequested()
 {
-    interface_t *device;
-    QString interface_help = NULL;
-
-    device = &g_array_index(global_capture_opts.all_ifaces, interface_t, device_idx);
-    interface_help = QString(extcap_get_help_for_ifname(device->name));
+    const QString interface_help = QString(extcap_get_help_for_ifname(qUtf8Printable(device_name)));
     /* The extcap interface didn't provide an help. Let's go with the default */
     if (interface_help.isEmpty()) {
         mainApp->helpTopicAction(HELP_EXTCAP_OPTIONS_DIALOG);
@@ -448,7 +443,7 @@ void ExtcapOptionsDialog::on_buttonBox_helpRequested()
         if (!help_file.exists()) {
             QMessageBox::warning(this, tr("Extcap Help cannot be found"),
                 tr("The help for the extcap interface %1 cannot be found. Given file: %2")
-                    .arg(device->name).arg(QDir::toNativeSeparators(local_path)),
+                    .arg(device_name).arg(QDir::toNativeSeparators(local_path)),
                 QMessageBox::Ok);
             return;
         }
@@ -460,11 +455,11 @@ void ExtcapOptionsDialog::on_buttonBox_helpRequested()
 
 bool ExtcapOptionsDialog::saveOptionToCaptureInfo()
 {
-    GHashTable * ret_args;
-    interface_t *device;
+    auto *device = find_extcap_device(device_name);
+    if (!device)
+        return false;
 
-    device = &g_array_index(global_capture_opts.all_ifaces, interface_t, device_idx);
-    ret_args = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
+    auto *ret_args = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
 
     ExtcapArgumentList::const_iterator iter;
 

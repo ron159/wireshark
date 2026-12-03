@@ -23,8 +23,14 @@
 #ifdef HAVE_LIBPCAP
 #include <string.h>
 
+#include <app/application_flavor.h>
 #include <epan/to_str.h>
+#include <wsutil/filesystem.h>
 #include <wsutil/wslog.h>
+#include <ui/qt/manager/android_device_monitor.h>
+
+#include <QDir>
+#include <QFileInfo>
 
 #include "ui/capture_opts.h"
 #include "ui/capture_globals.h"
@@ -56,6 +62,9 @@ InterfaceListManager::InterfaceListManager(QObject *parent) :
 
 void InterfaceListManager::onPreferencesChanged()
 {
+#ifdef HAVE_LIBPCAP
+    updateAndroidDeviceMonitor();
+#endif
     // If we've never scanned, and prefs.capture_no_interface_load is false,
     // we need to scan.
     const bool performInitialScan = !initialScanDone_ &&
@@ -603,6 +612,10 @@ scan_local_interfaces_filtered(capture_options& capture_opts, GList * allowed_ty
     for (j = 0; j < capture_opts.ifaces->len; j++) {
         interface_opts = &g_array_index(capture_opts.ifaces, interface_options, j);
 
+        // A disconnected extcap cannot be recreated from saved capture options.
+        if (interface_opts->if_type == IF_EXTCAP)
+            continue;
+
         found = false;
         for (i = 0; i < (int)capture_opts.all_ifaces->len; i++) {
             device = g_array_index(capture_opts.all_ifaces, interface_t, i);
@@ -786,6 +799,7 @@ void InterfaceListManager::performScan()
             removed.append(name);
     }
     currentNames_ = newNames;
+    updateAndroidDeviceMonitor();
 #endif // HAVE_LIBPCAP
 
     scanning_ = false;
@@ -801,6 +815,37 @@ void InterfaceListManager::performScan()
 
     maybeSchedule(); // in case a request arrived while scanning
 }
+
+#ifdef HAVE_LIBPCAP
+void InterfaceListManager::updateAndroidDeviceMonitor()
+{
+    bool enabled = initialScanDone_ && !prefs.capture_no_extcap && application_flavor_is_wireshark();
+    if (enabled) {
+#ifdef _WIN32
+        const auto binary = QStringLiteral("androiddump.exe");
+#else
+        const auto binary = QStringLiteral("androiddump");
+#endif
+        const auto installedIn = [&binary](const char *directory) {
+            const QFileInfo file(QDir(QString::fromUtf8(directory)), binary);
+            return file.isFile() && file.isExecutable();
+        };
+        const char *prefix = application_configuration_environment_prefix();
+        enabled = installedIn(get_extcap_pers_dir(prefix)) ||
+                  installedIn(get_extcap_dir(prefix, application_extcap_dir()));
+    }
+
+    if (enabled && !androidDeviceMonitor_) {
+        androidDeviceMonitor_ = new AndroidDeviceMonitor(this);
+        connect(androidDeviceMonitor_, &AndroidDeviceMonitor::devicesChanged,
+                this, [this] { requestRefresh(false, true); });
+        androidDeviceMonitor_->start();
+    } else if (!enabled && androidDeviceMonitor_) {
+        delete androidDeviceMonitor_;
+        androidDeviceMonitor_ = nullptr;
+    }
+}
+#endif
 
 void InterfaceListManager::reapplyInterfacePreferences()
 {
