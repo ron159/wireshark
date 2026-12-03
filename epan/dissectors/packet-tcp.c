@@ -6178,6 +6178,8 @@ tcp_dissect_pdus(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
     tvbuff_t *next_tvb;
     proto_item *item=NULL;
     const char *saved_proto;
+    unsigned saved_depth;
+    uint16_t saved_can_desegment;
     uint8_t curr_layer_num;
     wmem_list_frame_t *frame;
 
@@ -6355,6 +6357,8 @@ tcp_dissect_pdus(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
          * data.
          */
         saved_proto = pinfo->current_proto;
+        saved_depth = pinfo->dissection_depth;
+        saved_can_desegment = pinfo->can_desegment;
         restore_endpoint(pinfo, &orig_endpoint);
         TRY {
             (*dissect_pdu)(next_tvb, pinfo, tree, dissector_data);
@@ -6368,6 +6372,13 @@ tcp_dissect_pdus(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
              * shows the protocol for which dissection failed.
              */
             pinfo->current_proto = saved_proto;
+            /*
+             * A PDU dissector that throws can leave the dissection
+             * depth raised and can_desegment lowered; don't let the
+             * next PDU of this segment inherit that.
+             */
+            pinfo->dissection_depth = saved_depth;
+            pinfo->can_desegment = saved_can_desegment;
         }
         ENDTRY;
 
