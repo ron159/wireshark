@@ -1479,6 +1479,10 @@ tcp_seq_analysis_packet( void *ptr, packet_info *pinfo, epan_dissect_t *edt _U_,
     else
         sai->comment = ws_strdup_printf("Seq = %u",tcph->th_seq);
 
+    sai->tcp_stream = tcph->th_stream;
+    sai->foldable_tcp_ack = tcph->th_have_seglen && tcph->th_seglen == 0 &&
+        tcph->th_flags == TH_ACK && tcph->num_sack_ranges == 0 &&
+        tcph->th_analysis_flags == 0 && tcph->th_dup_count <= 1 && tcph->th_win > 0;
     sai->line_style = 1;
     sai->conv_num = (uint16_t) tcph->th_stream;
     sai->display = true;

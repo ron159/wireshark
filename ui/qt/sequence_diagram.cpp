@@ -155,9 +155,20 @@ int SequenceDiagram::adjacentPacket(bool next)
     return adjacent_packet;
 }
 
-void SequenceDiagram::setData(_seq_analysis_info *sainfo)
+bool SequenceDiagram::toggleAckGroup(int ypos)
+{
+    auto *item = itemForPosY(ypos);
+    if (!item || !ack_groups_.contains(item->frame_number)) return false;
+    if (!expanded_acks_.remove(item->frame_number))
+        expanded_acks_.insert(item->frame_number);
+    setData(sainfo_, true);
+    return true;
+}
+
+void SequenceDiagram::setData(_seq_analysis_info *sainfo, bool fold_acks)
 {
     data_->clear();
+    ack_groups_.clear();
     sainfo_ = sainfo;
     if (!sainfo) return;
 
@@ -166,6 +177,7 @@ void SequenceDiagram::setData(_seq_analysis_info *sainfo)
     QVector<QString> key_labels, val_labels, com_labels;
     char* addr_str;
 
+    GList *expanded_until = nullptr;
     for (GList *cur = g_queue_peek_nth_link(sainfo->items, 0); cur; cur = gxx_list_next(cur)) {
         seq_analysis_item_t *sai = gxx_list_data(seq_analysis_item_t *, cur);
         if (sai->display) {
@@ -173,12 +185,39 @@ void SequenceDiagram::setData(_seq_analysis_info *sainfo)
 
             new_data.key = cur_key;
             new_data.value = sai;
+            QString comment = QString::fromUtf8(sai->comment);
+            if (fold_acks && !expanded_until && sai->foldable_tcp_ack) {
+                GList *last = cur;
+                int count = 1;
+                while (last->next) {
+                    auto *next = static_cast<seq_analysis_item_t *>(last->next->data);
+                    if (!next->display || !next->foldable_tcp_ack || next->tcp_stream != sai->tcp_stream ||
+                        next->src_node != sai->src_node || next->dst_node != sai->dst_node ||
+                        next->port_src != sai->port_src) break;
+                    last = last->next;
+                    ++count;
+                }
+                if (count > 1) {
+                    ack_groups_.insert(sai->frame_number);
+                    if (!expanded_acks_.contains(sai->frame_number)) {
+                        auto *end = static_cast<seq_analysis_item_t *>(last->data);
+                        new_data.group_label = tr("%1 ACKs").arg(count);
+                        comment = tr("Frames %1–%2 · double-click to expand").arg(sai->frame_number).arg(end->frame_number);
+                        cur = last;
+                    } else {
+                        // Render the remaining rows individually without scanning the same run again.
+                        comment += tr(" · double-click to group again");
+                        expanded_until = last;
+                    }
+                }
+            }
             data_->insert(new_data.key, new_data);
 
             key_ticks.append(cur_key);
             key_labels.append(sai->time_str);
 
-            com_labels.append(sai->comment);
+            com_labels.append(comment);
+            if (cur == expanded_until) expanded_until = nullptr;
 
             cur_key++;
         }
@@ -352,7 +391,7 @@ void SequenceDiagram::draw(QCPPainter *painter)
             double comment_start = (sai->src_node < sai->dst_node)
                     ? arrow_start.x() : arrow_end.x();
             double arrow_width = (arrow_end.x() - arrow_start.x()) * dir_mul;
-            QString arrow_label = cfm.elidedText(sai->frame_label, Qt::ElideRight, arrow_width);
+            QString arrow_label = cfm.elidedText(it.value().group_label.isEmpty() ? QString::fromUtf8(sai->frame_label) : it.value().group_label, Qt::ElideRight, arrow_width);
             int arrow_label_width = 0;
             arrow_label_width = cfm.horizontalAdvance(arrow_label);
             QPoint text_pt(comment_start + ((arrow_width - arrow_label_width) / 2),

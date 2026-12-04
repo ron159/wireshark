@@ -488,6 +488,11 @@ MAX(Y Field), MIN(Y Field), AVG(Y Field):::
 The maximum, minimum, and arithmetic mean values of the specified “Y Field” per interval.
 For MAX and MIN values, hovering and clicking the graph will show and take you to the packet with the MAX or MIN value in the interval instead of the most recent packet.
 
+P95(Y Field), P99(Y Field):::
+Select a relative-time field such as `tcp.analysis.ack_rtt` or `dns.time` to plot its 95th or 99th percentile.
+Each time bucket uses the nearest rank across all matching field occurrences. Empty buckets have no point.
+Hover over a bucket to see its sample count.
+
 LOAD(Y Field):::
 The queue depth, i.e., number of concurrent requests or calls, in each interval expressed in Erlangs.
 Requires “Y Field” to be a relative time value, and treats it as the duration of an event which
@@ -528,6 +533,20 @@ Remove all graphs.
 
 Mouse drags / zooms::
 When using the mouse inside the graph area, either drag the graph contents or select a zoom area.
+
+Analyze range::
+Select a curve, choose _Analyze range_ and drag horizontally. Press kbd:[Enter] to use the visible range
+or kbd:[Esc] to return to panning. The selection includes every time bucket it touches.
+The inspector shows the duration and matching packet and byte counts.
+_Show matching packets_ applies the selected curve's filter and time range to the packet list.
+_Undo range filter_ restores the previous filter.
++
+_Top conversations_ ranks up to 25 TCP or UDP conversations by frame bytes, packets or TCP retransmissions.
+Choose a row to overlay that conversation for the full capture or to open its TCP stream graph.
++
+Choose _Set as baseline A_ and select another range to compare packet rates and displayed peaks for every enabled curve.
+_Aligned curves_ plots both ranges starting at zero. A dash in a change column indicates an unavailable
+value or a zero baseline.
 
 Interval::
 Set the interval period for the graph.
@@ -969,6 +988,7 @@ Available controls:
 
 * btn:[Limit to display filter] filters calls just to ones matching display filter. When display filter is active before window is opened, checkbox is checked.
 * btn:[Flow type] allows limit type of protocol flows should be based on.
+* In _TCP Flows_, _Group ACKs_ combines consecutive ordinary acknowledgments in the same stream and direction. The row shows the count and frame range. Double-click it to expand, or double-click the first expanded row to group it again. ACKs with SACK blocks, closed windows, or detected analysis events stay visible.
 * btn:[Addresses] allows switching the shown addresses in diagram.
 * btn:[Reset Diagram] resets view position and zoom to default state.
 * btn:[Export] allows export diagram as image in multiple different formats (PDF, PNG, BMP, JPEG and ASCII (diagram is stored with ASCII characters only)).
@@ -1058,7 +1078,7 @@ Show different visual representations of the TCP streams in a capture.
 
 Time Sequence (Stevens):: This is a simple graph of the TCP sequence
 number over time, similar to the ones used in Richard Stevens’ “TCP/IP
-Illustrated” series of books.
+Illustrated” series of books. _Bursts and gaps_ marks groups of data segments separated by the minimum idle gap (initially 100 ms). Hover to read the duration or change the gap beside the checkbox.
 
 Time Sequence (tcptrace):: Shows TCP metrics similar to the
 http://www.tcptrace.org/[tcptrace] utility, including forward segments,
@@ -1077,7 +1097,9 @@ a closed window in the plotted sending direction. Hover over a band for
 its duration, probe count and ending frame. Right-click to visit the
 announcement or the end. A band still open at capture end is labeled as such.
 
-Throughput:: Average throughput and goodput.
+Throughput:: Average throughput and goodput. Measuring an interval shows observed payload bytes sent,
+repeated sequence bytes, and captured payload newly covered by cumulative ACKs when a starting ACK is available.
+Identified duplicate captures are excluded from these byte counts.
 
 Round Trip Time:: Round trip time vs time or sequence number. RTT is
 based on the acknowledgment timestamp corresponding to a particular
@@ -1094,9 +1116,15 @@ value in the packet list are computed.
 value in the packet list are computed, ambiguous ACKs following Karn's
 definition are excluded.
 
-Window Scaling:: Window size and outstanding bytes.
+Click an RTT sample to select its data frame. The hint identifies both frames and gives the RTT in
+milliseconds. Right-click the point to visit its ACK. Measuring a time range gives the sample count
+and nearest-rank P50, P95 and P99 for the active sampling method.
 
-On a time axis, right-click to set cursors A and B. The summary gives elapsed
+Window Scaling:: Window size and outstanding bytes. _Window headroom_ plots the remaining bytes
+in the advertised receive window. Shading marks intervals when outstanding sequence bytes
+occupy at least 90% of a nonzero window. Hover to see the duration.
+
+On a time axis, choose _Measure_ and drag, press kbd:[Enter] to measure the visible range, or right-click to set cursors A and B individually. The summary gives elapsed
 time, observed cumulative ACK advance in TCP sequence space and the number
 of retransmissions in the sending direction. ACK advance needs an ACK at or
 before the earlier cursor. Time-based graphs of the same stream share the

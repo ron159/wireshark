@@ -56,6 +56,10 @@ const QString IOGraphAction::unitName(io_graph_item_unit_t unit) {
         return QObject::tr("THROUGHPUT");
     case IOG_ITEM_UNIT_CALC_LOAD:
         return QObject::tr("LOAD");
+    case IOG_ITEM_UNIT_CALC_P95:
+        return QStringLiteral("P95");
+    case IOG_ITEM_UNIT_CALC_P99:
+        return QStringLiteral("P99");
     default:
         return QObject::tr("UNKNOWN");
     }
@@ -94,6 +98,8 @@ QList<io_graph_item_unit_t> IOGraphAction::unitTypes(const FieldInformation::Hea
     case FT_DOUBLE:
         return number_types_;
     case FT_RELATIVE_TIME:
+        if (application_flavor_is_wireshark())
+            return time_types_ + QList<io_graph_item_unit_t>{IOG_ITEM_UNIT_CALC_P95, IOG_ITEM_UNIT_CALC_P99};
         return time_types_;
     default:
         return simple_types_;

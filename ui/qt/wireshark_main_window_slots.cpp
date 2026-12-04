@@ -3756,9 +3756,9 @@ void WiresharkMainWindow::connectStatisticsMenuActions()
     connect(main_ui_->actionStatisticsBPv7, &QAction::triggered, this, [=]() { openStatisticsTreeDialog("bpv7"); });
 }
 
-void WiresharkMainWindow::openTcpStreamDialog(int graph_type)
+void WiresharkMainWindow::openTcpStreamDialog(int graph_type, uint32_t stream)
 {
-    TCPStreamDialog *stream_dialog = new TCPStreamDialog(this, capture_file_, (tcp_graph_type)graph_type);
+    TCPStreamDialog *stream_dialog = new TCPStreamDialog(this, capture_file_, (tcp_graph_type)graph_type, stream);
     connect(stream_dialog, &TCPStreamDialog::goToPacket, this, [=](int packet_num) {packet_list_->goToPacket(packet_num);});
     if (stream_dialog->result() == QDialog::Accepted) {
         stream_dialog->show();
@@ -3856,6 +3856,7 @@ void WiresharkMainWindow::showIOGraphDialog(io_graph_item_unit_t value_units, QS
     if (iog_dialog == nullptr) {
         QVector<QString> conv_filters;
         iog_dialog = new IOGraphDialog(*this, capture_file_, "Packets");
+        connect(iog_dialog, &IOGraphDialog::inspectTcpStream, this, [this](uint32_t stream) { openTcpStreamDialog(GRAPH_TSEQ_TCPTRACE, stream); });
         iog_dialog->initialize(*this, io_graph_packet_fields, displayFilter, value_units, yfield, false, conv_filters);
         connect(iog_dialog, &IOGraphDialog::goToPacket, this, [=](int packet_num) {packet_list_->goToPacket(packet_num);});
         connect(this, &WiresharkMainWindow::reloadFields, iog_dialog, &IOGraphDialog::reloadFields);
@@ -3931,6 +3932,7 @@ void WiresharkMainWindow::openIOGraph(bool filtered, QVector<uint> typed_conv_id
 void WiresharkMainWindow::showIOGraphDialogForFilters(const QString &displayFilter, const QVector<QString> &filters, const QVector<QString> &names)
 {
     IOGraphDialog *iog_dialog = new IOGraphDialog(*this, capture_file_, "Packets");
+    connect(iog_dialog, &IOGraphDialog::inspectTcpStream, this, [this](uint32_t stream) { openTcpStreamDialog(GRAPH_TSEQ_TCPTRACE, stream); });
     iog_dialog->initialize(*this, io_graph_packet_fields, displayFilter, IOG_ITEM_UNIT_PACKETS, QString(), true, filters, names);
     connect(this, SIGNAL(reloadFields()), iog_dialog, SLOT(reloadFields()));
     iog_dialog->show();
@@ -4348,7 +4350,7 @@ void WiresharkMainWindow::showConversationsDialog()
             [=](int proto_id, unsigned stream_num, unsigned sub_stream_num) {
                 openFollowStreamDialog(proto_id, stream_num, sub_stream_num);
             });
-    connect(conv_dialog, &ConversationDialog::openTcpStreamGraph, this, &WiresharkMainWindow::openTcpStreamDialog);
+    connect(conv_dialog, &ConversationDialog::openTcpStreamGraph, this, [this](int type) { openTcpStreamDialog(type); });
     connect(conv_dialog, &ConversationDialog::openIOGraph, this,
             [=](bool filtered, QVector<uint> typed_conv_ids, QVector<QVariant> typed_conv_agg) {
                 openIOGraph(filtered, typed_conv_ids, typed_conv_agg);
@@ -4363,7 +4365,7 @@ void WiresharkMainWindow::showEndpointsDialog()
     connect(endp_dialog, &EndpointDialog::openFollowStreamDialog, this,
             [=](int proto_id) {openFollowStreamDialog(proto_id);
             });
-    connect(endp_dialog, &EndpointDialog::openTcpStreamGraph, this, &WiresharkMainWindow::openTcpStreamDialog);
+    connect(endp_dialog, &EndpointDialog::openTcpStreamGraph, this, [this](int type) { openTcpStreamDialog(type); });
     endp_dialog->show();
 }
 

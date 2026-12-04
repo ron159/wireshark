@@ -32,6 +32,7 @@
 #include <QTextStream>
 #include <QItemSelection>
 
+#include <optional>
 #include <vector>
 
 class QRubberBand;
@@ -41,6 +42,7 @@ class CopyFromProfileButton;
 class IncludeParentCheckBox;
 
 class QCPGraph;
+class QCPRange;
 class QCPItemTracer;
 class QCPAxisTicker;
 class QCPAxisTickerDateTime;
@@ -431,6 +433,7 @@ signals:
      * @param packet_num The 1-based packet number to navigate to.
      */
     void goToPacket(int packet_num);
+    void inspectTcpStream(uint32_t stream);
 
     /**
      * @brief Emitted to trigger a full recalculation of all graph data.
@@ -458,6 +461,12 @@ protected:
 
 private:
     Ui::IOGraphDialog *ui;
+    void inspectRange(const QCPRange &axis_range);
+    std::optional<double> hover_time_;
+    std::optional<std::pair<int, int>> baseline_bins_;
+    QString previous_range_filter_, applied_range_filter_;
+    QPushButton *undo_range_filter_ = nullptr;
+    QPointer<QDialog> range_dialog_;
     CopyFromProfileButton *copy_profile_bt_; /**< Button that copies graph settings from another profile. */
     IncludeParentCheckBox *include_parent_check_box_ = nullptr; /**< Selects where the graphs come from. */
 

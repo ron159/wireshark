@@ -39,7 +39,9 @@ typedef enum {
     IOG_ITEM_UNIT_CALC_AVERAGE,                             /**< Plot average field value per interval */
     IOG_ITEM_UNIT_CALC_THROUGHPUT,                          /**< Plot throughput (bits or bytes per second) per interval */
     IOG_ITEM_UNIT_CALC_LOAD,                                /**< Plot load average (e.g. for response-time fields) per interval */
-    IOG_ITEM_UNIT_LAST           = IOG_ITEM_UNIT_CALC_LOAD, /**< Sentinel: last valid unit value */
+    IOG_ITEM_UNIT_CALC_P95,                                 /**< 95th percentile of delay samples */
+    IOG_ITEM_UNIT_CALC_P99,                                 /**< 99th percentile of delay samples */
+    IOG_ITEM_UNIT_LAST           = IOG_ITEM_UNIT_CALC_P99, /**< Sentinel: last valid unit value */
     NUM_IOG_ITEM_UNITS                                      /**< Sentinel: total number of unit values */
 } io_graph_item_unit_t;
 

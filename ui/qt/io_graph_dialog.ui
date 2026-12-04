@@ -141,6 +141,7 @@
        </property>
       </widget>
      </item>
+     <item><widget class="QRadioButton" name="analyzeRadio"><property name="text"><string>Analyze range</string></property><property name="toolTip"><string>Drag across the graph to inspect time buckets. Press Enter for the visible range.</string></property></widget></item>
      <item>
       <spacer name="horizontalSpacer_3">
        <property name="orientation">

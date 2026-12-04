@@ -68,6 +68,8 @@ typedef struct _seq_analysis_item {
 
     unsigned src_node;   /**< Index of the source node column in the graph (assigned by graph_analysis.c) */
     unsigned dst_node;   /**< Index of the destination node column in the graph (an IP address rendered as a column header) */
+    bool foldable_tcp_ack; /**< Ordinary payload-free TCP ACK without analysis events or SACK. */
+    uint32_t tcp_stream;   /**< Stream identity for grouping consecutive ACKs. */
     uint16_t line_style; /**< Arrow line width in pixels */
 
     ga_info_type        info_type;     /**< Identifies the type of protocol-specific data in @p info_ptr */

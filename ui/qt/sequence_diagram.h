@@ -39,6 +39,7 @@ public:
      */
     WSCPSeqData(double key, _seq_analysis_item *value);
 
+    QString group_label;
     double                    key;   /**< Plot key coordinate for this data point. */
     struct _seq_analysis_item *value; /**< Sequence analysis item associated with this key. */
 };
@@ -93,7 +94,10 @@ public:
      *        triggers a replot.
      * @param sainfo Pointer to the sequence analysis info structure to visualise.
      */
-    void setData(struct _seq_analysis_info *sainfo);
+    void setData(struct _seq_analysis_info *sainfo, bool fold_acks = false);
+    int rowCount() const { return static_cast<int>(data_->size()); }
+    bool toggleAckGroup(int ypos);
+    void resetAckGroups() { expanded_acks_.clear(); }
 
     // ── Queries ──────────────────────────────────────────────────────────
 
@@ -177,6 +181,8 @@ protected:
     virtual QCPRange getValueRange(bool &validRange, QCP::SignDomain inSignDomain=QCP::sdBoth, const QCPRange &inKeyRange = QCPRange()) const Q_DECL_OVERRIDE;
 
 private:
+    QSet<uint32_t> expanded_acks_;
+    QSet<uint32_t> ack_groups_;
     QCPAxis              *key_axis_;     /**< Axis for the key (time/sequence) dimension. */
     QCPAxis              *value_axis_;   /**< Axis for the value (participant column) dimension. */
     QCPAxis              *comment_axis_; /**< Axis used to position and clip comment text. */

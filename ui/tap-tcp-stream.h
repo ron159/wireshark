@@ -169,6 +169,7 @@ uint32_t select_tcpip_session(capture_file *cf);
  * @brief Represents a single unacknowledged segment in the RTT tracking linked list.
  */
 struct rtt_unack {
+    uint32_t frame;             /**< Frame carrying the original data. */
     struct rtt_unack *next;      /**< Pointer to the next unacknowledged segment in the list; NULL if this is the last entry. */
     double            time;      /**< Timestamp in seconds at which this segment was sent, used to compute RTT upon acknowledgement. */
     unsigned int      seqno;     /**< Starting sequence number of this unacknowledged segment. */

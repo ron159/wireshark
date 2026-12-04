@@ -11,6 +11,8 @@
 #include <ui_tcp_stream_dialog.h>
 
 #include <algorithm>
+#include <map>
+#include <functional>
 #include <cmath>
 #include <utility> // for std::pair
 #include <vector>
@@ -37,6 +39,40 @@
 #include <QPushButton>
 
 #include <QDebug>
+
+// A single plot item keeps pan and zoom proportional to visible intervals.
+class StreamPeriods final : public QCPAbstractItem {
+public:
+    enum Kind { Burst, Idle, WindowPressure };
+    struct Range { double start, end; Kind kind; unsigned packets; };
+    QVector<Range> ranges;
+    explicit StreamPeriods(QCustomPlot *plot) : QCPAbstractItem(plot) { setLayer("grid"); }
+    double selectTest(const QPointF &, bool, QVariant *) const override { return -1; }
+    QString description(double x) const {
+        const auto it = std::lower_bound(ranges.cbegin(), ranges.cend(), x,
+                [](const Range &r, double t) { return r.end < t; });
+        if (it == ranges.cend() || it->start > x) return {};
+        const auto ms = QString::number((it->end - it->start) * 1000, 'g', 5);
+        if (it->kind == Idle) return TCPStreamDialog::tr("Idle gap: %1 ms").arg(ms);
+        if (it->kind == Burst) return TCPStreamDialog::tr("Burst: %1 data segments in %2 ms").arg(it->packets).arg(ms);
+        return TCPStreamDialog::tr("At least 90% of receive window in flight for %1 ms").arg(ms);
+    }
+protected:
+    void draw(QCPPainter *painter) override {
+        auto *axis = parentPlot()->xAxis;
+        const QRect rect = axis->axisRect()->rect();
+        auto it = std::lower_bound(ranges.cbegin(), ranges.cend(), axis->range().lower,
+                [](const Range &r, double t) { return r.end < t; });
+        for (; it != ranges.cend() && it->start <= axis->range().upper; ++it) {
+            const double x = std::max(double(rect.left()), axis->coordToPixel(it->start));
+            const double right = std::min(double(rect.right()), axis->coordToPixel(it->end));
+            QColor color = ThemeManager::instance()->graphColor(it->kind == Burst ? 1 : 3);
+            color.setAlpha(it->kind == Burst ? 180 : 35);
+            painter->fillRect(QRectF(x, rect.top(), std::max(1., right - x),
+                                     it->kind == Burst ? 5 : rect.height()), color);
+        }
+    }
+};
 
 // To do:
 // - Make the Help button work.
@@ -69,13 +105,6 @@ const qreal series_pen_width_ = 0.5;
 // in zoom mode.
 const int min_zoom_pixels_ = 20;
 
-const QString average_throughput_label_ = QObject::tr("Average Throughput");
-const QString round_trip_time_label_ = QObject::tr("Round Trip Time");
-const QString segment_length_label_ = QObject::tr("Segment Length");
-const QString sequence_number_label_ = QObject::tr("Sequence Number");
-const QString time_s_label_ = QObject::tr("Time");
-const QString window_size_label_ = QObject::tr("Window Size");
-const QString cwnd_label_ = QObject::tr("Unacked (Outstanding) Bytes");
 
 QCPErrorBarsNotSelectable::QCPErrorBarsNotSelectable(QCPAxis *keyAxis, QCPAxis *valueAxis) :
     QCPErrorBars(keyAxis, valueAxis)
@@ -132,7 +161,7 @@ void DupAckGraph::drawLegendIcon(QCPPainter *painter, const QRectF &rect) const
 
 }
 
-TCPStreamDialog::TCPStreamDialog(QWidget *parent, const CaptureFile& cf, tcp_graph_type graph_type) :
+TCPStreamDialog::TCPStreamDialog(QWidget *parent, const CaptureFile& cf, tcp_graph_type graph_type, uint32_t stream) :
     GeometryStateDialog(parent),
     ui(new Ui::TCPStreamDialog),
     cap_file_(cf),
@@ -179,7 +208,7 @@ TCPStreamDialog::TCPStreamDialog(QWidget *parent, const CaptureFile& cf, tcp_gra
 
     ui->streamNumberSpinBox->setStyleSheet("QSpinBox { min-width: 2em; }");
 
-    uint32_t th_stream = select_tcpip_session(cap_file_.capFile());
+    uint32_t th_stream = stream == UINT32_MAX ? select_tcpip_session(cap_file_.capFile()) : stream;
     if (th_stream == UINT32_MAX) {
         done(QDialog::Rejected);
         return;
@@ -437,6 +466,24 @@ TCPStreamDialog::TCPStreamDialog(QWidget *parent, const CaptureFile& cf, tcp_gra
         if (window_last_frame_ && !file_closed_) emit goToPacket(window_last_frame_);
     });
 
+    periods_ = new StreamPeriods(sp);
+    headroom_ = sp->addGraph();
+    headroom_->setLineStyle(QCPGraph::lsStepLeft);
+    headroom_->setName(tr("Available receive window"));
+    ack_action_ = ctx_menu_.addAction(tr("Go to acknowledging frame"), this, [this]() {
+        if (selected_ack_ && !file_closed_) emit goToPacket(selected_ack_);
+    });
+    connect(ui->periodCheck, &QCheckBox::toggled, this, redraw_trace);
+    connect(ui->idleMs, &QSpinBox::valueChanged, this, redraw_trace);
+    connect(ui->clearMeasure, &QPushButton::clicked, clear_cursors_action_, &QAction::trigger);
+    connect(ui->measureRadio, &QRadioButton::toggled, this, [this](bool checked) {
+        if (checked) {
+            mouse_drags_ = false;
+            ui->streamPlot->setInteractions(QCP::Interactions());
+            ui->streamPlot->setFocus();
+            ui->hintLabel->setText(tr("Drag across time, or press Enter to measure the visible range."));
+        }
+    });
     tracer_ = new QCPItemTracer(sp);
 
     // Default the legend to the top left
@@ -502,6 +549,16 @@ void TCPStreamDialog::keyPressEvent(QKeyEvent *event)
 
     QWidget* focusWidget = QApplication::focusWidget();
 
+    if (ui->measureRadio->isChecked() && (event->key() == Qt::Key_Enter || event->key() == Qt::Key_Return)) {
+        const auto range = ui->streamPlot->xAxis->range();
+        cursor_times_ = {range.lower + ts_offset_, range.upper + ts_offset_};
+        ui->dragRadioButton->setChecked(true);
+        updateCursors();
+        ui->streamPlot->replot();
+        event->accept();
+        return;
+    }
+
     // Block propagation of "Enter" key when focus is not default (e.g. SpinBox)
     //  [ Note that if focus was on, e.g. Close button, event would never reach
     //      here ]
@@ -516,6 +573,13 @@ void TCPStreamDialog::keyPressEvent(QKeyEvent *event)
 
     // XXX - This differs from the main window but matches other applications (e.g. Mozilla and Safari)
     switch(event->key()) {
+    case Qt::Key_Escape:
+        if (ui->measureRadio->isChecked()) {
+            ui->dragRadioButton->setChecked(true);
+            event->accept();
+            return;
+        }
+        break;
     case Qt::Key_Minus:
     case Qt::Key_Underscore:    // Shifted minus on U.S. keyboards
     case Qt::Key_O:             // GTK+
@@ -709,6 +773,7 @@ void TCPStreamDialog::applySeriesColors()
     const QColor c1 = tm->graphColor(1);
     const QColor c2 = tm->graphColor(2);
     const QColor c3 = tm->graphColor(3);
+    headroom_->setPen(QPen(tm->graphColor(4), 1, Qt::DashLine));
     set_pen(base_graph_, c1);
     set_pen(tput_graph_, c2);
     set_pen(goodput_graph_, c3);
@@ -760,6 +825,10 @@ void TCPStreamDialog::fillGraph(bool reset_axes, bool set_focus)
 
     if (sp->graphCount() < 1) return;
 
+    rtt_samples_.clear();
+    selected_ack_ = 0;
+    periods_->ranges.clear();
+    periods_->setVisible(false);
     trace_hits_.clear();
     window_intervals_.clear();
     for (auto *rect : std::as_const(window_bands_))
@@ -786,7 +855,7 @@ void TCPStreamDialog::fillGraph(bool reset_axes, bool set_focus)
 
     base_graph_->setScatterStyle(QCPScatterStyle(QCPScatterStyle::ssDisc, pkt_point_size_));
 
-    sp->xAxis->setLabel(time_s_label_);
+    sp->xAxis->setLabel(QObject::tr("Time"));
     // Most graphs have Seconds as the x-Axis
     setAxisUnits(sp->xAxis, FORMAT_SIZE_UNIT_SECONDS);
     // Most graphs have Bytes as the y-Axis
@@ -879,7 +948,7 @@ void TCPStreamDialog::fillGraph(bool reset_axes, bool set_focus)
                 }
             }
         }
-        if (insert && graph_.type != GRAPH_TSEQ_TCPTRACE) {
+        if (insert && graph_.type != GRAPH_TSEQ_TCPTRACE && graph_.type != GRAPH_RTT) {
             time_stamp_map_.insert(ts - ts_offset_, seg);
         }
     }
@@ -913,6 +982,7 @@ void TCPStreamDialog::fillGraph(bool reset_axes, bool set_focus)
             .arg(gchar_free_to_qstring(format_size(pkts_rev, FORMAT_SIZE_UNIT_NONE, FORMAT_SIZE_PREFIX_SI)))
             .arg(gchar_free_to_qstring(format_size(bytes_rev, FORMAT_SIZE_UNIT_BYTES, FORMAT_SIZE_PREFIX_SI)));
     plotted_time_axis_ = hasTimeAxis();
+    ui->idleMs->setVisible(graph_.type == GRAPH_TSEQ_STEVENS && ui->periodCheck->isChecked());
     updateCursors();
     mouseMoved(NULL);
     if (reset_axes)
@@ -920,7 +990,7 @@ void TCPStreamDialog::fillGraph(bool reset_axes, bool set_focus)
     else
         sp->replot();
     // Throughput and Window Scale graphs can hide base_graph_
-    if (base_graph_->visible() && graph_.type != GRAPH_TSEQ_TCPTRACE)
+    if (base_graph_->visible() && graph_.type != GRAPH_TSEQ_TCPTRACE && graph_.type != GRAPH_RTT)
         tracer_->setGraph(base_graph_);
 
     // XXX QCustomPlot doesn't seem to draw any sort of focus indicator.
@@ -961,6 +1031,14 @@ void TCPStreamDialog::showWidgetsForGraphType()
         ui->showGoodputCheckBox->setVisible(false);
     }
 
+    const bool stevens = graph_.type == GRAPH_TSEQ_STEVENS;
+    ui->periodCheck->setVisible(stevens || graph_.type == GRAPH_WSCALE);
+    ui->periodCheck->setText(stevens ? tr("Bursts and gaps") : tr("Window headroom"));
+    ui->periodCheck->setToolTip(stevens ? tr("Start a new burst after this idle gap.") :
+                               tr("Highlight periods with at least 90% of the advertised window in flight."));
+    ui->idleMs->setVisible(stevens && ui->periodCheck->isChecked());
+    ui->measureRadio->setEnabled(hasTimeAxis());
+    if (!hasTimeAxis() && ui->measureRadio->isChecked()) ui->dragRadioButton->setChecked(true);
     ui->eventsCheckBox->setVisible(graph_.type == GRAPH_TSEQ_TCPTRACE);
     ui->windowBandsCheckBox->setVisible(graph_.type == GRAPH_TSEQ_TCPTRACE);
     if (graph_.type == GRAPH_TSEQ_TCPTRACE) {
@@ -1167,22 +1245,34 @@ void TCPStreamDialog::fillStevens()
     title_->setText(dlg_title);
 
     QCustomPlot *sp = ui->streamPlot;
-    sp->yAxis->setLabel(sequence_number_label_);
+    sp->yAxis->setLabel(QObject::tr("Sequence Number"));
 
     // True Stevens-style graphs don't have lines but I like them - gcc
     base_graph_->setLineStyle(QCPGraph::lsStepLeft);
-    base_graph_->setName(sequence_number_label_);
+    base_graph_->setName(QObject::tr("Sequence Number"));
 
     QVector<double> rel_time, seq;
-    for (struct segment *seg = graph_.segments; seg != NULL; seg = seg->next) {
-        if (!compareHeaders(seg)) {
-            continue;
-        }
-
-        double ts = nstime_to_sec(&seg->rel_ts);
-        rel_time.append(ts - ts_offset_);
+    std::optional<double> first, previous;
+    unsigned count = 0;
+    const double gap = ui->idleMs->value() / 1000.;
+    for (auto *seg : std::as_const(timeline_)) {
+        if (!compareHeaders(seg)) continue;
+        const double ts = nstime_to_sec(&seg->rel_ts) - ts_offset_;
+        rel_time.append(ts);
         seq.append(seg->th_seq - seq_offset_);
+        if (!ui->periodCheck->isChecked() || !seg->th_seglen || seg->dup_orig_frame) continue;
+        if (previous && ts - *previous >= gap) {
+            periods_->ranges.append({*first, *previous, StreamPeriods::Burst, count});
+            periods_->ranges.append({*previous, ts, StreamPeriods::Idle, 0});
+            first.reset();
+            count = 0;
+        }
+        if (!first) first = ts;
+        previous = ts;
+        ++count;
     }
+    if (first) periods_->ranges.append({*first, *previous, StreamPeriods::Burst, count});
+    periods_->setVisible(!periods_->ranges.isEmpty());
     base_graph_->setData(rel_time, seq);
 }
 
@@ -1236,6 +1326,81 @@ void TCPStreamDialog::drawWindowIntervals()
     }
 }
 
+void TCPStreamDialog::pickRttSample(const QPoint &pos)
+{
+    auto *plot = ui->streamPlot;
+    const int radius = plot->selectionTolerance();
+    const RttSample *best = nullptr;
+    double distance = radius;
+    if (plot->axisRect()->rect().contains(pos)) {
+        const double lower = plot->xAxis->pixelToCoord(pos.x() - radius);
+        const double upper = plot->xAxis->pixelToCoord(pos.x() + radius);
+        auto it = std::lower_bound(rtt_samples_.cbegin(), rtt_samples_.cend(), lower,
+                                   [](const auto &sample, double key) { return sample.key < key; });
+        for (; it != rtt_samples_.cend() && it->key <= upper; ++it) {
+            const double d = std::hypot(plot->xAxis->coordToPixel(it->key) - pos.x(),
+                                        plot->yAxis->coordToPixel(it->seconds) - pos.y());
+            if (d < distance) { best = &*it; distance = d; }
+        }
+    }
+    selected_ack_ = best ? best->ack_frame : 0;
+    packet_num_ = best ? best->data_frame : 0;
+    tracer_->setVisible(best);
+    if (best) {
+        tracer_->position->setCoords(best->key, best->seconds);
+        ui->hintLabel->setText(tr("Data frame %1 → ACK frame %2 · RTT %3 ms · Click for data, right-click for ACK")
+                .arg(best->data_frame).arg(best->ack_frame).arg(best->seconds * 1000, 0, 'g', 6));
+    } else {
+        ui->hintLabel->setText(tr("Select a sample to inspect its data and ACK frames, or measure a time range."));
+    }
+    plot->replot(QCustomPlot::rpQueuedReplot);
+}
+
+QString TCPStreamDialog::throughputSummary(double start, double end)
+{
+    // Count repeated payload by sequence overlap, including partial retransmissions.
+    // Unwrap each sequence number near the greatest sequence position observed.
+    std::map<int64_t, int64_t> seen;
+    std::optional<int64_t> anchor, ack_start, ack_end;
+    uint64_t sent = 0, repeated = 0;
+    for (auto *seg : std::as_const(timeline_)) {
+        const double ts = nstime_to_sec(&seg->rel_ts);
+        if (ts > end) break;
+        if (seg->dup_orig_frame) continue;
+        const bool forward = compareHeaders(seg);
+        if (!forward && !(seg->th_flags & TH_ACK)) continue;
+        const uint32_t raw = forward ? seg->th_rawseq : seg->th_rawack;
+        const int64_t seq = anchor ? *anchor + int32_t(raw - uint32_t(*anchor)) : int64_t(raw);
+        anchor = std::max(anchor.value_or(seq), seq);
+        if (!forward) {
+            ack_end = std::max(ack_end.value_or(seq), seq);
+            if (ts <= start) ack_start = ack_end;
+            continue;
+        }
+        if (!seg->th_seglen) continue;
+        int64_t lo = seq + ((seg->th_flags & TH_SYN) ? 1 : 0), hi = lo + seg->th_seglen;
+        if (ts >= start) sent += seg->th_seglen;
+        auto it = seen.lower_bound(lo);
+        if (it != seen.begin() && std::prev(it)->second >= lo) --it;
+        auto merged_lo = lo, merged_hi = hi;
+        while (it != seen.end() && it->first <= hi) {
+            if (ts >= start) repeated += std::max<int64_t>(0, std::min(hi, it->second) - std::max(lo, it->first));
+            merged_lo = std::min(merged_lo, it->first);
+            merged_hi = std::max(merged_hi, it->second);
+            it = seen.erase(it);
+        }
+        seen.emplace_hint(it, merged_lo, merged_hi);
+    }
+    QString result = tr("Payload sent %1 B · repeated %2 B").arg(sent).arg(repeated);
+    if (ack_start && ack_end) {
+        uint64_t confirmed = 0;
+        for (const auto &[lo, hi] : seen)
+            confirmed += std::max<int64_t>(0, std::min(hi, *ack_end) - std::max(lo, *ack_start));
+        result += tr(" · captured payload acknowledged %1 B").arg(confirmed);
+    }
+    return result;
+}
+
 void TCPStreamDialog::updateCursors()
 {
     QStringList summary;
@@ -1274,6 +1439,21 @@ void TCPStreamDialog::updateCursors()
                     baseline = progress;
             }
         }
+        if (graph_.type == GRAPH_THROUGHPUT)
+            summary << throughputSummary(start, end);
+        if (graph_.type == GRAPH_RTT) {
+            QVector<double> delays;
+            for (const auto &sample : std::as_const(rtt_samples_))
+                if (sample.key + ts_offset_ >= start && sample.key + ts_offset_ <= end)
+                    delays.append(sample.seconds * 1000);
+            std::sort(delays.begin(), delays.end());
+            if (delays.isEmpty()) summary << tr("No RTT samples");
+            else {
+                auto percentile = [&](int p) { return delays[(delays.size() * qint64(p) - 1) / 100]; };
+                summary << tr("%1 RTT samples · P50 %2 / P95 %3 / P99 %4 ms").arg(delays.size())
+                    .arg(percentile(50), 0, 'g', 5).arg(percentile(95), 0, 'g', 5).arg(percentile(99), 0, 'g', 5);
+            }
+        }
         summary << tr("Elapsed %1 s").arg(end - start, 0, 'g', 9);
         summary << (baseline ? tr("ACK advance %1 B").arg(progress - *baseline) : tr("ACK baseline unavailable"));
         if (prefs_get_bool_value(prefs_find_preference(prefs_find_module("tcp"), "analyze_sequence_numbers"), pref_current))
@@ -1283,6 +1463,8 @@ void TCPStreamDialog::updateCursors()
     }
     ui->measurementLabel->setText(summary.join(QStringLiteral("   ·   ")));
     ui->measurementLabel->setVisible(!summary.isEmpty());
+    ui->clearMeasure->setVisible(!summary.isEmpty());
+    clear_cursors_action_->setEnabled(!summary.isEmpty());
 }
 
 void TCPStreamDialog::pickTracePacket(const QPoint &pos, bool cycle)
@@ -1389,9 +1571,9 @@ void TCPStreamDialog::fillTcptrace()
     bool allow_sack_select = ui->selectSACKsCheckBox->isChecked();
 
     QCustomPlot *sp = ui->streamPlot;
-    sp->yAxis->setLabel(sequence_number_label_);
+    sp->yAxis->setLabel(QObject::tr("Sequence Number"));
 
-    base_graph_->setName(sequence_number_label_);
+    base_graph_->setName(QObject::tr("Sequence Number"));
     base_graph_->setScatterStyle(QCPScatterStyle(QCPScatterStyle::ssNone));
 
     seg_graph_->setVisible(true);
@@ -1785,13 +1967,13 @@ void TCPStreamDialog::fillThroughput()
     title_->setText(dlg_title);
 
     QCustomPlot *sp = ui->streamPlot;
-    sp->yAxis->setLabel(segment_length_label_);
-    sp->yAxis2->setLabel(average_throughput_label_);
+    sp->yAxis->setLabel(QObject::tr("Segment Length"));
+    sp->yAxis2->setLabel(QObject::tr("Average Throughput"));
     applyYAxis2Color();
     setAxisUnits(sp->yAxis2, FORMAT_SIZE_UNIT_BITS_S);
     sp->yAxis2->setVisible(true);
 
-    base_graph_->setName(segment_length_label_);
+    base_graph_->setName(QObject::tr("Segment Length"));
     base_graph_->setVisible(ui->showSegLengthCheckBox->isChecked());
     tput_graph_->setVisible(ui->showThroughputCheckBox->isChecked());
     goodput_graph_->setVisible(ui->showGoodputCheckBox->isChecked());
@@ -1957,11 +2139,10 @@ void TCPStreamDialog::fillThroughput()
 //        the range from "begin" to "end" are in sequence number order.
 //        (this function would preserve that as an invariant). ]
 static struct rtt_unack *
-rtt_selectively_ack_range(QVector<double>& x_vals, bool bySeqNumber,
-                    QVector<double>& rtt,
+rtt_selectively_ack_range(const std::function<void(const rtt_unack *, uint32_t)> &record,
                     struct rtt_unack **list,
                     struct rtt_unack *begin, struct rtt_unack *end,
-                    unsigned int left, unsigned int right, double rt_val) {
+                    unsigned int left, unsigned int right) {
     struct rtt_unack *cur, *next;
     // sanity check:
     if (tcp_seq_eq_or_after(left, right))
@@ -1983,12 +2164,7 @@ rtt_selectively_ack_range(QVector<double>& x_vals, bool bySeqNumber,
         //   (if so, we can delete it and move on)
         if (left_end_acked && right_end_acked) {
             // ACK the whole segment
-            if (bySeqNumber) {
-                x_vals.append(cur->seqno);
-            } else {
-                x_vals.append(cur->time);
-            }
-            rtt.append(rt_val - cur->time);
+            record(cur, cur->seqno);
             // in this case, we will delete current unack
             // [ update "begin" if necessary - we will return it to the
             //     caller to let them know we deleted it ]
@@ -2001,12 +2177,7 @@ rtt_selectively_ack_range(QVector<double>& x_vals, bool bySeqNumber,
         //   (if so, we can just modify it and move on)
         if (left_end_acked) { // and right_end_not_acked
             // ACK the left end
-            if (bySeqNumber) {
-                x_vals.append(cur->seqno);
-            } else {
-                x_vals.append(cur->time);
-            }
-            rtt.append(rt_val - cur->time);
+            record(cur, cur->seqno);
             // in this case, "right" marks the start of remaining bytes
             cur->seqno = right;
             continue;
@@ -2015,12 +2186,7 @@ rtt_selectively_ack_range(QVector<double>& x_vals, bool bySeqNumber,
         //   (if so, we can just modify it and move on)
         if (right_end_acked) { // and left_end_not_acked
             // ACK the right end
-            if (bySeqNumber) {
-                x_vals.append(left);
-            } else {
-                x_vals.append(cur->time);
-            }
-            rtt.append(rt_val - cur->time);
+            record(cur, left);
             // in this case, "left" is just beyond the remaining bytes
             cur->end_seqno = left;
             continue;
@@ -2031,15 +2197,11 @@ rtt_selectively_ack_range(QVector<double>& x_vals, bool bySeqNumber,
         // Therefore, it must intersect the middle, so we must split the unack
         //   into left and right unacked segments:
         // ACK the SACK block
-        if (bySeqNumber) {
-            x_vals.append(left);
-        } else {
-            x_vals.append(cur->time);
-        }
-        rtt.append(rt_val - cur->time);
+        record(cur, left);
         // then split cur into two unacked segments
         //   (linking the right-hand unack after the left)
         cur->next = rtt_get_new_unack(cur->time, right, cur->end_seqno - right);
+        cur->next->frame = cur->frame;
         cur->next->next = next;
         cur->end_seqno = left;
     }
@@ -2056,14 +2218,13 @@ void TCPStreamDialog::fillRoundTripTime()
     bool bySeqNumber = ui->bySeqNumberCheckBox->isChecked();
 
     if (bySeqNumber) {
-        sequence_num_map_.clear();
-        sp->xAxis->setLabel(sequence_number_label_);
+        sp->xAxis->setLabel(QObject::tr("Sequence Number"));
         setAxisUnits(sp->xAxis, FORMAT_SIZE_UNIT_BYTES);
     }
-    sp->yAxis->setLabel(round_trip_time_label_);
+    sp->yAxis->setLabel(QObject::tr("Round Trip Time"));
     setAxisUnits(sp->yAxis, FORMAT_SIZE_UNIT_SECONDS);
 
-    base_graph_->setName(round_trip_time_label_);
+    base_graph_->setName(QObject::tr("Round Trip Time"));
     base_graph_->setLineStyle(QCPGraph::lsLine);
 
     QVector<double> x_vals, rtt;
@@ -2094,6 +2255,7 @@ void TCPStreamDialog::fillRoundTripTime()
                     rtt_destroy_unack_list(&unack_list);
                     return;
                 }
+                u->frame = seg->num;
                 rtt_put_unack_on_list(&unack_list, u);
             }
             /* else: ignore redundant sequences (Keep-Alives, Spurious,..) */
@@ -2103,6 +2265,15 @@ void TCPStreamDialog::fillRoundTripTime()
             uint32_t ack_no = seg->th_ack - seq_base;
             double rt_val = nstime_to_sec(&seg->rel_ts);
             rt_val -= ts_offset_;
+            if (!(seg->th_flags & TH_ACK)) continue;
+            const auto record = [&](const rtt_unack *sent, uint32_t seq) {
+                const double elapsed = rt_val - sent->time;
+                if (elapsed < 0) return;
+                const double key = bySeqNumber ? seq : sent->time;
+                x_vals.append(key);
+                rtt.append(elapsed);
+                rtt_samples_.append({key, elapsed, sent->frame, seg->num});
+            };
             struct rtt_unack *v;
 
             for (u = unack_list; u; u = v) {
@@ -2113,13 +2284,7 @@ void TCPStreamDialog::fillRoundTripTime()
                         /* breach RFC, take more RTT samples */
                         if( graph_.rtt_sampling & RTT_ALL) {
 
-                            if (bySeqNumber) {
-                                x_vals.append(u->seqno);
-                                sequence_num_map_.insert(u->seqno, seg);
-                            } else {
-                                x_vals.append(u->time);
-                            }
-                            rtt.append(rt_val - u->time);
+                            record(u, u->seqno);
                         }
                         v = u->next;
                         rtt_delete_unack_from_list(&unack_list, u);
@@ -2130,13 +2295,7 @@ void TCPStreamDialog::fillRoundTripTime()
                     // fully acked segment, currently the one being acked now
                     else if (tcp_seq_eq(ack_no, u->end_seqno)) {
                         if(!(graph_.rtt_sampling & RTT_KRN && (seg->ack_karn)) ) {
-                            if (bySeqNumber) {
-                                x_vals.append(u->seqno);
-                                sequence_num_map_.insert(u->seqno, seg);
-                            } else {
-                                x_vals.append(u->time);
-                            }
-                            rtt.append(rt_val - u->time);
+                            record(u, u->seqno);
                         }
                         /* else: ignore Karn ambiguous ACKs */
 
@@ -2149,13 +2308,7 @@ void TCPStreamDialog::fillRoundTripTime()
                     // partial ack of seg by ack_no
                     else {
                         if(!(graph_.rtt_sampling & RTT_KRN && (seg->ack_karn)) ) {
-                            if (bySeqNumber) {
-                                x_vals.append(u->seqno);
-                                sequence_num_map_.insert(u->seqno, seg);
-                            } else {
-                                x_vals.append(u->time);
-                            }
-                            rtt.append(rt_val - u->time);
+                            record(u, u->seqno);
                             // partial ack of GSO seg
                             u->seqno = ack_no;
                             // (keep going - still need to compare SACK blocks...)
@@ -2173,9 +2326,9 @@ void TCPStreamDialog::fillRoundTripTime()
                     for (int i = 0; i < seg->num_sack_ranges; ++i) {
                         uint32_t left = seg->sack_left_edge[i] - seq_base;
                         uint32_t right = seg->sack_right_edge[i] - seq_base;
-                        u = rtt_selectively_ack_range(x_vals, bySeqNumber, rtt,
+                        u = rtt_selectively_ack_range(record,
                                                       &unack_list, u, v,
-                                                      left, right, rt_val);
+                                                      left, right);
                         // if range is empty after selective ack, we can
                         //   skip the rest of the SACK blocks
                         if (u == v) break;
@@ -2186,6 +2339,7 @@ void TCPStreamDialog::fillRoundTripTime()
     }
     // it's possible there's still unacked segs - so be sure to free list!
     rtt_destroy_unack_list(&unack_list);
+    std::stable_sort(rtt_samples_.begin(), rtt_samples_.end(), [](auto &a, auto &b) { return a.key < b.key; });
     base_graph_->setData(x_vals, rtt);
 }
 
@@ -2206,67 +2360,53 @@ void TCPStreamDialog::fillWindowScale()
 
     QVector<double> rel_time, win_size;
     QVector<double> cwnd_time, cwnd_size;
-    uint32_t last_ack = 0;
-
-    /* highest expected SEQ seen so far (starts at 0 for relative SEQ) */
-    uint32_t max_next_seq = 0;
-
-    pref_t *pref = prefs_find_preference(prefs_find_module("tcp"), "relative_sequence_numbers");
-    if(!pref || !prefs_get_bool_value(pref, pref_current)) {
-      bool found_first_data = false;
-      /* loop until we know the first raw SEQ */
-      for (struct segment *seg = graph_.segments; (!found_first_data && seg != NULL); seg = seg->next) {
+    QVector<double> room_time, room;
+    std::optional<uint32_t> highest, ack, window;
+    std::optional<double> pressure_start;
+    double last_ts = 0;
+    const bool details = ui->periodCheck->isChecked();
+    for (auto *seg : std::as_const(timeline_)) {
+        const double ts = nstime_to_sec(&seg->rel_ts) - ts_offset_;
+        last_ts = ts;
         if (compareHeaders(seg)) {
-          max_next_seq = seg->th_seq ;
-          found_first_data = true;
+            const uint32_t next = seg->th_rawseq + seg->th_seglen + ((seg->th_flags & TH_SYN) ? 1U : 0U);
+            if (!highest || tcp_seq_after(next, *highest)) highest = next;
+        } else if ((seg->th_flags & TH_ACK) && !(seg->th_flags & TH_RST)) {
+            if (ack && tcp_seq_before(seg->th_rawack, *ack)) continue;
+            ack = seg->th_rawack;
+            if (!(seg->th_flags & TH_SYN)) {
+                window = seg->th_win;
+                rel_time.append(ts);
+                win_size.append(*window);
+            }
         }
-      }
-    }
-
-    bool found_first_ack = false;
-    for (struct segment *seg = graph_.segments; seg != NULL; seg = seg->next) {
-        double ts = nstime_to_sec(&seg->rel_ts);
-
-        // The receive window that applies to this flow comes
-        //   from packets in the opposite direction
-        if (compareHeaders(seg)) {
-            /* compute bytes_in_flight for cwnd graph,
-             * by comparing the highest next SEQ to the latest ACK
-             */
-            uint32_t end_seq = seg->th_seq + seg->th_seglen;
-            if(tcp_seq_eq_or_after(end_seq, max_next_seq)) {
-                max_next_seq = end_seq;
-            }
-            if (found_first_ack &&
-                tcp_seq_eq_or_after(end_seq, last_ack)) {
-                cwnd_time.append(ts - ts_offset_);
-                cwnd_size.append((double)(max_next_seq - last_ack));
-            }
-        } else {
-            // packet in opposite direction - has advertised rwin
-            uint16_t flags = seg->th_flags;
-
-            if ((flags & (TH_SYN|TH_RST)) == 0) {
-                rel_time.append(ts - ts_offset_);
-                win_size.append(seg->th_win);
-            }
-            if ((flags & (TH_ACK)) != 0) {
-                // use this to update last_ack
-                if (!found_first_ack ||
-                    tcp_seq_eq_or_after(seg->th_ack, last_ack)) {
-                    last_ack = seg->th_ack;
-                    found_first_ack = true;
-                }
+        if (!ack || !highest) continue;
+        const uint32_t flight = tcp_seq_after(*highest, *ack) ? *highest - *ack : 0;
+        cwnd_time.append(ts);
+        cwnd_size.append(flight);
+        if (details && window) {
+            room_time.append(ts);
+            room.append(*window > flight ? *window - flight : 0U);
+            const bool near = *window && uint64_t(flight) * 10 >= uint64_t(*window) * 9 && !(seg->th_flags & TH_RST);
+            if (near && !pressure_start) pressure_start = ts;
+            if (!near && pressure_start) {
+                if (ts > *pressure_start)
+                    periods_->ranges.append({*pressure_start, ts, StreamPeriods::WindowPressure, 0});
+                pressure_start.reset();
             }
         }
     }
+    if (pressure_start && last_ts > *pressure_start) periods_->ranges.append({*pressure_start, last_ts, StreamPeriods::WindowPressure, 0});
+    periods_->setVisible(!periods_->ranges.isEmpty());
+    headroom_->setData(room_time, room, true);
+    headroom_->setVisible(details && !room.isEmpty());
     /* base_graph_ is the one that the tracer is on and allows selecting
      * segments. XXX - Is the congestion window more interesting to see
      * the exact value and select?
      *
      * We'll put the graphs on the same axis so they'll use the same scale.
      */
-    base_graph_->setName(window_size_label_);
+    base_graph_->setName(QObject::tr("Unacked (Outstanding) Bytes"));
     base_graph_->setData(cwnd_time, cwnd_size);
     rwin_graph_->setValueAxis(sp->yAxis);
     rwin_graph_->setData(rel_time, win_size);
@@ -2274,8 +2414,8 @@ void TCPStreamDialog::fillWindowScale()
     /* The left axis has the color and label for the unacked bytes,
      * and the right axis will have the color and label for the window size.
      */
-    sp->yAxis->setLabel(cwnd_label_);
-    sp->yAxis2->setLabel(window_size_label_);
+    sp->yAxis->setLabel(QObject::tr("Unacked (Outstanding) Bytes"));
+    sp->yAxis2->setLabel(QObject::tr("Window Size"));
     applyYAxis2Color();
     setAxisUnits(sp->yAxis2, FORMAT_SIZE_UNIT_BYTES);
 
@@ -2383,6 +2523,8 @@ void TCPStreamDialog::showContextMenu(const QPoint& pos)
         original_action_->setVisible(graph_.type == GRAPH_TSEQ_TCPTRACE && original_frame_ && !file_closed_);
         window_first_action_->setVisible(graph_.type == GRAPH_TSEQ_TCPTRACE && window_first_frame_ && !file_closed_);
         window_last_action_->setVisible(graph_.type == GRAPH_TSEQ_TCPTRACE && window_last_frame_ && !file_closed_);
+        if (graph_.type == GRAPH_RTT) pickRttSample(pos);
+        ack_action_->setVisible(graph_.type == GRAPH_RTT && selected_ack_ && !file_closed_);
         ctx_menu_.popup(sp->mapToGlobal(pos));
     }
 }
@@ -2399,6 +2541,7 @@ void TCPStreamDialog::graphClicked(QMouseEvent *event)
             }
             if (graph_.type == GRAPH_TSEQ_TCPTRACE)
                 pickTracePacket(event->pos(), true);
+            if (graph_.type == GRAPH_RTT) pickRttSample(event->pos());
             on_actionGoToPacket_triggered();
         } else {
             if (!rubber_band_) {
@@ -2483,6 +2626,18 @@ void TCPStreamDialog::mouseMoved(QMouseEvent *event)
         pickTracePacket(event ? event->pos() : QPoint(-1, -1), false);
         return;
     }
+    if (graph_.type == GRAPH_RTT && mouse_drags_) {
+        pickRttSample(event ? event->pos() : QPoint(-1, -1));
+        return;
+    }
+    if (event && ui->measureRadio->isChecked()) {
+        if (rubber_band_ && rubber_band_->isVisible()) {
+            const QRect bounds = sp->axisRect()->rect();
+            rubber_band_->setGeometry(QRect(QPoint(rb_origin_.x(), bounds.top()), QPoint(event->pos().x(), bounds.bottom())).normalized().intersected(bounds));
+        }
+        ui->hintLabel->setText(tr("Drag across time, or press Enter to measure the visible range."));
+        return;
+    }
     QString hint = "<small><i>";
     if (mouse_drags_) {
         double tr_key = tracer_->position->key();
@@ -2499,11 +2654,6 @@ void TCPStreamDialog::mouseMoved(QMouseEvent *event)
             case GRAPH_WSCALE:
                 packet_seg = time_stamp_map_.value(tr_key, NULL);
                 break;
-            case GRAPH_RTT:
-                if (ui->bySeqNumberCheckBox->isChecked())
-                    packet_seg = sequence_num_map_.value(tr_key, NULL);
-                else
-                    packet_seg = time_stamp_map_.value(tr_key, NULL);
             default:
                 break;
             }
@@ -2513,6 +2663,10 @@ void TCPStreamDialog::mouseMoved(QMouseEvent *event)
             tracer_->setVisible(false);
             hint += "Hover over the graph for details. " + stream_desc_ + "</i></small>";
             ui->hintLabel->setText(hint);
+            if (event && periods_->visible()) {
+                const auto desc = periods_->description(sp->xAxis->pixelToCoord(event->pos().x()));
+                if (!desc.isEmpty()) ui->hintLabel->setText(desc);
+            }
             ui->streamPlot->replot(QCustomPlot::rpQueuedReplot);
             return;
         }
@@ -2552,12 +2706,28 @@ void TCPStreamDialog::mouseMoved(QMouseEvent *event)
     }
     hint += " " + stream_desc_ + "</i></small>";
     ui->hintLabel->setText(hint);
+    if (event && periods_->visible()) {
+        const auto desc = periods_->description(sp->xAxis->pixelToCoord(event->pos().x()));
+        if (!desc.isEmpty()) ui->hintLabel->setText(desc);
+    }
 }
 
 void TCPStreamDialog::mouseReleased(QMouseEvent *event)
 {
     if (rubber_band_ && rubber_band_->isVisible() && event->button() == Qt::LeftButton) {
         rubber_band_->hide();
+        if (ui->measureRadio->isChecked()) {
+            auto *plot = ui->streamPlot;
+            const QRect bounds = plot->axisRect()->rect();
+            if (bounds.contains(rb_origin_) && std::abs(event->pos().x() - rb_origin_.x()) >= QApplication::startDragDistance()) {
+                cursor_times_[0] = ts_offset_ + plot->xAxis->pixelToCoord(rb_origin_.x());
+                cursor_times_[1] = ts_offset_ + plot->xAxis->pixelToCoord(std::clamp(event->pos().x(), bounds.left(), bounds.right()));
+                updateCursors();
+                plot->replot();
+                ui->dragRadioButton->setChecked(true);
+            }
+            return;
+        }
         if (!mouse_drags_) {
             QRectF zoom_ranges = getZoomRanges(QRect(rb_origin_, event->pos()));
             if (zoom_ranges.width() > 0.0 && zoom_ranges.height() > 0.0) {
@@ -2689,6 +2859,7 @@ void TCPStreamDialog::on_dragRadioButton_toggled(bool checked)
 {
     if (checked) {
         mouse_drags_ = true;
+        ui->hintLabel->setText(tr("Drag to pan. Hover over the graph for details."));
         if (rubber_band_ && rubber_band_->isVisible())
             rubber_band_->hide();
         ui->streamPlot->setInteractions(
@@ -2735,6 +2906,7 @@ void TCPStreamDialog::on_samplingMethodComboBox_currentIndexChanged(int index)
 
 void TCPStreamDialog::on_bySeqNumberCheckBox_stateChanged(int /* state */)
 {
+    showWidgetsForGraphType();
     changeGraphAxes();
 }
 

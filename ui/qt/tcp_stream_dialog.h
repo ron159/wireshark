@@ -31,6 +31,8 @@
 #include <array>
 #include <optional>
 
+class StreamPeriods;
+
 namespace Ui {
 class TCPStreamDialog;
 class QCPErrorBarsNotSelectable;
@@ -116,7 +118,7 @@ public:
      * @param cf The capture file containing the TCP stream.
      * @param graph_type The initial type of graph to display.
      */
-    explicit TCPStreamDialog(QWidget *parent, const CaptureFile &cf, tcp_graph_type graph_type = GRAPH_TSEQ_TCPTRACE);
+    explicit TCPStreamDialog(QWidget *parent, const CaptureFile &cf, tcp_graph_type graph_type = GRAPH_TSEQ_TCPTRACE, uint32_t stream = UINT32_MAX);
 
     /**
      * @brief Destroys the TCPStreamDialog.
@@ -182,9 +184,6 @@ private:
 
     /** Flag indicating if the timestamp origin is the connection start. */
     bool ts_origin_conn_;
-
-    /** Map sorting TCP segments by sequence number. */
-    QMap<double, struct segment *> sequence_num_map_;
 
     /** Offset applied to sequence numbers. */
     uint32_t seq_offset_;
@@ -294,6 +293,14 @@ private:
     bool plotted_time_axis_ = false;
 
     void pickTracePacket(const QPoint &pos, bool cycle);
+    struct RttSample { double key, seconds; uint32_t data_frame, ack_frame; };
+    QVector<RttSample> rtt_samples_;
+    uint32_t selected_ack_ = 0;
+    QAction *ack_action_ = nullptr;
+    StreamPeriods *periods_ = nullptr;
+    QCPGraph *headroom_ = nullptr;
+    void pickRttSample(const QPoint &pos);
+    QString throughputSummary(double start, double end);
     void updateCursors();
     void changeGraphAxes();
     bool hasTimeAxis() const;

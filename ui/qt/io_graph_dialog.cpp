@@ -241,6 +241,23 @@ IOGraphDialog::IOGraphDialog(QWidget &parent, CaptureFile &cf, const char* type_
 {
     ui->setupUi(this);
 
+    ui->analyzeRadio->setVisible(application_flavor_is_wireshark());
+    connect(ui->analyzeRadio, &QRadioButton::toggled, this, [this](bool checked) {
+        if (checked) {
+            mouse_drags_ = false;
+            ui->ioPlot->setInteractions(QCP::Interactions());
+            ui->hintLabel->setText(tr("Drag across time, or press Enter to analyze the visible range."));
+            ui->ioPlot->setFocus();
+        }
+    });
+    undo_range_filter_ = ui->buttonBox->addButton(tr("Undo range filter"), QDialogButtonBox::ActionRole);
+    undo_range_filter_->hide();
+    connect(undo_range_filter_, &QPushButton::clicked, this, [this]() {
+        auto *window = mainApp->mainWindow();
+        if (!file_closed_ && window && window->getFilter() == applied_range_filter_)
+            window->setDisplayFilter(previous_range_filter_, FilterAction::ActionApply, FilterAction::ActionTypePlain);
+        undo_range_filter_->hide();
+    });
     ListEditButtons::ToolTips tool_tips;
     tool_tips.add = tr("Add a new graph.");
     tool_tips.remove = tr("Remove the selected graphs.");
@@ -765,6 +782,9 @@ void IOGraphDialog::reloadFields()
 
 void IOGraphDialog::captureFileClosing()
 {
+    if (range_dialog_) range_dialog_->reject();
+    ui->analyzeRadio->setEnabled(false);
+    undo_range_filter_->hide();
     // The other buttons will be disabled when the model is set to null.
     ui->editButtons->newButton()->setEnabled(false);
     ui->intervalComboBox->setEnabled(false);
@@ -787,6 +807,18 @@ void IOGraphDialog::captureFileClosing()
 
 void IOGraphDialog::keyPressEvent(QKeyEvent *event)
 {
+    if (ui->analyzeRadio->isChecked()) {
+        if (event->key() == Qt::Key_Escape) {
+            ui->dragRadioButton->setChecked(true);
+            event->accept();
+            return;
+        }
+        if (event->key() == Qt::Key_Enter || event->key() == Qt::Key_Return) {
+            inspectRange(ui->ioPlot->xAxis->range());
+            event->accept();
+            return;
+        }
+    }
     int pan_pixels = event->modifiers() & Qt::ShiftModifier ? 1 : event->modifiers() & Qt::AltModifier ? 100 : 10;
 
     switch(event->key()) {
@@ -1078,6 +1110,10 @@ void IOGraphDialog::updateHint()
 {
     QCustomPlot *iop = ui->ioPlot;
     QString hint;
+    if (ui->analyzeRadio->isChecked()) {
+        ui->hintLabel->setText(tr("Drag across time, or press Enter to analyze the visible range."));
+        return;
+    }
 
     // XXX: ElidedLabel doesn't support rich text / HTML, we
     // used to bold this error
@@ -1112,6 +1148,13 @@ void IOGraphDialog::updateHint()
                     .arg(msg)
                     .arg(QString::number(ts, 'f', precision_))
                     .arg(val);
+        }
+        if (auto *g = currentActiveGraph(); g && g->percentile() && hover_time_) {
+            const auto origin = g->startTime();
+            const double sec = *hover_time_ - nstime_to_sec(&origin);
+            const int interval = ui->intervalComboBox->currentData().toInt();
+            if (interval > 0 && sec >= 0 && sec * SCALE_F / interval < g->maxInterval() + 1)
+                hint += tr(" · %1 samples in hovered interval").arg(g->sampleCount(static_cast<int>(sec * SCALE_F / interval)));
         }
         iop->replot(QCustomPlot::rpQueuedReplot);
     } else {
@@ -1340,6 +1383,9 @@ void IOGraphDialog::mouseMoved(QMouseEvent *event)
         }
     }
     iop->setCursor(QCursor(shape));
+    hover_time_.reset();
+    if (iop->axisRect()->rect().contains(event->pos()))
+        hover_time_ = iop->xAxis->pixelToCoord(event->pos().x());
 
     if (mouse_drags_) {
         if (tracer_->graph()) {
@@ -1348,7 +1394,13 @@ void IOGraphDialog::mouseMoved(QMouseEvent *event)
 
     } else {
         if (rubber_band_ && rubber_band_->isVisible()) {
-            rubber_band_->setGeometry(QRect(rb_origin_, event->pos()).normalized());
+            QRect box(rb_origin_, event->pos());
+            if (ui->analyzeRadio->isChecked()) {
+                const auto bounds = iop->axisRect()->rect();
+                box.setTop(bounds.top());
+                box.setBottom(bounds.bottom());
+            }
+            rubber_band_->setGeometry(box.normalized().intersected(iop->axisRect()->rect()));
         }
     }
 
@@ -1359,8 +1411,15 @@ void IOGraphDialog::mouseReleased(QMouseEvent *event)
 {
     QCustomPlot *iop = ui->ioPlot;
     auto_axes_ = false;
-    if (rubber_band_ && event->button() == Qt::LeftButton) {
+    if (rubber_band_ && rubber_band_->isVisible() && event->button() == Qt::LeftButton) {
         rubber_band_->hide();
+        if (ui->analyzeRadio->isChecked()) {
+            auto *axis = iop->xAxis;
+            const auto rect = iop->axisRect()->rect();
+            if (rect.contains(rb_origin_) && std::abs(rb_origin_.x() - event->pos().x()) >= QApplication::startDragDistance())
+                inspectRange(QCPRange(axis->pixelToCoord(rb_origin_.x()), axis->pixelToCoord(std::clamp(event->pos().x(), rect.left(), rect.right()))));
+            return;
+        }
         if (!mouse_drags_) {
             QRectF zoom_ranges = getZoomRanges(QRect(rb_origin_, event->pos()));
             if (zoom_ranges.width() > 0.0 && zoom_ranges.height() > 0.0) {
@@ -1564,6 +1623,7 @@ void IOGraphDialog::loadProfileGraphs(uat_field_t* io_graph_fields)
 
 void IOGraphDialog::on_intervalComboBox_currentIndexChanged(int)
 {
+    baseline_bins_.reset();
     int interval = ui->intervalComboBox->itemData(ui->intervalComboBox->currentIndex()).toInt();
     bool need_retap = false;
 
@@ -1765,7 +1825,9 @@ void IOGraphDialog::clearClicked()
 
 void IOGraphDialog::on_dragRadioButton_toggled(bool checked)
 {
-    if (checked) mouse_drags_ = true;
+    if (!checked) return;
+    if (rubber_band_) rubber_band_->hide();
+    mouse_drags_ = true;
     ui->ioPlot->setInteractions(
                 QCP::iRangeDrag |
                 QCP::iRangeZoom
@@ -1774,7 +1836,8 @@ void IOGraphDialog::on_dragRadioButton_toggled(bool checked)
 
 void IOGraphDialog::on_zoomRadioButton_toggled(bool checked)
 {
-    if (checked) mouse_drags_ = false;
+    if (!checked) return;
+    mouse_drags_ = false;
     ui->ioPlot->setInteractions(QCP::Interactions());
 }
 

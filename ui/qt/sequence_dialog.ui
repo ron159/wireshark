@@ -135,6 +135,12 @@
          <widget class="QComboBox" name="flowComboBox"/>
         </item>
         <item>
+         <widget class="QCheckBox" name="foldAcks">
+          <property name="text"><string>Group ACKs</string></property>
+          <property name="toolTip"><string>Group consecutive ordinary TCP ACKs in one direction. Double-click a group to expand it.</string></property>
+         </widget>
+        </item>
+        <item>
          <spacer name="horizontalSpacer_2">
           <property name="orientation">
            <enum>Qt::Horizontal</enum>

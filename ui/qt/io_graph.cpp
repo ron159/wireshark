@@ -113,7 +113,7 @@ bool IOGraph::setFilter(const QString& filter)
             full_filter = vu_field_;
         }
         else {
-            full_filter += QStringLiteral(" && (%1)").arg(vu_field_);
+            full_filter = QStringLiteral("(%1) && (%2)").arg(full_filter, vu_field_);
         }
     }
 
@@ -245,6 +245,7 @@ QString IOGraph::valueUnitLabel() const
 void IOGraph::setValueUnits(int val_units)
 {
     if (val_units >= IOG_ITEM_UNIT_FIRST && val_units <= IOG_ITEM_UNIT_LAST) {
+        const bool was_percentile = percentile();
         int old_val_units = val_units_;
         val_units_ = (io_graph_item_unit_t)val_units;
 
@@ -254,7 +255,7 @@ void IOGraph::setValueUnits(int val_units)
             // does requires a retap. setFilter will handle that, because
             // the full filter strings will be different.
             if (setFilter(filter_)) { // Check config & prime vu field
-                if (val_units == IOG_ITEM_UNIT_CALC_LOAD ||
+                if (was_percentile != percentile() || val_units == IOG_ITEM_UNIT_CALC_LOAD ||
                     old_val_units == IOG_ITEM_UNIT_CALC_LOAD) {
                     // LOAD graphs fill in the io_graph_item_t differently
                     // than other advanced graphs, so we have to retap even
@@ -336,6 +337,7 @@ int IOGraph::packetFromTime(double ts) const
 void IOGraph::clearAllData()
 {
     cur_idx_ = -1;
+    delays_.clear();
     if (items_.size()) {
         reset_io_graph_items(&items_[0], items_.size(), hf_index_);
     }
@@ -466,6 +468,8 @@ format_size_units_e IOGraph::formatUnits() const
     case IOG_ITEM_UNIT_CALC_SUM:
     case IOG_ITEM_UNIT_CALC_MAX:
     case IOG_ITEM_UNIT_CALC_MIN:
+    case IOG_ITEM_UNIT_CALC_P95:
+    case IOG_ITEM_UNIT_CALC_P99:
     case IOG_ITEM_UNIT_CALC_AVERAGE:
         // Unit is not yet known, continue detecting it.
         if (hf_index_ > 0) {
@@ -543,6 +547,8 @@ bool IOGraph::showsZero() const
     case IOG_ITEM_UNIT_CALC_SUM:
     case IOG_ITEM_UNIT_CALC_MAX:
     case IOG_ITEM_UNIT_CALC_MIN:
+    case IOG_ITEM_UNIT_CALC_P95:
+    case IOG_ITEM_UNIT_CALC_P99:
     case IOG_ITEM_UNIT_CALC_AVERAGE:
     case IOG_ITEM_UNIT_CALC_LOAD:
     case IOG_ITEM_UNIT_CALC_THROUGHPUT:
@@ -582,6 +588,8 @@ bool IOGraph::hasItemToShow(int idx, double value) const
     case IOG_ITEM_UNIT_CALC_SUM:
     case IOG_ITEM_UNIT_CALC_MAX:
     case IOG_ITEM_UNIT_CALC_MIN:
+    case IOG_ITEM_UNIT_CALC_P95:
+    case IOG_ITEM_UNIT_CALC_P99:
     case IOG_ITEM_UNIT_CALC_AVERAGE:
     case IOG_ITEM_UNIT_CALC_LOAD:
     case IOG_ITEM_UNIT_CALC_THROUGHPUT:
@@ -611,6 +619,17 @@ double IOGraph::getItemValue(int idx, const capture_file* cap_file) const
 {
     ws_assert(idx < max_io_items_);
 
+    if (percentile()) {
+        auto found = delays_.find(idx);
+        if (found == delays_.end() || found->samples.empty()) return 0;
+        auto &bucket = found.value();
+        if (!bucket.sorted) {
+            std::sort(bucket.samples.begin(), bucket.samples.end());
+            bucket.sorted = true;
+        }
+        const size_t percent = val_units_ == IOG_ITEM_UNIT_CALC_P95 ? 95 : 99;
+        return bucket.samples[(percent * uint64_t(bucket.samples.size()) - 1) / 100];
+    }
     return get_io_graph_item(&items_[0], val_units_, idx, hf_index_, cap_file, interval_, cur_idx_, asAOT_);
 }
 
@@ -698,6 +717,16 @@ tap_packet_status IOGraph::tapPacket(void* iog_ptr, packet_info* pinfo, epan_dis
 
     if (!update_io_graph_item(&iog->items_[0], idx, pinfo, adv_edt, iog->hf_index_, iog->val_units_, iog->interval_)) {
         return TAP_PACKET_DONT_REDRAW;
+    }
+
+    if (iog->percentile()) {
+        const auto *fields = proto_get_finfo_ptr_array(edt->tree, iog->hf_index_);
+        auto &bucket = iog->delays_[idx];
+        for (unsigned j = 0; j < fields->len; ++j) {
+            const auto *field = static_cast<const field_info *>(fields->pdata[j]);
+            bucket.samples.push_back(nstime_to_sec(fvalue_get_time(field->value)));
+        }
+        bucket.sorted = false;
     }
 
     //    qDebug() << "=tapPacket" << iog->name_ << idx << iog->hf_index_ << iog->val_units_ << iog->num_items_;

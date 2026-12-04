@@ -57,7 +57,7 @@ GString *check_field_unit(const char *field_name, int *hf_index, io_graph_item_u
             "MIN",
             "AVG",
             "THROUGHPUT",
-            "LOAD",
+            "LOAD", "P95", "P99",
             NULL
         };
 
@@ -79,6 +79,11 @@ GString *check_field_unit(const char *field_name, int *hf_index, io_graph_item_u
         }
 
         if (hf_index) *hf_index = hfi->id;
+
+        if ((item_unit == IOG_ITEM_UNIT_CALC_P95 || item_unit == IOG_ITEM_UNIT_CALC_P99) &&
+            hfi->type != FT_RELATIVE_TIME) {
+            return g_string_new("Percentiles require a relative-time field.");
+        }
 
         /* Check that the type is compatible */
         switch (hfi->type) {
@@ -106,6 +111,8 @@ GString *check_field_unit(const char *field_name, int *hf_index, io_graph_item_u
         case FT_RELATIVE_TIME:
             /* This type only supports COUNT, MAX, MIN, AVG */
             switch (item_unit) {
+            case IOG_ITEM_UNIT_CALC_P95:
+            case IOG_ITEM_UNIT_CALC_P99:
             case IOG_ITEM_UNIT_CALC_SUM:
             case IOG_ITEM_UNIT_CALC_FRAMES:
             case IOG_ITEM_UNIT_CALC_FIELDS:

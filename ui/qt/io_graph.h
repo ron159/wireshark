@@ -43,6 +43,8 @@ static const value_string y_axis_packet_vs[] = {
     { IOG_ITEM_UNIT_CALC_AVERAGE, "AVG(Y Field)" },
     { IOG_ITEM_UNIT_CALC_THROUGHPUT, "THROUGHPUT(Y Field)" },
     { IOG_ITEM_UNIT_CALC_LOAD, "LOAD(Y Field)" },
+    { IOG_ITEM_UNIT_CALC_P95, "P95(Y Field)" },
+    { IOG_ITEM_UNIT_CALC_P99, "P99(Y Field)" },
     { 0, NULL }
 };
 
@@ -106,6 +108,11 @@ public:
      * @brief Retrieves the active filter string for this graph.
      * @return The filter string.
      */
+    QString effectiveFilter() const { return full_filter_; }
+    uint64_t binPackets(int bin) const { return bin >= 0 && bin <= cur_idx_ ? items_[bin].frames : 0; }
+    uint64_t binBytes(int bin) const { return bin >= 0 && bin <= cur_idx_ ? items_[bin].bytes : 0; }
+    uint64_t sampleCount(int bin) const { return bin >= 0 && bin <= cur_idx_ ? items_[bin].fields : 0; }
+    bool percentile() const { return val_units_ == IOG_ITEM_UNIT_CALC_P95 || val_units_ == IOG_ITEM_UNIT_CALC_P99; }
     QString filter() const { return filter_; }
 
     /**
@@ -364,6 +371,11 @@ private:
      * much as is feasible.
      */
     std::vector<io_graph_item_t> items_;
+    struct DelayBucket {
+        std::vector<double> samples;
+        bool sorted = false;
+    };
+    mutable QHash<int, DelayBucket> delays_;
 
     /** The highest interval index currently populated with data. */
     int cur_idx_;

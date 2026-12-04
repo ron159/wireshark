@@ -231,6 +231,23 @@ SequenceDialog::SequenceDialog(QWidget &parent, CaptureFile &cf, SequenceInfo *i
     connect(ui->verticalScrollBar, SIGNAL(valueChanged(int)), this, SLOT(vScrollBarChanged(int)));
     connect(sp->xAxis2, SIGNAL(rangeChanged(QCPRange)), this, SLOT(xAxisChanged(QCPRange)));
     connect(sp->yAxis, SIGNAL(rangeChanged(QCPRange)), this, SLOT(yAxisChanged(QCPRange)));
+    connect(ui->foldAcks, &QCheckBox::toggled, this, [this](bool checked) {
+        seq_diagram_->resetAckGroups();
+        seq_diagram_->setData(info_->sainfo(), checked);
+        num_items_ = seq_diagram_->rowCount();
+        resetAxes();
+    });
+    connect(sp, &QCustomPlot::mouseDoubleClick, this, [this](QMouseEvent *event) {
+        if (ui->foldAcks->isVisible() && ui->foldAcks->isChecked() &&
+            seq_diagram_->toggleAckGroup(event->pos().y())) {
+            num_items_ = seq_diagram_->rowCount();
+            auto *axis = ui->sequencePlot->yAxis;
+            const double half = axis->range().size() / 2;
+            ui->verticalScrollBar->setRange(qRound((half + min_top_) * 100),
+                    qRound((num_items_ - 0.5 - half) * 100));
+            ui->sequencePlot->replot();
+        }
+    });
     connect(sp, &QCustomPlot::mousePress, this, &SequenceDialog::diagramClicked);
     connect(sp, &QCustomPlot::mouseRelease, this, &SequenceDialog::mouseReleased);
     connect(sp, &QCustomPlot::mouseMove, this, &SequenceDialog::mouseMoved);
@@ -624,6 +641,9 @@ void SequenceDialog::fillDiagram()
 
     QCustomPlot *sp = ui->sequencePlot;
 
+    const bool tcp = strcmp(info_->sainfo()->name, "tcp") == 0;
+    ui->foldAcks->setVisible(tcp);
+    seq_diagram_->resetAckGroups();
     if (strcmp(info_->sainfo()->name, "voip") == 0) {
         seq_diagram_->setData(info_->sainfo());
     } else {
@@ -648,8 +668,9 @@ void SequenceDialog::fillDiagram()
             cf_retap_packets(cap_file_.capFile());
             remove_tap_listener(info_->sainfo());
 
-            num_items_ = sequence_analysis_get_nodes(info_->sainfo());
-            seq_diagram_->setData(info_->sainfo());
+            sequence_analysis_get_nodes(info_->sainfo());
+            seq_diagram_->setData(info_->sainfo(), tcp && ui->foldAcks->isChecked());
+            num_items_ = seq_diagram_->rowCount();
         }
     }
 

@@ -377,6 +377,7 @@ rtt_get_new_unack(double time_val, unsigned int seqno, unsigned int seglen)
 
     u = g_new(struct rtt_unack, 1);
     u->next  = NULL;
+    u->frame = 0;
     u->time  = time_val;
     u->seqno = seqno;
     u->end_seqno = seqno + seglen;

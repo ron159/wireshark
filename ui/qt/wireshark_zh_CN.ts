@@ -5074,6 +5074,10 @@ Relative to reference: n/a (outside reference range)</source>
 <context>
     <name>IOGraphDialog</name>
     <message>
+        <source>Comparing baseline A (%1–%2 s) with B (%3–%4 s)</source>
+        <translation>比较基准区间 A（%1–%2 秒）和区间 B（%3–%4 秒）</translation>
+    </message>
+    <message>
         <source>Dialog</source>
         <translation>对话框</translation>
     </message>
@@ -5667,6 +5671,186 @@ Relative to reference: n/a (outside reference range)</source>
     <message>
         <source>Save Graph As…</source>
         <translation>图表另存为…</translation>
+    </message>
+    <message>
+        <source> · %1 samples in hovered interval</source>
+        <translation> · 指针所在区间有 %1 个样本</translation>
+    </message>
+    <message>
+        <source>%1 · %2 to %3 s · duration %4 s · %5 packets · %6 bytes</source>
+        <translation>%1 · %2 至 %3 秒 · 时长 %4 秒 · %5 个包 · %6 字节</translation>
+    </message>
+    <message>
+        <source>A packets/s</source>
+        <translation>A 包/秒</translation>
+    </message>
+    <message>
+        <source>A peak</source>
+        <translation>A 峰值</translation>
+    </message>
+    <message>
+        <source>A · %1–%2 s</source>
+        <translation>A · %1–%2 秒</translation>
+    </message>
+    <message>
+        <source>Add curve</source>
+        <translation>添加曲线</translation>
+    </message>
+    <message>
+        <source>Aligned curves</source>
+        <translation>对齐曲线</translation>
+    </message>
+    <message>
+        <source>Aligned time ranges</source>
+        <translation>按起点对齐的时间区间</translation>
+    </message>
+    <message>
+        <source>Analyze range</source>
+        <translation>分析区间</translation>
+    </message>
+    <message>
+        <source>B packets/s</source>
+        <translation>B 包/秒</translation>
+    </message>
+    <message>
+        <source>B peak</source>
+        <translation>B 峰值</translation>
+    </message>
+    <message>
+        <source>B · %1–%2 s</source>
+        <translation>B · %1–%2 秒</translation>
+    </message>
+    <message>
+        <source>Baseline A saved. Drag another range to compare.</source>
+        <translation>已保存基准区间 A。拖选另一区间即可比较。</translation>
+    </message>
+    <message>
+        <source>Bytes</source>
+        <translation>字节</translation>
+    </message>
+    <message>
+        <source>Clear baseline</source>
+        <translation>清除基准</translation>
+    </message>
+    <message>
+        <source>Comparison curve</source>
+        <translation>比较曲线</translation>
+    </message>
+    <message>
+        <source>Curve</source>
+        <translation>曲线</translation>
+    </message>
+    <message>
+        <source>Drag across the graph to inspect time buckets. Press Enter for the visible range.</source>
+        <translation>横向拖动以分析选中的时间区间，或按回车分析可见范围。</translation>
+    </message>
+    <message>
+        <source>Drag across time, or press Enter to analyze the visible range.</source>
+        <translation>横向拖选区间，或按回车分析可见范围。</translation>
+    </message>
+    <message>
+        <source>Enable a valid graph before selecting a range.</source>
+        <translation>请先启用一条有效曲线，再选择区间。</translation>
+    </message>
+    <message>
+        <source>I/O range analysis</source>
+        <translation>I/O 区间分析</translation>
+    </message>
+    <message>
+        <source>Most bytes</source>
+        <translation>按字节数排序</translation>
+    </message>
+    <message>
+        <source>Most packets</source>
+        <translation>按包数排序</translation>
+    </message>
+    <message>
+        <source>Most retransmissions</source>
+        <translation>按重传次数排序</translation>
+    </message>
+    <message>
+        <source>Open TCP graph</source>
+        <translation>打开 TCP 流图</translation>
+    </message>
+    <message>
+        <source>Packets</source>
+        <translation>包数</translation>
+    </message>
+    <message>
+        <source>Packets/s</source>
+        <translation>包/秒</translation>
+    </message>
+    <message>
+        <source>Peak</source>
+        <translation>峰值</translation>
+    </message>
+    <message>
+        <source>Peak change</source>
+        <translation>峰值变化</translation>
+    </message>
+    <message>
+        <source>Rank conversations by</source>
+        <translation>会话排序依据</translation>
+    </message>
+    <message>
+        <source>Rate change</source>
+        <translation>包速率变化</translation>
+    </message>
+    <message>
+        <source>Reading matching conversations…</source>
+        <translation>正在读取匹配的会话…</translation>
+    </message>
+    <message>
+        <source>Replace baseline A</source>
+        <translation>替换基准区间 A</translation>
+    </message>
+    <message>
+        <source>Retransmissions</source>
+        <translation>重传次数</translation>
+    </message>
+    <message>
+        <source>Scan interrupted. Reopen the interval to retry.</source>
+        <translation>扫描已中断。重新打开区间即可重试。</translation>
+    </message>
+    <message>
+        <source>Seconds from range start</source>
+        <translation>距区间起点的时间（秒）</translation>
+    </message>
+    <message>
+        <source>Select a time range inside the captured data.</source>
+        <translation>请选择抓包数据范围内的时间区间。</translation>
+    </message>
+    <message>
+        <source>Set as baseline A</source>
+        <translation>设为基准区间 A</translation>
+    </message>
+    <message>
+        <source>Show matching packets</source>
+        <translation>显示匹配的包</translation>
+    </message>
+    <message>
+        <source>Showing up to 25 of %1 matching TCP/UDP conversations.</source>
+        <translation>共有 %1 个匹配的 TCP/UDP 会话，最多显示前 25 个。</translation>
+    </message>
+    <message>
+        <source>Statistics</source>
+        <translation>统计</translation>
+    </message>
+    <message>
+        <source>TCP / UDP conversation</source>
+        <translation>TCP / UDP 会话</translation>
+    </message>
+    <message>
+        <source>Top conversations</source>
+        <translation>会话排行</translation>
+    </message>
+    <message>
+        <source>Undo range filter</source>
+        <translation>撤销区间过滤</translation>
+    </message>
+    <message>
+        <source>Units</source>
+        <translation>单位</translation>
     </message>
 </context>
 <context>
@@ -15302,6 +15486,14 @@ This will restart all Lua scripts and may affect capture analysis.</source>
         <source>D</source>
         <translation>D</translation>
     </message>
+    <message>
+        <source>Group ACKs</source>
+        <translation>合并连续 ACK</translation>
+    </message>
+    <message>
+        <source>Group consecutive ordinary TCP ACKs in one direction. Double-click a group to expand it.</source>
+        <translation>合并同一方向上连续的普通 TCP ACK。双击合并行可展开。</translation>
+    </message>
 </context>
 <context>
     <name>ShortcutListModel</name>
@@ -15666,6 +15858,10 @@ This will restart all Lua scripts and may affect capture analysis.</source>
 </context>
 <context>
     <name>TCPStreamDialog</name>
+    <message>
+        <source>Drag to pan. Hover over the graph for details.</source>
+        <translation>拖动平移视图，悬停查看详情。</translation>
+    </message>
     <message>
         <source>Analysis events</source>
         <translation>分析事件</translation>
@@ -16466,6 +16662,94 @@ This will restart all Lua scripts and may affect capture analysis.</source>
     <message>
         <source>Save Graph As…</source>
         <translation>图表另存为…</translation>
+    </message>
+    <message>
+        <source> ms</source>
+        <translation> 毫秒</translation>
+    </message>
+    <message>
+        <source> · captured payload acknowledged %1 B</source>
+        <translation> · 已确认的已捕获载荷 %1 字节</translation>
+    </message>
+    <message>
+        <source>%1 RTT samples · P50 %2 / P95 %3 / P99 %4 ms</source>
+        <translation>%1 个 RTT 样本 · P50 %2 / P95 %3 / P99 %4 毫秒</translation>
+    </message>
+    <message>
+        <source>Activity intervals</source>
+        <translation>活动区间</translation>
+    </message>
+    <message>
+        <source>At least 90% of receive window in flight for %1 ms</source>
+        <translation>在途字节占接收窗口至少 90%，持续 %1 毫秒</translation>
+    </message>
+    <message>
+        <source>Available receive window</source>
+        <translation>可用接收窗口</translation>
+    </message>
+    <message>
+        <source>Burst: %1 data segments in %2 ms</source>
+        <translation>突发传输：%2 毫秒内有 %1 个数据段</translation>
+    </message>
+    <message>
+        <source>Bursts and gaps</source>
+        <translation>突发与空闲</translation>
+    </message>
+    <message>
+        <source>Data frame %1 → ACK frame %2 · RTT %3 ms · Click for data, right-click for ACK</source>
+        <translation>数据帧 %1 → ACK 帧 %2 · RTT %3 毫秒 · 单击查看数据帧，右键可跳转至 ACK</translation>
+    </message>
+    <message>
+        <source>Drag across time to measure. Enter measures the visible range. Escape returns to pan.</source>
+        <translation>横向拖选区间进行测量。回车测量可见范围，Esc 返回平移模式。</translation>
+    </message>
+    <message>
+        <source>Drag across time, or press Enter to measure the visible range.</source>
+        <translation>横向拖选区间，或按回车测量可见范围。</translation>
+    </message>
+    <message>
+        <source>Go to acknowledging frame</source>
+        <translation>转到对应的 ACK 帧</translation>
+    </message>
+    <message>
+        <source>Highlight periods with at least 90% of the advertised window in flight.</source>
+        <translation>高亮显示在途字节占通告窗口至少 90% 的时段。</translation>
+    </message>
+    <message>
+        <source>Idle gap: %1 ms</source>
+        <translation>空闲时长：%1 毫秒</translation>
+    </message>
+    <message>
+        <source>Measure</source>
+        <translation>测量</translation>
+    </message>
+    <message>
+        <source>Minimum idle gap in milliseconds</source>
+        <translation>最短空闲时长（毫秒）</translation>
+    </message>
+    <message>
+        <source>Minimum time between data segments that starts a new burst.</source>
+        <translation>相邻数据段的间隔达到此值时，计为下一次突发传输。</translation>
+    </message>
+    <message>
+        <source>No RTT samples</source>
+        <translation>无 RTT 样本</translation>
+    </message>
+    <message>
+        <source>Payload sent %1 B · repeated %2 B</source>
+        <translation>发送载荷 %1 字节 · 重复发送 %2 字节</translation>
+    </message>
+    <message>
+        <source>Select a sample to inspect its data and ACK frames, or measure a time range.</source>
+        <translation>选择样本查看其数据帧和 ACK 帧，或拖选时间区间进行测量。</translation>
+    </message>
+    <message>
+        <source>Start a new burst after this idle gap.</source>
+        <translation>空闲达到此时长后，计为下一次突发传输。</translation>
+    </message>
+    <message>
+        <source>Window headroom</source>
+        <translation>窗口余量</translation>
     </message>
 </context>
 <context>
@@ -45893,6 +46177,21 @@ PHY 速率：%5 Mb/s</translation>
     <message>
         <source>Open Download Folder</source>
         <translation>打开下载文件夹</translation>
+    </message>
+</context>
+<context>
+    <name>SequenceDiagram</name>
+    <message>
+        <source> · double-click to group again</source>
+        <translation> · 双击可重新合并</translation>
+    </message>
+    <message>
+        <source>%1 ACKs</source>
+        <translation>%1 个 ACK</translation>
+    </message>
+    <message>
+        <source>Frames %1–%2 · double-click to expand</source>
+        <translation>帧 %1–%2 · 双击可展开</translation>
     </message>
 </context>
 </TS>
