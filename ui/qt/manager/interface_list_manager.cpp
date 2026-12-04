@@ -35,7 +35,6 @@
 #include "ui/capture_opts.h"
 #include "ui/capture_globals.h"
 #include "ui/capture_ui_utils.h"
-#include "ui/ws_ui_util.h"
 #include "capture/capture_ifinfo.h"
 #include "capture/capture-pcap-util.h"
 #include "extcap.h"
@@ -111,7 +110,9 @@ static GList *commandline_if_cache = nullptr;
 GList *InterfaceListManager::cachedInterfaceList(int *err, char **err_str)
 {
     if (commandline_if_cache == nullptr) {
-        commandline_if_cache = capture_interface_list(err, err_str, main_window_update);
+        // The scan replaces the global interface list. Dispatching Qt events
+        // here can re-enter the UI before the scan returns.
+        commandline_if_cache = capture_interface_list(err, err_str, nullptr);
     }
     return interface_list_copy(commandline_if_cache);
 }
