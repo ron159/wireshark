@@ -28,6 +28,9 @@
 #include <QRubberBand>
 #include <QTimer>
 
+#include <array>
+#include <optional>
+
 namespace Ui {
 class TCPStreamDialog;
 class QCPErrorBarsNotSelectable;
@@ -248,6 +251,53 @@ private:
 
     /** Graph displaying zero window events. */
     QCPGraph *zero_win_graph_;
+
+    enum TraceEvent { Retransmission, FastRetransmission, SpuriousRetransmission,
+                      OutOfOrder, CaptureDuplicate, WindowProbe, WindowReopened, EventCount };
+    static std::optional<TraceEvent> retransmissionType(uint16_t flags);
+    struct TraceHit {
+        double timestamp;
+        double low;
+        double high;
+        const segment *packet;
+        int sack_block; // Positive for SACK, zero for ACK, negative for a forward segment.
+    };
+    struct WindowInterval {
+        double start;
+        double end;
+        uint32_t first_frame;
+        uint32_t last_frame;
+        unsigned probes;
+        bool reset;
+    };
+    QVector<segment *> timeline_; // Capture-time order, stable for equal timestamps.
+    QVector<TraceHit> trace_hits_; // Sorted by time for bounded mouse hit tests.
+    std::array<QCPGraph *, EventCount> event_graphs_{};
+    QVector<WindowInterval> window_intervals_;
+    QVector<QCPItemRect *> window_bands_;
+    double capture_end_ = 0;
+    QPoint last_pick_position_{-1, -1};
+    uint32_t last_pick_frame_ = 0;
+    uint32_t original_frame_ = 0;
+    uint32_t window_first_frame_ = 0;
+    uint32_t window_last_frame_ = 0;
+    QAction *window_first_action_ = nullptr;
+    QAction *window_last_action_ = nullptr;
+    QAction *original_action_ = nullptr;
+    QAction *cursor_a_action_ = nullptr;
+    QAction *cursor_b_action_ = nullptr;
+    QAction *clear_cursors_action_ = nullptr;
+    double context_time_ = 0;
+    std::array<std::optional<double>, 2> cursor_times_; // Capture-relative seconds.
+    std::array<QCPItemLine *, 2> cursor_lines_{};
+    std::optional<QCPRange> saved_time_range_;
+    bool plotted_time_axis_ = false;
+
+    void pickTracePacket(const QPoint &pos, bool cycle);
+    void updateCursors();
+    void changeGraphAxes();
+    bool hasTimeAxis() const;
+    void drawWindowIntervals();
 
     /** Item used to trace values on the graph. */
     QCPItemTracer *tracer_;

@@ -1063,7 +1063,19 @@ Illustrated” series of books.
 Time Sequence (tcptrace):: Shows TCP metrics similar to the
 http://www.tcptrace.org/[tcptrace] utility, including forward segments,
 acknowledgements, selective acknowledgements, reverse window sizes, and
-zero windows.
+zero windows. In drag mode, click a forward segment, an ACK step, or any
+enabled SACK block to select its source frame. Click the same spot again
+to cycle through overlapping frames.
++
+_Analysis events_ marks retransmissions, out-of-order segments and capture
+duplicates using the TCP dissector's analysis. Enable duplicate detection in
+the TCP preferences to identify duplicate captures. Right-click a duplicate
+to jump to its first captured copy.
++
+_Zero-window intervals_ shades the time for which the receiver advertised
+a closed window in the plotted sending direction. Hover over a band for
+its duration, probe count and ending frame. Right-click to visit the
+announcement or the end. A band still open at capture end is labeled as such.
 
 Throughput:: Average throughput and goodput.
 
@@ -1083,6 +1095,13 @@ value in the packet list are computed, ambiguous ACKs following Karn's
 definition are excluded.
 
 Window Scaling:: Window size and outstanding bytes.
+
+On a time axis, right-click to set cursors A and B. The summary gives elapsed
+time, observed cumulative ACK advance in TCP sequence space and the number
+of retransmissions in the sending direction. ACK advance needs an ACK at or
+before the earlier cursor. Time-based graphs of the same stream share the
+visible time range and cursors. RTT by sequence number temporarily hides
+the time cursors. Use _Clear measurement_ to remove them.
 
 [#ChStatUDPMulticastStreams]
 

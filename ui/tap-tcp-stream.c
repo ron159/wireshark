@@ -111,6 +111,8 @@ tapall_tcpip_packet(void *pct, packet_info *pinfo, epan_dissect_t *edt _U_, cons
         copy_address(&segment->ip_src, &tcphdr->ip_src);
         copy_address(&segment->ip_dst, &tcphdr->ip_dst);
 
+        segment->analysis_flags = tcphdr->th_analysis_flags;
+        segment->dup_orig_frame = tcphdr->th_dup_count > 1 ? tcphdr->th_dup_orig_frame : 0;
         segment->ack_karn=tcphdr->flagkarn;
 
         segment->num_sack_ranges = MIN(MAX_TCP_SACK_RANGES, tcphdr->num_sack_ranges);

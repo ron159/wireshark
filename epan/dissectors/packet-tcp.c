@@ -2006,31 +2006,6 @@ static bool mptcp_analyze_mappings;
 static bool mptcp_intersubflows_retransmission;
 
 
-#define TCP_A_RETRANSMISSION          0x0001
-#define TCP_A_LOST_PACKET             0x0002
-#define TCP_A_ACK_LOST_PACKET         0x0004
-#define TCP_A_KEEP_ALIVE              0x0008
-#define TCP_A_DUPLICATE_ACK           0x0010
-#define TCP_A_ZERO_WINDOW             0x0020
-#define TCP_A_ZERO_WINDOW_PROBE       0x0040
-#define TCP_A_ZERO_WINDOW_PROBE_ACK   0x0080
-#define TCP_A_KEEP_ALIVE_ACK          0x0100
-#define TCP_A_OUT_OF_ORDER            0x0200
-#define TCP_A_FAST_RETRANSMISSION     0x0400
-#define TCP_A_WINDOW_UPDATE           0x0800
-#define TCP_A_WINDOW_FULL             0x1000
-#define TCP_A_REUSED_PORTS            0x2000
-#define TCP_A_SPURIOUS_RETRANSMISSION 0x4000
-
-/* This flag for desegment_tcp to exclude segments with previously
- * seen sequence numbers.
- * It is from the perspective of Wireshark's reassembler, whereas
- * the other flags above are from the perspective of the sender.
- * (E.g., TCP_A_RETRANSMISSION or TCP_A_SPURIOUS_RETRANSMISSION
- * can be set even when first appearance in the capture file.)
- */
-#define TCP_A_OLD_DATA                0x8000
-
 /* Static TCP flags. Set in tcp_flow_t:static_flags */
 #define TCP_S_BASE_SEQ_SET 0x01
 #define TCP_S_SAW_SYN      0x03
@@ -10523,6 +10498,10 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
         }
         /* print results for sequence analysis */
         tcp_print_sequence_number_analysis(pinfo, tvb, tcp_tree, tcpd, use_seq, use_ack);
+
+        if (tcpd->ta) {
+            tcph->th_analysis_flags = tcpd->ta->flags;
+        }
 
         /* Expose dedup data to tap listeners */
         if (tcp_detect_duplicate_packets && tcpd->ta) {

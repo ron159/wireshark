@@ -10,7 +10,8 @@
 #include "tcp_stream_dialog.h"
 #include <ui_tcp_stream_dialog.h>
 
-#include <algorithm> // for std::sort
+#include <algorithm>
+#include <cmath>
 #include <utility> // for std::pair
 #include <vector>
 
@@ -47,8 +48,6 @@
 // - Make the first throughput MA period a dotted/dashed line?
 // - Add range scroll bars?
 // - ACK & RWIN segment ticks in tcptrace graph
-// - Add missing elements (retrans, URG, SACK, etc) to tcptrace. It probably makes
-//   sense to subclass QCPGraph for this.
 // - Allow switching the tracer between graphs when there are two / selecting
 //   the other graph, at the very least if base_graph_ is disabled.
 
@@ -389,6 +388,55 @@ TCPStreamDialog::TCPStreamDialog(QWidget *parent, const CaptureFile& cf, tcp_gra
     sp->yAxis->setNumberPrecision(9);
     sp->yAxis2->setNumberPrecision(9);
 
+    const std::array<QString, EventCount> event_names = {
+        tr("Retransmission"), tr("Fast retransmission"), tr("Spurious retransmission"),
+        tr("Out of order"), tr("Capture duplicate"), tr("Zero-window probe"), tr("Window reopened")
+    };
+    for (size_t i = 0; i < event_graphs_.size(); ++i) {
+        event_graphs_[i] = sp->addGraph();
+        event_graphs_[i]->setName(event_names[i]);
+        event_graphs_[i]->setLineStyle(QCPGraph::lsNone);
+        event_graphs_[i]->setAdaptiveSampling(false);
+    }
+    for (auto &line : cursor_lines_) {
+        line = new QCPItemLine(sp);
+        for (auto *position : {line->start, line->end}) {
+            position->setTypeX(QCPItemPosition::ptPlotCoords);
+            position->setTypeY(QCPItemPosition::ptAxisRectRatio);
+        }
+        line->setVisible(false);
+    }
+    auto redraw_trace = [this]() { fillGraph(false, false); };
+    connect(ui->eventsCheckBox, &QCheckBox::toggled, this, redraw_trace);
+    connect(ui->windowBandsCheckBox, &QCheckBox::toggled, this, redraw_trace);
+    ctx_menu_.addSeparator();
+    cursor_a_action_ = ctx_menu_.addAction(tr("Set cursor A here"), this, [this]() {
+        cursor_times_[0] = context_time_;
+        updateCursors();
+        ui->streamPlot->replot();
+    });
+    cursor_b_action_ = ctx_menu_.addAction(tr("Set cursor B here"), this, [this]() {
+        cursor_times_[1] = context_time_;
+        updateCursors();
+        ui->streamPlot->replot();
+    });
+    clear_cursors_action_ = ctx_menu_.addAction(tr("Clear measurement"), this, [this]() {
+        cursor_times_ = {};
+        updateCursors();
+        ui->streamPlot->replot();
+    });
+    original_action_ = ctx_menu_.addAction(tr("Go to first captured copy"), this, [this]() {
+        if (original_frame_ && !file_closed_ && cap_file_.isValid())
+            emit goToPacket(original_frame_);
+    });
+
+    window_first_action_ = ctx_menu_.addAction(tr("Go to zero-window announcement"), this, [this]() {
+        if (window_first_frame_ && !file_closed_) emit goToPacket(window_first_frame_);
+    });
+    window_last_action_ = ctx_menu_.addAction(tr("Go to zero-window interval end"), this, [this]() {
+        if (window_last_frame_ && !file_closed_) emit goToPacket(window_last_frame_);
+    });
+
     tracer_ = new QCPItemTracer(sp);
 
     // Default the legend to the top left
@@ -639,6 +687,12 @@ void TCPStreamDialog::findStream()
         return;
     }
 
+    timeline_.clear();
+    trace_hits_.clear();
+    cursor_times_ = {};
+    saved_time_range_.reset();
+    plotted_time_axis_ = false;
+    capture_end_ = nstime_to_sec(&cap_file_.capFile()->elapsed_time);
     tapping_ = true;
     graph_segment_list_get(cap_file_.capFile(), &graph_);
 }
@@ -673,6 +727,19 @@ void TCPStreamDialog::applySeriesColors()
     dup_ack_graph_->setScatterStyle(QCPScatterStyle(da_path, da_tick_pen));
     zero_win_graph_->setScatterStyle(QCPScatterStyle(QCPScatterStyle::ssCross, c1, 5));
 
+    const std::array<QCPScatterStyle::ScatterShape, EventCount> shapes = {
+        QCPScatterStyle::ssTriangle, QCPScatterStyle::ssTriangleInverted, QCPScatterStyle::ssDiamond,
+        QCPScatterStyle::ssSquare, QCPScatterStyle::ssCircle, QCPScatterStyle::ssPlus, QCPScatterStyle::ssStar
+    };
+    for (size_t i = 0; i < event_graphs_.size(); ++i)
+        event_graphs_[i]->setScatterStyle(QCPScatterStyle(shapes[i], tm->graphColor(1 + i % 5), 8));
+    cursor_lines_[0]->setPen(QPen(c1, 1, Qt::DashLine));
+    cursor_lines_[1]->setPen(QPen(c2, 1, Qt::DotLine));
+    QColor band = tm->graphColor(3);
+    band.setAlpha(40);
+    for (auto *rect : std::as_const(window_bands_))
+        rect->setBrush(band);
+
     sp->yAxis->setLabelColor(c1);
     sp->yAxis->setTickLabelColor(c1);
     applyYAxis2Color();
@@ -693,8 +760,16 @@ void TCPStreamDialog::fillGraph(bool reset_axes, bool set_focus)
 
     if (sp->graphCount() < 1) return;
 
+    trace_hits_.clear();
+    window_intervals_.clear();
+    for (auto *rect : std::as_const(window_bands_))
+        sp->removeItem(rect);
+    window_bands_.clear();
+    last_pick_frame_ = 0;
+    original_frame_ = 0;
+    packet_num_ = 0;
     base_graph_->setLineStyle(QCPGraph::lsNone);
-    tracer_->setGraph(NULL);
+    tracer_->setGraph(nullptr);
 
     // base_graph_ is always visible.
     for (int i = 0; i < sp->graphCount(); i++) {
@@ -747,6 +822,15 @@ void TCPStreamDialog::fillGraph(bool reset_axes, bool set_focus)
     int pkts_fwd = 0;
     int pkts_rev = 0;
 
+    if (timeline_.isEmpty()) {
+        for (auto *seg = graph_.segments; seg; seg = seg->next)
+            timeline_.append(seg);
+        const auto by_time = [](const segment *a, const segment *b) {
+            return nstime_cmp(&a->rel_ts, &b->rel_ts) < 0;
+        };
+        if (!std::is_sorted(timeline_.begin(), timeline_.end(), by_time))
+            std::stable_sort(timeline_.begin(), timeline_.end(), by_time);
+    }
     time_stamp_map_.clear();
     for (struct segment *seg = graph_.segments; seg != NULL; seg = seg->next) {
         // NOTE - adding both forward and reverse packets to time_stamp_map_
@@ -795,7 +879,7 @@ void TCPStreamDialog::fillGraph(bool reset_axes, bool set_focus)
                 }
             }
         }
-        if (insert) {
+        if (insert && graph_.type != GRAPH_TSEQ_TCPTRACE) {
             time_stamp_map_.insert(ts - ts_offset_, seg);
         }
     }
@@ -828,13 +912,15 @@ void TCPStreamDialog::fillGraph(bool reset_axes, bool set_focus)
             .arg(UTF8_LEFTWARDS_ARROW)
             .arg(gchar_free_to_qstring(format_size(pkts_rev, FORMAT_SIZE_UNIT_NONE, FORMAT_SIZE_PREFIX_SI)))
             .arg(gchar_free_to_qstring(format_size(bytes_rev, FORMAT_SIZE_UNIT_BYTES, FORMAT_SIZE_PREFIX_SI)));
+    plotted_time_axis_ = hasTimeAxis();
+    updateCursors();
     mouseMoved(NULL);
     if (reset_axes)
         resetAxes();
     else
         sp->replot();
     // Throughput and Window Scale graphs can hide base_graph_
-    if (base_graph_->visible())
+    if (base_graph_->visible() && graph_.type != GRAPH_TSEQ_TCPTRACE)
         tracer_->setGraph(base_graph_);
 
     // XXX QCustomPlot doesn't seem to draw any sort of focus indicator.
@@ -875,6 +961,8 @@ void TCPStreamDialog::showWidgetsForGraphType()
         ui->showGoodputCheckBox->setVisible(false);
     }
 
+    ui->eventsCheckBox->setVisible(graph_.type == GRAPH_TSEQ_TCPTRACE);
+    ui->windowBandsCheckBox->setVisible(graph_.type == GRAPH_TSEQ_TCPTRACE);
     if (graph_.type == GRAPH_TSEQ_TCPTRACE) {
         ui->selectSACKsCheckBox->setVisible(true);
     } else {
@@ -959,6 +1047,8 @@ void TCPStreamDialog::resetAxes()
     double pixel_pad = 10.0; // per side
 
     sp->rescaleAxes(true);
+    if (!window_intervals_.isEmpty())
+        sp->xAxis->setRangeUpper(std::max(sp->xAxis->range().upper, window_intervals_.last().end));
 //    tput_graph_->rescaleValueAxis(false, true);
 //    base_graph_->rescaleAxes(false, true);
 //    for (int i = 0; i < sp->graphCount(); i++) {
@@ -1096,6 +1186,200 @@ void TCPStreamDialog::fillStevens()
     base_graph_->setData(rel_time, seq);
 }
 
+std::optional<TCPStreamDialog::TraceEvent> TCPStreamDialog::retransmissionType(uint16_t flags)
+{
+    if (flags & TCP_A_FAST_RETRANSMISSION)
+        return FastRetransmission;
+    if (flags & TCP_A_SPURIOUS_RETRANSMISSION)
+        return SpuriousRetransmission;
+    if (flags & TCP_A_RETRANSMISSION)
+        return Retransmission;
+    return std::nullopt;
+}
+
+bool TCPStreamDialog::hasTimeAxis() const
+{
+    return graph_.type != GRAPH_RTT || !ui->bySeqNumberCheckBox->isChecked();
+}
+
+void TCPStreamDialog::changeGraphAxes()
+{
+    auto *sp = ui->streamPlot;
+    if (!tracer_)
+        return;
+    if (plotted_time_axis_)
+        saved_time_range_ = sp->xAxis->range() + ts_offset_;
+    fillGraph(true, false);
+    if (hasTimeAxis() && saved_time_range_) {
+        sp->xAxis->setRange(*saved_time_range_ - ts_offset_);
+        sp->replot();
+    }
+}
+
+void TCPStreamDialog::drawWindowIntervals()
+{
+    auto *sp = ui->streamPlot;
+    QColor color = ThemeManager::instance()->graphColor(3);
+    color.setAlpha(40);
+    for (const auto &interval : std::as_const(window_intervals_)) {
+        auto *band = new QCPItemRect(sp);
+        band->setLayer("grid");
+        band->setPen(Qt::NoPen);
+        band->setBrush(color);
+        for (auto *position : {band->topLeft, band->bottomRight}) {
+            position->setTypeX(QCPItemPosition::ptPlotCoords);
+            position->setTypeY(QCPItemPosition::ptAxisRectRatio);
+        }
+        band->topLeft->setCoords(interval.start, 0);
+        band->bottomRight->setCoords(interval.end, 1);
+        window_bands_.append(band);
+    }
+}
+
+void TCPStreamDialog::updateCursors()
+{
+    QStringList summary;
+    for (size_t i = 0; i < cursor_times_.size(); ++i) {
+        const bool visible = hasTimeAxis() && cursor_times_[i].has_value();
+        cursor_lines_[i]->setVisible(visible);
+        if (visible) {
+            const double time = *cursor_times_[i] - ts_offset_;
+            cursor_lines_[i]->start->setCoords(time, 0);
+            cursor_lines_[i]->end->setCoords(time, 1);
+            summary << tr("%1 = %2 s").arg(i == 0 ? QStringLiteral("A") : QStringLiteral("B"))
+                       .arg(time, 0, 'g', 9);
+        }
+    }
+    if (!summary.isEmpty() && cursor_times_[0] && cursor_times_[1]) {
+        const auto [start, end] = std::minmax(*cursor_times_[0], *cursor_times_[1]);
+        std::optional<uint32_t> highest_ack;
+        std::optional<uint64_t> baseline;
+        uint64_t progress = 0;
+        unsigned retransmissions = 0;
+        for (auto *seg : std::as_const(timeline_)) {
+            const double time = nstime_to_sec(&seg->rel_ts);
+            if (time > end)
+                break;
+            if (compareHeaders(seg)) {
+                if (time >= start && retransmissionType(seg->analysis_flags))
+                    ++retransmissions;
+            } else if (seg->th_flags & TH_ACK) {
+                if (!highest_ack) {
+                    highest_ack = seg->th_rawack;
+                } else if (tcp_seq_after(seg->th_rawack, *highest_ack)) {
+                    progress += uint32_t(seg->th_rawack - *highest_ack);
+                    highest_ack = seg->th_rawack;
+                }
+                if (time <= start)
+                    baseline = progress;
+            }
+        }
+        summary << tr("Elapsed %1 s").arg(end - start, 0, 'g', 9);
+        summary << (baseline ? tr("ACK advance %1 B").arg(progress - *baseline) : tr("ACK baseline unavailable"));
+        if (prefs_get_bool_value(prefs_find_preference(prefs_find_module("tcp"), "analyze_sequence_numbers"), pref_current))
+            summary << tr("Retransmissions %1").arg(retransmissions);
+        else
+            summary << tr("TCP sequence analysis disabled");
+    }
+    ui->measurementLabel->setText(summary.join(QStringLiteral("   ·   ")));
+    ui->measurementLabel->setVisible(!summary.isEmpty());
+}
+
+void TCPStreamDialog::pickTracePacket(const QPoint &pos, bool cycle)
+{
+    auto *sp = ui->streamPlot;
+    const bool inside = sp->axisRect()->rect().contains(pos);
+    const double time = sp->xAxis->pixelToCoord(pos.x());
+    QStringList hint;
+    original_frame_ = window_first_frame_ = window_last_frame_ = packet_num_ = 0;
+    tracer_->setVisible(false);
+    if (inside) {
+        const double tolerance = sp->selectionTolerance();
+        const double from = sp->xAxis->pixelToCoord(pos.x() - tolerance);
+        const double to = sp->xAxis->pixelToCoord(pos.x() + tolerance);
+        auto hit = std::lower_bound(trace_hits_.cbegin(), trace_hits_.cend(), from,
+                [](const TraceHit &h, double t) { return h.timestamp < t; });
+        QVector<const TraceHit *> closest;
+        QSet<uint32_t> frames;
+        double best = tolerance * tolerance;
+        for (; hit != trace_hits_.cend() && hit->timestamp <= to; ++hit) {
+            const double x = sp->xAxis->coordToPixel(hit->timestamp);
+            const double y = std::clamp(double(pos.y()), sp->yAxis->coordToPixel(hit->high),
+                                       sp->yAxis->coordToPixel(hit->low));
+            const double distance = (x - pos.x()) * (x - pos.x()) + (y - pos.y()) * (y - pos.y());
+            if (distance > best + 0.001)
+                continue;
+            if (distance < best - 0.001) {
+                closest.clear();
+                frames.clear();
+                best = distance;
+            }
+            if (!frames.contains(hit->packet->num)) {
+                frames.insert(hit->packet->num);
+                closest.append(&*hit);
+            }
+        }
+        if (!closest.isEmpty()) {
+            qsizetype index = 0;
+            if (last_pick_position_ == pos) {
+                auto previous = std::find_if(closest.cbegin(), closest.cend(), [this](const TraceHit *h) {
+                    return h->packet->num == last_pick_frame_;
+                });
+                if (previous != closest.cend())
+                    index = (previous - closest.cbegin() + (cycle ? 1 : 0)) % closest.size();
+            }
+            const TraceHit &selected = *closest[index];
+            const auto *seg = selected.packet;
+            packet_num_ = seg->num;
+            original_frame_ = seg->dup_orig_frame;
+            if (cycle) {
+                last_pick_position_ = pos;
+                last_pick_frame_ = packet_num_;
+            }
+            tracer_->position->setCoords(selected.timestamp, std::clamp(sp->yAxis->pixelToCoord(pos.y()),
+                                                                   selected.low, selected.high));
+            tracer_->setVisible(true);
+            hint << tr("Frame %1").arg(packet_num_)
+                 << tr("%1 s, Len %2, Seq %3, ACK %4, Win %5").arg(selected.timestamp, 0, 'g', 9)
+                    .arg(seg->th_seglen).arg(seg->th_seq).arg(seg->th_ack).arg(seg->th_win);
+            if (selected.sack_block > 0)
+                hint << tr("SACK %1 [%2, %3)").arg(selected.sack_block).arg(selected.low, 0, 'f', 0)
+                        .arg(selected.high, 0, 'f', 0);
+            else if (selected.sack_block == 0)
+                hint << tr("ACK %1").arg(uint32_t(seg->th_ack - seq_offset_));
+            else if (seq_offset_)
+                hint << tr("Graph Seq %1").arg(uint32_t(seg->th_seq - seq_offset_));
+            if (auto type = retransmissionType(seg->analysis_flags))
+                hint << event_graphs_[*type]->name();
+            if (seg->analysis_flags & TCP_A_OUT_OF_ORDER) hint << event_graphs_[OutOfOrder]->name();
+            if (seg->analysis_flags & TCP_A_ZERO_WINDOW_PROBE) hint << event_graphs_[WindowProbe]->name();
+            if (original_frame_) hint << tr("First captured copy: frame %1").arg(original_frame_);
+            if (closest.size() > 1) hint << tr("%1/%2 overlapping frames; click to cycle").arg(index + 1).arg(closest.size());
+        }
+        auto next = std::upper_bound(window_intervals_.cbegin(), window_intervals_.cend(), time,
+                [](double t, const WindowInterval &w) { return t < w.start; });
+        if (next != window_intervals_.cbegin()) {
+            const auto &w = *std::prev(next);
+            if (time <= w.end) {
+                window_first_frame_ = w.first_frame;
+                window_last_frame_ = w.last_frame;
+                hint << tr("Receiver zero window: %1 s from frame %2, %3 probes")
+                        .arg(w.end - w.start, 0, 'g', 9).arg(w.first_frame).arg(w.probes);
+                if (!w.last_frame)
+                    hint << tr("Through end of capture");
+                else if (w.reset)
+                    hint << tr("Reset in frame %1").arg(w.last_frame);
+                else
+                    hint << tr("Reopened in frame %1").arg(w.last_frame);
+            }
+        }
+    }
+    if (hint.isEmpty())
+        hint << tr("Click a segment to select its frame. Right-click to set measurement cursors.") << stream_desc_;
+    ui->hintLabel->setText(hint.join(QStringLiteral("   ·   ")));
+    sp->replot(QCustomPlot::rpQueuedReplot);
+}
+
 void TCPStreamDialog::fillTcptrace()
 {
     QString dlg_title = tr("Sequence Numbers (tcptrace)") + streamDescription();
@@ -1129,70 +1413,97 @@ void TCPStreamDialog::fillTcptrace()
     QVector<double> dup_ack_time, dup_ack;
     QVector<double> zero_win_time, zero_win;
 
-    for (struct segment *seg = graph_.segments; seg != NULL; seg = seg->next) {
-        double ts = nstime_to_sec(&seg->rel_ts) - ts_offset_;
-        if (compareHeaders(seg)) {
-            double half = seg->th_seglen / 2.0;
-            double center = seg->th_seq - seq_offset_ + half;
-
-            // Add forward direction to base_graph_ (to select data packets)
-            // Forward direction: seq + data
+    const bool show_events = ui->eventsCheckBox->isChecked();
+    const bool show_windows = ui->windowBandsCheckBox->isChecked();
+    std::optional<WindowInterval> closed_window;
+    for (auto *seg : std::as_const(timeline_)) {
+        const double ts = nstime_to_sec(&seg->rel_ts) - ts_offset_;
+        const bool forward = compareHeaders(seg);
+        const double seq = seg->th_seq - seq_offset_;
+        const double ackno = seg->th_ack - seq_offset_;
+        const double center = forward ? seq + seg->th_seglen / 2.0 : ackno;
+        const bool advertises = !forward && (seg->th_flags & TH_ACK) &&
+                !(seg->th_flags & (TH_SYN | TH_RST | TH_FIN));
+        bool reopened = false;
+        if (show_windows) {
+            if (closed_window && ((advertises && seg->th_win) || (seg->th_flags & TH_RST))) {
+                closed_window->end = ts;
+                closed_window->last_frame = seg->num;
+                closed_window->reset = (seg->th_flags & TH_RST) != 0;
+                reopened = !closed_window->reset;
+                window_intervals_.append(*closed_window);
+                closed_window.reset();
+            } else if (advertises && !seg->th_win && !closed_window) {
+                closed_window = WindowInterval{ts, ts, seg->num, 0, 0, false};
+            }
+            if (closed_window && forward && (seg->analysis_flags & TCP_A_ZERO_WINDOW_PROBE))
+                ++closed_window->probes;
+        }
+        if (forward) {
             pkt_time.append(ts);
             pkt_seqnums.append(center);
-
-            // QCP doesn't have a segment graph type. For now, fake
-            // it with error bars.
             if (seg->th_seglen > 0) {
                 sb_time.append(ts);
                 sb_center.append(center);
-                sb_span.append(half);
+                sb_span.append(seg->th_seglen / 2.0);
             }
-
-            // Look for zero window sizes.
-            // Should match the TCP_A_ZERO_WINDOW test in packet-tcp.c.
-            if (seg->th_win == 0 && (seg->th_flags & (TH_RST|TH_FIN|TH_SYN)) == 0) {
+            trace_hits_.append({ts, seq, seq + seg->th_seglen, seg, -1});
+            if (seg->th_win == 0 && !(seg->th_flags & (TH_RST | TH_FIN | TH_SYN))) {
                 zero_win_time.append(ts);
                 zero_win.append(center);
             }
         } else {
-            // Reverse direction: ACK + RWIN
-            if (! (seg->th_flags & TH_ACK)) {
-                // SYNs and RSTs do not necessarily have ACKs
+            if (!(seg->th_flags & TH_ACK))
                 continue;
-            }
-            double ackno = seg->th_ack - seq_offset_;
-            // add SACK segments to sack, sack2, and selectable packet graph
             for (int i = 0; i < seg->num_sack_ranges; ++i) {
-                double half = seg->sack_right_edge[i] - seg->sack_left_edge[i];
-                half = half/2.0;
-                double center = seg->sack_left_edge[i] - seq_offset_ + half;
+                const double low = seg->sack_left_edge[i] - seq_offset_;
+                const double span = uint32_t(seg->sack_right_edge[i] - seg->sack_left_edge[i]);
+                const double mid = low + span / 2;
                 if (i == 0) {
                     sack_time.append(ts);
-                    sack_center.append(center);
-                    sack_span.append(half);
-                    if (allow_sack_select) {
-                        pkt_time.append(ts);
-                        pkt_seqnums.append(center);
-                    }
+                    sack_center.append(mid);
+                    sack_span.append(span / 2);
                 } else {
                     sack2_time.append(ts);
-                    sack2_center.append(center);
-                    sack2_span.append(half);
+                    sack2_center.append(mid);
+                    sack2_span.append(span / 2);
                 }
+                if (allow_sack_select)
+                    trace_hits_.append({ts, low, low + span, seg, i + 1});
             }
-            // If ackno is the same as our last one mark it as a duplicate.
-            //   (but don't mark window updates as duplicate acks)
-            if (ack.size() > 0 && ack.last() == ackno
-                  && rwin.last() == ackno + seg->th_win) {
+            const double previous = ack.isEmpty() ? ackno : ack.last();
+            trace_hits_.append({ts, std::min(previous, ackno), std::max(previous, ackno), seg, 0});
+            if (seg->analysis_flags & TCP_A_DUPLICATE_ACK) {
                 dup_ack_time.append(ts);
                 dup_ack.append(ackno);
             }
-            // Also add reverse packets to the ack_graph_
             ackrwin_time.append(ts);
             ack.append(ackno);
             rwin.append(ackno + seg->th_win);
         }
+        if (show_events) {
+            const auto mark = [&](TraceEvent event) { event_graphs_[event]->addData(ts, center); };
+            if (forward) {
+                if (auto type = retransmissionType(seg->analysis_flags))
+                    mark(*type);
+                if (seg->analysis_flags & TCP_A_OUT_OF_ORDER)
+                    mark(OutOfOrder);
+            }
+            if (seg->dup_orig_frame)
+                mark(CaptureDuplicate);
+        }
+        if (show_windows && forward && (seg->analysis_flags & TCP_A_ZERO_WINDOW_PROBE))
+            event_graphs_[WindowProbe]->addData(ts, center);
+        if (reopened)
+            event_graphs_[WindowReopened]->addData(ts, center);
     }
+    if (closed_window) {
+        closed_window->end = std::max(closed_window->start, capture_end_ - ts_offset_);
+        window_intervals_.append(*closed_window);
+    }
+    drawWindowIntervals();
+    for (auto *graph : event_graphs_)
+        graph->setVisible(!graph->data()->isEmpty());
     base_graph_->setData(pkt_time, pkt_seqnums, true);
     ack_graph_->setData(ackrwin_time, ack, true);
     seg_graph_->setData(sb_time, sb_center, true);
@@ -2046,7 +2357,7 @@ QRectF TCPStreamDialog::getZoomRanges(QRect zoom_rect)
 
 void TCPStreamDialog::showContextMenu(const QPoint& pos)
 {
-    if (ui->streamPlot->legend->selectTest(pos, false) >= 0) {
+    if (ui->streamPlot->legend->visible() && ui->streamPlot->legend->selectTest(pos, false) >= 0) {
         // XXX - Should we check if the legend is visible before showing
         // its context menu instead of the main context menu?
         QMenu *menu = new QMenu(this);
@@ -2061,7 +2372,18 @@ void TCPStreamDialog::showContextMenu(const QPoint& pos)
         menu->addAction(tr("Move to bottom right"), this, &TCPStreamDialog::moveLegend)->setData((Qt::AlignBottom|Qt::AlignRight).toInt());
         menu->popup(ui->streamPlot->mapToGlobal(pos));
     } else {
-        ctx_menu_.popup(ui->streamPlot->mapToGlobal(pos));
+        auto *sp = ui->streamPlot;
+        const bool inside = sp->axisRect()->rect().contains(pos);
+        context_time_ = sp->xAxis->pixelToCoord(pos.x()) + ts_offset_;
+        cursor_a_action_->setEnabled(inside && hasTimeAxis());
+        cursor_b_action_->setEnabled(inside && hasTimeAxis());
+        clear_cursors_action_->setEnabled(cursor_times_[0] || cursor_times_[1]);
+        if (graph_.type == GRAPH_TSEQ_TCPTRACE)
+            pickTracePacket(pos, false);
+        original_action_->setVisible(graph_.type == GRAPH_TSEQ_TCPTRACE && original_frame_ && !file_closed_);
+        window_first_action_->setVisible(graph_.type == GRAPH_TSEQ_TCPTRACE && window_first_frame_ && !file_closed_);
+        window_last_action_->setVisible(graph_.type == GRAPH_TSEQ_TCPTRACE && window_last_frame_ && !file_closed_);
+        ctx_menu_.popup(sp->mapToGlobal(pos));
     }
 }
 
@@ -2075,6 +2397,8 @@ void TCPStreamDialog::graphClicked(QMouseEvent *event)
             if (sp->axisRect()->rect().contains(event->pos())) {
                 sp->setCursor(QCursor(Qt::ClosedHandCursor));
             }
+            if (graph_.type == GRAPH_TSEQ_TCPTRACE)
+                pickTracePacket(event->pos(), true);
             on_actionGoToPacket_triggered();
         } else {
             if (!rubber_band_) {
@@ -2155,6 +2479,10 @@ void TCPStreamDialog::mouseMoved(QMouseEvent *event)
     }
     sp->setCursor(QCursor(shape));
 
+    if (graph_.type == GRAPH_TSEQ_TCPTRACE && mouse_drags_) {
+        pickTracePacket(event ? event->pos() : QPoint(-1, -1), false);
+        return;
+    }
     QString hint = "<small><i>";
     if (mouse_drags_) {
         double tr_key = tracer_->position->key();
@@ -2167,7 +2495,6 @@ void TCPStreamDialog::mouseMoved(QMouseEvent *event)
         if (event && tracer_->graph() && tracer_->position->axisRect()->rect().contains(event->pos())) {
             switch (graph_.type) {
             case GRAPH_TSEQ_STEVENS:
-            case GRAPH_TSEQ_TCPTRACE:
             case GRAPH_THROUGHPUT:
             case GRAPH_WSCALE:
                 packet_seg = time_stamp_map_.value(tr_key, NULL);
@@ -2307,7 +2634,7 @@ void TCPStreamDialog::on_graphTypeComboBox_currentIndexChanged(int index)
     graph_.type = static_cast<tcp_graph_type>(ui->graphTypeComboBox->itemData(index).toInt());
     showWidgetsForGraphType();
 
-    fillGraph(/*reset_axes=*/true, /*set_focus=*/false);
+    changeGraphAxes();
 }
 
 void TCPStreamDialog::on_resetButton_clicked()
@@ -2408,7 +2735,7 @@ void TCPStreamDialog::on_samplingMethodComboBox_currentIndexChanged(int index)
 
 void TCPStreamDialog::on_bySeqNumberCheckBox_stateChanged(int /* state */)
 {
-    fillGraph(/*reset_axes=*/true, /*set_focus=*/false);
+    changeGraphAxes();
 }
 
 void TCPStreamDialog::on_showSegLengthCheckBox_stateChanged(int state)

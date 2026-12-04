@@ -67,6 +67,12 @@ jobs:
           trap 'rm -f build/run/Wireshark.app/Contents/MacOS/field_distribution_integration' EXIT
           python test/qt/run_field_distribution_test.py --build-dir build
 
+      - name: Test TCP stream graph selection and measurements
+        shell: bash
+        run: |
+          trap 'rm -f build/run/Wireshark.app/Contents/MacOS/tcp_trace_graph_integration' EXIT
+          python test/qt/run_tcp_trace_graph_test.py --build-dir build
+
       - name: Test packet comparison and item-view rendering
         shell: bash
         run: |

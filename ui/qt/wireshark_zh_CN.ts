@@ -15667,6 +15667,138 @@ This will restart all Lua scripts and may affect capture analysis.</source>
 <context>
     <name>TCPStreamDialog</name>
     <message>
+        <source>Analysis events</source>
+        <translation>分析事件</translation>
+    </message>
+    <message>
+        <source>Zero-window intervals</source>
+        <translation>零窗口区间</translation>
+    </message>
+    <message>
+        <source>Retransmission</source>
+        <translation>重传</translation>
+    </message>
+    <message>
+        <source>Fast retransmission</source>
+        <translation>快速重传</translation>
+    </message>
+    <message>
+        <source>Spurious retransmission</source>
+        <translation>疑似伪重传</translation>
+    </message>
+    <message>
+        <source>Out of order</source>
+        <translation>乱序</translation>
+    </message>
+    <message>
+        <source>Capture duplicate</source>
+        <translation>重复采集</translation>
+    </message>
+    <message>
+        <source>Zero-window probe</source>
+        <translation>零窗口探测</translation>
+    </message>
+    <message>
+        <source>Window reopened</source>
+        <translation>窗口重新开放</translation>
+    </message>
+    <message>
+        <source>Set cursor A here</source>
+        <translation>在此设置游标 A</translation>
+    </message>
+    <message>
+        <source>Set cursor B here</source>
+        <translation>在此设置游标 B</translation>
+    </message>
+    <message>
+        <source>Clear measurement</source>
+        <translation>清除测量</translation>
+    </message>
+    <message>
+        <source>Go to first captured copy</source>
+        <translation>跳转到首次捕获的帧</translation>
+    </message>
+    <message>
+        <source>Go to zero-window announcement</source>
+        <translation>跳转到零窗口通告帧</translation>
+    </message>
+    <message>
+        <source>Go to zero-window interval end</source>
+        <translation>跳转到零窗口区间结束帧</translation>
+    </message>
+    <message>
+        <source>%1 = %2 s</source>
+        <translation>%1 = %2 秒</translation>
+    </message>
+    <message>
+        <source>Elapsed %1 s</source>
+        <translation>经过 %1 秒</translation>
+    </message>
+    <message>
+        <source>ACK advance %1 B</source>
+        <translation>累计 ACK 推进 %1 字节</translation>
+    </message>
+    <message>
+        <source>ACK baseline unavailable</source>
+        <translation>缺少起点 ACK</translation>
+    </message>
+    <message>
+        <source>Retransmissions %1</source>
+        <translation>重传 %1 次</translation>
+    </message>
+    <message>
+        <source>TCP sequence analysis disabled</source>
+        <translation>TCP 序列号分析已关闭</translation>
+    </message>
+    <message>
+        <source>Frame %1</source>
+        <translation>帧 %1</translation>
+    </message>
+    <message>
+        <source>%1 s, Len %2, Seq %3, ACK %4, Win %5</source>
+        <translation>%1 秒，Len %2，Seq %3，ACK %4，Win %5</translation>
+    </message>
+    <message>
+        <source>SACK %1 [%2, %3)</source>
+        <translation>SACK %1 [%2, %3)</translation>
+    </message>
+    <message>
+        <source>ACK %1</source>
+        <translation>ACK %1</translation>
+    </message>
+    <message>
+        <source>Graph Seq %1</source>
+        <translation>图中 Seq %1</translation>
+    </message>
+    <message>
+        <source>First captured copy: frame %1</source>
+        <translation>首次捕获于帧 %1</translation>
+    </message>
+    <message>
+        <source>%1/%2 overlapping frames; click to cycle</source>
+        <translation>重叠帧 %1/%2，再次点击可切换</translation>
+    </message>
+    <message>
+        <source>Receiver zero window: %1 s from frame %2, %3 probes</source>
+        <translation>接收端零窗口持续 %1 秒，始于帧 %2，探测 %3 次</translation>
+    </message>
+    <message>
+        <source>Through end of capture</source>
+        <translation>持续至抓包结束</translation>
+    </message>
+    <message>
+        <source>Reset in frame %1</source>
+        <translation>帧 %1 复位连接</translation>
+    </message>
+    <message>
+        <source>Reopened in frame %1</source>
+        <translation>帧 %1 重新开放窗口</translation>
+    </message>
+    <message>
+        <source>Click a segment to select its frame. Right-click to set measurement cursors.</source>
+        <translation>点击图中线段可选中对应帧。右键可设置测量游标。</translation>
+    </message>
+    <message>
         <source>Dialog</source>
         <translation>对话框</translation>
     </message>

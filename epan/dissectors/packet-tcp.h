@@ -79,6 +79,31 @@ struct mptcpheader {
 	uint64_t mh_dsn;
 };
 
+#define TCP_A_RETRANSMISSION          0x0001
+#define TCP_A_LOST_PACKET             0x0002
+#define TCP_A_ACK_LOST_PACKET         0x0004
+#define TCP_A_KEEP_ALIVE              0x0008
+#define TCP_A_DUPLICATE_ACK           0x0010
+#define TCP_A_ZERO_WINDOW             0x0020
+#define TCP_A_ZERO_WINDOW_PROBE       0x0040
+#define TCP_A_ZERO_WINDOW_PROBE_ACK   0x0080
+#define TCP_A_KEEP_ALIVE_ACK          0x0100
+#define TCP_A_OUT_OF_ORDER            0x0200
+#define TCP_A_FAST_RETRANSMISSION     0x0400
+#define TCP_A_WINDOW_UPDATE           0x0800
+#define TCP_A_WINDOW_FULL             0x1000
+#define TCP_A_REUSED_PORTS            0x2000
+#define TCP_A_SPURIOUS_RETRANSMISSION 0x4000
+
+/* This flag for desegment_tcp to exclude segments with previously
+ * seen sequence numbers.
+ * It is from the perspective of Wireshark's reassembler, whereas
+ * the other flags above are from the perspective of the sender.
+ * (E.g., TCP_A_RETRANSMISSION or TCP_A_SPURIOUS_RETRANSMISSION
+ * can be set even when first appearance in the capture file.)
+ */
+#define TCP_A_OLD_DATA                0x8000
+
 /* the tcp header structure, passed to tap listeners */
 typedef struct tcpheader {
 	uint32_t th_rawseq;  /* raw value */
@@ -110,6 +135,7 @@ typedef struct tcpheader {
 
 	uint32_t th_dup_count;      /* capture-level duplicate count (0 = not checked) */
 	uint32_t th_dup_orig_frame; /* frame number of first occurrence in dedup group */
+	uint16_t th_analysis_flags; /* TCP_A_* for this segment */
 } tcp_info_t;
 
 /*
@@ -176,7 +202,7 @@ struct tcp_acked {
 
 	nstime_t rto_ts;	/* Time since previous packet for
 				   retransmissions. */
-	uint16_t flags; /* see TCP_A_* in packet-tcp.c */
+	uint16_t flags; /* see TCP_A_* above */
 	bool partial_ack; /* true when acknowledging data
 				 and not a full segment */
 	bool iskarn; /* true when this ACK is ambiguous according to Karn */
@@ -389,7 +415,7 @@ typedef struct _tcp_flow_t {
 	bool closing_initiator_rst; /* tracking who sent TCP RST first */
 	tcp_analyze_seq_flow_info_t* tcp_analyze_seq_info;
 
-	/* see TCP_A_* in packet-tcp.c */
+	/* see TCP_A_* above */
 	uint32_t lastsegmentflags;
 
 	/* The next (largest) sequence number after all segments seen so far.

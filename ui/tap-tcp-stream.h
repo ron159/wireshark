@@ -70,6 +70,8 @@ struct segment {
     address  ip_src;            /**< Source IP address */
     address  ip_dst;            /**< Destination IP address */
 
+    uint16_t analysis_flags;    /**< TCP sequence analysis flags reported for this frame */
+    uint32_t dup_orig_frame;    /**< Original frame of a capture duplicate, or zero */
     bool    ack_karn;           /**< True if this ACK is ambiguous under Karn's algorithm (i.e. acknowledges a retransmit) */
 
     uint8_t  num_sack_ranges;                        /**< Number of valid SACK ranges present in this segment */

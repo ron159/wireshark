@@ -81,6 +81,11 @@
     </widget>
    </item>
    <item>
+    <widget class="QLabel" name="measurementLabel">
+     <property name="wordWrap"><bool>true</bool></property>
+    </widget>
+   </item>
+   <item>
     <layout class="QHBoxLayout" name="horizontalLayout">
      <item>
       <widget class="QLabel" name="label">
@@ -124,6 +129,7 @@
      </item>
      <item>
       <widget class="QCheckBox" name="selectSACKsCheckBox">
+       <property name="checked"><bool>true</bool></property>
        <property name="focusPolicy">
         <enum>Qt::TabFocus</enum>
        </property>
@@ -133,6 +139,18 @@
        <property name="text">
         <string>Select SACKs</string>
        </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QCheckBox" name="eventsCheckBox">
+       <property name="text"><string>Analysis events</string></property>
+       <property name="checked"><bool>true</bool></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QCheckBox" name="windowBandsCheckBox">
+       <property name="text"><string>Zero-window intervals</string></property>
+       <property name="checked"><bool>true</bool></property>
       </widget>
      </item>
      <item>
