@@ -3103,6 +3103,10 @@ Relative to reference: n/a (outside reference range)</source>
 <context>
     <name>DistributionDialog</name>
     <message>
+        <source>Click a value to filter the packet list within this distribution.</source>
+        <translation>点击一个值，即可在本次统计范围内过滤数据包列表。</translation>
+    </message>
+    <message>
         <source>Dialog</source>
         <translation>对话框</translation>
     </message>
@@ -11574,8 +11578,8 @@ Pause following before sorting, or convert to a regular column.</source>
         <translation>全部折叠</translation>
     </message>
     <message>
-        <source>Distribution…</source>
-        <translation>分布…</translation>
+        <source>View Value Distribution…</source>
+        <translation>查看值分布…</translation>
     </message>
     <message>
         <source>Copy</source>

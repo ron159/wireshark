@@ -270,9 +270,9 @@ void MainWindow::setDisplayFilter(QString filter, FilterAction::Action action, F
     emit filterAction(filter, action, filterType);
 }
 
-void MainWindow::showDistributionDialog(const QString &fields)
+void MainWindow::showDistributionDialog(const QString &fields, bool from_packet_details)
 {
-    DistributionDialog *dis_dialog = new DistributionDialog(*this, capture_file_, fields);
+    DistributionDialog *dis_dialog = new DistributionDialog(*this, capture_file_, fields, from_packet_details);
     dis_dialog->show();
     connect(dis_dialog, &DistributionDialog::filterAction, this, &MainWindow::filterAction);
     connect(dis_dialog, &DistributionDialog::showIOGraph, this, &MainWindow::showIOGraphDialogForFilters);

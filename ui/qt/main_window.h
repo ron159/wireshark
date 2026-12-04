@@ -218,8 +218,9 @@ public slots:
     /**
      * @brief Opens the Distribution statistics dialog.
      * @param fields Comma-separated field list to prefill; empty for none.
+     * @param from_packet_details Use the applied display filter and enable click-to-filter.
      */
-    void showDistributionDialog(const QString &fields = QString());
+    void showDistributionDialog(const QString &fields = QString(), bool from_packet_details = false);
 
     /**
      * @brief Opens the Distribution statistics dialog for a stat command.

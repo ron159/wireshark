@@ -35,6 +35,7 @@
 #include <ui/qt/filter_action.h>
 #include <ui/qt/follow_stream_action.h>
 #include <ui/qt/main_window.h>
+#include <ui/qt/wireshark_dialog.h>
 #include <ui/qt/io_graph_action.h>
 #include <ui/qt/plot_action.h>
 #include <ui/qt/protocol_preferences_menu.h>
@@ -389,10 +390,15 @@ void ProtoTree::contextMenuEvent(QContextMenuEvent *event)
     if (abbrev.isEmpty())
         isDistributable = false;
 
-    action = ctx_menu->addAction(tr("Distribution…"), [this, abbrev]() {
-        emit showDistributionDialog(abbrev);
+    MainWindow *main_window = mainApp->mainWindow();
+    auto *packet_dialog = qobject_cast<WiresharkDialog *>(window());
+    action = ctx_menu->addAction(tr("View Value Distribution…"), this, [main_window, packet_dialog, abbrev]() {
+        if ((!packet_dialog || !packet_dialog->fileClosed()) && main_window->captureFile()->isValid()) {
+            main_window->showDistributionDialog(abbrev, true);
+        }
     });
-    action->setEnabled(isDistributable);
+    action->setEnabled(isDistributable && main_window && main_window->captureFile()->isValid()
+                       && (!packet_dialog || !packet_dialog->fileClosed()));
 
     submenu = ctx_menu->addMenu(tr("Copy"));
     submenu->setToolTipsVisible(true);

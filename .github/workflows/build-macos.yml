@@ -61,6 +61,12 @@ jobs:
           trap 'rm -f build/run/Wireshark.app/Contents/MacOS/follow_stream_filter_test' EXIT
           python test/qt/run_follow_stream_filter_test.py --build-dir build 2>&1 | tee build/follow-stream-filter-test.log
 
+      - name: Test field distributions from packet details
+        shell: bash
+        run: |
+          trap 'rm -f build/run/Wireshark.app/Contents/MacOS/field_distribution_integration' EXIT
+          python test/qt/run_field_distribution_test.py --build-dir build
+
       - name: Test packet comparison and item-view rendering
         shell: bash
         run: |

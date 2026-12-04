@@ -50,8 +50,9 @@ public:
      * @param cf     Capture file whose packets are counted.
      * @param fields Comma-separated field list to fill in, may be empty. Valid
      *               fields are applied once the dialog is shown.
+     * @param from_packet_details Start with the packet list's filter and let clicks filter it.
      */
-    DistributionDialog(QWidget &parent, CaptureFile &cf, const QString &fields);
+    DistributionDialog(QWidget &parent, CaptureFile &cf, const QString &fields, bool from_packet_details);
 
     /**
      * @brief Destroys the dialog.
@@ -141,6 +142,9 @@ private:
      * @return The rows of the source model, in the order the view shows them.
      */
     QList<int> sourceRows(bool selected_only) const;
+
+    /** Returns a row's filter restricted to the last applied distribution scope. */
+    QString scopedRowFilter(int source_row) const;
 
     /**
      * @brief Puts the percent bar delegate on the current Percent column.

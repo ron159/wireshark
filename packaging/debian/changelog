@@ -1,3 +1,10 @@
+wireshark (5.1.12) UNRELEASED; urgency=low
+
+  * Show field value distributions for displayed packets and filter by
+    clicking a value in the table.
+
+ -- ron <ron159@users.noreply.github.com>  Sat, 05 Dec 2026 00:00:00 +0800
+
 wireshark (5.1.11) UNRELEASED; urgency=low
 
   * Refresh Android capture interfaces when ADB devices change, without

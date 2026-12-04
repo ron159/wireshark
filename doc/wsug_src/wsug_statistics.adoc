@@ -781,7 +781,9 @@ respective counts and percentages. Additionally, an Entropy value (Normalized Sh
 Every field type is supported except protocol items and text-only labels.
 
 You can launch it directly from the Statistics menu, or by a right-click on a field in the packet
-details tree, which opens the dialog with that field already entered. The dialog is also available in
+details tree. Choose *View Value Distribution…* to count the selected field in the displayed packets.
+Click a value in the table to filter the main packet list within the distribution's applied filter.
+Click another value to switch to it within the same scope. The dialog is also available in
 Stratoshark, where it counts events instead of packets.
 
 The dialog has the following controls:
