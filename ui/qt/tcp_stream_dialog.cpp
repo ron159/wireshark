@@ -2387,9 +2387,9 @@ void TCPStreamDialog::fillWindowScale()
         if (details && window) {
             room_time.append(ts);
             room.append(*window > flight ? *window - flight : 0U);
-            const bool near = *window && uint64_t(flight) * 10 >= uint64_t(*window) * 9 && !(seg->th_flags & TH_RST);
-            if (near && !pressure_start) pressure_start = ts;
-            if (!near && pressure_start) {
+            const bool window_nearly_full = *window && uint64_t(flight) * 10 >= uint64_t(*window) * 9 && !(seg->th_flags & TH_RST);
+            if (window_nearly_full && !pressure_start) pressure_start = ts;
+            if (!window_nearly_full && pressure_start) {
                 if (ts > *pressure_start)
                     periods_->ranges.append({*pressure_start, ts, StreamPeriods::WindowPressure, 0});
                 pressure_start.reset();
