@@ -1,3 +1,13 @@
+wireshark (5.1.16) UNRELEASED; urgency=medium
+
+  * Backport upstream fixes for wireless dissection, fragment reassembly,
+    DNS, HTTP/2, HTTP/3, DTLS, and capture file handling.
+  * Bound display filter compilation and decode XOR without copying subtrees.
+  * Preserve profile settings when copying profiles and defer automatic
+    switching while a modal dialog is open.
+
+ -- ron <ron159@users.noreply.github.com>  Sat, 05 Dec 2026 23:36:08 +0800
+
 wireshark (5.1.15) UNRELEASED; urgency=low
 
   * Open TCP stream graphs and jump to evidence frames from Conversations.
