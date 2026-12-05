@@ -442,8 +442,8 @@ void IOGraphDialog::inspectRange(const QCPRange &axis_range)
                 item->setData(Qt::UserRole, v->stream);
                 item->setData(Qt::UserRole + 1, v->tcp);
                 item->setData(Qt::UserRole + 2, QVariant::fromValue((uint64_t(v->tcp) << 32) | v->stream));
-                item->setData(Qt::UserRole + 3, v->b.packets);
-                item->setData(Qt::UserRole + 4, v->a.packets);
+                item->setData(Qt::UserRole + 3, static_cast<qulonglong>(v->b.packets));
+                item->setData(Qt::UserRole + 4, static_cast<qulonglong>(v->a.packets));
                 if (v == keep) selection = row_index;
             }
             if (!values.isEmpty()) ranking->setCurrentCell(selection, 0);
