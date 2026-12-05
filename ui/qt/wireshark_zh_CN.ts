@@ -5918,7 +5918,7 @@ Relative to reference: n/a (outside reference range)</source>
     </message>
     <message>
         <source>Time</source>
-        <translation>时间</translation>
+        <translation>Time</translation>
     </message>
     <message>
         <source>Add P95/P99</source>
@@ -44596,6 +44596,10 @@ gtk:&lt;十六进制 256 位密钥&gt;
         <location filename="preference_translation_strings.h" line="4519"/>
         <source>ptk|gtk:&lt;hexadecimal 256 bit key&gt;</source>
         <translation>ptk|gtk:&lt;十六进制 256 位密钥&gt;</translation>
+    </message>
+    <message>
+        <source>Conversation graph</source>
+        <translation>会话图</translation>
     </message>
 </context>
 <context>

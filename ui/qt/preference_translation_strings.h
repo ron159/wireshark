@@ -729,6 +729,7 @@ QT_TRANSLATE_NOOP("Preferences", "Controls the display of the command being run 
 QT_TRANSLATE_NOOP("Preferences", "Controls the display of the session's client username in the info column.  This is only displayed if the packet containing it was seen during this capture session.")
 QT_TRANSLATE_NOOP("Preferences", "Controls the display of the session's server username in the info column.  This is only displayed if the packet containing it was seen during this capture session.")
 QT_TRANSLATE_NOOP("Preferences", "Controls the display of the session's username in the info column.  This is only displayed if the packet containing it was seen during this capture session.")
+QT_TRANSLATE_NOOP("Preferences", "Conversation graph")
 QT_TRANSLATE_NOOP("Preferences", "Convert old protocol names to wireshark dissector names")
 QT_TRANSLATE_NOOP("Preferences", "Corrigendum 2 Version")
 QT_TRANSLATE_NOOP("Preferences", "Count of decimal places for values of type 1")
