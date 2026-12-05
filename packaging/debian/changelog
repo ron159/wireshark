@@ -1,3 +1,13 @@
+wireshark (5.1.15) UNRELEASED; urgency=low
+
+  * Open TCP stream graphs and jump to evidence frames from Conversations.
+  * Show directional traffic in conversation timelines and open a graph
+    for a selected range without changing the saved I/O graph profile.
+  * Search interval conversation rankings and compare rates across intervals.
+  * Improve graph controls and avoid the affected macOS Qt accessibility build.
+
+ -- ron <ron159@users.noreply.github.com>  Sat, 05 Dec 2026 16:38:50 +0800
+
 wireshark (5.1.14) UNRELEASED; urgency=low
 
   * Add interval diagnostics to TCP stream and I/O graphs, percentile

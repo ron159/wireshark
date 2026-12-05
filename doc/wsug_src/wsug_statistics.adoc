@@ -229,8 +229,15 @@ The btn:[Copy] button will copy the list values to the clipboard in CSV
 exported without special formatting, but this can be enabled if needed.
 
 The btn:[Follow Stream...] button will show the stream contents as described
-in <<ChAdvFollowStream>> dialog. The btn:[Graph...] button will show a
-Time Sequence graph as described in <<ChStatTCPStreamGraphs>>.
+in <<ChAdvFollowStream>> dialog. Select one TCP conversation and use btn:[TCP Stream Graph…] to open its
+Time Sequence graph (<<ChStatTCPStreamGraphs>>). The packet list keeps its display
+filter. Press kbd:[Space] in a TCP row, or choose _TCP evidence_ from its context
+menu, to see retransmissions, resets, and zero-window episodes. Select a frame
+link to inspect the corresponding packet.
+
+Darker bands in the start and duration columns indicate busier periods within a
+conversation. Hover over a band to read the bytes sent in each direction. Drag
+horizontally across a row’s timeline to open its I/O graph at that time range.
 
 The btn:[I/O Graphs...] will open the I/O Graph dialog described in
 <<ChStatIOGraphs>>, with the selected conversations.
@@ -430,6 +437,13 @@ btn:[Save as...] lets you save the data as text, CSV, YAML, or XML.
 === The “I/O Graphs” Window
 
 Lets you plot packet and protocol data in a variety of ways.
+
+In _Analyze range_, open the _Top conversations_ tab to rank traffic in the
+selected interval. Use the standard Find shortcut to search all matching
+conversations by address, port, or stream filter. Changing the ranking keeps the
+selected conversation visible. After setting a baseline A, choose _Largest rate
+increase (B − A)_ to compare each conversation’s average bit rate across the
+two intervals, including conversations present in only one interval.
 
 .The “I/O Graphs” window
 image::images/ws-stats-iographs.png[{screenshot-attrs}]

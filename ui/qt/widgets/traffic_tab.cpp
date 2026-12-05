@@ -407,25 +407,8 @@ void TrafficTab::doCurrentIndexChange(const QModelIndex & cur, const QModelIndex
 
 void TrafficTab::doSelectionChange(const QItemSelection &, const QItemSelection &)
 {
-    int tabId = -1;
-
-    QTreeView * tree = qobject_cast<QTreeView *>(currentWidget());
-    if (tree) {
-        const QModelIndexList indexes = tree->selectionModel()->selectedIndexes();
-        for (const QModelIndex &index : indexes) {
-            const TrafficDataFilterProxy * proxy = qobject_cast<const TrafficDataFilterProxy *>(index.model());
-            if(proxy) {
-                ATapDataModel * model = qobject_cast<ATapDataModel *>(proxy->sourceModel());
-                if(model) {
-                    tabId = _tabs[model->protoId()];
-                    break;
-                }
-            }
-        }
-    }
-
-    if(tabId >= 0)
-        emit tabDataChanged(tabId, 0);
+    if (currentIndex() >= 0)
+        emit tabDataChanged(currentIndex(), 0);
 }
 
 QVariant TrafficTab::currentItemData(int role)

@@ -14,6 +14,7 @@
 #include <wsutil/ws_assert.h>
 
 #include <ui/qt/widgets/qcustomplot.h>
+#include <ui/qt/utils/qt_ui_utils.h>
 
 //#include <QMessageBox>
 
@@ -446,6 +447,13 @@ void IOGraph::recalcGraphData(capture_file* cap_file)
     }
 
     emit requestReplot();
+}
+
+QString IOGraph::formatValue(double value, int precision) const
+{
+    if (formatUnits() == FORMAT_SIZE_UNIT_SECONDS)
+        return gchar_free_to_qstring(format_units(nullptr, value, FORMAT_SIZE_UNIT_SECONDS, FORMAT_SIZE_PREFIX_SI, precision));
+    return QString::number(value, 'g', precision);
 }
 
 format_size_units_e IOGraph::formatUnits() const

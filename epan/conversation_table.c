@@ -735,6 +735,7 @@ add_conversation_table_data_with_conv_id(
         g_hash_table_insert(ch->hashtable, new_key, GUINT_TO_POINTER(conversation_idx));
 
         /* update the conversation struct */
+        is_fwd_direction = true;
         conv_item->tx_frames_total += num_frames;
         conv_item->tx_bytes_total += num_bytes;
         conv_item->filtered = true;
@@ -767,6 +768,10 @@ add_conversation_table_data_with_conv_id(
         }
     }
 
+    if (ts && (ch->flags & CONV_TAP_ACTIVITY) && !(ch->flags & TL_DISPLAY_FILTER_IGNORED) && num_bytes >= 0) {
+        unsigned row = (unsigned)(conv_item - &g_array_index(ch->conv_array, conv_item_t, 0));
+        ((conv_hash_with_activity_t *)ch)->record_activity(ch->user_data, row, ts, (unsigned)num_bytes, is_fwd_direction);
+    }
     if (ts) {
         if (nstime_cmp(ts, &conv_item->stop_time) > 0) {
             memcpy(&conv_item->stop_time, ts, sizeof(conv_item->stop_time));

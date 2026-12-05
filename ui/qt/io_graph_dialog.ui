@@ -14,6 +14,11 @@
    <string>Dialog</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_2">
+   <property name="leftMargin"><number>8</number></property>
+   <property name="topMargin"><number>6</number></property>
+   <property name="rightMargin"><number>8</number></property>
+   <property name="bottomMargin"><number>6</number></property>
+   <property name="spacing"><number>4</number></property>
    <item>
     <widget class="QSplitter" name="splitter">
      <property name="orientation">
@@ -21,6 +26,11 @@
      </property>
      <widget class="QWidget" name="">
       <layout class="QVBoxLayout" name="verticalLayout" stretch="0,0">
+       <property name="leftMargin"><number>0</number></property>
+       <property name="topMargin"><number>0</number></property>
+       <property name="rightMargin"><number>0</number></property>
+       <property name="bottomMargin"><number>0</number></property>
+       <property name="spacing"><number>3</number></property>
        <item>
         <widget class="QCustomPlot" name="ioPlot" native="true">
          <property name="sizePolicy">
@@ -91,19 +101,27 @@
    </item>
    <item>
     <layout class="QHBoxLayout" name="horizontalLayout">
+     <property name="spacing"><number>4</number></property>
      <item>
       <widget class="ListEditButtons" name="editButtons">
       </widget>
      </item>
      <item>
+      <widget class="QPushButton" name="addPercentiles">
+       <property name="text"><string>Add P95/P99</string></property>
+       <property name="toolTip"><string>Add both percentiles using the selected curve’s filter and time field. The default field is frame.time_delta.</string></property>
+      </widget>
+     </item>
+     <item>
       <spacer name="horizontalSpacer_4">
+       <property name="sizeType"><enum>QSizePolicy::Fixed</enum></property>
        <property name="orientation">
         <enum>Qt::Horizontal</enum>
        </property>
        <property name="sizeHint" stdset="0">
         <size>
-         <width>40</width>
-         <height>20</height>
+         <width>6</width>
+         <height>0</height>
         </size>
        </property>
       </spacer>
@@ -144,13 +162,14 @@
      <item><widget class="QRadioButton" name="analyzeRadio"><property name="text"><string>Analyze range</string></property><property name="toolTip"><string>Drag across the graph to inspect time buckets. Press Enter for the visible range.</string></property></widget></item>
      <item>
       <spacer name="horizontalSpacer_3">
+       <property name="sizeType"><enum>QSizePolicy::Fixed</enum></property>
        <property name="orientation">
         <enum>Qt::Horizontal</enum>
        </property>
        <property name="sizeHint" stdset="0">
         <size>
-         <width>40</width>
-         <height>20</height>
+         <width>6</width>
+         <height>0</height>
         </size>
        </property>
       </spacer>
@@ -172,8 +191,8 @@
        </property>
        <property name="sizeHint" stdset="0">
         <size>
-         <width>40</width>
-         <height>20</height>
+         <width>6</width>
+         <height>0</height>
         </size>
        </property>
       </spacer>

@@ -17,6 +17,7 @@
 #include <epan/conversation_table.h>
 
 #include <QAbstractListModel>
+#include "timeline_delegate.h"
 
 /**
  * @brief DataModel for tap user data
@@ -64,7 +65,7 @@ typedef enum {
     DATAMODEL_UNKNOWN       /**< Model type has not been initialised or is unrecognised */
 } dataModelType;
 
-conv_hash_t hash_; /**< Hash table mapping address/port tuples to their conversation or endpoint entries */
+    conv_hash_with_activity_t hash_{}; /**< Hash table mapping address/port tuples to their conversation or endpoint entries */
 
     /**
      * @brief Construct a new ATapDataModel object
@@ -432,6 +433,23 @@ public:
  * count, byte count, timing, and throughput columns. An optional extended
  * TCP column block is appended when the selected protocol is TCP.
  */
+struct TcpEvidenceEvent {
+    enum Kind { Retransmission, Reset, ZeroWindow, Probe };
+    Kind kind;
+    unsigned frame;
+    double startTime;
+    unsigned endFrame = 0;
+    double endTime = 0;
+    unsigned probes = 0;
+    bool endedByReset = false;
+};
+struct TcpConversationEvidence {
+    QList<TcpEvidenceEvent> events;
+    qsizetype openWindow[2] = {-1, -1};
+    unsigned retransmissions = 0;
+    unsigned resets = 0;
+};
+
 class ConversationDataModel : public ATapDataModel
 {
     Q_OBJECT
@@ -558,6 +576,19 @@ public:
      *                    false for microsecond resolution.
      */
     void useNanosecondTimestamps(bool nanoseconds) override;
+    const TcpConversationEvidence *tcpEvidence(unsigned stream) const;
+    QString rowFilter(int row);
+
+protected:
+    tap_packet_cb conversationPacketHandler() override;
+
+private:
+    QHash<unsigned, ConversationActivity> activity_;
+    double initial_bin_width_ = 0.001;
+    QHash<unsigned, TcpConversationEvidence> evidence_;
+    tap_packet_cb tcp_handler_ = nullptr;
+    static tap_packet_status recordTcp(void *, packet_info *, epan_dissect_t *, const void *, tap_flags_t);
+
 };
 
 #endif // ATAP_DATA_MODEL_H

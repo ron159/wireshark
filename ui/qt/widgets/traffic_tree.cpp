@@ -617,6 +617,10 @@ void TrafficTree::customContextMenu(const QPoint &pos)
     if (model)
         isConv = true;
 
+    if (isConv && idx.data(ATapDataModel::ENDPOINT_DATATYPE).toInt() == CONVERSATION_TCP && !actions().isEmpty()) {
+        ctxMenu->addActions(actions());
+        ctxMenu->addSeparator();
+    }
     ctxMenu->addMenu(createActionSubMenu(FilterAction::ActionApply, idx, isConv));
     ctxMenu->addMenu(createActionSubMenu(FilterAction::ActionPrepare, idx, isConv));
     ctxMenu->addMenu(createActionSubMenu(FilterAction::ActionFind, idx, isConv));

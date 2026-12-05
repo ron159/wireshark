@@ -29,6 +29,10 @@ for required in (executables / "Wireshark", executables / "tshark",
                  app / "Contents/Resources/share/wireshark/coloring_rules.jsonc"):
     if not required.exists():
         raise SystemExit(f"Application bundle is missing {required}")
+with (frameworks / "QtCore.framework/Resources/Info.plist").open("rb") as stream:
+    qt_version = plistlib.load(stream)["CFBundleVersion"]
+if qt_version == "6.12.0":
+    raise SystemExit("Qt 6.12.0 has a Cocoa accessibility table lifetime bug. Package with Qt 6.12.1 or later.")
 run("/usr/bin/lipo", str(executables / "Wireshark"), "-verify_arch", "arm64")
 (app / "Contents/Resources/qt.conf").write_text("[Paths]\nPlugins = PlugIns\n")
 

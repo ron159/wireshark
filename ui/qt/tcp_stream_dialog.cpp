@@ -202,7 +202,13 @@ TCPStreamDialog::TCPStreamDialog(QWidget *parent, const CaptureFile& cf, tcp_gra
 
     memset(&graph_, 0, sizeof(graph_));
 
+    setAttribute(Qt::WA_MacSmallSize);
     ui->setupUi(this);
+    connect(ui->hintLabel, &QLabel::linkActivated, this, [this](const QString &link) {
+        if (!pinned_rtt_sample_ || file_closed_ || !cap_file_.isValid()) return;
+        if (link == QStringLiteral("data")) emit goToPacket(pinned_rtt_sample_->data_frame);
+        if (link == QStringLiteral("ack")) emit goToPacket(pinned_rtt_sample_->ack_frame);
+    });
     if (parent) loadGeometry(parent->width() * 2 / 3, parent->height() * 4 / 5);
     setAttribute(Qt::WA_DeleteOnClose, true);
 
@@ -238,6 +244,15 @@ TCPStreamDialog::TCPStreamDialog(QWidget *parent, const CaptureFile& cf, tcp_gra
 
     ui->dragRadioButton->setChecked(mouse_drags_);
 
+    data_action_ = ctx_menu_.addAction(tr("Go to data frame"));
+    ack_action_ = ctx_menu_.addAction(tr("Go to acknowledging frame"));
+    for (auto *action : {data_action_, ack_action_}) {
+        connect(action, &QAction::triggered, this, [this, action]() {
+            const auto frame = action->data().toUInt();
+            if (frame && !file_closed_ && cap_file_.isValid()) emit goToPacket(frame);
+        });
+    }
+    ctx_menu_.addSeparator();
     ctx_menu_.addAction(ui->actionZoomIn);
     ctx_menu_.addAction(ui->actionZoomInX);
     ctx_menu_.addAction(ui->actionZoomInY);
@@ -470,13 +485,11 @@ TCPStreamDialog::TCPStreamDialog(QWidget *parent, const CaptureFile& cf, tcp_gra
     headroom_ = sp->addGraph();
     headroom_->setLineStyle(QCPGraph::lsStepLeft);
     headroom_->setName(tr("Available receive window"));
-    ack_action_ = ctx_menu_.addAction(tr("Go to acknowledging frame"), this, [this]() {
-        if (selected_ack_ && !file_closed_) emit goToPacket(selected_ack_);
-    });
     connect(ui->periodCheck, &QCheckBox::toggled, this, redraw_trace);
     connect(ui->idleMs, &QSpinBox::valueChanged, this, redraw_trace);
     connect(ui->clearMeasure, &QPushButton::clicked, clear_cursors_action_, &QAction::trigger);
     connect(ui->measureRadio, &QRadioButton::toggled, this, [this](bool checked) {
+        ui->buttonBox->button(QDialogButtonBox::Close)->setDefault(!checked);
         if (checked) {
             mouse_drags_ = false;
             ui->streamPlot->setInteractions(QCP::Interactions());
@@ -734,6 +747,10 @@ void TCPStreamDialog::captureEvent(CaptureEvent e)
             // remove the captureFileCallback listener from it here so that
             // it didn't switch to any newly opened files later.
             file_closed_ = true;
+            if (graph_.type == GRAPH_RTT) {
+                pinned_rtt_sample_.reset();
+                mouseMoved(nullptr);
+            }
             disconnect(&cap_file_, &CaptureFile::captureEvent, this, &TCPStreamDialog::captureEvent);
             break;
         default:
@@ -826,6 +843,8 @@ void TCPStreamDialog::fillGraph(bool reset_axes, bool set_focus)
     if (sp->graphCount() < 1) return;
 
     rtt_samples_.clear();
+    pinned_rtt_sample_.reset();
+    ui->hintLabel->setTextInteractionFlags(Qt::LinksAccessibleByMouse);
     selected_ack_ = 0;
     periods_->ranges.clear();
     periods_->setVisible(false);
@@ -1292,6 +1311,16 @@ bool TCPStreamDialog::hasTimeAxis() const
     return graph_.type != GRAPH_RTT || !ui->bySeqNumberCheckBox->isChecked();
 }
 
+void TCPStreamDialog::showCaptureRange(double start, double end)
+{
+    ts_origin_conn_ = false;
+    fillGraph(true, false);
+    cursor_times_ = {start, end};
+    updateCursors();
+    ui->streamPlot->xAxis->setRange(start, end);
+    ui->streamPlot->replot();
+}
+
 void TCPStreamDialog::changeGraphAxes()
 {
     auto *sp = ui->streamPlot;
@@ -1326,7 +1355,7 @@ void TCPStreamDialog::drawWindowIntervals()
     }
 }
 
-void TCPStreamDialog::pickRttSample(const QPoint &pos)
+void TCPStreamDialog::pickRttSample(const QPoint &pos, bool pin)
 {
     auto *plot = ui->streamPlot;
     const int radius = plot->selectionTolerance();
@@ -1348,10 +1377,23 @@ void TCPStreamDialog::pickRttSample(const QPoint &pos)
     tracer_->setVisible(best);
     if (best) {
         tracer_->position->setCoords(best->key, best->seconds);
-        ui->hintLabel->setText(tr("Data frame %1 → ACK frame %2 · RTT %3 ms · Click for data, right-click for ACK")
+    }
+    if (pin) {
+        pinned_rtt_sample_ = best ? std::optional<RttSample>(*best) : std::nullopt;
+        ui->hintLabel->setTextInteractionFlags(best ? Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard
+                                                    : Qt::LinksAccessibleByMouse);
+    }
+    if (pinned_rtt_sample_ && !file_closed_) {
+        const auto &sample = *pinned_rtt_sample_;
+        ui->hintLabel->setText(tr("<a href=\"data\">Data frame %1</a> → <a href=\"ack\">ACK frame %2</a> · RTT %3 ms")
+                .arg(sample.data_frame).arg(sample.ack_frame).arg(sample.seconds * 1000, 0, 'g', 6));
+    } else if (best) {
+        ui->hintLabel->setText(tr("Data frame %1 → ACK frame %2 · RTT %3 ms")
                 .arg(best->data_frame).arg(best->ack_frame).arg(best->seconds * 1000, 0, 'g', 6));
     } else {
-        ui->hintLabel->setText(tr("Select a sample to inspect its data and ACK frames, or measure a time range."));
+        ui->hintLabel->setText(hasTimeAxis()
+                ? tr("Drag to pan. Click a sample to inspect its frames. Choose Measure to select a time range.")
+                : tr("Drag to pan. Click a sample to inspect its frames."));
     }
     plot->replot(QCustomPlot::rpQueuedReplot);
 }
@@ -2524,6 +2566,9 @@ void TCPStreamDialog::showContextMenu(const QPoint& pos)
         window_first_action_->setVisible(graph_.type == GRAPH_TSEQ_TCPTRACE && window_first_frame_ && !file_closed_);
         window_last_action_->setVisible(graph_.type == GRAPH_TSEQ_TCPTRACE && window_last_frame_ && !file_closed_);
         if (graph_.type == GRAPH_RTT) pickRttSample(pos);
+        data_action_->setData(packet_num_);
+        ack_action_->setData(selected_ack_);
+        data_action_->setVisible(graph_.type == GRAPH_RTT && packet_num_ && !file_closed_);
         ack_action_->setVisible(graph_.type == GRAPH_RTT && selected_ack_ && !file_closed_);
         ctx_menu_.popup(sp->mapToGlobal(pos));
     }
@@ -2541,7 +2586,7 @@ void TCPStreamDialog::graphClicked(QMouseEvent *event)
             }
             if (graph_.type == GRAPH_TSEQ_TCPTRACE)
                 pickTracePacket(event->pos(), true);
-            if (graph_.type == GRAPH_RTT) pickRttSample(event->pos());
+            if (graph_.type == GRAPH_RTT) pickRttSample(event->pos(), true);
             on_actionGoToPacket_triggered();
         } else {
             if (!rubber_band_) {
@@ -2630,8 +2675,8 @@ void TCPStreamDialog::mouseMoved(QMouseEvent *event)
         pickRttSample(event ? event->pos() : QPoint(-1, -1));
         return;
     }
-    if (event && ui->measureRadio->isChecked()) {
-        if (rubber_band_ && rubber_band_->isVisible()) {
+    if (ui->measureRadio->isChecked()) {
+        if (event && rubber_band_ && rubber_band_->isVisible()) {
             const QRect bounds = sp->axisRect()->rect();
             rubber_band_->setGeometry(QRect(QPoint(rb_origin_.x(), bounds.top()), QPoint(event->pos().x(), bounds.bottom())).normalized().intersected(bounds));
         }
@@ -2701,7 +2746,7 @@ void TCPStreamDialog::mouseMoved(QMouseEvent *event)
                 hint += tr("Unable to select range.");
             }
         } else {
-            hint += tr("Click to select a portion of the graph.");
+            hint += tr("Drag a rectangle to zoom.");
         }
     }
     hint += " " + stream_desc_ + "</i></small>";
@@ -2859,7 +2904,10 @@ void TCPStreamDialog::on_dragRadioButton_toggled(bool checked)
 {
     if (checked) {
         mouse_drags_ = true;
-        ui->hintLabel->setText(tr("Drag to pan. Hover over the graph for details."));
+        if (graph_.type == GRAPH_RTT && tracer_)
+            pickRttSample(QPoint(-1, -1));
+        else
+            ui->hintLabel->setText(tr("Drag to pan. Hover over the graph for details."));
         if (rubber_band_ && rubber_band_->isVisible())
             rubber_band_->hide();
         ui->streamPlot->setInteractions(
@@ -2872,6 +2920,7 @@ void TCPStreamDialog::on_dragRadioButton_toggled(bool checked)
 void TCPStreamDialog::on_zoomRadioButton_toggled(bool checked)
 {
     if (checked) {
+        ui->hintLabel->setText(tr("Drag a rectangle to zoom."));
         mouse_drags_ = false;
         ui->streamPlot->setInteractions(QCP::Interactions());
     }

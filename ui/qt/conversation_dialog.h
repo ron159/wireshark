@@ -35,6 +35,9 @@ protected:
     void captureFileClosing() override;
 
 signals:
+    void graphTcpStream(uint32_t stream);
+    void graphTimeRange(QString filter, double start, double end);
+    void goToEvidenceFrame(unsigned frame);
     /**
      * @brief Signal emitted to open the Follow Stream dialog.
      * @param proto_id The protocol identifier.
@@ -52,6 +55,15 @@ signals:
     void openIOGraph(bool filtered, QVector<uint> conv_ids, QVector<QVariant> conv_agg);
 
 private:
+    QModelIndex selectedTcp();
+    void toggleEvidence();
+    void showEvidence(const QModelIndex &index);
+    QWidget *evidence_panel_;
+    class QLabel *evidence_text_;
+    class QComboBox *evidence_frames_;
+    class QAction *evidence_action_;
+    uint32_t evidence_stream_ = UINT32_MAX;
+
     /** Pointer to the Follow Stream push button. */
     QPushButton *follow_bt_;
 
@@ -60,9 +72,6 @@ private:
 
     /** Pointer to the IO Graph push button. */
     QPushButton *iograph_bt_;
-
-    /** Flag indicating if a TCP stream graph has been requested. */
-    bool tcp_graph_requested_;
 
 private slots:
     /**
@@ -84,12 +93,6 @@ private slots:
      * @brief Slot triggered when help is requested from the dialog's button box.
      */
     void on_buttonBox_helpRequested() override;
-
-    /**
-     * @brief Slot triggered to indicate whether a display filter was successfully applied.
-     * @param success True if the display filter application succeeded, false otherwise.
-     */
-    void displayFilterSuccess(bool success);
 
     /**
      * @brief Slot triggered when the active protocol tab is changed.

@@ -59,13 +59,14 @@ uat_t* uat_new(const char* name,
     unsigned i;
 
     /* Add to global array of uats */
-    if (!all_uats)
-        all_uats = g_ptr_array_new();
-
-    g_ptr_array_add(all_uats,uat);
+    if (filename) {
+        if (!all_uats)
+            all_uats = g_ptr_array_new();
+        g_ptr_array_add(all_uats, uat);
+    }
 
     /* Check params */
-    ws_assert(name && size && filename && data_ptr && numitems_ptr);
+    ws_assert(name && size && data_ptr && numitems_ptr);
 
     /* Set uat values from inputs */
     uat->name = g_strdup(name);
@@ -294,6 +295,8 @@ void uat_move_index(uat_t * uat, unsigned old_idx, unsigned new_idx)
 
 /* The returned filename was g_malloc()'d so the caller must free it */
 char* uat_get_actual_filename(uat_t* uat, bool for_writing, const char* app_env_var_prefix) {
+    if (!uat->filename) return NULL;
+
     char *pers_fname = NULL;
 
     pers_fname =  get_persconffile_path(uat->filename, uat->from_profile, app_env_var_prefix);
@@ -534,6 +537,13 @@ bool uat_save(uat_t* uat, const char* app_env_var_prefix, char** error) {
     char* fname;
     FILE* fp;
 
+    if (!uat->filename) {
+        *error = NULL;
+        uat_rebuild_user_data(uat, false);
+        uat->changed = false;
+        return true;
+    }
+
     unsigned own_count = uat_own_count(uat);
 
     /* The profile's own file is kept as is if the own records were not
@@ -737,7 +747,8 @@ void uat_cleanup(void) {
 
 void uat_destroy(uat_t *uat)
 {
-    g_ptr_array_remove(all_uats, uat);
+    if (uat->filename)
+        g_ptr_array_remove(all_uats, uat);
     free_uat(uat);
 }
 

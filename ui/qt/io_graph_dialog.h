@@ -152,6 +152,7 @@ public:
      *                          populate as additional graph rows.
      * @param convNames         Legend names for @p convFilters; the filter
      *                          text is used where a name is missing.
+     * @param session_only      Keep these curves in this window, independent of the profile.
      */
     void initialize(QWidget &parent, uat_field_t *io_graph_fields,
                     QString displayFilter     = QString(),
@@ -159,7 +160,7 @@ public:
                     QString yfield            = QString(),
                     bool is_sibling_dialog    = false,
                     const QVector<QString> convFilters = QVector<QString>(),
-                    const QVector<QString> convNames = QVector<QString>());
+                    const QVector<QString> convNames = QVector<QString>(), bool session_only = false);
 
 
     /**
@@ -204,6 +205,8 @@ public:
      *                          graph row; if false, append a new default row.
      */
     void addGraph(bool copy_from_current = false);
+    /** Focus a newly opened graph on capture-relative seconds after its initial retap. */
+    void setCaptureRange(double start, double end);
 
     /**
      * @brief Synchronise the QCustomPlot graph object for @p row with
@@ -433,7 +436,7 @@ signals:
      * @param packet_num The 1-based packet number to navigate to.
      */
     void goToPacket(int packet_num);
-    void inspectTcpStream(uint32_t stream);
+    void inspectTcpStream(uint32_t stream, double start, double end);
 
     /**
      * @brief Emitted to trigger a full recalculation of all graph data.
@@ -462,6 +465,10 @@ protected:
 private:
     Ui::IOGraphDialog *ui;
     void inspectRange(const QCPRange &axis_range);
+    void addPercentilePair();
+    QModelIndex copyGraph(const QModelIndex &index);
+    void updateValueAxes();
+    bool fit_time_axis_ = false;
     std::optional<double> hover_time_;
     std::optional<std::pair<int, int>> baseline_bins_;
     QString previous_range_filter_, applied_range_filter_;
@@ -492,6 +499,7 @@ private:
     bool need_replot_;                         /**< Pending lightweight replot request. */
     bool need_recalc_;                         /**< Pending medium-weight recalculate request. */
     bool need_retap_;                          /**< Pending heavy-weight retap request. */
+    std::optional<std::pair<double, double>> initial_range_;
     bool auto_axes_;                           /**< Whether to auto-rescale axes after each retap. */
     int precision_;                            /**< Decimal precision for axis tick labels. */
     const char *type_unit_name_;               /**< Short Y-axis unit name (e.g. "packets"). */
@@ -538,7 +546,7 @@ private:
      * @brief Load graph rows from a UAT field descriptor array.
      * @param io_graph_fields UAT field descriptors to load from.
      */
-    void loadProfileGraphs(uat_field_t *io_graph_fields);
+    void loadProfileGraphs(uat_field_t *io_graph_fields, bool session_only);
     /**
      * @brief Write all graph data as CSV to @p stream.
      * @param stream The text stream to write to.

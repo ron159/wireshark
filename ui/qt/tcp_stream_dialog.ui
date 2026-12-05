@@ -14,6 +14,11 @@
    <string>Dialog</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="leftMargin"><number>8</number></property>
+   <property name="topMargin"><number>6</number></property>
+   <property name="rightMargin"><number>8</number></property>
+   <property name="bottomMargin"><number>6</number></property>
+   <property name="spacing"><number>4</number></property>
    <item>
     <widget class="QCustomPlot" name="streamPlot" native="true">
      <property name="sizePolicy">
@@ -81,7 +86,9 @@
     </widget>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="measureRow" stretch="1,0"><item><widget class="QLabel" name="measurementLabel">
+    <layout class="QHBoxLayout" name="measureRow" stretch="1,0">
+     <property name="spacing"><number>4</number></property>
+     <item><widget class="QLabel" name="measurementLabel">
      <property name="wordWrap"><bool>true</bool></property>
     </widget></item>
      <item><widget class="QPushButton" name="clearMeasure"><property name="text"><string>Clear measurement</string></property></widget></item>
@@ -89,6 +96,7 @@
    </item>
    <item>
     <layout class="QHBoxLayout" name="horizontalLayout">
+     <property name="spacing"><number>4</number></property>
      <item>
       <widget class="QLabel" name="label">
        <property name="text">
@@ -108,13 +116,14 @@
      </item>
      <item>
       <spacer name="horizontalSpacer_1a">
+       <property name="sizeType"><enum>QSizePolicy::Fixed</enum></property>
        <property name="orientation">
         <enum>Qt::Horizontal</enum>
        </property>
        <property name="sizeHint" stdset="0">
         <size>
-         <width>40</width>
-         <height>20</height>
+         <width>6</width>
+         <height>0</height>
         </size>
        </property>
       </spacer>
@@ -164,8 +173,8 @@
        </property>
        <property name="sizeHint" stdset="0">
         <size>
-         <width>40</width>
-         <height>20</height>
+         <width>6</width>
+         <height>0</height>
         </size>
        </property>
       </spacer>
@@ -194,71 +203,7 @@
    </item>
    <item>
     <layout class="QHBoxLayout" name="horizontalLayout_2">
-     <item>
-      <widget class="QLabel" name="mouseLabel">
-       <property name="text">
-        <string>Mouse</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QRadioButton" name="dragRadioButton">
-       <property name="focusPolicy">
-        <enum>Qt::TabFocus</enum>
-       </property>
-       <property name="toolTip">
-        <string>Drag using the mouse button.</string>
-       </property>
-       <property name="text">
-        <string>drags</string>
-       </property>
-       <property name="checkable">
-        <bool>true</bool>
-       </property>
-       <attribute name="buttonGroup">
-        <string notr="true">mouseButtonGroup</string>
-       </attribute>
-      </widget>
-     </item>
-     <item>
-      <widget class="QRadioButton" name="zoomRadioButton">
-       <property name="focusPolicy">
-        <enum>Qt::TabFocus</enum>
-       </property>
-       <property name="toolTip">
-        <string>Select using the mouse button.</string>
-       </property>
-       <property name="text">
-        <string>zooms</string>
-       </property>
-       <property name="checkable">
-        <bool>true</bool>
-       </property>
-       <attribute name="buttonGroup">
-        <string notr="true">mouseButtonGroup</string>
-       </attribute>
-      </widget>
-     </item>
-     <item>
-      <widget class="QRadioButton" name="measureRadio">
-       <property name="text"><string>Measure</string></property>
-       <property name="toolTip"><string>Drag across time to measure. Enter measures the visible range. Escape returns to pan.</string></property>
-       <attribute name="buttonGroup"><string notr="true">mouseButtonGroup</string></attribute>
-      </widget>
-     </item>
-     <item>
-      <spacer name="horizontalSpacer_2a">
-       <property name="orientation">
-        <enum>Qt::Horizontal</enum>
-       </property>
-       <property name="sizeHint" stdset="0">
-        <size>
-         <width>40</width>
-         <height>20</height>
-        </size>
-       </property>
-      </spacer>
-     </item>
+     <property name="spacing"><number>4</number></property>
      <item>
       <widget class="QLabel" name="samplingLabel">
        <property name="text">
@@ -364,8 +309,78 @@
        </property>
        <property name="sizeHint" stdset="0">
         <size>
-         <width>40</width>
-         <height>20</height>
+         <width>6</width>
+         <height>0</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="footerLayout">
+     <property name="spacing"><number>4</number></property>
+     <item>
+      <widget class="QLabel" name="mouseLabel">
+       <property name="text">
+        <string>Mouse</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QRadioButton" name="dragRadioButton">
+       <property name="focusPolicy">
+        <enum>Qt::TabFocus</enum>
+       </property>
+       <property name="toolTip">
+        <string>Drag to pan the graph.</string>
+       </property>
+       <property name="text">
+        <string>Pan</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <attribute name="buttonGroup">
+        <string notr="true">mouseButtonGroup</string>
+       </attribute>
+      </widget>
+     </item>
+     <item>
+      <widget class="QRadioButton" name="zoomRadioButton">
+       <property name="focusPolicy">
+        <enum>Qt::TabFocus</enum>
+       </property>
+       <property name="toolTip">
+        <string>Select using the mouse button.</string>
+       </property>
+       <property name="text">
+        <string>zooms</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <attribute name="buttonGroup">
+        <string notr="true">mouseButtonGroup</string>
+       </attribute>
+      </widget>
+     </item>
+     <item>
+      <widget class="QRadioButton" name="measureRadio">
+       <property name="text"><string>Measure</string></property>
+       <property name="toolTip"><string>Drag across time to measure. Enter measures the visible range. Escape returns to pan.</string></property>
+       <attribute name="buttonGroup"><string notr="true">mouseButtonGroup</string></attribute>
+      </widget>
+     </item>
+     <item>
+      <spacer name="horizontalSpacer_2a">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>6</width>
+         <height>0</height>
         </size>
        </property>
       </spacer>
@@ -380,17 +395,17 @@
        </property>
       </widget>
      </item>
+     <item>
+      <widget class="QDialogButtonBox" name="buttonBox">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="standardButtons">
+        <set>QDialogButtonBox::Close|QDialogButtonBox::Help|QDialogButtonBox::Save</set>
+       </property>
+      </widget>
+     </item>
     </layout>
-   </item>
-   <item>
-    <widget class="QDialogButtonBox" name="buttonBox">
-     <property name="orientation">
-      <enum>Qt::Horizontal</enum>
-     </property>
-     <property name="standardButtons">
-      <set>QDialogButtonBox::Close|QDialogButtonBox::Help|QDialogButtonBox::Save</set>
-     </property>
-    </widget>
    </item>
   </layout>
   <action name="actionReset">

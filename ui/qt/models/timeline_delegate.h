@@ -31,6 +31,16 @@
  */
 
 #include <QStyledItemDelegate>
+#include <QMap>
+#include <QPersistentModelIndex>
+#include <array>
+
+/** Sparse, bounded time buckets in capture-relative seconds. */
+struct ConversationActivity {
+    double width = 0;
+    QMap<double, std::array<quint64, 2>> buckets;
+    void record(double relativeSeconds, unsigned bytes, bool forward, double initialWidth);
+};
 
 /**
  * @brief Describes a single time-span bar to be rendered inside a timeline cell,
@@ -40,8 +50,9 @@
  * clipped to it during painting.
  */
 struct timeline_span {
-    int start; /**< Left edge of the span bar in pixels, relative to the item rect. */
-    int width; /**< Width of the span bar in pixels. */
+    ConversationActivity activity;
+    int start = 0; /**< Left edge of the span bar in pixels, relative to the item rect. */
+    int width = 0; /**< Width of the span bar in pixels. */
 
     double startTime;   /**< Absolute start time of the span in seconds. */
     double stopTime;    /**< Absolute stop time of the span in seconds. */
@@ -61,6 +72,7 @@ Q_DECLARE_METATYPE(timeline_span)
  */
 class TimelineDelegate : public QStyledItemDelegate
 {
+    Q_OBJECT
 public:
     /**
      * @brief Constructs the TimelineDelegate.
@@ -74,7 +86,13 @@ public:
      */
     void setDataRole(int role);
 
+signals:
+    void rangeSelected(const QModelIndex &row, double start, double end);
+
 protected:
+    bool eventFilter(QObject *object, QEvent *event) override;
+    bool helpEvent(QHelpEvent *event, QAbstractItemView *view, const QStyleOptionViewItem &option,
+                   const QModelIndex &index) override;
     /**
      * @brief Paints the timeline bar for the cell at @p index using the span geometry
      *        stored in the configured data role.
@@ -86,6 +104,10 @@ protected:
                const QModelIndex &index) const override;
 
 private:
+    class QRubberBand *selection_band_ = nullptr;
+    QPersistentModelIndex pressed_index_;
+    QPoint press_pos_;
+    double press_time_ = 0;
     int _dataRole; /**< Model role used to retrieve timeline_span data for each cell. */
 };
 

@@ -12,8 +12,11 @@
 #include "main_application.h"
 #include "main_window.h"
 #include "utils/plot_theme.h"
+#include "widgets/qcp_axis_ticker_si.h"
 
 #include <QHeaderView>
+#include <QLineEdit>
+#include <QShortcut>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QVBoxLayout>
@@ -23,16 +26,23 @@
 namespace {
 using Bins = std::pair<int, int>; // Half-open interval.
 
+using TimeRange = std::pair<double, double>;
+struct TrafficCounts {
+    uint64_t packets = 0, bytes = 0, retransmissions = 0;
+};
+
 struct Contribution {
     QString endpoints;
     uint32_t stream;
     bool tcp;
-    uint64_t packets = 0, bytes = 0, retransmissions = 0;
+    TrafficCounts a{}, b{};
     uint32_t last_frame = 0;
 };
 
 struct ConversationTap {
     QHash<uint64_t, Contribution> &rows;
+    TimeRange current;
+    std::optional<TimeRange> baseline;
     bool tcp;
 };
 
@@ -48,25 +58,36 @@ tap_packet_status countConversation(void *opaque, packet_info *pinfo, epan_disse
     if (it == tap.rows.end()) {
         const address *src = tap.tcp ? &tcp->ip_src : &udp->ip_src;
         const address *dst = tap.tcp ? &tcp->ip_dst : &udp->ip_dst;
-        const auto name = QStringLiteral("%1 %2 · [%3]:%4 ↔ [%5]:%6")
+        auto endpoint = [pinfo](const address *addr, unsigned port) {
+            const QString host = address_to_str(pinfo->pool, addr);
+            return (addr->type == AT_IPv6 ? QStringLiteral("[%1]:%2") : QStringLiteral("%1:%2")).arg(host).arg(port);
+        };
+        const auto name = QStringLiteral("%1 %2 · %3 ↔ %4")
                 .arg(tap.tcp ? QStringLiteral("TCP") : QStringLiteral("UDP")).arg(stream)
-                .arg(address_to_str(pinfo->pool, src)).arg(tap.tcp ? tcp->th_sport : udp->uh_sport)
-                .arg(address_to_str(pinfo->pool, dst)).arg(tap.tcp ? tcp->th_dport : udp->uh_dport);
+                .arg(endpoint(src, tap.tcp ? tcp->th_sport : udp->uh_sport),
+                     endpoint(dst, tap.tcp ? tcp->th_dport : udp->uh_dport));
         it = tap.rows.insert(key, {name, stream, tap.tcp});
     }
     if (it->last_frame != pinfo->num) {
-        ++it->packets;
-        it->bytes += pinfo->fd->pkt_len;
         it->last_frame = pinfo->num;
-        if (tap.tcp && (tcp->th_analysis_flags & (TCP_A_RETRANSMISSION | TCP_A_FAST_RETRANSMISSION | TCP_A_SPURIOUS_RETRANSMISSION)))
-            ++it->retransmissions;
+        const double time = nstime_to_sec(&pinfo->rel_ts);
+        const auto count = [&](TimeRange range, TrafficCounts &counts) {
+            if (time < range.first || time >= range.second) return;
+            ++counts.packets;
+            counts.bytes += pinfo->fd->pkt_len;
+            if (tap.tcp && (tcp->th_analysis_flags & (TCP_A_RETRANSMISSION | TCP_A_FAST_RETRANSMISSION | TCP_A_SPURIOUS_RETRANSMISSION)))
+                ++counts.retransmissions;
+        };
+        count(tap.current, it->b);
+        if (tap.baseline) count(*tap.baseline, it->a);
     }
     return TAP_PACKET_DONT_REDRAW;
 }
 
-QString readConversations(capture_file *cf, const QString &filter, QHash<uint64_t, Contribution> &rows)
+QString readConversations(capture_file *cf, const QString &filter, TimeRange current, std::optional<TimeRange> baseline,
+                          QHash<uint64_t, Contribution> &rows)
 {
-    ConversationTap tcp{rows, true}, udp{rows, false};
+    ConversationTap tcp{rows, current, baseline, true}, udp{rows, current, baseline, false};
     const QByteArray expression = filter.toUtf8();
     auto *error = register_tap_listener("tcp", &tcp, expression.constData(), 0, nullptr, countConversation, nullptr, nullptr);
     if (!error) {
@@ -169,22 +190,29 @@ void IOGraphDialog::inspectRange(const QCPRange &axis_range)
         ui->hintLabel->setText(tr("Select a time range inside the captured data."));
         return;
     }
-    const QString time_filter = QStringLiteral("frame.time_relative >= %1 && frame.time_relative < %2")
-            .arg(selected.first * width, 0, 'f', 6).arg(selected.second * width, 0, 'f', 6);
+    auto timeFilter = [width](Bins bins) {
+        return QStringLiteral("frame.time_relative >= %1 && frame.time_relative < %2")
+                .arg(bins.first * width, 0, 'f', 6).arg(bins.second * width, 0, 'f', 6);
+    };
+    const QString time_filter = timeFilter(selected);
     const QString scope = active->effectiveFilter();
     const QString filter = scope.isEmpty() ? time_filter : QStringLiteral("(%1) && (%2)").arg(scope, time_filter);
     const double seconds = (selected.second - selected.first) * width;
     const auto totals = stats(active, selected, width);
     ui->dragRadioButton->setChecked(true);
 
+    if (range_dialog_) range_dialog_->close();
     auto *dialog = new QDialog(this);
+    dialog->setAttribute(Qt::WA_MacSmallSize);
     range_dialog_ = dialog;
     dialog->setObjectName("ioRangeDialog");
     dialog->setWindowTitle(tr("I/O range analysis"));
-    dialog->setWindowModality(Qt::WindowModal);
+    connect(this, &IOGraphDialog::intervalChanged, dialog, &QDialog::reject);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->resize(800, 480);
     auto *layout = new QVBoxLayout(dialog);
+    layout->setContentsMargins(8, 6, 8, 6);
+    layout->setSpacing(4);
     auto *summary = new QLabel(tr("%1 · %2 to %3 s · duration %4 s · %5 packets · %6 bytes")
             .arg(active->name(), number(selected.first * width), number(selected.second * width),
                  number(seconds)).arg(totals.packets).arg(totals.bytes), dialog);
@@ -208,11 +236,11 @@ void IOGraphDialog::inspectRange(const QCPRange &axis_range)
     tabs->addTab(statistics, tr("Statistics"));
     auto change = [](double a, double b) { return a == 0 ? QStringLiteral("—") :
             QStringLiteral("%1%").arg(number(100. * (b - a) / std::abs(a))); };
-    auto peak = [](const IntervalStats &s) { return s.peak ? number(*s.peak) : QStringLiteral("—"); };
     QVector<QPointer<IOGraph>> enabled;
     for (auto *graph : std::as_const(ioGraphs_)) {
         if (!graph->visible() || !graph->configError().isEmpty()) continue;
         enabled.append(graph);
+        auto peak = [graph](const IntervalStats &s) { return s.peak ? graph->formatValue(*s.peak) : QStringLiteral("—"); };
         const auto b = stats(graph, selected, width);
         const double rate = b.packets / seconds;
         const QString units = graph->valueUnitLabel().replace(QStringLiteral("Y Field"), graph->valueUnitField());
@@ -228,14 +256,16 @@ void IOGraphDialog::inspectRange(const QCPRange &axis_range)
     if (baseline) {
         auto *page = new QWidget(tabs);
         auto *box = new QVBoxLayout(page);
+        box->setContentsMargins(6, 4, 6, 4);
+        box->setSpacing(4);
         auto *curves = new QComboBox(page);
         curves->setAccessibleName(tr("Comparison curve"));
         for (const auto &graph : std::as_const(enabled)) curves->addItem(graph->name());
         auto *plot = new QCustomPlot(page);
         plot->setAccessibleName(tr("Aligned time ranges"));
         plot->xAxis->setLabel(tr("Seconds from range start"));
-        box->addWidget(curves);
-        box->addWidget(plot);
+        box->addWidget(curves, 0, Qt::AlignLeading);
+        box->addWidget(plot, 1);
         auto draw = [=](int index) {
             plot->clearGraphs();
             auto graph = enabled.value(index);
@@ -251,6 +281,10 @@ void IOGraphDialog::inspectRange(const QCPRange &axis_range)
                    Qt::DashLine, plot->palette().color(QPalette::Text));
             series(selected, tr("B · %1–%2 s").arg(number(selected.first * width), number(selected.second * width)),
                    Qt::SolidLine, graph->color());
+            if (graph->formatUnits() == FORMAT_SIZE_UNIT_SECONDS)
+                plot->yAxis->setTicker(QSharedPointer<QCPAxisTickerSi>::create(FORMAT_SIZE_UNIT_SECONDS));
+            else
+                plot->yAxis->setTicker(QSharedPointer<QCPAxisTicker>::create());
             plot->yAxis->setLabel(graph->valueUnitLabel().replace(QStringLiteral("Y Field"), graph->valueUnitField()));
             plot->legend->setVisible(true);
             plot->rescaleAxes();
@@ -266,20 +300,64 @@ void IOGraphDialog::inspectRange(const QCPRange &axis_range)
 
     auto *page = new QWidget(tabs);
     auto *box = new QVBoxLayout(page);
+    box->setContentsMargins(6, 4, 6, 4);
+    box->setSpacing(4);
     auto *rank = new QComboBox(page);
+    rank->setObjectName("conversationSort");
     rank->setAccessibleName(tr("Rank conversations by"));
     rank->addItems({tr("Most bytes"), tr("Most packets")});
     const bool sequence_analysis = prefs_get_bool_value(
             prefs_find_preference(prefs_find_module("tcp"), "analyze_sequence_numbers"), pref_current);
     if (sequence_analysis) rank->addItem(tr("Most retransmissions"));
-    box->addWidget(rank);
+    const int delta_sort = baseline ? rank->count() : -1;
+    if (baseline) rank->addItem(tr("Largest rate increase (B − A)"));
+    auto *search = new QLineEdit(page);
+    search->setObjectName("conversationSearch");
+    search->setClearButtonEnabled(true);
+    search->setPlaceholderText(tr("Find IP, port or stream…"));
+    search->setAccessibleName(search->placeholderText());
+    search->hide();
+    auto *heading = new QHBoxLayout;
+    auto *status = new QLabel(page);
+    status->setWordWrap(true);
+    heading->addWidget(rank);
+    heading->addWidget(search);
+    heading->addWidget(status, 1);
+    box->addLayout(heading);
     auto *ranking = table(page, {tr("TCP / UDP conversation"), tr("Bytes"), tr("Packets"), tr("Retransmissions")});
     ranking->setObjectName("conversationRanking");
     ranking->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    box->addWidget(ranking);
-    auto *status = new QLabel(page);
-    box->addWidget(status);
+    box->addWidget(ranking, 1);
+    auto *find = new QAction(tr("Find conversation…"), ranking);
+    find->setShortcut(QKeySequence::Find);
+    find->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    page->addAction(find);
+    ranking->addAction(find);
+    ranking->setContextMenuPolicy(Qt::ActionsContextMenu);
+    connect(find, &QAction::triggered, search, [search]() { search->show(); search->setFocus(); search->selectAll(); });
+    connect(status, &QLabel::linkActivated, find, [find] { find->trigger(); });
+    auto *cancel_search = new QShortcut(Qt::Key_Escape, search);
+    cancel_search->setContext(Qt::WidgetShortcut);
+    connect(cancel_search, &QShortcut::activated, search, [=]() { search->clear(); search->hide(); ranking->setFocus(); });
+    ranking->setToolTip(tr("Find by IP, port or stream (%1)").arg(find->shortcut().toString(QKeySequence::NativeText)));
     auto *row = new QHBoxLayout;
+    auto applyFilter = [this, dialog](const QString &expression) {
+        if (file_closed_ || !cap_file_.isValid()) return;
+        auto *window = mainApp->mainWindow();
+        previous_range_filter_ = QString::fromUtf8(cap_file_.capFile()->dfilter);
+        applied_range_filter_ = expression;
+        window->setDisplayFilter(expression, FilterAction::ActionApply, FilterAction::ActionTypePlain);
+        undo_range_filter_->show();
+        dialog->accept();
+    };
+    auto streamFilter = [](QTableWidgetItem *item) {
+        return QStringLiteral("%1.stream == %2")
+                .arg(item->data(Qt::UserRole + 1).toBool() ? QStringLiteral("tcp") : QStringLiteral("udp"))
+                .arg(item->data(Qt::UserRole).toUInt());
+    };
+    auto *show_conversation = new QPushButton(tr("Show conversation packets"), page);
+    show_conversation->setObjectName("showConversationPackets");
+    row->addWidget(show_conversation);
     auto *overlay = new QPushButton(tr("Add curve"), page);
     auto *open = new QPushButton(tr("Open TCP graph"), page);
     row->addWidget(overlay);
@@ -287,6 +365,7 @@ void IOGraphDialog::inspectRange(const QCPRange &axis_range)
     row->addStretch();
     box->addLayout(row);
     const int ranking_tab = tabs->addTab(page, tr("Top conversations"));
+    show_conversation->setEnabled(false);
     overlay->setEnabled(false);
     open->setEnabled(false);
     connect(tabs, &QTabWidget::currentChanged, dialog, [=](int index) {
@@ -295,48 +374,113 @@ void IOGraphDialog::inspectRange(const QCPRange &axis_range)
         QHash<uint64_t, Contribution> rows;
         status->setText(tr("Reading matching conversations…"));
         QPointer<QDialog> guard(dialog);
-        const auto error = readConversations(cap_file_.capFile(), filter, rows);
+        QString scan_filter = filter;
+        std::optional<TimeRange> range_a;
+        if (baseline) {
+            range_a = TimeRange{baseline->first * width, baseline->second * width};
+            scan_filter = QStringLiteral("(%1) || (%2)").arg(timeFilter(*baseline), time_filter);
+            if (!scope.isEmpty()) scan_filter = QStringLiteral("(%1) && (%2)").arg(scope, scan_filter);
+        }
+        const auto error = readConversations(cap_file_.capFile(), scan_filter,
+                {selected.first * width, selected.second * width}, range_a, rows);
         if (!guard || !guard->isVisible()) return;
         if (!error.isEmpty()) {
             status->setText(error);
             page->setProperty("loaded", false);
             return;
         }
-        status->setText(tr("Showing up to 25 of %1 matching TCP/UDP conversations.").arg(rows.size()));
-        auto sort_rows = [=, rows = std::move(rows)](int column) {
-            auto values = rows.values();
-            auto metric = [column](const auto &v) { return column == 0 ? v.bytes : column == 1 ? v.packets : v.retransmissions; };
-            auto count = std::min<qsizetype>(25, values.size());
-            std::partial_sort(values.begin(), values.begin() + count, values.end(), [&](const auto &a, const auto &b) {
-                if (metric(a) != metric(b)) return metric(a) > metric(b);
-                return a.endpoints < b.endpoints;
-            });
-            ranking->setRowCount(0);
-            for (qsizetype i = 0; i < count; ++i) {
-                const auto &v = values[i];
-                appendRow(ranking, {v.endpoints, QString::number(v.bytes), QString::number(v.packets),
-                           v.tcp && sequence_analysis ? QString::number(v.retransmissions) : QStringLiteral("—")});
-                auto *item = ranking->item(static_cast<int>(i), 0);
-                item->setToolTip(v.endpoints);
-                item->setData(Qt::UserRole, v.stream);
-                item->setData(Qt::UserRole + 1, v.tcp);
+        auto sort_rows = [=, rows = std::move(rows)]() {
+            const bool compare = baseline && rank->currentIndex() == delta_sort;
+            const QString query = search->text().trimmed();
+            auto *chosen = ranking->item(ranking->currentRow(), 0);
+            const QVariant previous = chosen ? chosen->data(Qt::UserRole + 2) : QVariant();
+            QList<const Contribution *> values;
+            const Contribution *keep = nullptr;
+            auto rateA = [&](const Contribution &v) { return v.a.bytes * 8.0 / (range_a->second - range_a->first); };
+            auto rateB = [&](const Contribution &v) { return v.b.bytes * 8.0 / seconds; };
+            for (auto it = rows.cbegin(); it != rows.cend(); ++it) {
+                const auto &v = it.value();
+                if (!compare && !v.b.packets) continue;
+                const QString stream = QStringLiteral("%1.stream == %2").arg(v.tcp ? "tcp" : "udp").arg(v.stream);
+                if (!query.isEmpty() && !v.endpoints.contains(query, Qt::CaseInsensitive) && !stream.contains(query, Qt::CaseInsensitive))
+                    continue;
+                values.append(&v);
+                if (previous.isValid() && previous.toULongLong() == it.key()) keep = &v;
             }
-            if (count) ranking->setCurrentCell(0, 0);
+            const auto metric = [&](const Contribution &v) -> double {
+                if (compare) return rateB(v) - rateA(v);
+                if (rank->currentIndex() == 0) return v.b.bytes;
+                if (rank->currentIndex() == 1) return v.b.packets;
+                return v.b.retransmissions;
+            };
+            const auto matches = values.size();
+            const auto count = query.isEmpty() ? std::min<qsizetype>(25, matches) : matches;
+            std::partial_sort(values.begin(), values.begin() + count, values.end(), [&](auto a, auto b) {
+                const auto left = metric(*a), right = metric(*b);
+                return left != right ? left > right : a->endpoints < b->endpoints;
+            });
+            values.resize(count);
+            if (keep && !values.contains(keep)) values.append(keep);
+            ranking->setRowCount(0);
+            QStringList headers{tr("TCP / UDP conversation"), tr("Bytes"), tr("Packets"), tr("Retransmissions")};
+            if (compare) headers = {tr("TCP / UDP conversation"), tr("A bit/s"), tr("B bit/s"), tr("Δ bit/s"), tr("Presence")};
+            ranking->setColumnCount(static_cast<int>(headers.size()));
+            ranking->setHorizontalHeaderLabels(headers);
+            int selection = 0;
+            for (const auto *v : values) {
+                QStringList cells{v->endpoints, QString::number(v->b.bytes), QString::number(v->b.packets),
+                            v->tcp && sequence_analysis ? QString::number(v->b.retransmissions) : QStringLiteral("—")};
+                if (compare) {
+                    cells = {v->endpoints};
+                    cells << number(rateA(*v)) << number(rateB(*v)) << number(rateB(*v) - rateA(*v))
+                          << (!v->a.packets ? tr("B only") : !v->b.packets ? tr("A only") : tr("A and B"));
+                }
+                appendRow(ranking, cells);
+                const int row_index = ranking->rowCount() - 1;
+                auto *item = ranking->item(row_index, 0);
+                item->setToolTip(v->endpoints);
+                item->setData(Qt::UserRole, v->stream);
+                item->setData(Qt::UserRole + 1, v->tcp);
+                item->setData(Qt::UserRole + 2, QVariant::fromValue((uint64_t(v->tcp) << 32) | v->stream));
+                item->setData(Qt::UserRole + 3, v->b.packets);
+                item->setData(Qt::UserRole + 4, v->a.packets);
+                if (v == keep) selection = row_index;
+            }
+            if (!values.isEmpty()) ranking->setCurrentCell(selection, 0);
+            const QString find_label = tr("Find (%1)").arg(find->shortcut().toString(QKeySequence::NativeText)).toHtmlEscaped();
+            status->setText(tr("%1 of %2 conversations").arg(values.size()).arg(matches)
+                    + QStringLiteral(" · <a href='find'>%1</a>").arg(find_label));
         };
         connect(rank, &QComboBox::currentIndexChanged, dialog, sort_rows);
-        sort_rows(rank->currentIndex());
+        connect(search, &QLineEdit::textChanged, dialog, sort_rows);
+        sort_rows();
     });
     connect(ranking, &QTableWidget::itemSelectionChanged, page, [=]() {
         auto *item = ranking->item(ranking->currentRow(), 0);
+        show_conversation->setEnabled(item);
+        if (item) {
+            show_conversation->setText(item->data(Qt::UserRole + 3).toBool() ? tr("Show conversation packets (%1)").arg(item->data(Qt::UserRole + 3).toULongLong())
+                    : tr("Show packets in A (%1)").arg(item->data(Qt::UserRole + 4).toULongLong()));
+        } else {
+            show_conversation->setText(tr("Show conversation packets"));
+        }
         overlay->setEnabled(item);
         open->setEnabled(item && item->data(Qt::UserRole + 1).toBool());
+    });
+    connect(show_conversation, &QPushButton::clicked, dialog, [=]() {
+        if (auto *item = ranking->item(ranking->currentRow(), 0)) {
+            QString interval = filter;
+            if (baseline && !item->data(Qt::UserRole + 3).toBool()) {
+                interval = timeFilter(*baseline);
+                if (!scope.isEmpty()) interval = QStringLiteral("(%1) && (%2)").arg(scope, interval);
+            }
+            applyFilter(QStringLiteral("(%1) && (%2)").arg(interval, streamFilter(item)));
+        }
     });
     connect(overlay, &QPushButton::clicked, dialog, [=]() {
         auto *item = ranking->item(ranking->currentRow(), 0);
         if (!active || !item || file_closed_) return;
-        const auto stream = QStringLiteral("%1.stream == %2")
-                .arg(item->data(Qt::UserRole + 1).toBool() ? QStringLiteral("tcp") : QStringLiteral("udp"))
-                .arg(item->data(Qt::UserRole).toUInt());
+        const auto stream = streamFilter(item);
         const QString curve_filter = active->filter();
         addGraph(true, active->getAOT(), item->text(), curve_filter.isEmpty() ? stream : QStringLiteral("(%1) && (%2)").arg(curve_filter, stream),
                  IOGraph::psLine, active->valueUnits(), active->valueUnitField(), active->movingAveragePeriod(), active->yAxisFactor());
@@ -346,12 +490,13 @@ void IOGraphDialog::inspectRange(const QCPRange &axis_range)
         auto *item = ranking->item(ranking->currentRow(), 0);
         if (!item || file_closed_) return;
         const auto stream = item->data(Qt::UserRole).toUInt();
-        dialog->accept();
-        emit inspectTcpStream(stream);
+        const Bins bounds = item->data(Qt::UserRole + 3).toBool() ? selected : baseline.value_or(selected);
+        emit inspectTcpStream(stream, bounds.first * width, bounds.second * width);
     });
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
-    auto *apply = buttons->addButton(tr("Show matching packets"), QDialogButtonBox::ActionRole);
+    auto *apply = buttons->addButton(tr("Show interval packets (%1)").arg(totals.packets), QDialogButtonBox::ActionRole);
+    apply->setObjectName("showIntervalPackets");
     apply->setToolTip(filter);
     auto *pin = buttons->addButton(baseline ? tr("Replace baseline A") : tr("Set as baseline A"), QDialogButtonBox::ActionRole);
     connect(pin, &QPushButton::clicked, dialog, [=]() {
@@ -364,16 +509,8 @@ void IOGraphDialog::inspectRange(const QCPRange &axis_range)
         auto *clear = buttons->addButton(tr("Clear baseline"), QDialogButtonBox::ActionRole);
         connect(clear, &QPushButton::clicked, dialog, [this, dialog]() { baseline_bins_.reset(); dialog->accept(); });
     }
-    connect(apply, &QPushButton::clicked, dialog, [=]() {
-        if (file_closed_ || !cap_file_.isValid()) return;
-        auto *window = mainApp->mainWindow();
-        previous_range_filter_ = QString::fromUtf8(cap_file_.capFile()->dfilter);
-        applied_range_filter_ = filter;
-        window->setDisplayFilter(filter, FilterAction::ActionApply, FilterAction::ActionTypePlain);
-        undo_range_filter_->show();
-        dialog->accept();
-    });
+    connect(apply, &QPushButton::clicked, dialog, [=]() { applyFilter(filter); });
     connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
     layout->addWidget(buttons);
-    dialog->open();
+    dialog->show();
 }

@@ -94,6 +94,9 @@ class WiresharkApplication;
 class QAction;
 class QActionGroup;
 
+class TCPStreamDialog;
+class IOGraphDialog;
+
 namespace Ui {
     class WiresharkMainWindow;
 }
@@ -1215,7 +1218,8 @@ private slots:
      * @brief Opens a TCP stream graph dialog for the given graph type.
      * @param graph_type TCP stream graph type constant (e.g. time-sequence, throughput).
      */
-    void openTcpStreamDialog(int graph_type, uint32_t stream = UINT32_MAX);
+    TCPStreamDialog *openTcpStreamDialog(int graph_type, uint32_t stream = UINT32_MAX);
+    void openTcpStreamRange(uint32_t stream, double start, double end);
     void openTcpDedupDialog();
 
     /** @brief Opens the SCTP All Associations dialog. */
@@ -1275,6 +1279,8 @@ private slots:
     void showIOGraphDialogForFilters(const QString &displayFilter,
                                      const QVector<QString> &filters,
                                      const QVector<QString> &names = QVector<QString>()) override;
+
+    IOGraphDialog *createIOGraphForFilters(const QString &displayFilter, const QVector<QString> &filters, const QVector<QString> &names, bool session_only = false);
 
     /** @brief Connects Telephony menu actions to their implementation slots. */
     void connectTelephonyMenuActions();

@@ -10,6 +10,9 @@
 #include <epan/tap.h>
 #include <epan/conversation.h>
 #include <epan/conversation_table.h>
+#include <epan/dissectors/packet-tcp.h>
+#include "ui/qt/capture_file.h"
+#include <cmath>
 #include <epan/maxmind_db.h>
 #include <epan/addr_resolv.h>
 
@@ -38,9 +41,7 @@ static QString formatString(qlonglong value, bool machineReadable)
 ATapDataModel::ATapDataModel(dataModelType type, int protoId, QString filter, QObject *parent):
     QAbstractListModel(parent)
 {
-    hash_.conv_array = nullptr;
-    hash_.hashtable = nullptr;
-    hash_.user_data = this;
+    hash_.base.user_data = this;
 
     storage_ = nullptr;
     _resolveNames = false;
@@ -57,7 +58,8 @@ ATapDataModel::ATapDataModel(dataModelType type, int protoId, QString filter, QO
     _type = type;
     _disableTap = true;
 
-    _tapFlags = TL_IGNORE_DISPLAY_FILTER+TL_IP_AGGREGATION_ORI;
+    _tapFlags = TL_IGNORE_DISPLAY_FILTER | TL_IP_AGGREGATION_ORI;
+    if (type == DATAMODEL_CONVERSATION) _tapFlags |= CONV_TAP_ACTIVITY;
 
     QString _tap(proto_get_protocol_filter_name(protoId));
 }
@@ -69,9 +71,9 @@ ATapDataModel::~ATapDataModel()
         remove_tap_listener(hash());
 
     if (_type == ATapDataModel::DATAMODEL_ENDPOINT)
-        reset_endpoint_table_data(&hash_);
+        reset_endpoint_table_data(&hash_.base);
     else if (_type == ATapDataModel::DATAMODEL_CONVERSATION)
-        reset_conversation_table_data(&hash_);
+        reset_conversation_table_data(&hash_.base);
 }
 
 int ATapDataModel::protoId() const
@@ -153,7 +155,7 @@ void ATapDataModel::updateFlags(unsigned flag)
                        TL_IP_AGGREGATION_ORI|
                        TL_IP_AGGREGATION_RESERVED);
     }
-    set_tap_flags(&hash_, _tapFlags);
+    set_tap_flags(&hash_.base, _tapFlags);
 }
 
 void ATapDataModel::setMachineReadable(bool machineReadable)
@@ -176,7 +178,7 @@ void ATapDataModel::limitToDisplayFilter(bool limit)
     else {
         _tapFlags &= ~(TL_LIMIT_TO_DISPLAY_FILTER);
     }
-    set_tap_flags(&hash_, _tapFlags);
+    set_tap_flags(&hash_.base, _tapFlags);
 }
 
 int ATapDataModel::rowCount(const QModelIndex &parent) const
@@ -207,7 +209,7 @@ void ATapDataModel::tapDraw(void *tapdata)
 
 conv_hash_t * ATapDataModel::hash()
 {
-    return &hash_;
+    return &hash_.base;
 }
 
 register_ct_t * ATapDataModel::registerTable() const
@@ -239,9 +241,9 @@ void ATapDataModel::resetData()
     beginResetModel();
     storage_ = nullptr;
     if (_type == ATapDataModel::DATAMODEL_ENDPOINT)
-        reset_endpoint_table_data(&hash_);
+        reset_endpoint_table_data(&hash_.base);
     else if (_type == ATapDataModel::DATAMODEL_CONVERSATION)
-        reset_conversation_table_data(&hash_);
+        reset_conversation_table_data(&hash_.base);
 
     _minRelStartTime = 0;
     _maxRelStopTime = 0;
@@ -299,7 +301,7 @@ void ATapDataModel::setFilter(QString filter)
         return;
 
     _filter = filter;
-    GString * errorString = set_tap_dfilter(&hash_, !_filter.isEmpty() ? _filter.toUtf8().constData() : nullptr);
+    GString * errorString = set_tap_dfilter(&hash_.base, !_filter.isEmpty() ? _filter.toUtf8().constData() : nullptr);
     if (errorString && errorString->len > 0) {
         /* If this fails, chances are that the main system failed as well. Silently exiting as the
          * user cannot react to it */
@@ -623,7 +625,116 @@ void EndpointDataModel::useNanosecondTimestamps(bool nanoseconds)
 
 ConversationDataModel::ConversationDataModel(int protoId, QString filter, QObject *parent) :
     ATapDataModel(ATapDataModel::DATAMODEL_CONVERSATION, protoId, filter, parent)
-{}
+{
+    auto reset = [this]() {
+        activity_.clear();
+        evidence_.clear();
+        const auto *cf = CaptureFile::globalCapFile();
+        const double duration = cf ? nstime_to_sec(&cf->elapsed_time) : 0;
+        initial_bin_width_ = duration > 0 ? std::max(1e-9, duration / 64) : 0.001;
+    };
+    reset();
+    connect(this, &QAbstractItemModel::modelAboutToBeReset, this, reset);
+    hash_.record_activity = [](void *self, unsigned row, const nstime_t *ts, unsigned bytes, bool forward) {
+        auto *model = static_cast<ConversationDataModel *>(self);
+        model->activity_[row].record(nstime_to_sec(ts), bytes, forward, model->initial_bin_width_);
+    };
+}
+
+void ConversationActivity::record(double relativeSeconds, unsigned bytes, bool forward, double initialWidth)
+{
+    if (!width) width = initialWidth;
+    double key = std::floor(relativeSeconds / width);
+    // Live captures can outgrow their initial scale. Merge adjacent buckets in both directions.
+    while (!buckets.isEmpty() && std::max(key, buckets.lastKey()) - std::min(key, buckets.firstKey()) >= 64) {
+        decltype(buckets) merged;
+        for (auto it = buckets.cbegin(); it != buckets.cend(); ++it) {
+            auto &pair = merged[std::floor(it.key() / 2)];
+            pair[0] += it.value()[0];
+            pair[1] += it.value()[1];
+        }
+        buckets.swap(merged);
+        width *= 2;
+        key = std::floor(relativeSeconds / width);
+    }
+    buckets[key][forward ? 0 : 1] += bytes;
+}
+
+tap_packet_cb ConversationDataModel::conversationPacketHandler()
+{
+    auto handler = ATapDataModel::conversationPacketHandler();
+    if (handler && tap() == QStringLiteral("tcp")) {
+        tcp_handler_ = handler;
+        return recordTcp;
+    }
+    return handler;
+}
+
+tap_packet_status ConversationDataModel::recordTcp(void *tapdata, packet_info *pinfo, epan_dissect_t *edt,
+                                                  const void *payload, tap_flags_t flags)
+{
+    auto *hash = static_cast<conv_hash_t *>(tapdata);
+    auto *model = static_cast<ConversationDataModel *>(hash->user_data);
+    const auto result = model->tcp_handler_(tapdata, pinfo, edt, payload, flags);
+    const auto *tcp = static_cast<const tcp_info_t *>(payload);
+    if (tcp->th_dup_count > 1 || (flags & TL_DISPLAY_FILTER_IGNORED)) return result;
+    const bool retrans = tcp->th_analysis_flags & (TCP_A_RETRANSMISSION | TCP_A_FAST_RETRANSMISSION | TCP_A_SPURIOUS_RETRANSMISSION);
+    const bool reset = tcp->th_flags & TH_RST;
+    const bool advertises = (tcp->th_flags & TH_ACK) && !(tcp->th_flags & (TH_RST | TH_FIN | TH_SYN));
+    auto it = model->evidence_.find(tcp->th_stream);
+    if (it == model->evidence_.end()) {
+        if (!retrans && !reset && !(advertises && !tcp->th_win)) return result;
+        it = model->evidence_.insert(tcp->th_stream, TcpConversationEvidence{});
+    }
+    auto &e = it.value();
+    const double time = nstime_to_sec(&pinfo->rel_ts);
+    const int order = cmp_address(&tcp->ip_src, &tcp->ip_dst);
+    const int dir = (order == 0 ? tcp->th_sport > tcp->th_dport : order > 0) ? 1 : 0;
+    if (retrans) {
+        ++e.retransmissions;
+        e.events.append({TcpEvidenceEvent::Retransmission, pinfo->num, time});
+    }
+    if (reset) {
+        ++e.resets;
+        e.events.append({TcpEvidenceEvent::Reset, pinfo->num, time});
+    }
+    bool probe = false;
+    for (int side = 0; side < 2; ++side) {
+        if (e.openWindow[side] < 0) continue;
+        auto &event = e.events[e.openWindow[side]];
+        if (reset || (side == dir && advertises && tcp->th_win)) {
+            event.endFrame = pinfo->num;
+            event.endTime = time;
+            event.endedByReset = reset;
+            e.openWindow[side] = -1;
+        } else if (side != dir && (tcp->th_analysis_flags & TCP_A_ZERO_WINDOW_PROBE)) {
+            ++event.probes;
+            probe = true;
+        }
+    }
+    if (probe) e.events.append({TcpEvidenceEvent::Probe, pinfo->num, time});
+    if (advertises && !tcp->th_win && e.openWindow[dir] < 0) {
+        e.openWindow[dir] = e.events.size();
+        e.events.append({TcpEvidenceEvent::ZeroWindow, pinfo->num, time});
+    }
+    return result;
+}
+
+const TcpConversationEvidence *ConversationDataModel::tcpEvidence(unsigned stream) const
+{
+    const auto it = evidence_.constFind(stream);
+    return it == evidence_.cend() ? nullptr : &it.value();
+}
+
+QString ConversationDataModel::rowFilter(int row)
+{
+    auto *item = itemForRow(row);
+    if (!item) return {};
+    if (item->conv_id != CONV_ID_UNSET && (item->ctype == CONVERSATION_TCP || item->ctype == CONVERSATION_UDP))
+        return QStringLiteral("%1.stream == %2").arg(tap()).arg(item->conv_id);
+    return gchar_free_to_qstring(get_conversation_filter(item, CONV_DIR_A_TO_FROM_B));
+}
+
 
 void ConversationDataModel::doDataUpdate()
 {
@@ -903,12 +1014,16 @@ QVariant ConversationDataModel::data(const QModelIndex &idx, int role) const
     } else if (role == Qt::ToolTipRole) {
         if (idx.column() == CONV_COLUMN_START || idx.column() == CONV_COLUMN_DURATION)
             return QObject::tr("Bars show the relative timeline for each conversation.");
+        if (tap() == QStringLiteral("tcp"))
+            return tr("Press Space to show TCP evidence frames.");
     } else if (role == Qt::TextAlignmentRole) {
         if (idx.column() == CONV_COLUMN_SRC_ADDR || idx.column() == CONV_COLUMN_DST_ADDR)
             return Qt::AlignLeft;
         return Qt::AlignRight;
     } else if (role == ATapDataModel::TIMELINE_DATA) {
-        struct timeline_span span_data;
+        if (idx.column() != CONV_COLUMN_START && idx.column() != CONV_COLUMN_DURATION) return {};
+        struct timeline_span span_data{};
+        span_data.activity = activity_.value(idx.row());
         span_data.minRelTime = _minRelStartTime;
         span_data.maxRelTime = _maxRelStopTime;
         span_data.startTime = nstime_to_sec(&conv_item->start_time);

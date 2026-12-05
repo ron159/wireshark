@@ -79,6 +79,15 @@ typedef struct _conversation_hash_t {
     unsigned    flags;            /**< flags given to the tap packet */
 } conv_hash_t;
 
+/** Tap flag indicating that the conversation listener supplies an extended hash. */
+#define CONV_TAP_ACTIVITY 0x00000800U
+
+typedef struct {
+    conv_hash_t base;
+    /** Observer of displayed conversation traffic, called with the source row and A-to-B direction. */
+    void (*record_activity)(void *user_data, unsigned row, const nstime_t *ts, unsigned bytes, bool forward);
+} conv_hash_with_activity_t;
+
 /**
  * @brief Composite hash table key identifying a conversation by its two endpoints and optional ID.
  */

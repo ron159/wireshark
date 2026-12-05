@@ -125,6 +125,8 @@ public:
      */
     ~TCPStreamDialog();
 
+    void showCaptureRange(double start, double end);
+
 signals:
     /**
      * @brief Signal emitted to navigate to a specific packet in the main UI.
@@ -296,10 +298,12 @@ private:
     struct RttSample { double key, seconds; uint32_t data_frame, ack_frame; };
     QVector<RttSample> rtt_samples_;
     uint32_t selected_ack_ = 0;
+    std::optional<RttSample> pinned_rtt_sample_;
+    QAction *data_action_ = nullptr;
     QAction *ack_action_ = nullptr;
     StreamPeriods *periods_ = nullptr;
     QCPGraph *headroom_ = nullptr;
-    void pickRttSample(const QPoint &pos);
+    void pickRttSample(const QPoint &pos, bool pin = false);
     QString throughputSummary(double start, double end);
     void updateCursors();
     void changeGraphAxes();

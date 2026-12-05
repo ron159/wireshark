@@ -11,8 +11,14 @@
    </rect>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_2" stretch="1,0,0,0">
+   <property name="leftMargin"><number>8</number></property>
+   <property name="topMargin"><number>6</number></property>
+   <property name="rightMargin"><number>8</number></property>
+   <property name="bottomMargin"><number>6</number></property>
+   <property name="spacing"><number>4</number></property>
    <item>
     <layout class="QGridLayout" name="gridLayout">
+     <property name="spacing"><number>2</number></property>
      <item row="0" column="0">
       <widget class="QCustomPlot" name="sequencePlot" native="true">
        <property name="sizePolicy">
@@ -101,6 +107,7 @@
       </property>
       <item>
        <layout class="QHBoxLayout" name="horizontalLayout_2">
+        <property name="spacing"><number>4</number></property>
         <item>
          <widget class="QCheckBox" name="displayFilterCheckBox">
           <property name="toolTip">

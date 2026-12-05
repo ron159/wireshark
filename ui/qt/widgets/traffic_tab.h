@@ -19,6 +19,7 @@
 #include <ui/qt/widgets/traffic_types_list.h>
 
 #include <QTabWidget>
+#include <functional>
 #include <QTreeView>
 #include <QFile>
 #include <QUrl>
@@ -36,13 +37,9 @@
 typedef ATapDataModel * (*ATapModelCallback)(int protoId, QString filter);
 
 /**
- * @brief Callback for creating an item delegate
- *
- * @param parent the parent for the delegate to attach to
- * @return either null if no delegate had been created, or an instance for
- * the delegate
+ * @brief Factory for a delegate owned by the given view.
  */
-typedef QAbstractItemDelegate * (*ATapCreateDelegate)(QWidget * parent);
+using ATapCreateDelegate = std::function<QAbstractItemDelegate *(QWidget *)>;
 
 /**
  * @brief A simple class to store the data for a tab in the traffic tab widget

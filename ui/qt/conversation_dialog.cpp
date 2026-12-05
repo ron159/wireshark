@@ -26,6 +26,13 @@
 #include <ui/qt/widgets/traffic_types_list.h>
 #include "main_application.h"
 
+#include <QAbstractProxyModel>
+#include <QAction>
+#include <QComboBox>
+#include <QLabel>
+#include <QVBoxLayout>
+#include <QTreeView>
+#include <epan/prefs-int.h>
 #include <QCheckBox>
 #include <QDateTime>
 #include <QDialogButtonBox>
@@ -58,24 +65,54 @@ static ATapDataModel * createModel(int protoId, QString filter)
     return new ConversationDataModel(protoId, filter);
 }
 
-static QAbstractItemDelegate * createDelegate(QWidget * parent)
-{
-    TimelineDelegate * delegate = new TimelineDelegate(parent);
-    delegate->setDataRole(ATapDataModel::TIMELINE_DATA);
-
-    return delegate;
-}
-
 ConversationDialog::ConversationDialog(QWidget &parent, CaptureFile &cf) :
-    TrafficTableDialog(parent, cf, table_name_),
-    tcp_graph_requested_(false)
+    TrafficTableDialog(parent, cf, table_name_)
 {
     trafficList()->setProtocolInfo(table_name_, &(recent.conversation_tabs));
-
     trafficTab()->setProtocolInfo(table_name_, trafficList(), &(recent.conversation_tabs), &(recent.conversation_tabs_columns), &createModel);
-    trafficTab()->setDelegate(&createDelegate);
-    trafficTab()->setDelegate(&createDelegate);
-    trafficTab()->setFilter(cf.displayFilter());
+    evidence_panel_ = new QWidget(this);
+    auto *details = new QHBoxLayout(evidence_panel_);
+    details->setContentsMargins(0, 0, 0, 0);
+    evidence_text_ = new QLabel(evidence_panel_);
+    evidence_text_->setObjectName("tcpEvidenceSummary");
+    evidence_text_->setWordWrap(true);
+    evidence_text_->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard);
+    evidence_frames_ = new QComboBox(evidence_panel_);
+    evidence_frames_->setAccessibleName(tr("Evidence frames"));
+    evidence_frames_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    evidence_frames_->setMinimumContentsLength(14);
+    details->addWidget(evidence_text_, 1);
+    details->addWidget(evidence_frames_);
+    auto *layout = qobject_cast<QVBoxLayout *>(this->layout());
+    layout->insertWidget(layout->count() - 1, evidence_panel_);
+    evidence_panel_->hide();
+    connect(evidence_text_, &QLabel::linkActivated, this, [this](const QString &link) {
+        if (!file_closed_) emit goToEvidenceFrame(link.toUInt());
+    });
+    connect(evidence_frames_, &QComboBox::activated, this, [this](int i) {
+        if (!file_closed_) emit goToEvidenceFrame(evidence_frames_->itemData(i).toUInt());
+    });
+    evidence_action_ = new QAction(tr("TCP evidence"), this);
+    evidence_action_->setShortcut(Qt::Key_Space);
+    evidence_action_->setShortcutContext(Qt::WidgetShortcut);
+    connect(evidence_action_, &QAction::triggered, this, &ConversationDialog::toggleEvidence);
+    trafficTab()->setDelegate([this](QWidget *view) {
+        auto *delegate = new TimelineDelegate(view);
+        delegate->setDataRole(ATapDataModel::TIMELINE_DATA);
+        view->addAction(evidence_action_);
+        connect(delegate, &TimelineDelegate::rangeSelected, this, [this](const QModelIndex &index, double start, double end) {
+            if (file_closed_) return;
+            auto *proxy = qobject_cast<const QAbstractProxyModel *>(index.model());
+            auto *model = proxy ? qobject_cast<ConversationDataModel *>(proxy->sourceModel()) : nullptr;
+            if (!model) return;
+            QString filter = model->rowFilter(proxy->mapToSource(index).row());
+            if (filter.isEmpty()) return;
+            if (displayFilterCheckBox()->isChecked() && !cap_file_.displayFilter().isEmpty())
+                filter = QStringLiteral("(%1) && (%2)").arg(cap_file_.displayFilter(), filter);
+            emit graphTimeRange(filter, start, end);
+        });
+        return delegate;
+    });
 
     connect(trafficTab(), &TrafficTab::filterAction, this, &ConversationDialog::filterAction);
     connect(trafficTab()->tabBar(), &QTabBar::currentChanged, this, &ConversationDialog::tabChanged);
@@ -85,15 +122,15 @@ ConversationDialog::ConversationDialog(QWidget &parent, CaptureFile &cf) :
     follow_bt_->setToolTip(tr("Follow a TCP or UDP stream."));
     connect(follow_bt_, &QPushButton::clicked, this, &ConversationDialog::followStream);
 
-    graph_bt_ = buttonBox()->addButton(tr("Graph…"), QDialogButtonBox::ActionRole);
-    graph_bt_->setToolTip(tr("Graph a TCP conversation."));
+    graph_bt_ = buttonBox()->addButton(tr("TCP Stream Graph…"), QDialogButtonBox::ActionRole);
+    graph_bt_->setToolTip(tr("Open the selected TCP stream. Press Space in the table for evidence frames."));
     connect(graph_bt_, &QPushButton::clicked, this, &ConversationDialog::graphTcp);
 
     iograph_bt_ = buttonBox()->addButton(tr("I/O Graphs"), QDialogButtonBox::ActionRole);
     iograph_bt_->setToolTip(tr("I/OGraph TCP conversations."));
     connect(iograph_bt_, SIGNAL(clicked()), this, SLOT(showGraphIO()));
 
-    connect(mainApp->mainWindow(), &MainWindow::displayFilterSuccess, this, &ConversationDialog::displayFilterSuccess);
+    tabChanged(trafficTab()->currentIndex());
 
     absoluteTimeCheckBox()->show();
 
@@ -106,6 +143,8 @@ void ConversationDialog::captureFileClosing()
     displayFilterCheckBox()->setEnabled(false);
     follow_bt_->setEnabled(false);
     graph_bt_->setEnabled(false);
+    evidence_panel_->hide();
+    evidence_action_->setEnabled(false);
     TrafficTableDialog::captureFileClosing();
 }
 
@@ -131,25 +170,83 @@ void ConversationDialog::followStream()
     emit openFollowStreamDialog(protoId, convId, 0);
 }
 
+QModelIndex ConversationDialog::selectedTcp()
+{
+    auto *tree = qobject_cast<QTreeView *>(trafficTab()->currentWidget());
+    if (file_closed_ || !tree || !tree->selectionModel()) return {};
+    const auto rows = tree->selectionModel()->selectedRows();
+    if (rows.size() != 1 || rows.first().data(ATapDataModel::PROTO_ID).toInt() != proto_get_id_by_filter_name("tcp")
+            || rows.first().data(ATapDataModel::CONVERSATION_ID).toUInt() == CONV_ID_UNSET) return {};
+    return rows.first();
+}
+
 void ConversationDialog::graphTcp()
 {
-    if (file_closed_)
+    const auto selected = selectedTcp();
+    if (selected.isValid()) emit graphTcpStream(selected.data(ATapDataModel::CONVERSATION_ID).toUInt());
+}
+
+void ConversationDialog::toggleEvidence()
+{
+    const auto selected = selectedTcp();
+    if (evidence_panel_->isVisible() || !selected.isValid()) {
+        evidence_panel_->hide();
         return;
+    }
+    showEvidence(selected);
+}
 
-    int endpointType = trafficTab()->currentItemData(ATapDataModel::ENDPOINT_DATATYPE).toInt();
-    if (endpointType != CONVERSATION_TCP)
-        return;
-
-    int convId = trafficTab()->currentItemData(ATapDataModel::CONVERSATION_ID).toInt();
-
-    // XXX The GTK+ code opens the TCP Stream dialog. We might want
-    // to open the I/O Graphs dialog instead.
-    QString filter = QStringLiteral("tcp.stream eq %1").arg(convId);
-
-    tcp_graph_requested_ = true;
-    // Apply the filter for this conversation. When the filter is active, we
-    // can draw the TCP graph.
-    emit filterAction(filter, FilterAction::ActionApply, FilterAction::ActionTypePlain);
+void ConversationDialog::showEvidence(const QModelIndex &index)
+{
+    auto *proxy = qobject_cast<const QAbstractProxyModel *>(index.model());
+    auto *model = proxy ? qobject_cast<ConversationDataModel *>(proxy->sourceModel()) : nullptr;
+    if (!model) return;
+    evidence_stream_ = index.data(ATapDataModel::CONVERSATION_ID).toUInt();
+    const auto *evidence = model->tcpEvidence(evidence_stream_);
+    QStringList summary;
+    const bool analysis = prefs_get_bool_value(prefs_find_preference(prefs_find_module("tcp"), "analyze_sequence_numbers"), pref_current);
+    auto link = [](unsigned frame, const QString &text) {
+        return QStringLiteral("<a href='%1'>%2</a>").arg(frame).arg(text.toHtmlEscaped());
+    };
+    QString retrans = analysis ? tr("Retransmissions: %1").arg(evidence ? evidence->retransmissions : 0) : tr("Retransmission analysis off");
+    QString resets = tr("RST: %1").arg(evidence ? evidence->resets : 0);
+    bool first_retrans = true, first_reset = true;
+    QString first_window;
+    evidence_frames_->clear();
+    if (evidence) {
+        for (const auto &e : evidence->events) {
+            QString description;
+            if (e.kind == TcpEvidenceEvent::Retransmission) {
+                description = tr("Retransmission");
+                if (first_retrans) retrans = link(e.frame, retrans);
+                first_retrans = false;
+            } else if (e.kind == TcpEvidenceEvent::Reset) {
+                description = tr("RST");
+                if (first_reset) resets = link(e.frame, resets);
+                first_reset = false;
+            } else if (e.kind == TcpEvidenceEvent::Probe) {
+                description = tr("Zero-window probe");
+            } else {
+                const double end = e.endFrame ? e.endTime : nstime_to_sec(&cap_file_.capFile()->elapsed_time);
+                description = tr("Zero window: %1 s · probes: %2").arg(std::max(0., end - e.startTime), 0, 'g', 6).arg(e.probes);
+                if (first_window.isEmpty()) {
+                    first_window = link(e.frame, description) + QStringLiteral(" · ") +
+                            (e.endFrame ? link(e.endFrame, (e.endedByReset ? tr("Reset in frame %1") : tr("Reopened in frame %1")).arg(e.endFrame))
+                                        : tr("Open at capture end"));
+                }
+            }
+            if (e.kind == TcpEvidenceEvent::ZeroWindow && !e.endFrame)
+                description += QStringLiteral(" · ") + tr("Open at capture end");
+            evidence_frames_->addItem(tr("Frame %1 · %2").arg(e.frame).arg(description), e.frame);
+            if (e.endFrame)
+                evidence_frames_->addItem((e.endedByReset ? tr("Reset in frame %1") : tr("Reopened in frame %1")).arg(e.endFrame), e.endFrame);
+        }
+    }
+    summary << retrans << resets;
+    if (!first_window.isEmpty()) summary << first_window;
+    evidence_text_->setText(summary.join(QStringLiteral(" · ")));
+    evidence_frames_->setVisible(evidence_frames_->count() > 0);
+    evidence_panel_->show();
 }
 
 void ConversationDialog::showGraphIO()
@@ -225,7 +322,7 @@ void ConversationDialog::tabChanged(int)
     GList *selected_tab = NULL;
 
     bool follow = false;
-    bool graph = false;
+    const auto selected = selectedTcp();
     bool iograph = false;
 
     if (!file_closed_) {
@@ -266,15 +363,14 @@ void ConversationDialog::tabChanged(int)
                 if(selectedCount>1) {
                     follow = false;
                 }
-                else {
-                    graph = true;
-                }
                 break;
         }
     }
 
     follow_bt_->setEnabled(follow);
-    graph_bt_->setEnabled(graph);
+    graph_bt_->setEnabled(selected.isValid());
+    evidence_action_->setEnabled(selected.isValid());
+    if (!selected.isValid() || evidence_stream_ != selected.data(ATapDataModel::CONVERSATION_ID).toUInt()) evidence_panel_->hide();
     iograph_bt_->setEnabled(iograph);
 
     TrafficTableDialog::currentTabChanged();
@@ -283,18 +379,6 @@ void ConversationDialog::tabChanged(int)
 void ConversationDialog::on_buttonBox_helpRequested()
 {
     mainApp->helpTopicAction(HELP_STATS_CONVERSATIONS_DIALOG);
-}
-
-void ConversationDialog::displayFilterSuccess(bool success)
-{
-    if (tcp_graph_requested_) {
-        if (success) {
-            // The display filter was applied successfully, i.e. the current
-            // packet is now part of our selected tcp conversation.
-            openTcpStreamGraph(GRAPH_TSEQ_TCPTRACE);
-        }
-        tcp_graph_requested_ = false;
-    }
 }
 
 void init_conversation_table(struct register_ct* ct, const char *filter)

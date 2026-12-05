@@ -157,6 +157,7 @@ public:
      * @return The format_size_units_e value.
      */
     format_size_units_e formatUnits() const;
+    QString formatValue(double value, int precision = 6) const;
 
     /**
      * @brief Retrieves the core IO graph item unit type.

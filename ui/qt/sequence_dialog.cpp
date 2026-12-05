@@ -73,6 +73,7 @@ SequenceDialog::SequenceDialog(QWidget &parent, CaptureFile &cf, SequenceInfo *i
 {
     QAction *action;
 
+    setAttribute(Qt::WA_MacSmallSize);
     ui->setupUi(this);
     ui->hintLabel->setSmallText();
 

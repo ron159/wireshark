@@ -47,6 +47,7 @@
 #include <QRubberBand>
 #include <QTimer>
 #include <QVariant>
+#include <cmath>
 
 // Bugs and uncertainties:
 // - Regular (non-stacked) bar graphs are drawn on top of each other on the Z axis.
@@ -239,9 +240,15 @@ IOGraphDialog::IOGraphDialog(QWidget &parent, CaptureFile &cf, const char* type_
     number_ticker_(new QCPAxisTicker),
     datetime_ticker_(new QCPAxisTickerDateTime)
 {
+    setAttribute(Qt::WA_MacSmallSize);
     ui->setupUi(this);
+    ui->editButtons->layout()->setSpacing(2);
 
     ui->analyzeRadio->setVisible(application_flavor_is_wireshark());
+    ui->addPercentiles->setVisible(application_flavor_is_wireshark());
+    connect(ui->addPercentiles, &QPushButton::clicked, this, &IOGraphDialog::addPercentilePair);
+    ui->ioPlot->yAxis2->setTicker(QSharedPointer<QCPAxisTickerSi>::create(FORMAT_SIZE_UNIT_SECONDS));
+    ui->ioPlot->yAxis2->setLabel(tr("Time"));
     connect(ui->analyzeRadio, &QRadioButton::toggled, this, [this](bool checked) {
         if (checked) {
             mouse_drags_ = false;
@@ -394,7 +401,7 @@ IOGraphDialog::IOGraphDialog(QWidget &parent, CaptureFile &cf, const char* type_
     tracer_ = new QCPItemTracer(iop);
 }
 
-void IOGraphDialog::initialize(QWidget& parent, uat_field_t* io_graph_fields, QString displayFilter, io_graph_item_unit_t value_units, QString yfield, bool is_sibling_dialog, const QVector<QString> convFilters, const QVector<QString> convNames)
+void IOGraphDialog::initialize(QWidget& parent, uat_field_t* io_graph_fields, QString displayFilter, io_graph_item_unit_t value_units, QString yfield, bool is_sibling_dialog, const QVector<QString> convFilters, const QVector<QString> convNames, bool session_only)
 {
     QCustomPlot* iop = ui->ioPlot;
 
@@ -408,7 +415,7 @@ void IOGraphDialog::initialize(QWidget& parent, uat_field_t* io_graph_fields, QS
      * we will display from the Profile & Display Filter or from selected convs.
      * This distinction is brought by is_sibling_dialog (True for dialogs).
      */
-    loadProfileGraphs(io_graph_fields);
+    loadProfileGraphs(io_graph_fields, session_only);
     if (!is_sibling_dialog) {
         bool filterExists = false;
         if (uat_model_->rowCount() > 0) {
@@ -441,7 +448,7 @@ void IOGraphDialog::initialize(QWidget& parent, uat_field_t* io_graph_fields, QS
                 createIOGraph(i);
             }
         }
-        else {
+        else if (!session_only) {
             /* No existing graphs, insert default ones */
             insertGraph(true);
             insertGraph(true);
@@ -621,6 +628,28 @@ void IOGraphDialog::addGraph(bool checked, bool asAOT, QString dfilter, io_graph
         IOGraph::psLine, value_units, yfield, DEFAULT_MOVING_AVERAGE, DEFAULT_Y_AXIS_FACTOR);
 }
 
+void IOGraphDialog::addPercentilePair()
+{
+    if (!uat_model_ || file_closed_) return;
+    const auto *source = ioGraphs_.value(ui->graphUat->currentIndex().row(), currentActiveGraph());
+    const QString filter = source ? source->filter() : QString();
+    const QString field = source && source->formatUnits() == FORMAT_SIZE_UNIT_SECONDS
+            ? source->valueUnitField() : QStringLiteral("frame.time_delta");
+    for (const auto unit : {IOG_ITEM_UNIT_CALC_P95, IOG_ITEM_UNIT_CALC_P99}) {
+        auto existing = std::find_if(ioGraphs_.cbegin(), ioGraphs_.cend(), [&](const IOGraph *graph) {
+            return graph->valueUnits() == unit && graph->valueUnitField() == field && graph->filter() == filter
+                    && graph->movingAveragePeriod() == 0 && graph->yAxisFactor() == 1;
+        });
+        if (existing == ioGraphs_.cend()) {
+            addGraph(true, false, filter, unit, field);
+        } else {
+            const auto index = uat_model_->index(int(existing - ioGraphs_.cbegin()), colEnabled);
+            if (!graphIsEnabled(index.row())) uat_model_->setData(index, Qt::Checked, Qt::CheckStateRole);
+            ui->graphUat->setCurrentIndex(index);
+        }
+    }
+}
+
 void IOGraphDialog::addGraph(bool copy_from_current)
 {
     if (uat_model_ == nullptr)
@@ -633,7 +662,7 @@ void IOGraphDialog::addGraph(bool copy_from_current)
     QModelIndex copyIdx;
 
     if (copy_from_current) {
-        copyIdx = uat_model_->copyRow(current);
+        copyIdx = copyGraph(current);
         if (!copyIdx.isValid())
         {
             qDebug() << "Failed to add a new record";
@@ -723,6 +752,12 @@ void IOGraphDialog::syncGraphSettings(int row)
     data_str = uat_model_->data(uat_model_->index(row, colStyle)).toString();
     iog->setPlotStyle((IOGraph::PlotStyles) str_to_val(qUtf8Printable(data_str), io_graph_style_vs, 0));
 
+    if (auto *line = iog->graph()) {
+        auto pen = line->pen();
+        pen.setStyle(iog->valueUnits() == IOG_ITEM_UNIT_CALC_P99 ? Qt::DashLine : Qt::SolidLine);
+        line->setPen(pen);
+    }
+
     data_str = uat_model_->data(uat_model_->index(row, colSMAPeriod)).toString();
     iog->moving_avg_period_ = str_to_val(qUtf8Printable(data_str), moving_avg_vs, 0);
 
@@ -784,6 +819,7 @@ void IOGraphDialog::captureFileClosing()
 {
     if (range_dialog_) range_dialog_->reject();
     ui->analyzeRadio->setEnabled(false);
+    ui->addPercentiles->setEnabled(false);
     undo_range_filter_->hide();
     // The other buttons will be disabled when the model is set to null.
     ui->editButtons->newButton()->setEnabled(false);
@@ -791,7 +827,7 @@ void IOGraphDialog::captureFileClosing()
     copy_profile_bt_->setEnabled(false);
     include_parent_check_box_->setEnabled(false);
     if (uat_model_) {
-        applyChanges();
+        if (uat_model_ == static_uat_model_) applyChanges();
         disconnect(uat_model_, nullptr, this, nullptr);
     }
     // It would be nice to keep the information in the UAT about the graphs
@@ -905,7 +941,7 @@ void IOGraphDialog::applyChanges()
 
 void IOGraphDialog::reject()
 {
-    if (uat_model_)
+    if (uat_model_ && uat_model_ == static_uat_model_)
         applyChanges();
 
     QDialog::reject();
@@ -926,6 +962,7 @@ void IOGraphDialog::zoomAxes(bool in)
 
     iop->xAxis->scaleRange(h_factor, iop->xAxis->range().center());
     iop->yAxis->scaleRange(v_factor, iop->yAxis->range().center());
+    if (iop->yAxis2->visible()) iop->yAxis2->scaleRange(v_factor, iop->yAxis2->range().center());
     iop->replot();
 }
 
@@ -956,6 +993,7 @@ void IOGraphDialog::zoomYAxis(bool in)
     }
 
     iop->yAxis->scaleRange(v_factor, iop->yAxis->range().center());
+    if (iop->yAxis2->visible()) iop->yAxis2->scaleRange(v_factor, iop->yAxis2->range().center());
     iop->replot();
 }
 
@@ -976,6 +1014,8 @@ void IOGraphDialog::panAxes(int x_pixels, int y_pixels)
     }
     if (v_pan) {
         iop->yAxis->moveRange(v_pan);
+        if (iop->yAxis2->visible())
+            iop->yAxis2->moveRange(iop->yAxis2->range().size() * y_pixels / iop->axisRect()->height());
         iop->replot();
     }
 }
@@ -1056,10 +1096,11 @@ bool IOGraphDialog::graphAsAOT(int row) const
 void IOGraphDialog::getGraphInfo()
 {
     base_graph_ = NULL;
-    QCPBars *prev_bars = NULL;
+    QCPBars *prev_bars[2]{};
     nstime_set_zero(&start_time_);
 
     tracer_->setGraph(NULL);
+    updateValueAxes();
     IOGraph *selectedGraph = currentActiveGraph();
 
     if (uat_model_ != NULL) {
@@ -1075,8 +1116,9 @@ void IOGraphDialog::getGraphInfo()
                            (uat_model_->data(uat_model_->index(row, colStyle), Qt::DisplayRole).toString().compare(io_graph_style_vs[IOGraph::psStackedBar].strptr) == 0) &&
                            iog->visible()) {
                     bars->moveBelow(NULL); // Remove from existing stack
-                    bars->moveBelow(prev_bars);
-                    prev_bars = bars;
+                    auto &previous = prev_bars[bars->valueAxis() == ui->ioPlot->yAxis2];
+                    bars->moveBelow(previous);
+                    previous = bars;
                 }
                 if (iog->visible() && iog->maxInterval() >= 0) {
                     nstime_t iog_start = iog->startTime();
@@ -1125,11 +1167,33 @@ void IOGraphDialog::updateHint()
         packet_num_ = 0;
         int interval_packet = -1;
 
-        if (tracer_->graph()) {
-            ts = tracer_->position->key();
-            if (IOGraph *iog = currentActiveGraph()) {
-                interval_packet = iog->packetFromTime(ts - nstime_to_sec(&start_time_));
+        const IOGraph *active = currentActiveGraph();
+        std::optional<uint64_t> samples;
+        double value = tracer_->position->value();
+        if (active && active->percentile() && hover_time_) {
+            const auto origin = active->startTime();
+            const double offset = nstime_to_sec(&origin);
+            const double seconds = *hover_time_ - offset;
+            const int interval = ui->intervalComboBox->currentData().toInt();
+            const double bin = interval > 0 ? std::floor(seconds * SCALE_F / interval) : -1;
+            if (bin >= 0 && bin <= active->maxInterval()) {
+                ts = offset + bin * interval / SCALE_F;
+                samples = active->sampleCount(static_cast<int>(bin));
+                interval_packet = *samples ? active->packetFromTime(seconds) : 0;
+                if (active->graph() && tracer_->graph() == active->graph()) {
+                    tracer_->setGraphKey(ts);
+                    tracer_->updatePosition();
+                    value = tracer_->position->value();
+                } else if (const auto *bars = active->bars()) {
+                    const auto data = bars->data();
+                    const auto it = data->findBegin(ts, false);
+                    if (it != data->constEnd() && it->key == ts) value = it->value;
+                }
             }
+            tracer_->setVisible(samples.value_or(0) && tracer_->graph() == active->graph() && active->graph());
+        } else if (tracer_->graph() && active) {
+            ts = tracer_->position->key();
+            interval_packet = active->packetFromTime(ts - nstime_to_sec(&start_time_));
         }
 
         if (interval_packet < 0) {
@@ -1140,7 +1204,7 @@ void IOGraphDialog::updateHint()
             if (interval_packet > 0) {
                 packet_num_ = (uint32_t) interval_packet;
                 msg = getHintText(packet_num_);
-                val = QStringLiteral(" = %1").arg(tracer_->position->value(), 0, 'g', 4);
+                val = QStringLiteral(" = %1").arg(active->formatValue(value, 4));
             }
             // XXX - If Time of Day is selected, should we use ISO 8601
             // timestamps or something similar here instead of epoch time?
@@ -1149,13 +1213,8 @@ void IOGraphDialog::updateHint()
                     .arg(QString::number(ts, 'f', precision_))
                     .arg(val);
         }
-        if (auto *g = currentActiveGraph(); g && g->percentile() && hover_time_) {
-            const auto origin = g->startTime();
-            const double sec = *hover_time_ - nstime_to_sec(&origin);
-            const int interval = ui->intervalComboBox->currentData().toInt();
-            if (interval > 0 && sec >= 0 && sec * SCALE_F / interval < g->maxInterval() + 1)
-                hint += tr(" · %1 samples in hovered interval").arg(g->sampleCount(static_cast<int>(sec * SCALE_F / interval)));
-        }
+        if (samples)
+            hint += tr(" · %1 samples in hovered interval").arg(*samples);
         iop->replot(QCustomPlot::rpQueuedReplot);
     } else {
         if (rubber_band_ && rubber_band_->isVisible()) {
@@ -1177,6 +1236,32 @@ void IOGraphDialog::updateHint()
     ui->hintLabel->setText(hint);
 }
 
+void IOGraphDialog::updateValueAxes()
+{
+    auto *plot = ui->ioPlot;
+    bool has_percentiles = false, has_other_units = false;
+    for (const auto *graph : std::as_const(ioGraphs_)) {
+        if (!graph->visible()) continue;
+        const bool time_units = graph->formatUnits() == FORMAT_SIZE_UNIT_SECONDS;
+        has_percentiles |= time_units && graph->percentile();
+        has_other_units |= !time_units;
+    }
+    const bool split = has_percentiles && has_other_units;
+    if (plot->yAxis2->visible() != split) {
+        plot->yAxis2->setVisible(split);
+        QList<QCPAxis *> vertical{plot->yAxis};
+        if (split) vertical.append(plot->yAxis2);
+        plot->axisRect()->setRangeDragAxes({plot->xAxis}, vertical);
+        plot->axisRect()->setRangeZoomAxes({plot->xAxis}, vertical);
+        fit_time_axis_ = split;
+    }
+    for (auto *graph : std::as_const(ioGraphs_)) {
+        auto *axis = split && graph->formatUnits() == FORMAT_SIZE_UNIT_SECONDS ? plot->yAxis2 : plot->yAxis;
+        if (auto *line = graph->graph()) line->setValueAxis(axis);
+        if (auto *bars = graph->bars()) bars->setValueAxis(axis);
+    }
+}
+
 void IOGraphDialog::updateLegend()
 {
     QCustomPlot *iop = ui->ioPlot;
@@ -1192,6 +1277,7 @@ void IOGraphDialog::updateLegend()
     for (int row = 0; row < graphCount(); row++) {
         IOGraph *iog = ioGraphs_.value(row, Q_NULLPTR);
         if (graphIsEnabled(row) && iog) {
+            if (iop->yAxis2->visible() && iog->formatUnits() == FORMAT_SIZE_UNIT_SECONDS) continue;
             QString label(iog->valueUnitLabel());
             vu_label_set.insert(label);
             format_units_set.insert(iog->formatUnits());
@@ -1390,6 +1476,7 @@ void IOGraphDialog::mouseMoved(QMouseEvent *event)
     if (mouse_drags_) {
         if (tracer_->graph()) {
             tracer_->setGraphKey(iop->xAxis->pixelToCoord(event->pos().x()));
+            tracer_->updatePosition();
         }
 
     } else {
@@ -1423,6 +1510,10 @@ void IOGraphDialog::mouseReleased(QMouseEvent *event)
         if (!mouse_drags_) {
             QRectF zoom_ranges = getZoomRanges(QRect(rb_origin_, event->pos()));
             if (zoom_ranges.width() > 0.0 && zoom_ranges.height() > 0.0) {
+                if (iop->yAxis2->visible()) {
+                    const QRect box = QRect(rb_origin_, event->pos()).normalized().intersected(iop->axisRect()->rect());
+                    iop->yAxis2->setRange(iop->yAxis2->pixelToCoord(box.bottom()), iop->yAxis2->pixelToCoord(box.top()));
+                }
                 iop->xAxis->setRangeLower(zoom_ranges.x());
                 iop->xAxis->setRangeUpper(zoom_ranges.x() + zoom_ranges.width());
                 iop->yAxis->setRangeLower(zoom_ranges.y());
@@ -1446,6 +1537,27 @@ void IOGraphDialog::moveLegend()
             ui->ioPlot->replot();
         }
     }
+}
+
+void IOGraphDialog::setCaptureRange(double start, double end)
+{
+    if (end <= start) return;
+    if (ui->actionTimeOfDay->isChecked()) ui->actionTimeOfDay->trigger();
+    auto *interval = ui->intervalComboBox;
+    const double span = end - start;
+    if (cap_file_.isValid() && interval->currentData().toDouble() > span * SCALE_F) {
+        // I/O buckets are indexed from capture start. Keep automatic resolution
+        // affordable on long files while exposing short bursts in smaller files.
+        const double duration = nstime_to_sec(&cap_file_.capFile()->elapsed_time);
+        const double target = std::max(span / 8, duration / 100000) * SCALE_F;
+        int index = interval->currentIndex();
+        while (index > 0 && interval->itemData(index - 1).toDouble() >= target) --index;
+        interval->setCurrentIndex(index);
+    }
+    initial_range_.emplace(start, end);
+    ui->ioPlot->xAxis->setRange(start, end);
+    ui->ioPlot->replot();
+    scheduleReplot();
 }
 
 void IOGraphDialog::resetAxes()
@@ -1527,6 +1639,10 @@ void IOGraphDialog::updateStatistics()
             need_replot_ = true;
 
             emit recalcGraphData(cap_file_.capFile());
+            if (fit_time_axis_) {
+                ui->ioPlot->yAxis2->rescale(true);
+                fit_time_axis_ = false;
+            }
             if (!tracer_->graph()) {
                 if (base_graph_ && base_graph_->data()->size() > 0) {
                     tracer_->setGraph(base_graph_);
@@ -1540,15 +1656,24 @@ void IOGraphDialog::updateStatistics()
             need_replot_ = false;
             if (auto_axes_) {
                 resetAxes();
+                if (initial_range_) {
+                    ui->ioPlot->xAxis->setRange(initial_range_->first, initial_range_->second);
+                    if (std::any_of(ioGraphs_.cbegin(), ioGraphs_.cend(), [](const IOGraph *g) { return g->maxInterval() >= 0; })) {
+                        auto_axes_ = false;
+                        initial_range_.reset();
+                    }
+                }
+            } else {
+                initial_range_.reset();
             }
             ui->ioPlot->replot();
         }
     }
 }
 
-void IOGraphDialog::loadProfileGraphs(uat_field_t* io_graph_fields)
+void IOGraphDialog::loadProfileGraphs(uat_field_t* io_graph_fields, bool session_only)
 {
-    if (iog_uat_ == NULL) {
+    if (!session_only && iog_uat_ == NULL) {
         iog_uat_ = uat_new("I/O Graphs",
                            sizeof(io_graph_settings_t),
                            iog_uat_filename_,
@@ -1591,14 +1716,41 @@ void IOGraphDialog::loadProfileGraphs(uat_field_t* io_graph_fields)
         connect(mainApp, &MainApplication::profileChanging, IOGraphDialog::applyChanges);
     }
 
-    setUatModel(static_uat_model_);
+    if (session_only) {
+        // Each UAT owns its fields' private descriptors. Keep this copy and the
+        // record pointers alive for the full lifetime of the window's model.
+        struct SessionGraphs {
+            QVector<uat_field_t> fields;
+            io_graph_settings_t *records = nullptr;
+            unsigned count = 0;
+            uat_t *table = nullptr;
+            ~SessionGraphs() { if (table) uat_destroy(table); }
+        };
+        auto storage = std::make_shared<SessionGraphs>();
+        for (auto *field = io_graph_fields; ; ++field) {
+            storage->fields.append(*field);
+            if (!field->title) break;
+        }
+        storage->table = uat_new("Conversation graph", sizeof(io_graph_settings_t), nullptr, false,
+                &storage->records, &storage->count, 0, "ChStatIOGraphs", io_graph_copy_cb, nullptr,
+                io_graph_free_cb, nullptr, nullptr, storage->fields.data());
+        uat_set_default_values(storage->table, iog_uat_defaults_);
+        auto *model = new UatModel(this, storage->table);
+        connect(model, &QObject::destroyed, [storage] {});
+        setUatModel(model);
+        copy_profile_bt_->hide();
+        include_parent_check_box_->hide();
+    } else {
+        setUatModel(static_uat_model_);
+    }
 
     uat_delegate_ = new UatDelegate(ui->graphUat);
     ui->graphUat->setModel(uat_model_);
     ui->graphUat->setItemDelegate(uat_delegate_);
 
     // Not used graphs can be hidden, which is not stored
-    addHideNotUsedCheckBox(this, ui->horizontalLayout, include_parent_check_box_, ui->graphUat, uat_model_.data(), colEnabled);
+    if (!session_only)
+        addHideNotUsedCheckBox(this, ui->horizontalLayout, include_parent_check_box_, ui->graphUat, uat_model_.data(), colEnabled);
 
     ui->graphUat->setHeader(new ResizeHeaderView(Qt::Horizontal, ui->graphUat));
 
@@ -1694,6 +1846,8 @@ void IOGraphDialog::modelRowsRemoved(const QModelIndex &, int first, int last)
         IOGraph *iog = ioGraphs_.takeAt(i);
         delete iog;
     }
+    getGraphInfo();
+    scheduleReplot();
 }
 
 void IOGraphDialog::modelRowsMoved(const QModelIndex &source, int sourceStart, int sourceEnd, const QModelIndex &dest, int destinationRow)
@@ -1790,6 +1944,15 @@ void IOGraphDialog::deleteClicked()
     updateHint();
 }
 
+QModelIndex IOGraphDialog::copyGraph(const QModelIndex &index)
+{
+    const auto color = newGraphColor();
+    const auto copy = uat_model_->copyRow(index);
+    if (copy.isValid())
+        uat_model_->setData(copy.siblingAtColumn(colColor), color, Qt::DecorationRole);
+    return copy;
+}
+
 void IOGraphDialog::copyClicked()
 {
     if (uat_model_ == nullptr) {
@@ -1802,8 +1965,9 @@ void IOGraphDialog::copyClicked()
 
         QModelIndex copyIdx;
 
-        for (const auto &idx : selectedRows) {
-            copyIdx = uat_model_->copyRow(idx);
+        QList<QPersistentModelIndex> originals(selectedRows.begin(), selectedRows.end());
+        for (const auto &idx : originals) {
+            copyIdx = copyGraph(idx);
             if (!copyIdx.isValid())
             {
                 qDebug() << "Failed to copy row" << idx.row();
@@ -2054,6 +2218,8 @@ void IOGraphDialog::actionLogScaleTriggered(bool checked)
         si_ticker->setLog(checked);
     }
 
+    iop->yAxis2->setScaleType(checked ? QCPAxis::stLogarithmic : QCPAxis::stLinear);
+    qSharedPointerCast<QCPAxisTickerSi>(iop->yAxis2->ticker())->setLog(checked);
     if (checked) {
         iop->yAxis->setScaleType(QCPAxis::stLogarithmic);
         if (si_ticker == nullptr) {

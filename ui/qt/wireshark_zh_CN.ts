@@ -2197,6 +2197,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>Percent Filtered</source>
         <translation>过滤百分比</translation>
     </message>
+    <message>
+        <source>Press Space to show TCP evidence frames.</source>
+        <translation>按空格查看 TCP 异常和相关帧。</translation>
+    </message>
 </context>
 <context>
     <name>ConversationDialog</name>
@@ -2223,6 +2227,66 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>I/OGraph TCP conversations.</source>
         <translation>绘制 TCP 会话的 I/O 图表。</translation>
+    </message>
+    <message>
+        <source>TCP Stream Graph…</source>
+        <translation>TCP 流图…</translation>
+    </message>
+    <message>
+        <source>TCP evidence</source>
+        <translation>TCP 异常详情</translation>
+    </message>
+    <message>
+        <source>Evidence frames</source>
+        <translation>相关帧</translation>
+    </message>
+    <message>
+        <source>Open the selected TCP stream. Press Space in the table for evidence frames.</source>
+        <translation>打开选中的 TCP 流图。在表格中按空格可查看异常和相关帧。</translation>
+    </message>
+    <message>
+        <source>Retransmissions: %1</source>
+        <translation>重传：%1</translation>
+    </message>
+    <message>
+        <source>Retransmission analysis off</source>
+        <translation>重传分析已关闭</translation>
+    </message>
+    <message>
+        <source>RST: %1</source>
+        <translation>RST：%1</translation>
+    </message>
+    <message>
+        <source>Retransmission</source>
+        <translation>重传</translation>
+    </message>
+    <message>
+        <source>RST</source>
+        <translation>RST</translation>
+    </message>
+    <message>
+        <source>Zero-window probe</source>
+        <translation>零窗口探测</translation>
+    </message>
+    <message>
+        <source>Zero window: %1 s · probes: %2</source>
+        <translation>零窗口：%1 秒，%2 次探测</translation>
+    </message>
+    <message>
+        <source>Reopened in frame %1</source>
+        <translation>窗口在第 %1 帧重新打开</translation>
+    </message>
+    <message>
+        <source>Reset in frame %1</source>
+        <translation>连接在第 %1 帧重置</translation>
+    </message>
+    <message>
+        <source>Open at capture end</source>
+        <translation>抓包结束时仍为零窗口</translation>
+    </message>
+    <message>
+        <source>Frame %1 · %2</source>
+        <translation>第 %1 帧 · %2</translation>
     </message>
 </context>
 <context>
@@ -5851,6 +5915,86 @@ Relative to reference: n/a (outside reference range)</source>
     <message>
         <source>Units</source>
         <translation>单位</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>时间</translation>
+    </message>
+    <message>
+        <source>Add P95/P99</source>
+        <translation>添加 P95/P99</translation>
+    </message>
+    <message>
+        <source>Add both percentiles using the selected curve’s filter and time field. The default field is frame.time_delta.</source>
+        <translation>使用所选曲线的过滤器和时间字段添加两条分位线。默认字段为 frame.time_delta。</translation>
+    </message>
+    <message>
+        <source>Show conversation packets</source>
+        <translation>仅显示此会话的包</translation>
+    </message>
+    <message>
+        <source>Show conversation packets (%1)</source>
+        <translation>仅显示此会话的包（%1）</translation>
+    </message>
+    <message>
+        <source>Show interval packets (%1)</source>
+        <translation>显示区间内的包（%1）</translation>
+    </message>
+    <message>
+        <source>Largest rate increase (B − A)</source>
+        <translation>速率增量（B − A）</translation>
+    </message>
+    <message>
+        <source>A bit/s</source>
+        <translation>A（比特/秒）</translation>
+    </message>
+    <message>
+        <source>B bit/s</source>
+        <translation>B（比特/秒）</translation>
+    </message>
+    <message>
+        <source>Δ bit/s</source>
+        <translation>增量（比特/秒）</translation>
+    </message>
+    <message>
+        <source>A only</source>
+        <translation>仅 A</translation>
+    </message>
+    <message>
+        <source>B only</source>
+        <translation>仅 B</translation>
+    </message>
+    <message>
+        <source>A and B</source>
+        <translation>A 和 B</translation>
+    </message>
+    <message>
+        <source>Presence</source>
+        <translation>出现区间</translation>
+    </message>
+    <message>
+        <source>Find IP, port or stream…</source>
+        <translation>查找 IP、端口或流…</translation>
+    </message>
+    <message>
+        <source>Find conversation…</source>
+        <translation>查找会话…</translation>
+    </message>
+    <message>
+        <source>Find by IP, port or stream (%1)</source>
+        <translation>按 IP、端口或流查找（%1）</translation>
+    </message>
+    <message>
+        <source>%1 of %2 conversations</source>
+        <translation>已显示 %1/%2 个会话</translation>
+    </message>
+    <message>
+        <source>Find (%1)</source>
+        <translation>查找（%1）</translation>
+    </message>
+    <message>
+        <source>Show packets in A (%1)</source>
+        <translation>查看 A 中的数据包（%1）</translation>
     </message>
 </context>
 <context>
@@ -16750,6 +16894,38 @@ This will restart all Lua scripts and may affect capture analysis.</source>
     <message>
         <source>Window headroom</source>
         <translation>窗口余量</translation>
+    </message>
+    <message>
+        <source>Pan</source>
+        <translation>平移</translation>
+    </message>
+    <message>
+        <source>Drag to pan the graph.</source>
+        <translation>拖动可平移图形。</translation>
+    </message>
+    <message>
+        <source>Go to data frame</source>
+        <translation>转到对应的数据帧</translation>
+    </message>
+    <message>
+        <source>&lt;a href="data"&gt;Data frame %1&lt;/a&gt; → &lt;a href="ack"&gt;ACK frame %2&lt;/a&gt; · RTT %3 ms</source>
+        <translation>&lt;a href="data"&gt;数据帧 %1&lt;/a&gt; → &lt;a href="ack"&gt;ACK 帧 %2&lt;/a&gt; · RTT %3 毫秒</translation>
+    </message>
+    <message>
+        <source>Data frame %1 → ACK frame %2 · RTT %3 ms</source>
+        <translation>数据帧 %1 → ACK 帧 %2 · RTT %3 毫秒</translation>
+    </message>
+    <message>
+        <source>Drag to pan. Click a sample to inspect its frames. Choose Measure to select a time range.</source>
+        <translation>拖动可平移，单击样本可查看对应帧。选择“测量”后可拖选时间区间。</translation>
+    </message>
+    <message>
+        <source>Drag to pan. Click a sample to inspect its frames.</source>
+        <translation>拖动可平移，单击样本可查看对应帧。</translation>
+    </message>
+    <message>
+        <source>Drag a rectangle to zoom.</source>
+        <translation>拖出矩形可放大所选区域。</translation>
     </message>
 </context>
 <context>
@@ -46192,6 +46368,15 @@ PHY 速率：%5 Mb/s</translation>
     <message>
         <source>Frames %1–%2 · double-click to expand</source>
         <translation>帧 %1–%2 · 双击可展开</translation>
+    </message>
+</context>
+<context>
+    <name>TimelineDelegate</name>
+    <message>
+        <source>%1–%2 s · A → B: %3 bytes · B → A: %4 bytes
+Drag across time to open an I/O graph.</source>
+        <translation>%1–%2 秒 · A → B：%3 字节 · B → A：%4 字节
+沿时间线拖动以打开此区间的 I/O 图。</translation>
     </message>
 </context>
 </TS>

@@ -5,12 +5,18 @@
 
 #include "ui/qt/tcp_stream_dialog.h"
 #include "ui/qt/io_graph_dialog.h"
+#include "ui/qt/conversation_dialog.h"
+#include "ui/qt/models/atap_data_model.h"
+#include "ui/qt/widgets/traffic_tab.h"
 #include "ui/qt/sequence_dialog.h"
 #include "ui/qt/sequence_diagram.h"
 
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLabel>
+#include <QLineEdit>
+#include <QToolTip>
+#include <QHeaderView>
 #include <QRadioButton>
 #include <QTableWidget>
 #include <QTabWidget>
@@ -49,6 +55,12 @@ void menuAction(QCustomPlot *plot, QPoint pos, const QString &text)
     plot->customContextMenuRequested(pos);
     auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
     require(menu, "Expected graph context menu");
+    if (text == "Go to acknowledging frame") {
+        const auto actions = menu->actions();
+        require(actions.size() >= 2 && actions.at(0)->text() == "Go to data frame"
+                && actions.at(1)->text() == text && actions.at(0)->isVisible(),
+                "Put both frame actions at the top of the RTT menu");
+    }
     for (auto *action : menu->actions()) {
         if (action->text() == text && action->isVisible() && action->isEnabled()) {
             menu->hide();
@@ -81,6 +93,20 @@ void key(QWidget *widget, Qt::Key pressed)
 {
     QKeyEvent event(QEvent::KeyPress, pressed, Qt::NoModifier);
     QApplication::sendEvent(widget, &event);
+    settle();
+}
+
+void shortcut(QWidget *widget, QKeyCombination combination)
+{
+    // Cocoa may leave an automated process in the background. Set Qt's logical
+    // active window so shortcut matching runs exactly as it does in a focused dialog.
+    QT_WARNING_PUSH
+    QT_WARNING_DISABLE_DEPRECATED
+    QApplication::setActiveWindow(widget->window());
+    QT_WARNING_POP
+    widget->setFocus();
+    QKeyEvent press(QEvent::KeyPress, combination.key(), combination.keyboardModifiers());
+    QApplication::sendEvent(widget, &press);
     settle();
 }
 
@@ -128,6 +154,140 @@ void checkFlow(QWidget *window)
     settle();
 }
 
+void checkConversations(MainWindow *window)
+{
+    auto *cf = CaptureFile::globalCapFile();
+    const QString filter = QStringLiteral("tcp || udp");
+    window->setDisplayFilter(filter, FilterAction::ActionApply, FilterAction::ActionTypePlain);
+    waitFor([&] { return QString::fromUtf8(cf->dfilter) == filter; }, "Apply packet-list filter before opening conversations");
+    window->findChild<QAction *>("actionStatisticsConversations")->trigger();
+    settle();
+    auto *dialog = visibleDialog<ConversationDialog>();
+    require(dialog, "Open Statistics > Conversations");
+    auto *tabs = dialog->findChild<TrafficTab *>();
+    auto selectTab = [&](const char *name) -> QTreeView * {
+        for (int i = 0; i < tabs->count(); ++i) {
+            if (tabs->tabBar()->tabData(i).value<TabData>().protoId() == proto_get_id_by_filter_name(name)) {
+                tabs->setCurrentIndex(i);
+                auto *tree = qobject_cast<QTreeView *>(tabs->currentWidget());
+                waitFor([&] { return tree && tree->model()->rowCount() > 0; }, "Populate conversation tab");
+                return tree;
+            }
+        }
+        qFatal("Missing conversation tab: %s", name);
+    };
+    auto *udp = selectTab("udp");
+    udp->selectAll();
+    auto *graph = button(dialog, "TCP Stream Graph…");
+    require(!graph->isEnabled(), "Disable TCP graphs for UDP");
+    auto *tcp = selectTab("tcp");
+    tcp->selectAll();
+    require(!graph->isEnabled(), "Disable TCP graphs for multiple streams");
+    tcp->clearSelection();
+    require(!graph->isEnabled(), "Disable TCP graphs without a selection");
+    auto selectStream = [&](unsigned id) -> QModelIndex {
+        for (int row = 0; row < tcp->model()->rowCount(); ++row) {
+            auto idx = tcp->model()->index(row, 0);
+            if (idx.data(ATapDataModel::CONVERSATION_ID).toUInt() != id) continue;
+            tcp->selectionModel()->setCurrentIndex(idx, QItemSelectionModel::Rows | QItemSelectionModel::ClearAndSelect);
+            return idx;
+        }
+        qFatal("Missing TCP conversation %u", id);
+    };
+    selectStream(1);
+    const unsigned frame = cf->current_frame->num;
+    require(graph->isEnabled(), "Enable graph for a single TCP stream");
+    graph->click();
+    auto *stream = visibleDialog<TCPStreamDialog>();
+    require(stream && stream->findChild<QSpinBox *>("streamNumberSpinBox")->value() == 1 &&
+            QString::fromUtf8(cf->dfilter) == filter && cf->current_frame->num == frame,
+            "Open selected stream without modifying packet list or filter");
+    stream->close();
+    settle();
+    auto selected = selectStream(0);
+    shortcut(tcp, Qt::Key_Space);
+    auto *summary = dialog->findChild<QLabel *>("tcpEvidenceSummary");
+    require(summary->isVisible() && summary->text().contains("Retransmissions: 1") && summary->text().contains("3 s · probes: 1") &&
+            summary->text().contains("Reopened in frame 12"), "Show zero-window duration, probe and reopening frame");
+    auto *frames = summary->parentWidget()->findChild<QComboBox *>();
+    const int probe = frames->findData(10);
+    require(probe >= 0 && frames->itemText(probe).contains("probe"), "List the zero-window probe frame");
+    frames->activated(probe);
+    require(cf->current_frame->num == 10, "Go to the zero-window probe");
+    summary->linkActivated("12");
+    require(cf->current_frame->num == 12, "Go to the reopening frame");
+    auto *proxy = qobject_cast<QAbstractProxyModel *>(tcp->model());
+    auto start = proxy->mapFromSource(proxy->mapToSource(selected).siblingAtColumn(ConversationDataModel::CONV_COLUMN_START));
+    require(start.isValid(), "Start column is visible");
+    const auto span = start.data(ATapDataModel::TIMELINE_DATA).value<timeline_span>();
+    quint64 ab = 0, ba = 0;
+    for (const auto &bin : span.activity.buckets) { ab += bin[0]; ba += bin[1]; }
+    require(ab && ba && span.activity.buckets.size() <= 64, "Record directional timeline traffic");
+    tcp->scrollTo(start);
+    settle();
+    const QRect cell = tcp->visualRect(start).intersected(tcp->viewport()->rect());
+    require(cell.width() > QApplication::startDragDistance() * 2, "Expose the timeline in the table");
+    auto first = QPoint(cell.left() + 2, cell.center().y()), last = QPoint(cell.right() - 2, cell.center().y());
+    QHelpEvent hover(QEvent::ToolTip, first, tcp->viewport()->mapToGlobal(first));
+    QApplication::sendEvent(tcp->viewport(), &hover);
+    require(QToolTip::text().contains("A → B") && QToolTip::text().contains("B → A"), "Hover a timeline bin");
+    QToolTip::hideText();
+    QString childFilter;
+    QCPRange requested;
+    QObject::connect(dialog, &ConversationDialog::graphTimeRange, dialog, [&](const QString &scope, double a, double b) {
+        childFilter = scope;
+        requested = QCPRange(a, b);
+    });
+    auto pointer = [&](QPoint pos, QEvent::Type type, Qt::MouseButton button, Qt::MouseButtons buttons) {
+        QMouseEvent event(type, pos, tcp->viewport()->mapToGlobal(pos), button, buttons, Qt::NoModifier);
+        QApplication::sendEvent(tcp->viewport(), &event);
+    };
+    pointer(last, QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
+    pointer(first, QEvent::MouseMove, Qt::NoButton, Qt::LeftButton);
+    pointer(first, QEvent::MouseButtonRelease, Qt::LeftButton, Qt::NoButton);
+    auto *io = visibleDialog<IOGraphDialog>();
+    require(io && childFilter.contains("tcp.stream == 0") && childFilter.contains(filter), "Open scoped timeline selection");
+    require(io->graphCount() == 1, "Open only the dragged conversation despite existing profile curves");
+    auto *plot = io->findChild<QCustomPlot *>("ioPlot");
+    waitFor([&] {
+        for (int i = 0; i < plot->graphCount(); ++i) {
+            auto *curve = plot->graph(i);
+            if (curve->name() == childFilter && curve->dataCount() > 0) return true;
+        }
+        return false;
+    }, "Draw the selected stream");
+    require(requested.lower < requested.upper && plot->xAxis->range() == requested &&
+            QString::fromUtf8(cf->dfilter) == filter, "Keep dragged time range and packet-list filter");
+    io->setCaptureRange(2.9, 3.1);
+    require(io->findChild<QComboBox *>("intervalComboBox")->currentData().toInt() <= 50000 &&
+            plot->xAxis->range() == QCPRange(2.9, 3.1), "Resolve a subsecond conversation burst");
+    io->close();
+    settle();
+    auto *limit = dialog->findChild<QCheckBox *>("displayFilterCheckBox");
+    limit->setChecked(false);
+    window->setDisplayFilter("udp", FilterAction::ActionApply, FilterAction::ActionTypePlain);
+    waitFor([&] { return QString::fromUtf8(cf->dfilter) == "udp" && cf->current_frame; }, "Filter the packet list to UDP");
+    selectStream(1);
+    const auto udpFrame = cf->current_frame->num;
+    graph->click();
+    stream = visibleDialog<TCPStreamDialog>();
+    require(stream && stream->findChild<QSpinBox *>("streamNumberSpinBox")->value() == 1 &&
+            QString::fromUtf8(cf->dfilter) == "udp" && cf->current_frame->num == udpFrame,
+            "Open a TCP conversation even when the packet list only contains UDP");
+    stream->close();
+    dialog->close();
+    settle();
+    window->setDisplayFilter({}, FilterAction::ActionApply, FilterAction::ActionTypePlain);
+    window->findChild<QAction *>("actionStatisticsIOGraph")->trigger();
+    auto *ordinary = visibleDialog<IOGraphDialog>();
+    require(ordinary && ordinary->graphCount() >= 2, "Retain the ordinary I/O graph profile");
+    auto *ordinary_plot = ordinary->findChild<QCustomPlot *>("ioPlot");
+    for (int i = 0; i < ordinary_plot->graphCount(); ++i)
+        require(ordinary_plot->graph(i)->name() != childFilter, "Keep timeline curves out of profile graphs");
+    ordinary->close();
+    settle();
+}
+
 void checkIO(QWidget *window)
 {
     window->findChild<QAction *>("actionStatisticsIOGraph")->trigger();
@@ -143,11 +303,12 @@ void checkIO(QWidget *window)
             if (plot->graph(i)->name() == name) return plot->graph(i);
         return nullptr;
     };
-    io->addGraph(true, false, "P95 delay", "tcp || udp", IOGraph::psLine, IOG_ITEM_UNIT_CALC_P95,
-            "frame.time_delta", 0, 1);
-    io->addGraph(true, false, "P99 delay", "tcp || udp", IOGraph::psLine, IOG_ITEM_UNIT_CALC_P99,
-            "frame.time_delta", 0, 1);
-    for (const auto *name : {"P95 delay", "P99 delay"}) {
+    io->addGraph(true, false, "Test traffic", "tcp || udp", IOGraph::psLine, IOG_ITEM_UNIT_PACKETS, {}, 0, 1);
+    const auto beforePair = io->graphCount();
+    button(io, "Add P95/P99")->click();
+    button(io, "Add P95/P99")->click();
+    require(io->graphCount() == beforePair + 2, "Add the pair once for the same field and filter");
+    for (const auto *name : {"P95(frame.time_delta)", "P99(frame.time_delta)"}) {
         waitFor([&] { return graph(name) && graph(name)->dataCount() > 0; }, "Calculate percentile curves");
         const auto data = graph(name)->data();
         const auto sample = data->findBegin(3, false);
@@ -157,6 +318,16 @@ void checkIO(QWidget *window)
         require(tail != data->end() && tail->key == 11 && std::abs(tail->value - expected) < 1e-12,
                 "Distinguish P95 and P99 in the same bucket");
     }
+    auto *p95 = graph("P95(frame.time_delta)");
+    auto *p99 = graph("P99(frame.time_delta)");
+    require(plot->yAxis2->visible() && p95->valueAxis() == plot->yAxis2 && p99->valueAxis() == plot->yAxis2
+            && graph("Test traffic")->valueAxis() == plot->yAxis, "Separate delays from packet counts");
+    require(p95->pen().style() != p99->pen().style() && p95->pen().color() != p99->pen().color(),
+            "Distinguish percentile curves by style and color");
+    mouse(plot, point(plot, 11.8, 1), QEvent::MouseMove);
+    auto *ioHint = io->findChild<QLabel *>("hintLabel");
+    require(ioHint->text().contains(QStringLiteral("100 μs")) && ioHint->text().contains("102 samples"),
+            "Show P99 and its sample count for the same bucket, including its right half");
     mouse(plot, point(plot, 3.2, 1), QEvent::MouseMove);
     require(io->findChild<QLabel *>("hintLabel")->text().contains("4 samples"), "Count repeated-time observations");
     const auto inspect = [&](double lower, double upper, bool drag = false) {
@@ -195,21 +366,83 @@ void checkIO(QWidget *window)
     ranking->setCurrentCell(1, 0);
     require(ranking->item(1, 0)->data(Qt::UserRole).toUInt() == 1 &&
             ranking->item(1, 2)->text() == "7", "Rank the second TCP stream ahead of the first");
+    auto *order = range->findChild<QComboBox *>("conversationSort");
+    order->setCurrentIndex(order->findText("Largest rate increase (B − A)"));
+    require(ranking->currentItem()->data(Qt::UserRole).toUInt() == 1 &&
+            ranking->item(0, 4)->text() == "B only" && ranking->item(0, 2)->text().toDouble() == 9506,
+            "Preserve selection and show normalized rates for B-only traffic");
+    auto *search = range->findChild<QLineEdit *>("conversationSearch");
+    shortcut(ranking, QKeySequence(QKeySequence::Find)[0]);
+    require(search->isVisible(), "Open conversation search with the platform Find shortcut");
+    search->setText("tcp.stream == 1");
+    require(ranking->rowCount() == 1 && ranking->item(0, 0)->data(Qt::UserRole).toUInt() == 1, "Find stream by filter");
+    search->setText("51001");
+    require(ranking->rowCount() == 1 && ranking->item(0, 4)->text() == "B only", "Find UDP by port");
+    search->setText("no matching stream");
+    require(ranking->rowCount() == 0, "Show empty search result");
+    shortcut(search, Qt::Key_Escape);
+    require(!search->isVisible() && range->isVisible() && ranking->rowCount() == 3, "Escape clears search without closing ranking");
+    order->setCurrentIndex(0);
+    ranking->setCurrentCell(1, 0);
     button(range, "Open TCP graph")->click();
     settle();
     auto *stream = visibleDialog<TCPStreamDialog>();
     require(stream && stream->findChild<QSpinBox *>("streamNumberSpinBox")->value() == 1, "Open the ranked stream");
+    require(range->isVisible() && ranking->currentRow() == 1, "Keep the ranking and selected conversation open");
+    require(stream->findChild<QCustomPlot *>("streamPlot")->xAxis->range() == QCPRange(9, 13)
+            && stream->findChild<QLabel *>("measurementLabel")->text().contains("A = 9"),
+            "Carry capture-relative time and measurement cursors into the TCP graph");
     stream->close();
     settle();
-    range = inspect(2.2, 5.7);
-    button(range, "Show matching packets")->click();
-    settle();
     auto *cf = CaptureFile::globalCapFile();
+    button(range, "Show conversation packets (7)")->click();
+    settle();
+    require(cf->displayed_count == 7 && QString::fromUtf8(cf->dfilter).contains("tcp.stream == 1"),
+            "Apply the selected conversation as well as the interval");
+    button(io, "Undo range filter")->click();
+    settle();
+    range = inspect(9.2, 12.6);
+    tabs = range->findChild<QTabWidget *>();
+    tabs->setCurrentIndex(tabs->count() - 1);
+    button(range, "Show conversation packets (101)")->click();
+    settle();
+    require(cf->displayed_count == 101 && QString::fromUtf8(cf->dfilter).contains("udp.stream == 0"),
+            "Show only the 101 UDP packets in the selected conversation");
+    button(io, "Undo range filter")->click();
+    settle();
+    range = inspect(9.2, 12.6);
+    button(range, "Show interval packets (109)")->click();
+    settle();
+    require(cf->displayed_count == 109, "Show all 109 packets in the selected interval");
+    button(io, "Undo range filter")->click();
+    settle();
+    range = inspect(2.2, 5.7);
+    button(range, "Show interval packets (7)")->click();
+    settle();
     require(cf->displayed_count == 7 && QString::fromUtf8(cf->dfilter).contains("frame.time_delta"),
             "Apply the selected curve and half-open interval filter");
     button(io, "Undo range filter")->click();
     settle();
     require(cf->displayed_count == cf->count, "Restore earlier packet-list filter");
+    range = inspect(10.2, 12.6);
+    button(range, "Replace baseline A")->click();
+    settle();
+    range = inspect(2.2, 5.7);
+    tabs = range->findChild<QTabWidget *>();
+    tabs->setCurrentIndex(tabs->count() - 1);
+    ranking = range->findChild<QTableWidget *>("conversationRanking");
+    order = range->findChild<QComboBox *>("conversationSort");
+    order->setCurrentIndex(order->findText("Largest rate increase (B − A)"));
+    require(ranking->item(0, 4)->text() == "B only" && ranking->item(0, 2)->text().toDouble() == 1596,
+            "Divide 798 bytes in B by its four seconds");
+    require(ranking->item(2, 4)->text() == "A only" && std::abs(ranking->item(2, 1)->text().toDouble() - 4753 * 8. / 3) < 0.1,
+            "Divide UDP traffic in A by its own three seconds");
+    ranking->setCurrentCell(2, 0);
+    button(range, "Show packets in A (101)")->click();
+    settle();
+    require(cf->displayed_count == 101, "Open the baseline packets of an A-only conversation");
+    button(io, "Undo range filter")->click();
+    settle();
     range = inspect(2.2, 5.7);
     tabs = range->findChild<QTabWidget *>();
     tabs->setCurrentIndex(tabs->count() - 1);
@@ -226,6 +459,30 @@ void checkIO(QWidget *window)
     mode->setChecked(true);
     key(plot, Qt::Key_Escape);
     require(!mode->isChecked() && io->isVisible(), "Escape cancels range selection");
+    io->findChild<QAction *>("actionTimeOfDay")->trigger();
+    io->addGraph(true, false, "UDP", "udp", IOGraph::psLine, IOG_ITEM_UNIT_PACKETS, {}, 0, 1);
+    button(io, "Add P95/P99")->click();
+    auto *table = io->findChild<QTreeView *>("graphUat");
+    const int last = table->currentIndex().row();
+    plot->xAxis->setRange(10, 12);
+    plot->replot();
+    for (int row : {last - 1, last}) {
+        table->setCurrentIndex(table->model()->index(row, 0));
+        waitFor([&] {
+            mouse(plot, point(plot, 11.8, 1), QEvent::MouseMove);
+            return ioHint->text().contains("100 samples") &&
+                    ioHint->text().contains(row == last ? QStringLiteral("99 μs") : QStringLiteral("95 μs"));
+        }, "Read P95 and P99 for the original 100 UDP samples");
+    }
+    const auto source = table->currentIndex();
+    const auto original_color = source.siblingAtColumn(colColor).data(Qt::DecorationRole);
+    table->selectionModel()->select(source, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    require(QMetaObject::invokeMethod(io, "copyClicked"), "Duplicate the selected curve");
+    const auto copy = table->currentIndex();
+    require(copy.row() != source.row() && copy.siblingAtColumn(colColor).data(Qt::DecorationRole) != original_color
+            && copy.siblingAtColumn(colDFilter).data() == source.siblingAtColumn(colDFilter).data()
+            && copy.siblingAtColumn(colYField).data() == source.siblingAtColumn(colYField).data(),
+            "Use a distinct color while retaining the original filter and field");
     io->close();
 }
 
@@ -320,10 +577,10 @@ void run()
     require(plot->xAxis->range() == range && summary->isVisible(), "Restore time axis after sequence view");
     menuAction(plot, plot->axisRect()->rect().center(), "Clear measurement");
     require(!summary->isVisible(), "Clear both cursors");
-    auto *measure = dialog->findChild<QRadioButton *>("measureRadio");
+    QPointer<QRadioButton> measure = dialog->findChild<QRadioButton *>("measureRadio");
     measure->click();
     key(plot, Qt::Key_Return);
-    require(!measure->isChecked() && summary->isVisible() && hint->text().contains("pan"),
+    require(measure && !measure->isChecked() && summary->isVisible() && hint->text().contains("pan"),
             "Measure using the keyboard and restore pan instructions");
     button(dialog, "Clear measurement")->click();
     require(!summary->isVisible(), "Visible clear button removes selection");
@@ -335,13 +592,20 @@ void run()
     const auto sample = samples->constBegin();
     const auto position = point(plot, sample->key, sample->value);
     click(plot, position);
-    require(hint->text().startsWith("Data frame") && cf->current_frame->num == 4, "Select RTT data frame");
+    require(hint->text().contains("Data frame 4</a>") && cf->current_frame->num == 4, "Select RTT data frame");
+    mouse(plot, plot->axisRect()->rect().center(), QEvent::MouseMove);
+    require(hint->text().contains("ACK frame 7</a>"), "Keep selected frame links reachable off the point");
+    hint->linkActivated("ack");
+    require(cf->current_frame->num == 7, "Follow the visible ACK link");
+    hint->linkActivated("data");
+    require(cf->current_frame->num == 4, "Follow the visible data link");
     menuAction(plot, point(plot, sample->key, sample->value), "Go to acknowledging frame");
     require(cf->current_frame->num == 7, "Select the ACK of the same sample");
     dialog->close();
     settle();
     checkFlow(window);
     checkIO(window);
+    checkConversations(window);
     QCoreApplication::exit(0);
 }
 
