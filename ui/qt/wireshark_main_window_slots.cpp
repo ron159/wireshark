@@ -180,6 +180,7 @@ DIAG_ON(frame-larger-than=)
 #include "voip_calls_dialog.h"
 #include "imsi_list_dialog.h"
 #include "wlan_statistics_dialog.h"
+#include "http_waterfall_dialog.h"
 #include "wireless_analysis_dialog.h"
 #include <ui/qt/widgets/wireless_timeline.h>
 #include <ui/qt/utils/workspace_state.h>
@@ -3614,24 +3615,29 @@ void WiresharkMainWindow::statCommandWlanStatistics(const char *arg, void *)
     connect(wlan_stats_dlg, &WlanStatisticsDialog::filterAction, this, &WiresharkMainWindow::filterAction);
 }
 
+void WiresharkMainWindow::showRelatedPacket(unsigned number, const QString &objectName)
+{
+    auto *cf = capture_file_.capFile();
+    if (!cf || cf->read_lock) return;
+    auto *frame = frame_data_sequence_find(cf->provider.frames, number);
+    if (!frame) return;
+    if (frame->passed_dfilter) {
+        cf_goto_frame(cf, number, true);
+    } else {
+        auto *packet = new PacketDialog(*this, capture_file_, frame);
+        packet->setObjectName(objectName);
+        connect(packet, &PacketDialog::showProtocolPreferences, this, &WiresharkMainWindow::showPreferencesDialog);
+        connect(packet, SIGNAL(editProtocolPreference(pref_t*,module_t*)),
+                main_ui_->preferenceEditorFrame, SLOT(editPreference(pref_t*,module_t*)));
+        connect(this, &WiresharkMainWindow::closePacketDialogs, packet, &PacketDialog::close);
+        packet->show();
+    }
+}
+
 void WiresharkMainWindow::showWirelessAnalysis(bool roaming)
 {
     auto jump = [this](unsigned number) {
-        auto *cf = capture_file_.capFile();
-        if (!cf || cf->read_lock) return;
-        auto *frame = frame_data_sequence_find(cf->provider.frames, number);
-        if (!frame) return;
-        if (frame->passed_dfilter) {
-            cf_goto_frame(cf, number, true);
-        } else {
-            auto *packet = new PacketDialog(*this, capture_file_, frame);
-            packet->setObjectName("wirelessRelatedPacket");
-            connect(packet, &PacketDialog::showProtocolPreferences, this, &WiresharkMainWindow::showPreferencesDialog);
-            connect(packet, SIGNAL(editProtocolPreference(pref_t*,module_t*)),
-                    main_ui_->preferenceEditorFrame, SLOT(editPreference(pref_t*,module_t*)));
-            connect(this, &WiresharkMainWindow::closePacketDialogs, packet, &PacketDialog::close);
-            packet->show();
-        }
+        showRelatedPacket(number, QStringLiteral("wirelessRelatedPacket"));
     };
     auto *dialog = new WirelessAnalysisDialog(*this, capture_file_, roaming
                      ? WirelessAnalysisDialog::View::Roaming : WirelessAnalysisDialog::View::Health);
@@ -3784,6 +3790,21 @@ void WiresharkMainWindow::connectStatisticsMenuActions()
     connect(main_ui_->actionStatisticsBACappService, &QAction::triggered, this, [=]() { openStatisticsTreeDialog("bacapp_service"); });
 
     connect(main_ui_->actionStatisticsHTTPPacketCounter, &QAction::triggered, this, [=]() { openStatisticsTreeDialog("http"); });
+    connect(main_ui_->actionStatisticsHTTPWaterfall, &QAction::triggered, this, [this] {
+        auto *dialog = new HttpWaterfallDialog(*this, capture_file_);
+        connect(dialog, &HttpWaterfallDialog::goToPacket, this, [this](unsigned number) {
+            showRelatedPacket(number, QStringLiteral("waterfallRelatedPacket"));
+        });
+        connect(dialog, &HttpWaterfallDialog::followRequest, this, [this](unsigned tcp, unsigned stream) {
+            auto *cf = capture_file_.capFile();
+            if (!cf || cf->read_lock) return;
+            QPointer<FollowStreamDialog> follow = createFollowStreamDialog(
+                    proto_get_id_by_filter_name(stream ? "http2" : "http"), true);
+            follow->show();
+            if (!follow->follow(true, tcp, stream) && follow && follow->isVisible()) follow->QDialog::close();
+        });
+        dialog->show();
+    });
     connect(main_ui_->actionStatisticsHTTPRequests, &QAction::triggered, this, [=]() { openStatisticsTreeDialog("http_req"); });
     connect(main_ui_->actionStatisticsHTTPLoadDistribution, &QAction::triggered, this, [=]() { openStatisticsTreeDialog("http_srv"); });
     connect(main_ui_->actionStatisticsHTTPRequestSequences, &QAction::triggered, this, [=]() { openStatisticsTreeDialog("http_seq"); });

@@ -19645,6 +19645,14 @@ Preferences → Protocols → TCP to use this table.</source>
 <context>
     <name>WiresharkMainWindow</name>
     <message>
+        <source>Request Waterfall…</source>
+        <translation>请求瀑布图…</translation>
+    </message>
+    <message>
+        <source>Compare HTTP/1 and HTTP/2 request and response times</source>
+        <translation>比较 HTTP/1 和 HTTP/2 的请求与响应时间</translation>
+    </message>
+    <message>
         <source>Wireshark</source>
         <translation>Wireshark</translation>
     </message>
@@ -46397,6 +46405,153 @@ PHY 速率：%5 Mb/s</translation>
 Drag across time to open an I/O graph.</source>
         <translation>%1–%2 秒 · A → B：%3 字节 · B → A：%4 字节
 沿时间线拖动以打开此区间的 I/O 图。</translation>
+    </message>
+</context>
+<context>
+    <name>HttpWaterfallDialog</name>
+    <message>
+        <source>Go to End</source>
+        <translation>转到结束帧</translation>
+    </message>
+    <message>
+        <source>Waterfall · 0 – %1 ms</source>
+        <translation>瀑布图 · 0 – %1 毫秒</translation>
+    </message>
+    <message>
+        <source>Request %1 ms · Response %2 ms · End %3 ms</source>
+        <translation>请求 %1 毫秒 · 响应 %2 毫秒 · 结束 %3 毫秒</translation>
+    </message>
+    <message>
+        <source>Request</source>
+        <translation>请求帧</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>流</translation>
+    </message>
+    <message>
+        <source>Method</source>
+        <translation>方法</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>主机</translation>
+    </message>
+    <message>
+        <source>Path</source>
+        <translation>路径</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>状态</translation>
+    </message>
+    <message>
+        <source>Response</source>
+        <translation>响应帧</translation>
+    </message>
+    <message>
+        <source>Interval (ms)</source>
+        <translation>间隔（毫秒）</translation>
+    </message>
+    <message>
+        <source>Waterfall</source>
+        <translation>瀑布图</translation>
+    </message>
+    <message>
+        <source>Reset in frame %1</source>
+        <translation>第 %1 帧发生重置</translation>
+    </message>
+    <message>
+        <source>Missing or out-of-order timestamps</source>
+        <translation>时间戳缺失或顺序异常</translation>
+    </message>
+    <message>
+        <source>HTTP/2 response ended in frame %1</source>
+        <translation>HTTP/2 响应结束于第 %1 帧</translation>
+    </message>
+    <message>
+        <source>No response seen</source>
+        <translation>未观察到响应</translation>
+    </message>
+    <message>
+        <source>HTTP Request Waterfall — %1</source>
+        <translation>HTTP 请求瀑布图 — %1</translation>
+    </message>
+    <message>
+        <source>Find a host, path, method or status code</source>
+        <translation>搜索主机、路径、方法或状态码</translation>
+    </message>
+    <message>
+        <source>All requests</source>
+        <translation>全部请求</translation>
+    </message>
+    <message>
+        <source>Slow requests</source>
+        <translation>慢请求</translation>
+    </message>
+    <message>
+        <source>4xx, 5xx and resets</source>
+        <translation>4xx、5xx 和重置</translation>
+    </message>
+    <message>
+        <source> ms</source>
+        <translation> 毫秒</translation>
+    </message>
+    <message>
+        <source>Slow at or above</source>
+        <translation>慢请求阈值</translation>
+    </message>
+    <message>
+        <source>Solid bars span the decoded request and response frames. Light tails extend to HTTP/2 END_STREAM. Hollow circles have no measured interval. Capture timing includes reassembly.</source>
+        <translation>实色条表示解码出的请求帧到响应帧的间隔，浅色部分延伸至 HTTP/2 END_STREAM。空心圆表示没有可测间隔。抓包计时包含重组耗时。</translation>
+    </message>
+    <message>
+        <source>Go to Request</source>
+        <translation>转到请求</translation>
+    </message>
+    <message>
+        <source>Go to Response</source>
+        <translation>转到响应</translation>
+    </message>
+    <message>
+        <source>Follow Stream</source>
+        <translation>追踪流</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>刷新</translation>
+    </message>
+    <message>
+        <source>Go to Reset</source>
+        <translation>转到重置帧</translation>
+    </message>
+    <message>
+        <source>%1 of %2 requests · %3 ms span</source>
+        <translation>显示 %1 / %2 条请求 · 跨度 %3 毫秒</translation>
+    </message>
+    <message>
+        <source> · Capture closed</source>
+        <translation> · 抓包文件已关闭</translation>
+    </message>
+    <message>
+        <source> · Request or text limit reached. Results are incomplete.</source>
+        <translation> · 请求数或文本量已达上限，结果不完整。</translation>
+    </message>
+    <message>
+        <source> · Scanning all packets (%1/%2)</source>
+        <translation> · 正在扫描全部分组（%1/%2）</translation>
+    </message>
+    <message>
+        <source> · No decoded HTTP/1 or HTTP/2 requests. Encrypted traffic may need TLS secrets.</source>
+        <translation> · 未解码出 HTTP/1 或 HTTP/2 请求。加密流量可能需要 TLS 密钥。</translation>
+    </message>
+    <message>
+        <source> · All captured packets</source>
+        <translation> · 统计范围为全部捕获分组</translation>
+    </message>
+    <message>
+        <source>Could not read packet %1. Results are incomplete.</source>
+        <translation>无法读取第 %1 帧，结果不完整。</translation>
     </message>
 </context>
 </TS>

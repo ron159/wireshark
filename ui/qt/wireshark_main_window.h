@@ -1251,6 +1251,7 @@ private slots:
      * @brief Opens the WLAN Statistics dialog via the stat-command mechanism.
      */
     void statCommandWlanStatistics(const char *, void *);
+    void showRelatedPacket(unsigned number, const QString &objectName);
     void showWirelessAnalysis(bool roaming);
 
     /**

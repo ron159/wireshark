@@ -556,6 +556,7 @@
      </property>
      <addaction name="actionStatisticsHTTPPacketCounter"/>
      <addaction name="actionStatisticsHTTPRequests"/>
+     <addaction name="actionStatisticsHTTPWaterfall"/>
      <addaction name="actionStatisticsHTTPLoadDistribution"/>
      <addaction name="actionStatisticsHTTPRequestSequences"/>
     </widget>
@@ -2006,6 +2007,14 @@
    </property>
    <property name="toolTip">
     <string>HTTP packet counter</string>
+   </property>
+  </action>
+  <action name="actionStatisticsHTTPWaterfall">
+   <property name="text">
+    <string>Request Waterfall…</string>
+   </property>
+   <property name="toolTip">
+    <string>Compare HTTP/1 and HTTP/2 request and response times</string>
    </property>
   </action>
   <action name="actionStatisticsHTTPRequests">
