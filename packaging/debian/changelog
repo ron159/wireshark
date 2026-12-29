@@ -1,3 +1,14 @@
+wireshark (5.1.18) UNRELEASED; urgency=medium
+
+  * Show HTTP/1.x and HTTP/2 requests in a waterfall.
+  * Trace Wi-Fi roaming exchanges, retries and failed associations.
+  * Match AnetTrace Network events to TCP and UDP streams and display
+    the parent application threads in the packet list.
+  * Select an inclusive time range with two clicks and restore the
+    previous display filter.
+
+ -- ron <ron159@users.noreply.github.com>  Tue, 29 Dec 2026 16:07:02 +0800
+
 wireshark (5.1.17) UNRELEASED; urgency=medium
 
   * Follow multiple selected streams in separate windows while keeping
