@@ -19737,6 +19737,22 @@ Preferences → Protocols → TCP to use this table.</source>
         <translation>追踪流</translation>
     </message>
     <message>
+        <source>Follow Selected Streams</source>
+        <translation>追踪选中的流</translation>
+    </message>
+    <message>
+        <source>Follow (Select up to %1 Packets)</source>
+        <translation>追踪流（最多选择 %1 个分组）</translation>
+    </message>
+    <message>
+        <source>Keep Display Filter</source>
+        <translation>保留显示过滤器</translation>
+    </message>
+    <message>
+        <source>Open streams in separate windows without filtering the packet list</source>
+        <translation>在独立窗口中追踪流，保留分组列表当前的显示过滤器</translation>
+    </message>
+    <message>
         <source>&amp;Statistics</source>
         <translation>统计(&amp;S)</translation>
     </message>

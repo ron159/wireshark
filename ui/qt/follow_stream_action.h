@@ -26,6 +26,15 @@ class FollowStreamAction : public QAction
 {
     Q_OBJECT
 public:
+    // Each selected packet can open a window with its own reassembly buffers.
+    static constexpr int maxSelectedPackets = 8;
+
+    struct Stream {
+        QString filter;
+        unsigned number = 0;
+        unsigned substream = 0;
+    };
+
     /**
      * @brief Constructs a new FollowStreamAction.
      * @param parent The parent QObject.
@@ -51,9 +60,18 @@ public:
      */
     const char* filterName() const {return proto_get_protocol_filter_name(get_follow_proto_id(follow_));}
 
+    /** Enable the protocols common to the selection and retain only owned stream identifiers. */
+    static void updateForSelection(const QList<FollowStreamAction *> &actions, capture_file *cf,
+                                   const QList<frame_data *> &frames);
+    const QList<Stream> &selectedStreams() const { return streams_; }
+
 private:
+    bool appliesTo(const packet_info &pi) const;
+    bool addStream(epan_dissect_t *edt);
+
     /** Pointer to the registered follow stream type. */
     register_follow_t *follow_;
+    QList<Stream> streams_;
 };
 
 #endif // FOLLOWSTREAMACTION_H

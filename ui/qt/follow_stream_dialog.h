@@ -48,8 +48,10 @@ public:
      * @param cf The capture file containing the stream data.
      * @param proto_id The protocol ID of the stream to follow.
      * @param previous_filter The main display filter at the time of creation
+     * @param keep_filter Leave the packet list unchanged when following or switching streams.
      */
-    explicit FollowStreamDialog(QWidget &parent, CaptureFile &cf, int proto_id, const QString& previous_filter);
+    explicit FollowStreamDialog(QWidget &parent, CaptureFile &cf, int proto_id, const QString& previous_filter,
+                                bool keep_filter = false);
 
     /**
      * @brief Destroys the FollowStreamDialog.
@@ -70,6 +72,9 @@ public:
      * @return True if the stream was successfully followed, false otherwise.
      */
     bool follow(bool use_stream_index = false, unsigned stream_num = 0, unsigned sub_stream_num = 0);
+
+    /** Attach this window's listener before a shared retap of the selected streams. */
+    bool prepareStream(const QString &filter, unsigned stream_num, unsigned sub_stream_num);
 
 protected:
     /**
@@ -340,9 +345,6 @@ private:
     /** Pointer to the "Save As" button. */
     QPushButton             *b_save_;
 
-    /** Pointer to the "Back" button. */
-    QPushButton             *b_back_;
-
     /** The core structure holding information about the followed stream. */
     follow_info_t           follow_info_;
 
@@ -351,6 +353,8 @@ private:
 
     /** The display filter active before the dialog was opened. */
     QString                 previous_filter_;
+    /** Follow this stream without replacing the packet list's filter. */
+    const bool              keep_filter_;
 
     /** The filter string representing this specific stream. */
     QString                 follow_filter_;

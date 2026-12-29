@@ -67,7 +67,7 @@ streams and two bidirectional UDP streams, without extra Python dependencies. It
 isolates settings with `WIRESHARK_CONFIG_DIR` and defaults Qt to `offscreen`.
 Set `QT_QPA_PLATFORM=cocoa` or `xcb` to watch the real windows.
 
-For each protocol it checks the applied capture filter, packet-list count and
+For TCP and UDP it checks the applied display filter, packet-list count and
 exact reassembled payload after selected-packet Follow, changing streams,
 reopening a stream while its filter is already applied, and following an explicit
 conversation index. Each operation must produce exactly one completed Rescan and
@@ -89,6 +89,16 @@ the retap holds its read lock, including with the tiny fixture.
 Queued filter actions are processed before assertions. Payload assertions inspect
 the original rendered text without changing display controls, so they also catch
 missing completion rendering. Completed controls must be enabled again.
+
+A second synthetic capture contains four HTTP/1.1 GET requests on three TCP
+connections and two HTTP/2 requests on a single connection.
+The driver selects nonadjacent GETs and checks that the Follow
+actions open independent windows in one shared Retap, preserving the filter
+and selection. Each window must show its own requests and responses, including
+responses hidden by the filter. It also checks switching and closing windows,
+deduplication on a persistent connection, interleaved HTTP/2 replies, a
+selection change before the queued action runs, cancellation during the scan,
+and opening streams one at a time with Keep Display Filter enabled.
 
 To compare actual scan time, add a fixed amount of unrelated traffic while keeping
 the followed streams small. Each Follow operation prints elapsed milliseconds as
@@ -127,7 +137,9 @@ Assertions cover incremental updates with no rescans, retransmission and
 out-of-order handling, pause/resume, scroll and selection preservation, stream
 switching, independent windows and encodings, split UTF-8 characters, filtering
 and unrelated retaps, closure, capture EOF, and all formats compared with a fresh
-offline Follow. `--limits` adds a 100,000-packet collector-limit check while the
+offline Follow. Separate TCP and UDP cases follow two filtered packets together,
+pause and resume one window, then close it while the other continues receiving
+data. `--limits` adds a 100,000-packet collector-limit check while the
 main capture continues. `--language zh_CN --theme dark --screenshot-dir PATH`
 records the localized UI; use `QT_QPA_PLATFORM=cocoa` for native macOS rendering.
 

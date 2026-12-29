@@ -32,12 +32,28 @@ stream laid out, as shown in <<ChAdvFollowStream>>.
 
 [TIP]
 ====
-Following a protocol stream applies a display filter which selects all
+By default, following a single stream applies a display filter which selects all
 the packets in the current stream. Some people open the “Follow TCP
 Stream” dialog and immediately close it as a quick way to isolate a
 particular stream. Closing the dialog with the “Back” button will reset
 the display filter if this behavior is not desired.
 ====
+
+To inspect several streams together, select two to eight packets in the
+packet list. Hold kbd:[Ctrl] (kbd:[Command] on macOS) while clicking to
+select nonadjacent packets. Right-click a selected packet and choose a
+protocol under menu:Follow Selected Streams[]. Only protocols shared by
+all the selected packets are available.
+
+For example, apply `http.request.method == "GET"`, select two requests,
+and choose menu:Analyze[Follow Selected Streams > HTTP Stream].
+Each distinct stream opens in its own window, including responses hidden by
+the GET filter. Two requests on the same HTTP/1.1 connection share a window.
+Switching streams or closing a window leaves the packet list filter intact.
+
+To open streams one at a time while keeping the current filter, enable
+menu:Analyze[Follow > Keep Display Filter] before following a single packet.
+Turn it off to restore the default behavior for new windows.
 
 Wireshark supports following the streams of many different protocols, including
 TCP, UDP, DCCP, TLS, HTTP, HTTP/2, QUIC, WebSocket, SIP, and USB CDC.
@@ -74,8 +90,8 @@ menu:Appearance[Theme].
 
 // XXX - What about line wrapping (maximum line length) and CRNL conversions?
 
-The stream content won’t be updated while doing a live capture. To get the
-latest content you’ll have to reopen the dialog.
+During a live capture each open stream window updates as packets arrive.
+You can pause the display in one window while the capture continues.
 
 You can choose from the following actions:
 
@@ -89,6 +105,7 @@ btn:[Print]:: Print the stream data in the currently selected format.
 btn:[Save as...]:: Save the stream data in the currently selected format.
 
 btn:[Back]:: Close this dialog box and restore the previous display filter.
+  This button is omitted when following streams without changing the filter.
 
 btn:[Close]:: Close this dialog box, leaving the current display filter in
   effect.

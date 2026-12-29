@@ -78,15 +78,15 @@ def main():
         executable = build_driver(source, build, output, "test/qt/follow_stream_live_test.cpp",
                                   "follow_stream_live_test")
     failed = False
-    scenarios = [("tcp", False), ("udp", False)]
+    scenarios = [(protocol, mode) for protocol in ("tcp", "udp") for mode in ("single", "multi")]
     if args.limits:
-        scenarios.append(("udp", True))
-    for protocol, limits in scenarios:
+        scenarios.append(("udp", "limits"))
+    for protocol, mode in scenarios:
         with tempfile.TemporaryDirectory(prefix="ws-live-") as temporary:
             directory = Path(temporary)
             pipe, control = directory / "capture.pipe", directory / "stage"
             os.mkfifo(pipe)
-            header, chunks = batches(protocol, directory, limits)
+            header, chunks = batches(protocol, directory, mode == "limits")
             errors = []
             finished = threading.Event()
 
@@ -114,13 +114,14 @@ def main():
             writer.start()
             env = os.environ.copy()
             env.update(WIRESHARK_CONFIG_DIR=str(directory), WS_LIVE_PROTOCOL=protocol,
-                       WS_LIVE_CONTROL=str(control), WS_LIVE_LIMIT_TEST=str(int(limits)),
+                       WS_LIVE_CONTROL=str(control), WS_LIVE_LIMIT_TEST=str(int(mode == "limits")),
+                       WS_LIVE_MULTI_TEST=str(int(mode == "multi")),
                        WS_LIVE_LANGUAGE=args.language, WS_LIVE_THEME=args.theme)
             if args.screenshot_dir:
                 args.screenshot_dir.mkdir(parents=True, exist_ok=True)
                 env["WS_LIVE_SCREENSHOT_DIR"] = str(args.screenshot_dir.resolve())
             env.setdefault("QT_QPA_PLATFORM", "offscreen")
-            print(f"Running live {protocol.upper()} through dumpcap and a capture pipe", flush=True)
+            print(f"Running live {protocol.upper()} ({mode}) through dumpcap and a capture pipe", flush=True)
             try:
                 result = subprocess.run([str(executable), "-n", "-k", "-i", str(pipe)],
                                         env=env, timeout=120, check=False)

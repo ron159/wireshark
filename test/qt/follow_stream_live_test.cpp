@@ -3,16 +3,20 @@
 #include "ui/qt/main.cpp"
 #undef main
 
+#include "ui/qt/follow_stream_action.h"
 #include "ui/qt/follow_stream_dialog.h"
+#include "ui/qt/packet_list.h"
 #include "ui/qt/utils/theme_manager.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QLabel>
+#include <QMenu>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QScrollBar>
+#include <QSpinBox>
 #include <QThread>
 #include <QTimer>
 #include <functional>
@@ -64,6 +68,59 @@ FollowStreamDialog *openStream(int proto, unsigned stream)
     return dialogs.isEmpty() ? nullptr : dialogs.last();
 }
 
+void runSelectedStreams(const QString &protocol, int proto)
+{
+    const QString filter = protocol == "tcp" ? "frame.number in {4, 9}" : "frame.number in {11, 13}";
+    auto *list = window->findChild<PacketList *>();
+    auto *menu = window->findChild<QMenu *>("menuFollow");
+    window->filterPackets(filter);
+    settle();
+    check(list && menu && list->model()->rowCount() == 2, "only two live packets are displayed");
+    if (!list || !menu || list->model()->rowCount() != 2) return;
+    list->selectAll();
+    settle();
+    rescans = retaps = 0;
+    for (auto *action : menu->findChildren<FollowStreamAction *>()) {
+        if (action->protoId() == proto && action->isEnabled()) action->trigger();
+    }
+    settle();
+    QMap<int, FollowStreamDialog *> dialogs;
+    for (auto *widget : QApplication::topLevelWidgets()) {
+        auto *dialog = qobject_cast<FollowStreamDialog *>(widget);
+        if (dialog && dialog->isVisible()) {
+            dialogs.insert(dialog->findChild<QSpinBox *>("streamNumberSpinBox")->value(), dialog);
+        }
+    }
+    check(dialogs.contains(0) && dialogs.contains(1) && retaps == 1 && rescans == 0,
+          "two different live streams open with one retap");
+    if (!dialogs.contains(0) || !dialogs.contains(1)) return;
+    auto *first = dialogs[0]->findChild<QPlainTextEdit *>("teStreamContent");
+    auto *second = dialogs[1]->findChild<QPlainTextEdit *>("teStreamContent");
+    auto *pause = dialogs[1]->findChild<QCheckBox *>("pauseLiveCheckBox");
+    const QString frozen = second->toPlainText();
+    pause->setChecked(true);
+    feed("1");
+    check(waitUntil([&] { return first->toPlainText().contains("LIVE-REPLY"); }),
+          "first live stream appends while the second is paused");
+    check(second->toPlainText() == frozen && frozen.contains("-1-SERVER") &&
+          !first->toPlainText().contains("OTHER-STREAM"), "live payloads and pause state stay isolated");
+    pause->setChecked(false);
+    check(waitUntil([&] { return second->toPlainText().contains("OTHER-STREAM"); }) &&
+          !second->toPlainText().contains("LIVE-REPLY"), "resuming appends only the second stream");
+    QMetaObject::invokeMethod(dialogs[1], "reject", Qt::DirectConnection);
+    settle();
+    feed("2");
+    check(waitUntil([&] { return first->toPlainText().contains("PAUSED-DATA"); }),
+          "closing the second live window keeps the first listener active");
+    check(window->getFilter() == filter && capture->displayed_count == 2 && retaps == 1 && rescans == 0,
+          "live updates preserve the original list without rescanning");
+    feed("stop");
+    check(waitUntil([] { return capture->state == FILE_READ_DONE; }), "multi-stream pipe capture stops");
+    QMetaObject::invokeMethod(dialogs[0], "reject", Qt::DirectConnection);
+    settle();
+    cf_close(capture);
+}
+
 void run()
 {
     mainApp->loadLanguage(qEnvironmentVariable("WS_LIVE_LANGUAGE", "en"));
@@ -80,6 +137,12 @@ void run()
         }
     });
     check(capture->state == FILE_READ_IN_PROGRESS, "real dumpcap capture is in progress");
+    if (qEnvironmentVariableIntValue("WS_LIVE_MULTI_TEST")) {
+        runSelectedStreams(protocol, proto);
+        fprintf(stderr, "LIVE MULTI RESULT (%s): %d failure(s)\n", qPrintable(protocol), failures);
+        QCoreApplication::exit(failures ? 1 : 0);
+        return;
+    }
     auto *dialog = openStream(proto, 0);
     check(dialog != nullptr, "live Follow dialog opens");
     if (!dialog) { QCoreApplication::exit(1); return; }

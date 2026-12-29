@@ -9,15 +9,23 @@
 #include "ui/qt/main.cpp"
 #undef main
 
+#include "ui/qt/follow_stream_action.h"
 #include "ui/qt/follow_stream_dialog.h"
+#include "ui/qt/packet_list.h"
 
 #include <QComboBox>
+#include <QContextMenuEvent>
 #include <QDialogButtonBox>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QItemSelectionModel>
+#include <QMenu>
+#include <QMouseEvent>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QScreen>
+#include <QSet>
 #include <QSpinBox>
 #include <QTimer>
 
@@ -353,6 +361,262 @@ void runLifecycleChecks(int proto, const QString &protocol)
     closeDialog(dialog);
 }
 
+QList<FollowStreamDialog *> visibleStreams()
+{
+    QList<FollowStreamDialog *> dialogs;
+    for (QWidget *widget : QApplication::topLevelWidgets()) {
+        auto *dialog = qobject_cast<FollowStreamDialog *>(widget);
+        if (dialog && dialog->isVisible()) dialogs << dialog;
+    }
+    return dialogs;
+}
+
+void runHttpChecks()
+{
+    auto *list = window->findChild<PacketList *>();
+    auto *menu = window->findChild<QMenu *>("menuFollow");
+    const QString filter = QStringLiteral("http.request.method == \"GET\"");
+    check(list && menu && capture->displayed_count == 4 && window->getFilter() == filter,
+          QStringLiteral("three connections supply four visible GET requests"));
+    if (!list || !menu) return;
+
+    auto select = [list](std::initializer_list<int> rows) {
+        QItemSelection selection;
+        for (int row : rows) {
+            const auto index = list->model()->index(row, 0);
+            selection.select(index, index);
+        }
+        list->selectionModel()->select(selection, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+        settleEvents();
+    };
+    auto action = [menu](const char *protocol) -> FollowStreamAction * {
+        for (auto *item : menu->findChildren<FollowStreamAction *>()) {
+            if (qstrcmp(item->filterName(), protocol) == 0) return item;
+        }
+        return nullptr;
+    };
+    auto checkList = [&]() {
+        check(window->getFilter() == filter && QString::fromUtf8(capture->dfilter) == filter &&
+              capture->displayed_count == 4 && list->model()->rowCount() == 4,
+              QStringLiteral("the GET filter and its results stay in place"));
+    };
+    auto checkMenu = [list, menu](int row, QAction *item) {
+        const QPoint pos = list->visualRect(list->model()->index(row, 0)).center();
+        QContextMenuEvent event(QContextMenuEvent::Mouse, pos, list->viewport()->mapToGlobal(pos));
+        QApplication::sendEvent(list->viewport(), &event);
+        auto *context = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+        bool offered = false;
+        if (context) {
+            for (auto *submenu : context->findChildren<QMenu *>()) {
+                if (submenu->title() == menu->title() && submenu->actions().contains(item)) offered = true;
+            }
+            context->close();
+        }
+        check(offered && item->isEnabled() && item->isVisible(),
+              QStringLiteral("packet list context menu offers %1").arg(item->text()));
+    };
+    auto checkContent = [](FollowStreamDialog *dialog, int stream) {
+        const QString text = dialog->findChild<QPlainTextEdit *>("teStreamContent")->toPlainText();
+        const int count = stream == 0 ? 2 : 1;
+        check(text.count(QStringLiteral("GET /stream-%1/").arg(stream)) == count &&
+              text.count(QStringLiteral("reply-%1-").arg(stream)) == count &&
+              text.count(QStringLiteral("GET /")) == count && text.count(QStringLiteral("reply-")) == count,
+              QStringLiteral("stream %1 has only its own requests and unfiltered responses, once").arg(stream));
+    };
+
+    // Use the same Ctrl-click (Command-click on macOS) route as a user.
+    auto click = [list](int row, Qt::KeyboardModifiers modifiers) {
+        const QPoint pos = list->visualRect(list->model()->index(row, 0)).center();
+        const QPoint global = list->viewport()->mapToGlobal(pos);
+        QMouseEvent press(QEvent::MouseButtonPress, pos, global, Qt::LeftButton, Qt::LeftButton, modifiers);
+        QMouseEvent release(QEvent::MouseButtonRelease, pos, global, Qt::LeftButton, Qt::NoButton, modifiers);
+        QApplication::sendEvent(list->viewport(), &press);
+        QApplication::sendEvent(list->viewport(), &release);
+        settleEvents();
+    };
+    click(0, Qt::NoModifier);
+    click(2, Qt::ControlModifier);
+    const auto frames = window->selectedFrames();
+    auto *http = action("http");
+    auto *tcp = action("tcp");
+    auto *udp = action("udp");
+    check(frames.size() == 2 && http && http->isEnabled() && tcp && tcp->isEnabled() &&
+          udp && !udp->isEnabled(), QStringLiteral("two selected GETs offer HTTP and TCP Follow, but no UDP"));
+    if (!http || !http->isEnabled()) return;
+    checkMenu(2, http);
+    scans = {};
+    http->trigger();
+    settleEvents();
+    const auto dialogs = visibleStreams();
+    check(dialogs.size() == 2 && scans.retaps_started == 1 && scans.retaps_finished == 1 &&
+          scans.rescans_started == 0 && window->selectedFrames() == frames,
+          QStringLiteral("one shared retap opens two windows without replacing the selected rows"));
+    checkList();
+    if (dialogs.size() != 2) return;
+    auto *first = dialogs.first();
+    auto *second = dialogs.last();
+    if (first->findChild<QSpinBox *>("streamNumberSpinBox")->value() != 0) std::swap(first, second);
+    checkContent(first, 0);
+    checkContent(second, 1);
+    const QRect screen = first->screen()->availableGeometry();
+    for (auto *dialog : dialogs) {
+        const QRect rect = dialog->frameGeometry();
+        fprintf(stderr, "GEOMETRY: %dx%d+%d+%d, minimum %dx%d, available %dx%d+%d+%d\n",
+                rect.width(), rect.height(), rect.x(), rect.y(), dialog->minimumSizeHint().width(),
+                dialog->minimumSizeHint().height(), screen.width(), screen.height(), screen.x(), screen.y());
+        auto *buttons = dialog->findChild<QDialogButtonBox *>("buttonBox");
+        bool has_back = false;
+        for (auto *button : buttons->buttons()) {
+            has_back |= button->isVisible() && button->text() == QCoreApplication::translate("FollowStreamDialog", "Back");
+        }
+        check(!has_back, QStringLiteral("independent stream has no filter-restoring Back button"));
+    }
+    check(!first->geometry().intersects(second->geometry()) && screen.contains(first->geometry()) &&
+          screen.contains(second->geometry()), QStringLiteral("both streams fit on screen without covering each other"));
+    scans = {};
+    first->findChild<QSpinBox *>("streamNumberSpinBox")->setValue(2);
+    settleEvents();
+    check(scans.retaps_finished == 1 && scans.rescans_started == 0,
+          QStringLiteral("switching one independent stream does not refilter"));
+    checkContent(first, 2);
+    checkContent(second, 1);
+    checkList();
+    closeDialog(first);
+    checkContent(second, 1);
+    closeDialog(second);
+    checkList();
+
+    select({0, 1});
+    scans = {};
+    tcp->trigger();
+    settleEvents();
+    const auto same = visibleStreams();
+    check(same.size() == 1 && scans.retaps_finished == 1 && scans.rescans_started == 0,
+          QStringLiteral("two GETs on one persistent connection open one TCP stream"));
+    if (same.size() == 1) {
+        checkContent(same.first(), 0);
+        closeDialog(same.first());
+    }
+    checkList();
+
+    // The menu action is queued. A later selection must not turn a batch into
+    // an ordinary single-packet Follow that overwrites the user's filter.
+    select({0, 2});
+    http->trigger();
+    select({3});
+    const auto queued = visibleStreams();
+    check(queued.size() == 2 && window->getFilter() == filter,
+          QStringLiteral("queued Follow uses the streams selected when triggered"));
+    for (auto *dialog : queued) closeDialog(dialog);
+    if (window->getFilter() != filter) {
+        window->filterPackets(filter);
+        settleEvents();
+    }
+
+    select({0, 2});
+    CancelAtPacket cancel;
+    GString *error = register_tap_listener("frame", &cancel, nullptr, 0, nullptr, cancelAtPacket, nullptr, nullptr);
+    check(!error, QStringLiteral("cancellation observer attaches for the shared retap"));
+    if (!error) {
+        tcp->trigger();
+        settleEvents();
+        remove_tap_listener(&cancel);
+        check(cancel.fired && !capture->read_lock && visibleStreams().isEmpty(),
+              QStringLiteral("cancelling a shared retap never leaves partial streams open"));
+        for (auto *dialog : visibleStreams()) closeDialog(dialog);
+        checkList();
+    } else {
+        g_string_free(error, true);
+    }
+
+    auto close_connection = QObject::connect(window->captureFile(), &CaptureFile::captureEvent,
+                                             window, [](CaptureEvent event) {
+        if (event.captureContext() == CaptureEvent::Retap && event.eventType() == CaptureEvent::Started) {
+            const auto open = visibleStreams();
+            if (open.size() == 2) open.first()->QDialog::close();
+        }
+    });
+    http->trigger();
+    settleEvents();
+    QObject::disconnect(close_connection);
+    const auto surviving = visibleStreams();
+    check(surviving.size() == 1 && !capture->read_lock,
+          QStringLiteral("closing one stream during the shared pass leaves the other open"));
+    for (auto *dialog : surviving) {
+        checkContent(dialog, dialog->findChild<QSpinBox *>("streamNumberSpinBox")->value());
+        closeDialog(dialog);
+    }
+    checkList();
+
+    select({0});
+    auto *keep = window->findChild<QAction *>("actionFollowKeepFilter");
+    check(keep && keep->isCheckable() && !keep->isChecked(),
+          QStringLiteral("single selection can opt in to keeping the display filter"));
+    if (!keep) return;
+    checkMenu(0, keep);
+    keep->trigger();
+    http->trigger();
+    settleEvents();
+    select({3});
+    http->trigger();
+    settleEvents();
+    auto sequential = visibleStreams();
+    check(sequential.size() == 2, QStringLiteral("individual GETs can also be followed sequentially"));
+    if (sequential.size() == 2) {
+        for (auto *dialog : sequential) {
+            checkContent(dialog, dialog->findChild<QSpinBox *>("streamNumberSpinBox")->value());
+        }
+        if (sequential.first()->findChild<QSpinBox *>("streamNumberSpinBox")->value() != 0) {
+            std::swap(sequential.first(), sequential.last());
+        }
+        closeDialog(sequential.first());
+        select({2});
+        http->trigger();
+        settleEvents();
+        sequential = visibleStreams();
+        check(sequential.size() == 2 && !sequential.first()->geometry().intersects(sequential.last()->geometry()),
+              QStringLiteral("a replacement stream uses the free half of the screen"));
+    }
+    checkList();
+    window->filterPackets(QStringLiteral("frame.number == 1"));
+    settleEvents();
+    for (auto *dialog : sequential) closeDialog(dialog);
+    check(window->getFilter() == QStringLiteral("frame.number == 1"),
+          QStringLiteral("closing independent windows leaves a later filter untouched"));
+    window->filterPackets(QString());
+    settleEvents();
+    select({0, 3});
+    check(tcp->isEnabled() && !http->isEnabled(), QStringLiteral("a SYN and GET only share TCP"));
+    select({0, 1, 2, 3, 4, 5, 6, 7, 8});
+    check(!tcp->isEnabled() && !http->isEnabled() && !keep->isVisible(),
+          QStringLiteral("large selections cannot open a flood of windows"));
+
+    const QString h2_filter = QStringLiteral("http2.type == 1 && tcp.dstport == 50001");
+    window->filterPackets(h2_filter);
+    settleEvents();
+    select({0, 1});
+    auto *http2 = action("http2");
+    check(http2 && http2->isEnabled() && tcp->selectedStreams().size() == 1,
+          QStringLiteral("HTTP/2 requests share one TCP stream"));
+    if (!http2 || !http2->isEnabled()) return;
+    scans = {};
+    http2->trigger();
+    settleEvents();
+    const auto multiplexed = visibleStreams();
+    QSet<int> substreams;
+    for (auto *dialog : multiplexed) {
+        const int id = dialog->findChild<QSpinBox *>("subStreamNumberSpinBox")->value();
+        substreams.insert(id);
+        const QString text = dialog->findChild<QPlainTextEdit *>("teStreamContent")->toPlainText();
+        check(text.count("H2-REPLY-") == 1 && text.contains(QStringLiteral("H2-REPLY-%1").arg(id)),
+              QStringLiteral("the HTTP/2 response belongs to substream %1").arg(id));
+        closeDialog(dialog);
+    }
+    check(multiplexed.size() == 2 && substreams == QSet<int>{1, 3} && scans.retaps_finished == 1 &&
+          scans.rescans_started == 0 && window->getFilter() == h2_filter,
+          QStringLiteral("multiplexed HTTP/2 substreams are followed separately in one pass"));
+}
+
 void runChecks()
 {
     recent.gui_follow_show = SHOW_ASCII;
@@ -363,8 +627,6 @@ void runChecks()
     const uint32_t previous_count = capture->displayed_count;
 
     const unsigned background_packets = qEnvironmentVariableIntValue("WS_FOLLOW_TEST_BACKGROUND_PACKETS");
-    check(proto >= 0 && capture->count == 14 + background_packets && capture->edt,
-          QStringLiteral("deterministic TCP/UDP fixture loaded and packet selected"));
     QObject::connect(window->captureFile(), &CaptureFile::captureEvent, window, [](CaptureEvent event) {
         if (event.captureContext() == CaptureEvent::Rescan) {
             if (event.eventType() == CaptureEvent::Started) scans.rescans_started++;
@@ -375,6 +637,14 @@ void runChecks()
         }
     });
 
+    if (protocol == QStringLiteral("http")) {
+        runHttpChecks();
+        fprintf(stderr, "FOLLOW STREAM RESULT (http): %d failure(s)\n", failures);
+        QCoreApplication::exit(failures ? 1 : 0);
+        return;
+    }
+    check(proto >= 0 && capture->count == 14 + background_packets && capture->edt,
+          QStringLiteral("deterministic TCP/UDP fixture loaded and packet selected"));
     scans = {};
     FollowStreamDialog *dialog = openSelected(proto);
     checkStream(dialog, protocol, 0);

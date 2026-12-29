@@ -57,6 +57,48 @@ def udp_packet(source, destination, sport, dport, payload):
     return ethernet_ipv4(17, source, destination, udp)
 
 
+def write_http_fixture(path, background_packets=0):
+    """HTTP/1.1 keep-alive and two HTTP/2 substreams with interleaved replies."""
+    client = socket.inet_aton("192.0.2.1")
+    server = socket.inet_aton("192.0.2.2")
+    packets = []
+    for stream in range(3):
+        port = 50000 + stream
+        packets.extend([
+            tcp_packet(client, server, port, 80, 100, 0, 0x02),
+            tcp_packet(server, client, 80, port, 200, 101, 0x12),
+            tcp_packet(client, server, port, 80, 101, 201, 0x10),
+        ])
+        seq, ack = 101, 201
+        for request in range(2 if stream == 0 else 1):
+            get = f"GET /stream-{stream}/{request} HTTP/1.1\r\nHost: example.test\r\n\r\n".encode()
+            body = f"reply-{stream}-{request}".encode()
+            reply = f"HTTP/1.1 200 OK\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body
+            packets.append(tcp_packet(client, server, port, 80, seq, ack, 0x18, get))
+            seq += len(get)
+            packets.append(tcp_packet(server, client, 80, port, ack, seq, 0x18, reply))
+            ack += len(reply)
+
+    def h2_frame(kind, flags, stream_id, payload=b""):
+        return len(payload).to_bytes(3, "big") + struct.pack("!BBI", kind, flags, stream_id) + payload
+
+    # Cleartext HTTP/2 with the client preface, SETTINGS and static HPACK headers.
+    preface = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n" + h2_frame(4, 0, 0)
+    settings = h2_frame(4, 0, 0)
+    packets.append(tcp_packet(client, server, 50002, 50001, 101, 201, 0x18, preface))
+    packets.append(tcp_packet(server, client, 50001, 50002, 201, 101 + len(preface), 0x18, settings))
+    seq, ack = 101 + len(preface), 201 + len(settings)
+    for stream_id in (1, 3):
+        request = h2_frame(1, 5, stream_id, b"\x82\x86\x84\x01\x0cexample.test")
+        packets.append(tcp_packet(client, server, 50002, 50001, seq, ack, 0x18, request))
+        seq += len(request)
+    for stream_id in (3, 1):
+        response = h2_frame(1, 4, stream_id, b"\x88") + h2_frame(0, 1, stream_id, f"H2-REPLY-{stream_id}".encode())
+        packets.append(tcp_packet(server, client, 50001, 50002, ack, seq, 0x18, response))
+        ack += len(response)
+    write_packets(path, packets, background_packets)
+
+
 def write_fixture(path, background_packets=0):
     client = socket.inet_aton("192.0.2.1")
     server = socket.inet_aton("192.0.2.2")
@@ -78,10 +120,15 @@ def write_fixture(path, background_packets=0):
             udp_packet(client, server, sport, 12346, f"UDP-{stream}-CLIENT\n".encode()),
             udp_packet(server, client, 12346, sport, f"UDP-{stream}-SERVER\n".encode()),
         ])
-    background = udp_packet(client, server, 52000, 12347, b"BACKGROUND\n")
+    write_packets(path, packets, background_packets)
+
+
+def write_packets(path, packets, background_packets=0):
     # Keep target stream IDs stable while adding unrelated traffic.
     if background_packets:
-        packets = packets[:14] + [background] * background_packets
+        background = udp_packet(socket.inet_aton("192.0.2.1"), socket.inet_aton("192.0.2.2"),
+                                52000, 12347, b"BACKGROUND\n")
+        packets.extend([background] * background_packets)
     with path.open("wb") as capture:
         capture.write(struct.pack("<IHHIIII", 0xa1b2c3d4, 2, 4, 0, 0, 65535, 1))
         for index, packet in enumerate(packets):
@@ -137,6 +184,8 @@ def main():
     if args.background_packets < 0:
         parser.error("--background-packets must be nonnegative")
     write_fixture(fixture, args.background_packets)
+    http_fixture = output / "http-get.pcap"
+    write_http_fixture(http_fixture, args.background_packets)
     if args.no_build:
         candidates = [build / "run/Wireshark.app/Contents/MacOS/follow_stream_filter_test",
                       build / "run/follow_stream_filter_test"]
@@ -144,7 +193,10 @@ def main():
     else:
         executable = build_driver(source, build, output)
     failed = False
-    for protocol, port in (("tcp", 50000), ("udp", 51000)):
+    for protocol, capture, display_filter in (
+            ("tcp", fixture, "tcp.srcport == 50000"),
+            ("udp", fixture, "udp.srcport == 51000"),
+            ("http", http_fixture, 'http.request.method == "GET"')):
         profile = output / f"config-{protocol}"
         profile.mkdir(exist_ok=True)
         env = os.environ.copy()
@@ -153,7 +205,7 @@ def main():
         env["WS_FOLLOW_TEST_BACKGROUND_PACKETS"] = str(args.background_packets)
         env.setdefault("QT_QPA_PLATFORM", "offscreen")
         print(f"Running {protocol.upper()} Follow Stream integration regression", flush=True)
-        result = subprocess.run([str(executable), "-n", "-r", str(fixture), "-Y", f"{protocol}.srcport == {port}"],
+        result = subprocess.run([str(executable), "-n", "-r", str(capture), "-Y", display_filter],
                                 env=env, timeout=90, check=False)
         print(f"{protocol.upper()} driver exit status: {result.returncode}", flush=True)
         failed |= result.returncode != 0

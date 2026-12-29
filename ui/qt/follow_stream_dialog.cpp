@@ -35,12 +35,16 @@
 
 #include "ui/qt/widgets/wireshark_file_dialog.h"
 
+#include <QApplication>
 #include <QElapsedTimer>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPointer>
 #include <QPrintDialog>
 #include <QPrinter>
+#include <QScreen>
+#include <QSignalBlocker>
 #include <QScrollBar>
 #include <QTimer>
 #include <glib.h>
@@ -59,12 +63,14 @@ static constexpr unsigned live_packet_limit_ = 100000;
 
 Q_DECLARE_METATYPE(bytes_show_type)
 
-FollowStreamDialog::FollowStreamDialog(QWidget &parent, CaptureFile &cf, int proto_id, const QString& previous_filter) :
+FollowStreamDialog::FollowStreamDialog(QWidget &parent, CaptureFile &cf, int proto_id,
+                                       const QString& previous_filter, bool keep_filter) :
     WiresharkDialog(parent, cf),
     ui(new Ui::FollowStreamDialog),
     b_find_(NULL),
     follower_(NULL),
     previous_filter_(previous_filter),
+    keep_filter_(keep_filter),
     follow_filter_(),
     follow_filter_pending_(false),
     rescan_active_(false),
@@ -81,7 +87,7 @@ FollowStreamDialog::FollowStreamDialog(QWidget &parent, CaptureFile &cf, int pro
     previous_sub_stream_num_(0)
 {
     ui->setupUi(this);
-    loadGeometry(parent.width() * 2 / 3, parent.height());
+    if (!keep_filter_) loadGeometry(parent.width() * 2 / 3, parent.height());
     live_capture_ = cf.capFile() && cf.capFile()->state == FILE_READ_IN_PROGRESS;
     live_window_ = live_capture_;
     live_timer_.setInterval(100);
@@ -182,8 +188,10 @@ FollowStreamDialog::FollowStreamDialog(QWidget &parent, CaptureFile &cf, int pro
     b_save_ = ui->buttonBox->addButton(tr("Save as…"), QDialogButtonBox::ActionRole);
     connect(b_save_, &QPushButton::clicked, this, &FollowStreamDialog::saveAs);
 
-    b_back_ = ui->buttonBox->addButton(tr("Back"), QDialogButtonBox::ActionRole);
-    connect(b_back_, &QPushButton::clicked, this, &FollowStreamDialog::backButton);
+    if (!keep_filter_) {
+        auto *back = ui->buttonBox->addButton(tr("Back"), QDialogButtonBox::ActionRole);
+        connect(back, &QPushButton::clicked, this, &FollowStreamDialog::backButton);
+    }
 
     ProgressFrame::addToButtonBox(ui->buttonBox, &parent);
 
@@ -219,6 +227,28 @@ FollowStreamDialog::FollowStreamDialog(QWidget &parent, CaptureFile &cf, int pro
         readStream();
         fillHintLabel();
     });
+
+    if (keep_filter_) {
+        // Keep the ordinary Follow window's saved geometry separate. Use two
+        // columns on wide screens and two rows on narrower screens.
+        const QRect area = parent.screen()->availableGeometry().adjusted(12, 12, -12, -12);
+        const bool side_by_side = (area.width() - 12) / 2 >= minimumSizeHint().width();
+        const int dx = side_by_side ? (area.width() + 12) / 2 : 0;
+        const int dy = side_by_side ? 0 : (area.height() + 12) / 2;
+        int first = 0, second = 0;
+        for (QWidget *widget : QApplication::topLevelWidgets()) {
+            auto *other = qobject_cast<FollowStreamDialog *>(widget);
+            if (!other || !other->keep_filter_ || !other->isVisible() || other->screen() != parent.screen()) continue;
+            const QPoint center = other->frameGeometry().center();
+            const bool in_first = side_by_side ? center.x() < area.center().x() : center.y() < area.center().y();
+            if (in_first) ++first;
+            else ++second;
+        }
+        // Leave room for window decorations and stagger additional pairs.
+        const int offset = 24 * (qMin(first, second) % 4);
+        resize(area.width() - dx - offset, area.height() - dy - 36 - offset);
+        move(area.topLeft() + (first <= second ? QPoint() : QPoint(dx, dy)) + QPoint(offset, offset));
+    }
 
     fillHintLabel();
 }
@@ -419,7 +449,7 @@ void FollowStreamDialog::backButton()
     if (terminating_)
         return;
 
-    emit updateFilter(previous_filter_, true);
+    if (!keep_filter_) emit updateFilter(previous_filter_, true);
 
     close();
 }
@@ -537,7 +567,6 @@ void FollowStreamDialog::streamNumberSpinBoxValueChanged(int stream_num)
 
     if (stream_num >= 0 && ok) {
         follow(true, stream_num, sub_stream_num);
-        previous_sub_stream_num_ = sub_stream_num;
     }
 }
 
@@ -576,7 +605,6 @@ void FollowStreamDialog::subStreamNumberSpinBoxValueChanged(int sub_stream_num)
 
     if (ok) {
         follow(true, stream_num, sub_stream_num);
-        previous_sub_stream_num_ = sub_stream_num;
     }
 }
 
@@ -1190,10 +1218,8 @@ QString FollowStreamDialog::bothDirectionsString() const
 bool FollowStreamDialog::follow(bool use_stream_index, unsigned stream_num, unsigned sub_stream_num)
 {
     bool                is_follower = false;
-    int                 stream_count;
-    follow_stream_count_func stream_count_func = NULL;
 
-    if (file_closed_)
+    if (file_closed_ || !cap_file_.capFile())
     {
         QMessageBox::warning(this, tr("No capture file."), tr("Please make sure you have a capture file opened."));
         return false;
@@ -1213,14 +1239,13 @@ bool FollowStreamDialog::follow(bool use_stream_index, unsigned stream_num, unsi
         }
     }
 
-    /* Create a new filter that matches all packets in the TCP stream,
-        and set the display filter entry accordingly */
+    QString filter;
     if (use_stream_index) {
-        follow_filter_ = gchar_free_to_qstring(get_follow_index_func(follower_)(stream_num, sub_stream_num));
+        filter = gchar_free_to_qstring(get_follow_index_func(follower_)(stream_num, sub_stream_num));
     } else {
-        follow_filter_ = gchar_free_to_qstring(get_follow_conv_func(follower_)(cap_file_.capFile()->edt, &cap_file_.capFile()->edt->pi, &stream_num, &sub_stream_num));
+        filter = gchar_free_to_qstring(get_follow_conv_func(follower_)(cap_file_.capFile()->edt, &cap_file_.capFile()->edt->pi, &stream_num, &sub_stream_num));
     }
-    if (follow_filter_.isEmpty()) {
+    if (filter.isEmpty()) {
         // XXX: This error probably has to do with tunneling (#18231), where
         // the addresses or ports changed after the TCP or UDP layer.
         // (The appropriate layer must be present, or else the GUI
@@ -1231,6 +1256,33 @@ bool FollowStreamDialog::follow(bool use_stream_index, unsigned stream_num, unsi
         return false;
     }
 
+    if (!prepareStream(filter, stream_num, sub_stream_num)) return false;
+    if (keep_filter_) {
+        // The progress dialog can process a Close while the scan is running.
+        QPointer<FollowStreamDialog> self(this);
+        if (cf_retap_packets(cap_file_.capFile()) != CF_READ_OK) {
+            if (self) self->close();
+            return false;
+        }
+    } else {
+        // Collect the ordinary Follow window in the display-filter scan.
+        emit updateFilter(follow_filter_, true);
+    }
+    return true;
+}
+
+bool FollowStreamDialog::prepareStream(const QString &filter, unsigned stream_num, unsigned sub_stream_num)
+{
+    if (file_closed_ || dialogClosed() || filter.isEmpty()) return false;
+    if (keep_filter_ && (retapDepth() || !cap_file_.capFile() || cap_file_.capFile()->read_lock)) {
+        // A nested retap would be rejected. Keep the current stream intact.
+        const QSignalBlocker stream_blocker(ui->streamNumberSpinBox);
+        const QSignalBlocker substream_blocker(ui->subStreamNumberSpinBox);
+        ui->streamNumberSpinBox->setValue(static_cast<int>(follow_info_.stream_id));
+        ui->subStreamNumberSpinBox->setValue(previous_sub_stream_num_);
+        return false;
+    }
+    follow_filter_ = filter;
     follow_info_.stream_id = stream_num;
     follow_info_.substream_id = sub_stream_num;
 
@@ -1247,7 +1299,8 @@ bool FollowStreamDialog::follow(bool use_stream_index, unsigned stream_num, unsi
         return false;
     }
 
-    stream_count_func = get_follow_stream_count_func(follower_);
+    int stream_count;
+    auto stream_count_func = get_follow_stream_count_func(follower_);
 
     if (stream_count_func == NULL) {
         removeStreamControls();
@@ -1271,6 +1324,7 @@ bool FollowStreamDialog::follow(bool use_stream_index, unsigned stream_num, unsi
         ui->subStreamNumberSpinBox->setEnabled(true);
         ui->subStreamNumberSpinBox->setMaximum(stream_count);
         ui->subStreamNumberSpinBox->setValue(sub_stream_num);
+        previous_sub_stream_num_ = static_cast<int>(sub_stream_num);
         ui->subStreamNumberSpinBox->blockSignals(false);
         ui->subStreamNumberSpinBox->setToolTip(tr("Max sub stream ID for the selected stream: %Ln", "", stream_count));
         ui->subStreamNumberSpinBox->setToolTip(ui->subStreamNumberSpinBox->toolTip());
@@ -1289,16 +1343,12 @@ bool FollowStreamDialog::follow(bool use_stream_index, unsigned stream_num, unsi
         ui->subStreamNumberLabel->setVisible(false);
     }
 
-    follow_filter_pending_ = true;
+    follow_filter_pending_ = !keep_filter_;
     follow_generation_++;
     updateWidgets(true);
 
     setWindowSubtitle(tr("Follow %1 Stream (%2)").arg(proto_get_protocol_short_name(find_protocol_by_id(get_follow_proto_id(follower_))),
                                                 follow_filter_));
-
-    // Filter the main list and collect the stream in the same pass. Completion
-    // is handled by the rescan event, since filter actions can be queued.
-    emit updateFilter(follow_filter_, true);
 
     return true;
 }

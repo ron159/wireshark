@@ -2909,6 +2909,11 @@
    <property name="text"><string>Compare Selected Packets…</string></property>
    <property name="toolTip"><string>Select exactly two packets to compare their protocol fields and bytes</string></property>
   </action>
+  <action name="actionFollowKeepFilter">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>Keep Display Filter</string></property>
+   <property name="toolTip"><string>Open streams in separate windows without filtering the packet list</string></property>
+  </action>
   <action name="actionSetComparisonBaseline">
    <property name="text"><string>Set as Comparison Baseline</string></property>
   </action>

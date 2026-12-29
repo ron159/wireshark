@@ -190,6 +190,7 @@ DIAG_ON(frame-larger-than=)
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QMetaObject>
+#include <QPointer>
 #include <QToolBar>
 #include <QDesktopServices>
 #include <QUrl>
@@ -1144,8 +1145,8 @@ void WiresharkMainWindow::setEditCommentsMenu()
 void WiresharkMainWindow::setMenusForSelectedPacket()
 {
     updatePacketComparisonActions();
-    bool is_ip = false, is_tcp = false, is_udp = false, is_sctp = false, is_tls = false, is_rtp = false, is_lte_rlc = false,
-             is_quic = false, is_exported_pdu = false;
+    bool is_ip = false, is_tcp = false, is_udp = false, is_sctp = false, is_tls = false;
+    bool is_rtp = false, is_lte_rlc = false, is_exported_pdu = false;
 
     /* Making the menu context-sensitive allows for easier selection of the
        desired item and has the added benefit, with large captures, of
@@ -1217,8 +1218,6 @@ void WiresharkMainWindow::setMenusForSelectedPacket()
             proto_get_frame_protocols(capture_file_.capFile()->edt->pi.layers,
                                       &is_ip, &is_tcp, &is_udp, &is_sctp,
                                       &is_tls, &is_rtp, &is_lte_rlc);
-            /* TODO: to follow a QUIC stream we need a *decrypted* QUIC connection, i.e. checking for "quic" in the protocol stack is not enough */
-            is_quic = proto_is_frame_protocol(capture_file_.capFile()->edt->pi.layers, "quic");
             is_exported_pdu = proto_is_frame_protocol(capture_file_.capFile()->edt->pi.layers, "exported_pdu");
             /* For Exported PDU there is a tag inserting IP addresses into the SRC and DST columns */
             if (is_exported_pdu &&
@@ -1226,23 +1225,18 @@ void WiresharkMainWindow::setMenusForSelectedPacket()
                (capture_file_.capFile()->edt->pi.net_dst.type == AT_IPv4 || capture_file_.capFile()->edt->pi.net_dst.type == AT_IPv6)) {
                 is_ip = true;
             }
-            foreach (FollowStreamAction *follow_action, main_ui_->menuFollow->findChildren<FollowStreamAction *>()) {
-                /* QUIC has TLS handshakes; don't enabled Follow TLS Stream if
-                 * there's QUIC.
-                 */
-                bool is_frame = proto_is_frame_protocol(capture_file_.capFile()->edt->pi.layers, follow_action->filterName());
-                if (g_strcmp0(follow_action->filterName(), "tls") == 0) {
-                    follow_action->setEnabled(is_frame && !is_quic);
-                } else {
-                    follow_action->setEnabled(is_frame);
-                }
-            }
-        } else {
-            foreach (FollowStreamAction *follow_action, main_ui_->menuFollow->findChildren<FollowStreamAction *>()) {
-                follow_action->setEnabled(false);
-            }
         }
     }
+
+    auto *follow_menu = main_ui_->menuFollow;
+    if (frames.size() > FollowStreamAction::maxSelectedPackets) {
+        follow_menu->setTitle(tr("Follow (Select up to %1 Packets)").arg(FollowStreamAction::maxSelectedPackets));
+    } else {
+        follow_menu->setTitle(multi_selection ? tr("Follow Selected Streams") : tr("Follow"));
+    }
+    main_ui_->actionFollowKeepFilter->setVisible(!multi_selection);
+    FollowStreamAction::updateForSelection(follow_menu->findChildren<FollowStreamAction *>(),
+                                            capture_file_.capFile(), frames);
 
     if (main_ui_->searchFrame) {
         // Only the frame number of a single selected packet is used.
@@ -3489,23 +3483,70 @@ void WiresharkMainWindow::applyExportObject()
     export_dialog->show();
 }
 
-void WiresharkMainWindow::openFollowStreamDialog(int proto_id, unsigned stream_num, unsigned sub_stream_num, bool use_stream_index) {
-    FollowStreamDialog *fsd = new FollowStreamDialog(*this, capture_file_, proto_id, getFilter());
+FollowStreamDialog *WiresharkMainWindow::createFollowStreamDialog(int proto_id, bool keep_filter)
+{
+    auto *fsd = new FollowStreamDialog(*this, capture_file_, proto_id, getFilter(), keep_filter);
     connect(fsd, &FollowStreamDialog::updateFilter, this, &WiresharkMainWindow::filterPackets);
-    connect(fsd, &FollowStreamDialog::goToPacket, this, [=](int packet_num) {packet_list_->goToPacket(packet_num);});
+    connect(fsd, &FollowStreamDialog::goToPacket, this, [this](int packet_num) { packet_list_->goToPacket(packet_num); });
     fsd->addCodecs(text_codec_map_);
-    fsd->show();
-    if (use_stream_index) {
-        // If a specific conversation was requested, then ignore any previous
-        // display filters and display all related packets.
-        fsd->follow(true, stream_num, sub_stream_num);
-    } else {
-        fsd->follow();
+    return fsd;
+}
+
+void WiresharkMainWindow::openFollowStreamDialog(int proto_id, unsigned stream_num, unsigned sub_stream_num, bool use_stream_index)
+{
+    const bool keep_filter = !use_stream_index && main_ui_->actionFollowKeepFilter->isChecked();
+    QPointer<FollowStreamDialog> dialog = createFollowStreamDialog(proto_id, keep_filter);
+    dialog->show();
+    if (!dialog->follow(use_stream_index, stream_num, sub_stream_num) && dialog && dialog->isVisible()) {
+        dialog->QDialog::close();
     }
 }
 
-void WiresharkMainWindow::openFollowStreamDialog(int proto_id) {
+void WiresharkMainWindow::openFollowStreamDialog(int proto_id)
+{
     openFollowStreamDialog(proto_id, 0, 0, false);
+}
+
+void WiresharkMainWindow::queueFollowStream(FollowStreamAction *action)
+{
+    auto *file = capture_file_.capFile();
+    if (!file) return;
+
+    // Let the menu close before scanning. A subsequent selection must not
+    // change the requested streams or turn a batch into a single-packet Follow.
+    const auto streams = action->selectedStreams();
+    const int proto_id = action->protoId();
+    const auto frame_num = file->current_frame ? file->current_frame->num : 0;
+    QMetaObject::invokeMethod(this, [this, source = file->provider.frames, streams, proto_id, frame_num]() {
+        auto *cf = capture_file_.capFile();
+        if (!cf || cf->provider.frames != source) return;
+        if (streams.isEmpty()) {
+            if (cf->current_frame && cf->current_frame->num == frame_num && cf->edt) {
+                openFollowStreamDialog(proto_id);
+            }
+            return;
+        }
+        if (cf->read_lock) return;
+
+        // All listeners must be attached before starting the one shared pass.
+        // A retap visits filtered-out packets too, without changing the list.
+        QList<QPointer<FollowStreamDialog>> dialogs;
+        for (const auto &stream : streams) {
+            auto *dialog = createFollowStreamDialog(proto_id, true);
+            if (!dialog->prepareStream(stream.filter, stream.number, stream.substream)) {
+                dialog->deleteLater();
+                break;
+            }
+            dialogs.append(dialog);
+            dialog->show();
+        }
+        // Never leave partial streams open on a cancelled or failed pass.
+        if (dialogs.size() != streams.size() || cf_retap_packets(cf) != CF_READ_OK) {
+            for (const auto &dialog : dialogs) {
+                if (dialog) dialog->QDialog::close();
+            }
+        }
+    }, Qt::QueuedConnection);
 }
 
 void WiresharkMainWindow::openSCTPAllAssocsDialog()

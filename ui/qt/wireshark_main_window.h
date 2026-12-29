@@ -78,6 +78,8 @@ class InPacketSearch;
 class PrintDialog;
 class FileSetDialog;
 class FilterDialog;
+class FollowStreamAction;
+class FollowStreamDialog;
 class FunnelStatistics;
 class WelcomePage;
 class PacketCommentDialog;
@@ -298,6 +300,12 @@ private:
 
     QPointer<TLSKeylogDialog> tlskeylog_dialog_; /**< Modeless TLS keylog dialog; null when not open. */
     QPointer<PreferencesDialog> preferences_dialog_; /**< Open Preferences dialog; null when none exists. */
+
+    /** Snapshot the selected streams before the menu closes. */
+    void queueFollowStream(FollowStreamAction *action);
+
+    /** Create and connect a Follow window without starting a scan. */
+    FollowStreamDialog *createFollowStreamDialog(int proto_id, bool keep_filter);
 
     /**
      * @brief Freezes the packet list and disables UI elements during long operations.

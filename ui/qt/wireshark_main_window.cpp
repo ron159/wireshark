@@ -2534,8 +2534,7 @@ bool WiresharkMainWindow::addFollowStreamMenuItem(const void *key, void *value, 
     }
 
     connect(follow_action, &QAction::triggered, window,
-            [window, follow]() { window->openFollowStreamDialog(get_follow_proto_id(follow)); },
-            Qt::QueuedConnection);
+            [window, follow_action]() { window->queueFollowStream(follow_action); });
     return false;
 }
 
@@ -2543,6 +2542,8 @@ void WiresharkMainWindow::initFollowStreamMenus()
 {
     /* This puts them all in the menus in alphabetical order.  */
     follow_iterate_followers(addFollowStreamMenuItem, this);
+    main_ui_->menuFollow->addSeparator();
+    main_ui_->menuFollow->addAction(main_ui_->actionFollowKeepFilter);
 }
 
 // Titlebar
