@@ -38,7 +38,7 @@ def tracks(uuid, name, tid):
     return packet(tag(60, parent)) + packet(tag(60, child))
 
 
-def generate_trace(epoch):
+def generate_trace(epoch, worker='RenderLoop'):
     start = 4_242_000_000_000
     snapshot = tag(1, tag(1, 1) + tag(2, epoch)) + tag(1, tag(1, 3) + tag(2, start))
     fields = ['src', 'dst', 'flow', 'call', 'sock', 'dir']
@@ -66,7 +66,7 @@ def generate_trace(epoch):
     trace += event(9, 101, src='192.0.2.1:51236', dst=remote, flow='udp-2')
     trace += event(10, 501, src='192.0.2.1:51237', dst=remote, flow='udp-3')
     # Descriptors can come after the packet. Only the parent owns a thread.
-    trace += tracks(100, 'ksoftirqd/0', 233) + tracks(200, 'RenderLoop', 811)
+    trace += tracks(100, 'ksoftirqd/0', 233) + tracks(200, worker, 811)
     trace += tracks(300, 'NextConnection', 822) + tracks(400, 'UdpReceiver', 833)
     trace += packet(tag(60, tag(1, 501) + tag(2, 'Network') + tag(5, 999)))
     return trace
@@ -90,6 +90,7 @@ def fixture(folder):
     write_packets(folder / 'synthetic.pcap', packets)
     trace = generate_trace(1_700_000_000_000_000_000)
     (folder / 'synthetic.pftrace').write_bytes(trace)
+    (folder / 'replacement.trace').write_bytes(generate_trace(1_700_000_000_000_000_000, 'HttpWorker'))
     (folder / 'different-time.pftrace').write_bytes(generate_trace(1_700_100_000_000_000_000))
     (folder / 'broken.pftrace').write_bytes(trace[:-1])
     (folder / 'missing-clock.pftrace').write_bytes(trace[2 + trace[1]:])

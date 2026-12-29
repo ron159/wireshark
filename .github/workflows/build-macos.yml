@@ -71,6 +71,14 @@ jobs:
           trap 'rm -f build/run/Wireshark.app/Contents/MacOS/field_distribution_integration' EXIT
           python test/qt/run_field_distribution_test.py --build-dir build
 
+      - name: Verify the HTTP waterfall, AnetTrace attachment and packet time ranges
+        shell: bash
+        run: |
+          trap 'rm -f build/run/Wireshark.app/Contents/MacOS/{http_waterfall,anettrace,packet_time_range}_integration' EXIT
+          python test/qt/run_http_waterfall_test.py --build-dir build
+          python test/qt/run_anettrace_test.py --build-dir build
+          python test/qt/run_packet_time_range_test.py --build-dir build
+
       - name: Test TCP stream graph selection and measurements
         shell: bash
         run: |

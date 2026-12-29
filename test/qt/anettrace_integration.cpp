@@ -113,6 +113,15 @@ void run()
         wait(true);
         filter("anettrace.name == \"RenderLoop\" && anettrace.tid == 811 && anettrace.pid == 800");
         require(cf->displayed_count == 4, "Registered fields filter the right stream");
+        drop(folder.filePath("replacement.trace"));
+        wait(true);
+        require(!cf->displayed_count, "Refresh a thread filter when replacing a trace");
+        filter({});
+        require(label(0) == "HttpWorker (811)" && prefs.num_cols == columns + 1,
+                "A replacement refreshes the same column");
+        drop(trace);
+        wait(true);
+        require(label(0) == "RenderLoop (811)", "Restore original annotations");
         auto raw = AnetTrace::read(trace);
         const auto key = AnetTrace::tuple(6, QHostAddress("192.0.2.1"), 51234, QHostAddress("198.51.100.2"), 443);
         AnetTrace::Matcher collision(std::move(raw));

@@ -517,6 +517,45 @@ the _Display Filter Expression_ dialog box is available in
 <<ChWorkFilterAddExpressionSection>>.
 
 
+[#ChWorkPacketTimeRange]
+==== Selecting a Packet Time Range
+
+Choose menu:Analyze[Select Packet Time Range] or press kbd:[Ctrl+Alt+R]
+(kbd:[Command+Option+R] on macOS). Click two packets in either order.
+Wireshark uses their `frame.time_epoch` values as inclusive bounds.
+Packets with the same timestamp are included even when the list is sorted
+by a different column. Time reference packets stay visible.
+
+With an active display filter, clear btn:[Keep current filter] to include
+all traffic in the interval. Press kbd:[Esc] to cancel before the second
+click. After selection, btn:[Restore Filter] returns to the previous scope.
+For filters that depend on the selected frame or on displayed time deltas,
+Wireshark preserves the displayed frame numbers.
+
+[#ChWorkAnetTrace]
+==== Matching Android Threads to Streams
+
+Open a capture, then drop a matching AnetTrace Perfetto trace
+(`.pftrace`) onto the main window or choose menu:Analyze[Attach AnetTrace…].
+Use a capture and a trace from the same time and network vantage point.
+Wireshark reads network events from the _Network_ child track and gets
+the thread name, process ID and thread ID from its parent thread.
+
+The _App thread_ column lists the threads associated with a TCP or UDP
+stream in both directions. Wireshark matches the IP addresses, ports and
+transport protocol, then looks for the nearest packet within 20 ms.
+Trace clock snapshots align device time with capture time. Ambiguous
+ties between streams are skipped. Clock differences and address translation
+can prevent a match.
+
+A question mark indicates that only packet context was available.
+An empty cell means no thread was matched. For example, use
+`anettrace.name == "HttpWorker" && anettrace.syscall` to find streams
+linked to application I/O on that thread. The fields `anettrace.pid`,
+`anettrace.tid` and `anettrace.thread` are also available in the GUI.
+Choose menu:Analyze[Detach AnetTrace] to clear the association.
+The capture file is unchanged.
+
 [#ChWorkBuildDisplayFilterSection]
 
 === Building Display Filter Expressions

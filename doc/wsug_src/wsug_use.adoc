@@ -603,6 +603,12 @@ to apply. This shows possible fields and their applicable relations and
 values, and allows you to search by name and description.
 See <<ChWorkFilterAddExpressionSection>>.
 
+|menu:Select Packet Time Range[]    |kbd:[Ctrl+Alt+R]|
+Click two packets to filter by their timestamps. See <<ChWorkPacketTimeRange>>.
+
+|menu:Restore Filter Before Time Range[]||
+Return to the display filter in effect before the last range selection.
+
 |menu:Apply as Column[]             |kbd:[Shift+Ctrl+I]|
 Adds the selected protocol item in the packet details pane as a column
 to the packet list.
@@ -620,6 +626,12 @@ appended to by the selected protocol field in the packet details pane.
 
 |menu:Conversation Filter[]         ||
 Apply a conversation filter for various protocols.
+
+|menu:Attach AnetTrace…[]||
+Match Android network events to captured streams. See <<ChWorkAnetTrace>>.
+
+|menu:Detach AnetTrace[]||
+Remove the attached trace and its automatic thread column.
 
 |menu:Enabled Protocols...[]        |kbd:[Shift+Ctrl+E]|
 Enable or disable various protocol dissectors. See <<ChAdvEnabledProtocols>>.

@@ -85,6 +85,17 @@ without changing the filter.
 The btn:[Station health…] button opens a separate health window for that station
 and interval.
 
+Select a transition to inspect the frame timeline below the table.
+It includes observed discovery, neighbor reports, BSS transition management,
+fast transition, authentication, (re)association, EAPOL, retries and
+disconnects. Up to five seconds of preparation before the data gap and
+disconnection events on the old AP after the gap provide context.
+Double-click any step to inspect its packet. A dash indicates insufficient
+evidence to measure an interval.
+
+Choose _Management and EAPOL frames_ or _Non-zero status codes_ to inspect
+an attempt even when no eligible data frame was captured on the target AP.
+
 Transitions are inferred from unicast infrastructure data frames with payload.
 Retries, null-data frames, recognizable EAPOL, bad-FCS and malformed frames do not
 establish a transition. Management frames alone do not establish data continuity.

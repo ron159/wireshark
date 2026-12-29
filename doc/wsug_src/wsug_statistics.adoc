@@ -1052,6 +1052,24 @@ Statistics for HTTP request types and response codes.
 
 HTTP statistics based on the host and URI.
 
+[#ChStatHTTPWaterfall]
+==== HTTP Request Waterfall
+
+menu:Statistics[HTTP > Request Waterfall…] shows decoded HTTP/1.x and HTTP/2
+requests across the capture, including packets hidden by the display filter.
+Search by host, path, method or status. Use the request selector to find
+slow requests, errors, resets or requests with no observed response.
+Encrypted traffic may require TLS session secrets.
+
+Solid bars span the request and response frames on a shared time scale.
+The measured interval includes any reassembly delay. A light tail extends
+to the HTTP/2 response's END_STREAM frame when available. A hollow circle
+means the interval could not be measured. The Content-Length column gives
+the declared length when present.
+
+Select a row to jump to its frames or follow the stream. If the display
+filter hides a frame, Wireshark opens it in a separate window.
+
 [#ChStatHTTPLoadDistribution]
 
 ==== HTTP Load Distribution

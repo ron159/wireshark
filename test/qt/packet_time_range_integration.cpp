@@ -128,6 +128,12 @@ void run()
     require(!start->isChecked() && !bar->isVisible() && !cf->dfilter, "Escape cancels without filtering");
     tap(3);
     require(cf->current_frame && cf->current_frame->num == 3 && !cf->dfilter, "Ordinary click still selects a packet");
+    begin();
+    tap(3);
+    tap(3);
+    require(displayed() == QList<int>({3}), "Two endpoints can be the same packet");
+    undo->trigger();
+    settle();
 
     packets->sortByColumn(0, Qt::DescendingOrder);
     settle();
