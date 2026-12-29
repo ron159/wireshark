@@ -38,7 +38,8 @@ void run()
         QTimer::singleShot(20, run);
         return;
     }
-    const bool synthetic = qgetenv("WS_ANET_CASE") == "synthetic";
+    const bool metadata = qgetenv("WS_ANET_CASE") == "metadata";
+    const bool synthetic = metadata || qgetenv("WS_ANET_CASE") == "synthetic";
     const auto trace = qEnvironmentVariable("WS_ANET_TRACE");
     const auto folder = QDir(qEnvironmentVariable("WS_ANET_FIXTURES"));
     auto *window = qobject_cast<WiresharkMainWindow *>(mainApp->mainWindow());
@@ -93,6 +94,13 @@ void run()
     filter({});
     require(cf->displayed_count == cf->count, "Reveal all frames for verification");
     if (synthetic) {
+        if (metadata) {
+            filter("anettrace.pid == 999");
+            require(cf->displayed_count == cf->count, "The pcapng metadata plugin still owns the packet PID");
+            filter("anettrace.pid == 800");
+            require(!cf->displayed_count, "Trace process IDs must not leak into the packet PID field");
+            filter({});
+        }
         for (int row = 0; row < 4; ++row)
             require(label(row) == "RenderLoop (811)", "Follow syscall to the parent application thread in both directions");
         require(label(4) == "NextConnection (822)" && label(5) == label(4),
@@ -111,7 +119,7 @@ void run()
         require(open->isEnabled() && label(0) == "RenderLoop (811)", "Cancel keeps the prior trace");
         drop(trace);
         wait(true);
-        filter("anettrace.name == \"RenderLoop\" && anettrace.tid == 811 && anettrace.pid == 800");
+        filter("anettrace.app && anettrace.name == \"RenderLoop\" && anettrace.tid == 811 && anettrace.process_id == 800");
         require(cf->displayed_count == 4, "Registered fields filter the right stream");
         drop(folder.filePath("replacement.trace"));
         wait(true);

@@ -551,8 +551,10 @@ can prevent a match.
 A question mark indicates that only packet context was available.
 An empty cell means no thread was matched. For example, use
 `anettrace.name == "HttpWorker" && anettrace.syscall` to find streams
-linked to application I/O on that thread. The fields `anettrace.pid`,
-`anettrace.tid` and `anettrace.thread` are also available in the GUI.
+linked to application I/O on that thread. Use `anettrace.app` to show all
+matched packets. The fields `anettrace.process_id`, `anettrace.tid` and
+`anettrace.thread` are also available in the GUI. The AnetTrace pcapng Lua
+plugin can still expose packet metadata through `anettrace` and `anettrace.pid`.
 Choose menu:Analyze[Detach AnetTrace] to clear the association.
 The capture file is unchanged.
 

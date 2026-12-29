@@ -72,16 +72,18 @@ int threadColumn()
 
 void AnetTraceController::registerFields()
 {
+    // The AnetTrace pcapng Lua plugin already registers "anettrace" and
+    // "anettrace.pid" for packet metadata. Keep trace attribution independent.
     static hf_register_info fields[] = {
         {&threadField, {"Application thread", ThreadField, FT_STRING, BASE_NONE, nullptr, 0,
                         "Thread name and TID. A question mark indicates packet context only.", HFILL}},
         {&nameField, {"Thread name", "anettrace.name", FT_STRING, BASE_NONE, nullptr, 0, nullptr, HFILL}},
         {&tidField, {"Thread ID", "anettrace.tid", FT_UINT32, BASE_DEC, nullptr, 0, nullptr, HFILL}},
-        {&pidField, {"Process ID", "anettrace.pid", FT_UINT32, BASE_DEC, nullptr, 0, nullptr, HFILL}},
+        {&pidField, {"Process ID", "anettrace.process_id", FT_UINT32, BASE_DEC, nullptr, 0, nullptr, HFILL}},
         {&syscallField, {"Linked to application I/O", "anettrace.syscall", FT_BOOLEAN, BASE_NONE, nullptr, 0, nullptr, HFILL}}
     };
     static int *trees[] = {&subtree};
-    protocol = proto_register_protocol("AnetTrace application threads", "AnetTrace", "anettrace");
+    protocol = proto_register_protocol("AnetTrace application threads", "AnetTrace App", "anettrace.app");
     proto_set_cant_toggle(protocol);
     proto_register_field_array(protocol, fields, array_length(fields));
     proto_register_subtree_array(trees, array_length(trees));

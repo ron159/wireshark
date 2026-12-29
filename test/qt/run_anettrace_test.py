@@ -114,7 +114,7 @@ def main():
         profile.mkdir()
         (profile / 'language').write_text('ui_language.language: zh_CN\n')
         fixture(folder)
-        env = dict(os.environ, WIRESHARK_CONFIG_DIR=str(profile), WS_ANET_FIXTURES=str(folder))
+        env = dict(os.environ, HOME=str(folder), WIRESHARK_CONFIG_DIR=str(profile), WS_ANET_FIXTURES=str(folder))
         env.setdefault('QT_QPA_PLATFORM', 'offscreen')
         if args.screenshot_dir:
             args.screenshot_dir.mkdir(parents=True, exist_ok=True)
@@ -126,6 +126,20 @@ def main():
             subprocess.run([exe, '-n', '-r', capture, '-Y', 'frame.number <= 3'], check=True, timeout=60,
                            env=dict(env, WS_ANET_CASE=capture.stem,
                                     WS_ANET_TRACE=str(capture.with_suffix('.pftrace'))))
+        if '#define HAVE_LUA 1' in (build / 'config.h').read_text():
+            # The existing pcapng metadata plugin owns both names, even before a trace is attached.
+            plugin = folder / 'metadata.lua'
+            plugin.write_text('''local meta = Proto("anettrace", "Anettrace Meta")
+local pid = ProtoField.uint32("anettrace.pid", "Packet PID")
+meta.fields = { pid }
+function meta.dissector(tvb, pinfo, tree)
+    tree:add(meta, tvb()):add(pid, 999)
+end
+register_postdissector(meta)
+''')
+            subprocess.run([exe, '-n', '-X', f'lua_script:{plugin}', '-r', cases[0], '-Y', 'frame.number <= 3'],
+                           check=True, timeout=60, env=dict(env, WS_ANET_CASE='metadata',
+                                                          WS_ANET_TRACE=str(folder / 'synthetic.pftrace')))
 
 
 if __name__ == '__main__':
