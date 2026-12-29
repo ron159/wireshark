@@ -88,6 +88,7 @@
 #include "ui/qt/endpoint_dialog.h"
 #include "ui/qt/glib_mainloop_on_qeventloop.h"
 #include "ui/qt/wireshark_main_window.h"
+#include "ui/qt/anettrace_controller.h"
 #include "ui/qt/response_time_delay_dialog.h"
 #include "ui/qt/service_response_time_dialog.h"
 #include "ui/qt/simple_dialog.h"
@@ -762,6 +763,8 @@ int main(int argc, char *qt_argv[])
     ws_log_console_open = LOG_CONSOLE_OPEN_ALWAYS;
     ws_log(LOG_DOMAIN_MAIN, LOG_LEVEL_INFO, "epan done, elapsed time %" PRIu64 " us \n", g_get_monotonic_time() - start_time);
 #endif
+
+    AnetTraceController::registerFields();
 
     /* Register all audio codecs. */
     codecs_init(application_configuration_environment_prefix());

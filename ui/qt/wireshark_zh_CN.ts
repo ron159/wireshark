@@ -46760,4 +46760,90 @@ Drag across time to open an I/O graph.</source>
         <translation>无法读取第 %1 帧，结果不完整。</translation>
     </message>
 </context>
+<context>
+    <name>AnetTrace</name>
+    <message>
+        <source>No clock snapshot connects the network events to capture time.</source>
+        <translation>缺少时钟快照，无法将网络事件与抓包时间对齐。</translation>
+    </message>
+    <message>
+        <source>No usable TCP or UDP events on AnetTrace Network tracks were found.</source>
+        <translation>未在 AnetTrace 的 Network 轨道上找到可用的 TCP 或 UDP 事件。</translation>
+    </message>
+    <message>
+        <source>AnetTrace data exceeds the size or event limit.</source>
+        <translation>AnetTrace 数据量或事件数超过上限。</translation>
+    </message>
+    <message>
+        <source>Invalid or truncated Perfetto trace.</source>
+        <translation>Perfetto 跟踪文件无效或不完整。</translation>
+    </message>
+</context>
+<context>
+    <name>AnetTraceController</name>
+    <message>
+        <source>Attach AnetTrace…</source>
+        <translation>关联 AnetTrace…</translation>
+    </message>
+    <message>
+        <source>Attach AnetTrace</source>
+        <translation>关联 AnetTrace</translation>
+    </message>
+    <message>
+        <source>Perfetto traces (*.pftrace *.perfetto-trace *.trace *.perfetto *.trace.pb);;All files (*)</source>
+        <translation>Perfetto 跟踪文件 (*.pftrace *.perfetto-trace *.trace *.perfetto *.trace.pb);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <source>AnetTrace import canceled.</source>
+        <translation>已取消导入 AnetTrace。</translation>
+    </message>
+    <message>
+        <source>Cancel AnetTrace Import</source>
+        <translation>取消导入 AnetTrace</translation>
+    </message>
+    <message>
+        <source>Detach AnetTrace</source>
+        <translation>解除 AnetTrace 关联</translation>
+    </message>
+    <message>
+        <source>Open a packet capture and wait for it to finish loading before attaching AnetTrace.</source>
+        <translation>请先打开抓包文件，等待加载完成后再关联 AnetTrace。</translation>
+    </message>
+    <message>
+        <source>Reading AnetTrace %1…</source>
+        <translation>正在读取 AnetTrace %1…</translation>
+    </message>
+    <message>
+        <source>Matching network events to captured streams…</source>
+        <translation>正在将网络事件与捕获的流匹配…</translation>
+    </message>
+    <message>
+        <source>Could not read packet %1.</source>
+        <translation>无法读取第 %1 帧。</translation>
+    </message>
+    <message>
+        <source>Too many matching packets or streams. Choose a smaller capture.</source>
+        <translation>匹配的分组或流数量过多，请选择更小的抓包文件。</translation>
+    </message>
+    <message>
+        <source>No matching TCP or UDP streams. Check the five-tuples and capture times.</source>
+        <translation>未匹配到 TCP 或 UDP 流，请检查五元组和抓包时间。</translation>
+    </message>
+    <message>
+        <source>%1 · %2 streams · %3 packets · %4 streams with packet context only (?)</source>
+        <translation>%1 · 匹配 %2 条流、%3 个分组 · 其中 %4 条流仅有包事件依据（?）</translation>
+    </message>
+    <message>
+        <source> · %1 events skipped</source>
+        <translation> · 已跳过 %1 个事件</translation>
+    </message>
+    <message>
+        <source>AnetTrace detached.</source>
+        <translation>已解除 AnetTrace 关联。</translation>
+    </message>
+    <message>
+        <source>App thread</source>
+        <translation>应用线程</translation>
+    </message>
+</context>
 </TS>

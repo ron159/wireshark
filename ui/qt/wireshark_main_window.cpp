@@ -89,6 +89,7 @@ DIAG_ON(frame-larger-than=)
 #include <ui/qt/utils/variant_pointer.h>
 #include <ui/qt/utils/workspace_state.h>
 #include "analysis_session_controller.h"
+#include "anettrace_controller.h"
 #include <ui/qt/utils/software_update.h>
 
 #include <QAction>
@@ -675,6 +676,7 @@ WiresharkMainWindow::WiresharkMainWindow(QWidget *parent) :
     connect(&capture_file_, &CaptureFile::captureEvent, profile_switcher_, &ProfileSwitcher::captureEventHandler);
 
     new AnalysisSessionController(this, packet_list_);
+    new AnetTraceController(this, packet_list_);
 
     connect(mainApp, &MainApplication::freezePacketList, packet_list_, &PacketList::freezePacketList);
     connect(mainApp, &MainApplication::columnsChanged, packet_list_, &PacketList::columnsChanged);
@@ -1162,6 +1164,8 @@ void WiresharkMainWindow::dropEvent(QDropEvent *event)
     event->accept();
 
     if (local_files.size() == 1) {
+        auto *trace = findChild<AnetTraceController *>();
+        if (trace && trace->handleDrop(QString::fromUtf8(local_files.first()))) return;
         openCaptureFile(local_files.at(0));
         return;
     }

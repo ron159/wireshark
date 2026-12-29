@@ -103,6 +103,7 @@ set(WIRESHARK_MANAGER_HEADERS
 set(WIRESHARK_UTILS_HEADERS
 	utils/analysis_session.h
 	utils/wireless_analysis.h
+	utils/anettrace.h
 	utils/http_waterfall.h
 	utils/packet_batch_reader.h
 	utils/byte_view_text_cells.h
@@ -310,6 +311,7 @@ set(WIRESHARK_QT_HEADERS
 	wireless_capture.h
 	http_waterfall_dialog.h
 	wireless_analysis_dialog.h
+	anettrace_controller.h
 	analysis_session_controller.h
 	utils/packet_comparison.h
 	packet_format_group_box.h
@@ -518,6 +520,7 @@ endif()
 set(WIRESHARK_UTILS_SRCS
 	utils/analysis_session.cpp
 	utils/wireless_analysis.cpp
+	utils/anettrace.cpp
 	utils/http_waterfall.cpp
 	utils/byte_view_text_cells.cpp
 	utils/color_utils.cpp
@@ -714,6 +717,7 @@ set(WIRESHARK_QT_SRC
 	wireless_capture.cpp
 	http_waterfall_dialog.cpp
 	wireless_analysis_dialog.cpp
+	anettrace_controller.cpp
 	analysis_session_controller.cpp
 	utils/packet_comparison.cpp
 	packet_format_group_box.cpp
