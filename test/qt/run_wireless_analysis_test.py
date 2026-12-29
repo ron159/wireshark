@@ -51,6 +51,31 @@ def write_fixture(path):
             f.write(packet)
 
 
+def write_exchange_fixture(path):
+    """A failed roam, with no data at the target, plus a different station."""
+    sta = bytes.fromhex('020000000001')
+    other = bytes.fromhex('020000000002')
+    old = bytes.fromhex('020000000010')
+    new = bytes.fromhex('020000000020')
+    frames = [
+        (0xd0, old, sta, old, b'\x05\x04\x11'),
+        (0xd0, sta, old, old, b'\x05\x05\x11'),
+        (0xd0, sta, old, old, b'\x0a\x07\x22\x00\x00\x00\x01'),
+        (0xd0, old, sta, old, b'\x0a\x08\x22\x00\x00' + new),
+        (0xd0, old, sta, old, b'\x06\x01' + sta + new),
+        (0xd0, sta, old, old, b'\x06\x02' + sta + new + b'\x00\x00'),
+        (0x20, new, sta, new, b'\x01\x00\x0a\x00' + old + b'\x00\x04test\x01\x01\x82'),
+        (0xb0, new, other, new, b'\x00\x00\x01\x00\x00\x00'),
+        (0x30, sta, new, new, b'\x01\x00\x11\x00\x00\x00\x01\x01\x82'),
+        (0xc0, sta, new, new, b'\x03\x00'),
+    ]
+    with path.open('wb') as f:
+        f.write(struct.pack('<IHHIIII', 0xa1b2c3d4, 2, 4, 0, 0, 65535, 105))
+        for i, (fc, ra, ta, ap, body) in enumerate(frames):
+            frame = struct.pack('<HH', fc, 0) + ra + ta + ap + struct.pack('<H', i << 4) + body
+            f.write(struct.pack('<IIII', 1700000000, 1000 * i, len(frame), len(frame)) + frame)
+
+
 def records(path):
     data = path.read_bytes()
     offset = 24
@@ -162,6 +187,7 @@ def main():
         capture = folder / 'wireless.pcap'
         write_fixture(capture)
         write_variants(folder, capture)
+        write_exchange_fixture(folder / 'exchanges.pcap')
         profile = folder / 'config'
         profile.mkdir()
         if args.language:
@@ -170,6 +196,7 @@ def main():
         env['WIRESHARK_CONFIG_DIR'] = str(profile)
         env.setdefault('QT_QPA_PLATFORM', 'offscreen')
         env['WS_WIRELESS_FIXTURES'] = str(folder)
+        env['WS_WIRELESS_FT'] = str(source / 'test/captures/wpa2-ft-psk.pcapng.gz')
         if args.theme:
             env['WS_WIRELESS_THEME'] = args.theme
         if args.screenshot_dir:

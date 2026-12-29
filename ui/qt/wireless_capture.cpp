@@ -17,26 +17,49 @@ const char *fields[] = {
     "wlan.bssid", "wlan.ta", "wlan.ra", "wlan_radio.signal_dbm",
     "wlan_radio.data_rate", "wlan_radio.frequency", "wlan_radio.channel",
     "wlan.fcs.status", "radiotap.flags.badfcs", "eapol", "_ws.malformed",
-    "frame.interface_id", "wlan.da"
+    "frame.interface_id", "wlan.da",
+    "wlan.fixed.auth.alg", "wlan.fixed.auth_seq", "wlan.fixed.status_code",
+    "wlan.fixed.reason_code", "wlan.fixed.current_ap", "wlan.fixed.category_code",
+    "wlan.fixed.action_code", "wlan.fixed.dialog_token", "wlan.rm.dialog_token",
+    "wlan.fixed.target_ap_address", "wlan.fixed.bss_transition_status_code",
+    "wlan.fixed.bss_transition_target_bss", "wlan_rsna_eapol.keydes.msgnr"
 };
+enum Field { Algorithm = 17, Sequence, Status, Reason, CurrentAp, Category, Action, Token,
+             RadioToken, TargetAp, BtmStatus, BtmTarget, KeyMessage };
+static_assert(std::size(fields) == KeyMessage + 1);
 struct Reader {
     epan_dissect_t edt;
     wtap_rec rec;
     QVector<int> ids;
+    QVector<int> offsets;
     explicit Reader(capture_file *cf) {
         wtap_rec_init(&rec, DEFAULT_INIT_BUFFER_SIZE_2048);
         epan_dissect_init(&edt, cf->epan, true, false);
-        for (const char *name : fields) ids.append(proto_registrar_get_id_byname(name));
+        for (const char *name : fields) {
+            // Action codes and status codes are registered by multiple
+            // management subtypes with different value tables.
+            offsets.append(static_cast<int>(ids.size()));
+            auto *hf = proto_registrar_get_byname(name);
+            while (hf && hf->same_name_prev_id >= 0) hf = proto_registrar_get_nth(hf->same_name_prev_id);
+            for (; hf; hf = hf->same_name_next) ids.append(hf->id);
+        }
+        offsets.append(static_cast<int>(ids.size()));
     }
     ~Reader() { epan_dissect_cleanup(&edt); wtap_rec_cleanup(&rec); }
     field_info *field(int index) const {
-        auto *array = ids[index] < 0 ? nullptr : proto_get_finfo_ptr_array(edt.tree, ids[index]);
-        return array && array->len ? static_cast<field_info *>(array->pdata[0]) : nullptr;
+        for (int i = offsets[index]; i < offsets[index + 1]; ++i) {
+            auto *array = proto_get_finfo_ptr_array(edt.tree, ids[i]);
+            if (array && array->len) return static_cast<field_info *>(array->pdata[0]);
+        }
+        return nullptr;
     }
     quint64 number(int index) const {
         auto *f = field(index);
         if (!f) return 0;
         return f->hfinfo->type == FT_BOOLEAN ? fvalue_get_uinteger64(f->value) : fvalue_get_uinteger(f->value);
+    }
+    int code(int index) const {
+        return field(index) ? static_cast<int>(number(index)) : -1;
     }
     Mac mac(int index) const {
         auto *f = field(index);
@@ -46,6 +69,58 @@ struct Reader {
         Mac value = 0;
         for (int i = 0; i < 6; ++i) value = (value << 8) | bytes[i];
         return value;
+    }
+
+    void readPhase(Sample &p, quint64 subtype) const
+    {
+        if (field(13)) {
+            p.phase = Phase::Eapol;
+            p.keyMessage = static_cast<quint8>(number(KeyMessage));
+            return;
+        }
+        switch (subtype) {
+        case 0: p.phase = Phase::AssocRequest; break;
+        case 1: p.phase = Phase::AssocResponse; p.status = code(Status); break;
+        case 2: p.phase = Phase::ReassocRequest; p.peer = mac(CurrentAp); break;
+        case 3: p.phase = Phase::ReassocResponse; p.status = code(Status); break;
+        case 4: p.phase = Phase::ProbeRequest; break;
+        case 5: p.phase = Phase::ProbeResponse; break;
+        case 10: p.phase = Phase::Disassoc; p.reason = code(Reason); break;
+        case 11:
+            p.phase = Phase::Authentication;
+            p.algorithm = code(Algorithm);
+            p.sequence = code(Sequence);
+            p.status = code(Status);
+            break;
+        case 12: p.phase = Phase::Deauth; p.reason = code(Reason); break;
+        case 13: {
+            const int action = code(Action);
+            switch (code(Category)) {
+            case 5: // Radio measurement
+                if (action == 4) p.phase = Phase::NeighborRequest;
+                if (action == 5) p.phase = Phase::NeighborResponse;
+                p.token = code(RadioToken);
+                break;
+            case 6: // Fast BSS transition over the distribution system
+                if (action == 1) p.phase = Phase::FtRequest;
+                if (action == 2) p.phase = Phase::FtResponse;
+                p.peer = mac(TargetAp);
+                p.status = code(Status);
+                break;
+            case 10: // Wireless network management
+                if (action == 6) p.phase = Phase::BtmQuery;
+                if (action == 7) p.phase = Phase::BtmRequest;
+                if (action == 8) {
+                    p.phase = Phase::BtmResponse;
+                    p.status = code(BtmStatus);
+                    p.peer = mac(BtmTarget);
+                }
+                p.token = code(Token);
+                break;
+            }
+            break;
+        }
+        }
     }
 };
 }
@@ -129,6 +204,10 @@ void WirelessCapture::scan()
             const bool badFcs = reader.number(12) || (reader.field(11) && reader.number(11) == PROTO_CHECKSUM_E_BAD);
             p.roamingEligible = type == 2 && !(subtype & 4) && toDS != fromDS
                     && ta && ra && reader.mac(16) && p.sta && p.bssid && !badFcs && !reader.field(13) && !reader.field(14);
+            if (p.sta && p.bssid && !badFcs && !reader.field(14)) {
+                p.fromAp = ta == p.bssid;
+                reader.readPhase(p, subtype);
+            }
             model_.append(p);
         }
         epan_dissect_reset(&reader.edt);

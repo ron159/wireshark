@@ -27,6 +27,8 @@ private:
     void setRange(double first, double last);
     void resetRange();
     void updateNavigation();
+    void updateJourney();
+    QString phaseName(WirelessAnalysis::Phase phase) const;
     WirelessAnalysis::Range range() const;
     WirelessAnalysis::Group group() const;
     WirelessCapture *capture_;
@@ -34,7 +36,9 @@ private:
     QComboBox *group_, *station_ = nullptr;
     QDoubleSpinBox *first_, *last_;
     QLabel *status_, *selection_;
-    QTreeWidget *table_;
+    QTreeWidget *table_, *stages_ = nullptr;
+    QComboBox *events_ = nullptr;
+    QLabel *timing_ = nullptr;
     QSpinBox *page_;
     QLabel *pageCount_;
     WirelessTrend *trend_ = nullptr;

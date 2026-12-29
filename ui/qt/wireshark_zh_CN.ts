@@ -46039,6 +46039,212 @@ Please turn one of those options off.</source>
 <context>
     <name>WirelessAnalysisDialog</name>
     <message>
+        <source>Data transitions</source>
+        <translation>数据帧切换</translation>
+    </message>
+    <message>
+        <source>Management and EAPOL frames</source>
+        <translation>管理帧与 EAPOL 帧</translation>
+    </message>
+    <message>
+        <source>Non-zero status codes</source>
+        <translation>非零状态码</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>帧号</translation>
+    </message>
+    <message>
+        <source>Δ (ms)</source>
+        <translation>间隔（毫秒）</translation>
+    </message>
+    <message>
+        <source>Phase</source>
+        <translation>阶段</translation>
+    </message>
+    <message>
+        <source>Direction</source>
+        <translation>方向</translation>
+    </message>
+    <message>
+        <source>BSSID</source>
+        <translation>BSSID</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>信道</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>详情</translation>
+    </message>
+    <message>
+        <source>Prior data BSSID</source>
+        <translation>上一数据帧 BSSID</translation>
+    </message>
+    <message>
+        <source>BSSID / target</source>
+        <translation>BSSID / 目标</translation>
+    </message>
+    <message>
+        <source>Event frame</source>
+        <translation>事件帧</translation>
+    </message>
+    <message>
+        <source>Status code</source>
+        <translation>状态码</translation>
+    </message>
+    <message>
+        <source>Go to event</source>
+        <translation>转到事件</translation>
+    </message>
+    <message>
+        <source>%1 frames in range · %2 stations in capture</source>
+        <translation>范围内 %1 帧 · 抓包中共 %2 个终端</translation>
+    </message>
+    <message>
+        <source>Last data on prior AP</source>
+        <translation>原 AP 最后数据帧</translation>
+    </message>
+    <message>
+        <source>First data on new AP</source>
+        <translation>新 AP 首个数据帧</translation>
+    </message>
+    <message>
+        <source>Probe request</source>
+        <translation>探测请求</translation>
+    </message>
+    <message>
+        <source>Probe response</source>
+        <translation>探测响应</translation>
+    </message>
+    <message>
+        <source>11k neighbor request</source>
+        <translation>11k 邻居报告请求</translation>
+    </message>
+    <message>
+        <source>11k neighbor report</source>
+        <translation>11k 邻居报告</translation>
+    </message>
+    <message>
+        <source>11v BTM query</source>
+        <translation>11v BTM 查询</translation>
+    </message>
+    <message>
+        <source>11v BTM request</source>
+        <translation>11v BTM 请求</translation>
+    </message>
+    <message>
+        <source>11v BTM response</source>
+        <translation>11v BTM 响应</translation>
+    </message>
+    <message>
+        <source>11r FT over DS request</source>
+        <translation>11r 经 DS 的 FT 请求</translation>
+    </message>
+    <message>
+        <source>11r FT over DS response</source>
+        <translation>11r 经 DS 的 FT 响应</translation>
+    </message>
+    <message>
+        <source>Authentication</source>
+        <translation>认证</translation>
+    </message>
+    <message>
+        <source>Association request</source>
+        <translation>关联请求</translation>
+    </message>
+    <message>
+        <source>Association response</source>
+        <translation>关联响应</translation>
+    </message>
+    <message>
+        <source>Reassociation request</source>
+        <translation>重关联请求</translation>
+    </message>
+    <message>
+        <source>Reassociation response</source>
+        <translation>重关联响应</translation>
+    </message>
+    <message>
+        <source>Disassociation</source>
+        <translation>解除关联</translation>
+    </message>
+    <message>
+        <source>Deauthentication</source>
+        <translation>解除认证</translation>
+    </message>
+    <message>
+        <source>Data retry</source>
+        <translation>数据重试</translation>
+    </message>
+    <message>
+        <source>Select a transition or a management frame to inspect the exchange.</source>
+        <translation>选择一次切换或一条管理帧查看交互过程。</translation>
+    </message>
+    <message>
+        <source>Measured intervals (ms) · Authentication %1 · (Re)association %2 · Auth to association %3 · EAPOL M1–M4 %4 · Association to data %5</source>
+        <translation>实测间隔（毫秒） · 认证 %1 · （重）关联 %2 · 认证至关联 %3 · EAPOL M1–M4 %4 · 关联至数据 %5</translation>
+    </message>
+    <message>
+        <source>
+— means incomplete evidence. Includes up to 5 s of preparation and teardown. Double-click a frame to inspect it.</source>
+        <translation>
+— 表示证据不足。切换前后各包含最多 5 秒的准备和断开过程。双击查看对应帧。</translation>
+    </message>
+    <message>
+        <source>Selected frame and nearby exchanges (±5 s) for this station and APs, plus prior data when available.</source>
+        <translation>显示选中帧、同一终端与相关 AP 前后 5 秒内的交互，以及能找到的上一条数据帧。</translation>
+    </message>
+    <message>
+        <source> Multiple interfaces. Check clock alignment.</source>
+        <translation> 涉及多个接口，请核对时钟是否对齐。</translation>
+    </message>
+    <message>
+        <source> Timeline truncated at 1,000 frames.</source>
+        <translation> 时间线已截断至 1,000 帧。</translation>
+    </message>
+    <message>
+        <source>11r FT authentication</source>
+        <translation>11r FT 认证</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>重试</translation>
+    </message>
+    <message>
+        <source>Status %1</source>
+        <translation>状态 %1</translation>
+    </message>
+    <message>
+        <source>Reason %1</source>
+        <translation>原因 %1</translation>
+    </message>
+    <message>
+        <source>Algorithm %1</source>
+        <translation>算法 %1</translation>
+    </message>
+    <message>
+        <source>Sequence %1</source>
+        <translation>序号 %1</translation>
+    </message>
+    <message>
+        <source>Token %1</source>
+        <translation>令牌 %1</translation>
+    </message>
+    <message>
+        <source>Current AP %1</source>
+        <translation>当前 AP %1</translation>
+    </message>
+    <message>
+        <source>Target AP %1</source>
+        <translation>目标 AP %1</translation>
+    </message>
+    <message>
+        <source>Interface %1</source>
+        <translation>接口 %1</translation>
+    </message>
+    <message>
         <source>%1 — %2</source>
         <translation>%1 — %2</translation>
     </message>

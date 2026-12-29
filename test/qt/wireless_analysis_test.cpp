@@ -58,6 +58,56 @@ int main(int argc, char **argv)
     check(model.health(Group::Station, {5, 4}).isEmpty(), "reversed ranges produce no statistics");
     model.clear();
     check(model.samples().isEmpty() && model.roaming().isEmpty(), "capture reset clears all state");
+    const Mac old = 0x020000000010, next = 0x020000000020;
+    auto add = [&](Phase phase, Mac ap, int status = -1, bool down = false, int key = 0) {
+        Sample s;
+        s.frame = static_cast<quint32>(model.samples().size() + 1);
+        s.sta = 0x020000000001;
+        s.timeNs = 1000000LL * s.frame;
+        s.bssid = ap;
+        s.phase = phase;
+        s.fromAp = down;
+        s.status = status;
+        s.keyMessage = static_cast<quint8>(key);
+        s.roamingEligible = phase == Phase::None;
+        if (phase == Phase::FtRequest || phase == Phase::FtResponse) s.peer = next;
+        model.append(s);
+    };
+    add(Phase::NeighborRequest, old);
+    add(Phase::BtmRequest, old);
+    add(Phase::None, old);
+    add(Phase::FtRequest, old);
+    add(Phase::FtResponse, old, 0, true);
+    add(Phase::ReassocRequest, next);
+    add(Phase::ReassocResponse, next, 17, true);
+    check(model.roaming().isEmpty() && model.roaming(true, true).size() == 1 &&
+          model.roaming(true, true).first().newFrame == 7, "non-zero responses remain visible without a data transition");
+    add(Phase::ReassocRequest, next);
+    add(Phase::ReassocResponse, next, 0, true);
+    add(Phase::Eapol, next, -1, true, 1);
+    add(Phase::Eapol, next, -1, false, 2);
+    add(Phase::Eapol, next, -1, true, 3);
+    add(Phase::Eapol, next, -1, false, 4);
+    add(Phase::Authentication, 0x020000000030);
+    add(Phase::None, next);
+    add(Phase::Deauth, old);
+    auto journey = model.journey(model.roaming().first());
+    check(journey.steps.size() == 15 && journey.steps.first().phase == Phase::NeighborRequest &&
+          journey.steps.last().phase == Phase::Deauth, "include preparation and teardown but exclude other APs");
+    check(journey.authNs == 1000000 && journey.associationNs == 1000000 &&
+          journey.setupNs == 5000000 && journey.keyNs == 3000000 && journey.firstDataNs == 6000000,
+          "successful FT over DS, reassociation after failure, four key messages, and resumed data");
+    model.clear();
+    add(Phase::None, old);
+    add(Phase::ReassocRequest, next);
+    add(Phase::ReassocResponse, next, 17, true);
+    add(Phase::Eapol, next, -1, true, 1);
+    add(Phase::Eapol, next, -1, false, 4);
+    add(Phase::None, next);
+    journey = model.journey(model.roaming().first());
+    check(!journey.authNs && !journey.associationNs && !journey.setupNs && !journey.firstDataNs && !journey.keyNs,
+          "a data transition cannot turn failed or incomplete exchanges into measured success");
+    model.clear();
     for (quint32 frame = 1; frame <= Model::SampleLimit; ++frame) {
         p.frame = frame;
         model.append(p);

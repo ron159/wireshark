@@ -50,6 +50,61 @@ void mouse(QWidget *widget, QEvent::Type type, QPointF position, Qt::MouseButton
 void checkVariants()
 {
     const QDir fixtures(qEnvironmentVariable("WS_WIRELESS_FIXTURES"));
+    using WirelessAnalysis::Phase;
+    check(window->openCaptureFile(qEnvironmentVariable("WS_WIRELESS_FT")), "FT-PSK capture opens");
+    {
+        WirelessAnalysisDialog roaming(*window, *window->captureFile(), WirelessAnalysisDialog::View::Roaming);
+        roaming.setAttribute(Qt::WA_DeleteOnClose, false);
+        roaming.show();
+        auto *stages = roaming.findChild<QTreeWidget *>("roamingStages");
+        auto *capture = roaming.findChild<WirelessCapture *>();
+        check(waitUntil([&] { return stages->topLevelItemCount() == 6; }), "six FT transition stages including both endpoints");
+        const auto roams = capture->model().roaming();
+        if (roams.size() == 1 && stages->topLevelItemCount() == 6) {
+            const auto journey = capture->model().journey(roams.first());
+            check(roams.first().oldFrame == 23 && roams.first().newFrame == 31 && roams.first().gapNs() == 30546473964LL &&
+                  journey.authNs == 923495 && journey.associationNs == 335313 && journey.setupNs == 6500822 &&
+                  journey.firstDataNs == 424605089 && !journey.keyNs,
+                  "FT timings differ from the data gap; no new four-way handshake was observed");
+            check(journey.steps.at(1).algorithm == 2 && journey.steps.at(3).peer == roams.first().oldBssid &&
+                  journey.steps.at(4).status == 0, "FT algorithm, reassociation peer and status come from the correct frames");
+            unsigned frame = 0;
+            QObject::connect(&roaming, &WirelessAnalysisDialog::goToPacket, &roaming, [&](unsigned n) { frame = n; });
+            stages->itemActivated(stages->topLevelItem(1), 0);
+            check(frame == 24, "activation jumps to the FT authentication request");
+            const auto folder = qEnvironmentVariable("WS_WIRELESS_SCREENSHOTS");
+            if (!folder.isEmpty()) roaming.grab().save(QDir(folder).filePath("roaming-ft.png"));
+        } else {
+            check(false, "expected a single decoded FT transition");
+        }
+        const auto &samples = capture->model().samples();
+        check(samples.size() >= 12 && samples.at(8).keyMessage == 1 && samples.at(11).keyMessage == 4,
+              "initial four-way handshake is visible but is not assigned to the later transition");
+    }
+    check(window->openCaptureFile(fixtures.filePath("exchanges.pcap")), "management-only capture opens");
+    {
+        WirelessAnalysisDialog roaming(*window, *window->captureFile(), WirelessAnalysisDialog::View::Roaming);
+        roaming.setAttribute(Qt::WA_DeleteOnClose, false);
+        roaming.show();
+        auto *table = roaming.findChild<QTreeWidget *>("wirelessTable");
+        auto *events = roaming.findChild<QComboBox *>("roamingEvents");
+        auto *capture = roaming.findChild<WirelessCapture *>();
+        check(waitUntil([&] { return capture->scanned() == 10; }) && !table->topLevelItemCount(),
+              "no successful data transition inferred from management frames");
+        const auto &s = capture->model().samples();
+        check(s.size() == 10 && s.at(0).phase == Phase::NeighborRequest && s.at(1).phase == Phase::NeighborResponse &&
+              s.at(1).token == 17 && s.at(2).phase == Phase::BtmRequest && s.at(3).phase == Phase::BtmResponse &&
+              s.at(3).peer == 0x020000000020 && s.at(4).phase == Phase::FtRequest && s.at(5).phase == Phase::FtResponse &&
+              s.at(5).status == 0 && s.at(9).reason == 3, "11k, 11v, 11r over DS and deauthentication details");
+        events->setCurrentIndex(2);
+        check(table->topLevelItemCount() == 1 && table->topLevelItem(0)->text(6) == "9" &&
+              table->topLevelItem(0)->text(7) == "17" && !roaming.findChild<QPushButton *>("roamingOldPacket")->isEnabled(),
+              "find rejected reassociation without a fabricated old data frame");
+        auto *stages = roaming.findChild<QTreeWidget *>("roamingStages");
+        check(stages->topLevelItemCount() == 9, "use reassociation current AP to recover preparation without data frames");
+        for (int i = 0; i < stages->topLevelItemCount(); ++i)
+            check(stages->topLevelItem(i)->text(0) != "8", "other station is excluded");
+    }
     check(window->openCaptureFile(fixtures.filePath("pagination.pcap")), "large history fixture opens");
     {
         WirelessAnalysisDialog roaming(*window, *window->captureFile(), WirelessAnalysisDialog::View::Roaming);
