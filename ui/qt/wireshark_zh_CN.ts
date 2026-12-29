@@ -46846,4 +46846,55 @@ Drag across time to open an I/O graph.</source>
         <translation>应用线程</translation>
     </message>
 </context>
+<context>
+    <name>PacketTimeRange</name>
+    <message>
+        <source>Select Packet Time Range</source>
+        <translation>点选分组时间区间</translation>
+    </message>
+    <message>
+        <source>Restore Filter Before Time Range</source>
+        <translation>恢复选取时间区间前的过滤器</translation>
+    </message>
+    <message>
+        <source>Keep current filter</source>
+        <translation>保留当前过滤器</translation>
+    </message>
+    <message>
+        <source>Dismiss and keep this filter</source>
+        <translation>关闭提示并保留此过滤器</translation>
+    </message>
+    <message>
+        <source>Cancel (Esc)</source>
+        <translation>取消 (Esc)</translation>
+    </message>
+    <message>
+        <source>Restore Filter</source>
+        <translation>恢复过滤器</translation>
+    </message>
+    <message>
+        <source>Frame %1 selected. Click the other endpoint, earlier or later.</source>
+        <translation>已选中第 %1 帧。请点击另一个端点，可向前或向后选。</translation>
+    </message>
+    <message>
+        <source>Click the first of two packets. Both endpoints are included.</source>
+        <translation>请点击第一个分组。筛选结果包含两个端点。</translation>
+    </message>
+    <message>
+        <source>This packet has no timestamp. Choose another packet.</source>
+        <translation>此分组没有时间戳，请选择其他分组。</translation>
+    </message>
+    <message>
+        <source>This pinned packet is filtered out. Uncheck “Keep current filter” to include it.</source>
+        <translation>此固定分组已被过滤。取消勾选“保留当前过滤器”可将其包含在内。</translation>
+    </message>
+    <message>
+        <source>Time range from frame %1 to frame %2, inclusive · %3 s</source>
+        <translation>已按第 %1 帧至第 %2 帧的时间筛选，包含两个端点 · %3 秒</translation>
+    </message>
+    <message>
+        <source> · Time references remain visible</source>
+        <translation> · 时间参考帧仍然可见</translation>
+    </message>
+</context>
 </TS>

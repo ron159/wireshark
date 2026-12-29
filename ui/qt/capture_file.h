@@ -147,6 +147,9 @@ public:
      */
     QString displayFilter() const;
 
+    /** Filter matching the current visible packet set, retaining bound references. */
+    QString displayedPacketFilter() const;
+
     // XXX This shouldn't be needed.
     /**
      * @brief Retrieves the global capture_file instance.

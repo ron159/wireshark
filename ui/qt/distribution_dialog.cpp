@@ -14,7 +14,6 @@
 
 #include <app/application_flavor.h>
 #include <epan/epan_dissect.h>
-#include <epan/frame_data_sequence.h>
 #include <epan/tap.h>
 #include <wsutil/utf8_entities.h>
 
@@ -40,37 +39,6 @@
 #include <QSortFilterProxyModel>
 #include <QTimer>
 #include <QVBoxLayout>
-
-static QString displayedPacketFilter(CaptureFile &file)
-{
-    const capture_file *cf = file.capFile();
-    if (!cf || !cf->dfcode) {
-        return {};
-    }
-    const QString filter = QString::fromUtf8(dfilter_text(cf->dfcode));
-    // Re-evaluating a field reference against a different selected packet, or
-    // a displayed delta against a narrower list, can change its membership.
-    if (filter.contains('$') || filter.contains(QStringLiteral("frame.time_delta_displayed"))) {
-        QStringList ranges;
-        uint32_t first = 0;
-        for (uint64_t num = 1; num <= cf->count; ++num) {
-            const auto *frame = frame_data_sequence_find(cf->provider.frames, static_cast<uint32_t>(num));
-            const bool visible = frame && (frame->passed_dfilter || frame->ref_time);
-            if (visible && !first) {
-                first = static_cast<uint32_t>(num);
-            }
-            if (first && (!visible || num == cf->count)) {
-                const auto last = visible ? num : num - 1;
-                ranges << (first == last ? QString::number(first) : QStringLiteral("%1..%2").arg(first).arg(last));
-                first = 0;
-            }
-        }
-        return ranges.isEmpty() ? QStringLiteral("frame.number == 0")
-                                : QStringLiteral("frame.number in {%1}").arg(ranges.join(','));
-    }
-    // Time references stay visible even when they don't pass the filter.
-    return cf->ref_time_count ? QStringLiteral("(%1) || frame.ref_time").arg(filter) : filter;
-}
 
 DistributionDialog::DistributionDialog(QWidget &parent, CaptureFile &cf, const QString &fields, bool from_packet_details) :
     WiresharkDialog(parent, cf),
@@ -134,7 +102,7 @@ DistributionDialog::DistributionDialog(QWidget &parent, CaptureFile &cf, const Q
 
     connect(view, &QTreeView::customContextMenuRequested, this, &DistributionDialog::showContextMenu);
     if (from_packet_details) {
-        ui->displayFilterLineEdit->setText(displayedPacketFilter(cf));
+        ui->displayFilterLineEdit->setText(cf.displayedPacketFilter());
         ui->resolveCheckBox->setChecked(true);
         view->setAccessibleDescription(tr("Click a value to filter the packet list within this distribution."));
         connect(view, &QTreeView::clicked, this, [this](const QModelIndex &index) {

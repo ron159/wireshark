@@ -67,6 +67,7 @@ DIAG_ON(frame-larger-than=)
 #include "packet_diagram.h"
 #include "packet_list.h"
 #include <ui/qt/widgets/packet_list_pane.h>
+#include <ui/qt/widgets/packet_time_range.h>
 #include "preferences_dialog.h"
 #include "proto_tree.h"
 #include "simple_dialog.h"
@@ -677,6 +678,7 @@ WiresharkMainWindow::WiresharkMainWindow(QWidget *parent) :
 
     new AnalysisSessionController(this, packet_list_);
     new AnetTraceController(this, packet_list_);
+    new PacketTimeRange(this, packet_list_pane_);
 
     connect(mainApp, &MainApplication::freezePacketList, packet_list_, &PacketList::freezePacketList);
     connect(mainApp, &MainApplication::columnsChanged, packet_list_, &PacketList::columnsChanged);

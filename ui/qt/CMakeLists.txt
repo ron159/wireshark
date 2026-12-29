@@ -51,6 +51,7 @@ set(WIRESHARK_WIDGET_HEADERS
 	widgets/adaptive_header_view.h
 	widgets/packet_list_header.h
 	widgets/packet_list_pane.h
+	widgets/packet_time_range.h
 	widgets/pinned_column_header.h
 	widgets/pinned_column_view.h
 	widgets/pinned_overlay_view.h
@@ -436,6 +437,7 @@ set(WIRESHARK_WIDGET_SRCS
 	widgets/adaptive_header_view.cpp
 	widgets/packet_list_header.cpp
 	widgets/packet_list_pane.cpp
+	widgets/packet_time_range.cpp
 	widgets/pinned_column_header.cpp
 	widgets/pinned_column_view.cpp
 	widgets/pinned_row_view.cpp
