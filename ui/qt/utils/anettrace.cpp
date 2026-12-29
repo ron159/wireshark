@@ -516,8 +516,9 @@ Matches Matcher::finish(const Cancellation &cancel)
             }
         }
         times.resize(distinct);
-        const auto &observations = trace_.packets.constFind(it.key()).value();
-        for (const auto &sample : observations) {
+        const auto observations = trace_.packets.constFind(it.key());
+        if (observations == trace_.packets.cend()) continue;
+        for (const auto &sample : *observations) {
             auto after = std::lower_bound(times.cbegin(), times.cend(), sample.epochNs,
                                           [](const Timed &a, qint64 time) { return a.epochNs < time; });
             auto nearest = after;
