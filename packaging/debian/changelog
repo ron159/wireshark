@@ -1,3 +1,13 @@
+wireshark (5.1.17) UNRELEASED; urgency=medium
+
+  * Follow multiple selected streams in separate windows while keeping
+    the display filter and packet selection intact.
+  * Allow single-stream Follow to keep the display filter as well.
+  * Backport upstream fixes for HTTP, TCP, UDP, TLS, SIP, conversation
+    tracking, and display filter completion.
+
+ -- ron <ron159@users.noreply.github.com>  Tue, 29 Dec 2026 12:31:45 +0800
+
 wireshark (5.1.16) UNRELEASED; urgency=medium
 
   * Backport upstream fixes for wireless dissection, fragment reassembly,
